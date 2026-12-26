@@ -16,7 +16,8 @@ import * as THREE from 'three';
 // change crisply (put two rings at the same spot to make a hem or cuff).
 // open: leave a gap this many radians each side of the front (+v), for a
 // collar that parts at an open zip (no caps then).
-function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4, open = 0, seg: SEG = 18 } = {}) {
+const SEG = 18;
+function sweep(out, rings, { capStart = true, capEnd = true, power = 2.4, open = 0 } = {}) {
   const pt = (r, k) => {
     const a = (k / SEG) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     // A superellipse: rounder than a box, boxier than an ellipse.
@@ -163,46 +164,6 @@ function striped(rings, st, axis, from, to) {
     }
   }
   return out;
-}
-
-// Long raccoon fur along a path (a parka hood's trim, a mesh of its own:
-// Outfit_Fur): fins of fine painted hair (core/fur-trim.js furMaterial, v 0
-// the root, 1 the tips) fanned out round a soft roll. Solid tufts looked
-// like studs or pebbles. at(t): the trim's middle for t 0..1 -> { p, out:
-// outward, side: across it }; turns: repeats of the hair along it.
-function furTrim(out, at, len, turns, w) {
-  const N = 40, V = (a) => new THREE.Vector3(...a);
-  const frame = (i) => { const a = at(i / N); return { p: V(a.p), o: V(a.out).normalize(), s: V(a.side).normalize() }; };
-  const frames = Array.from({ length: N + 1 }, (_, i) => frame(i));
-  const R = 0.055, quad = (A, B, C, D) => { for (const [x, y, z] of [[A, B, C], [A, C, D]]) out.tri([x[0], y[0], z[0]], [x[1], y[1], z[1]], [w, w, w], 'top', [x[2], y[2], z[2]]); };
-  // a: radians round the trim from straight out; r: how far from its middle.
-  const at2 = (i, a, r, v, f) => { const { p, o, s } = frames[i], d = o.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)); return [p.clone().addScaledVector(d, r), d, [(i / N) * turns + f * 0.37, v]]; };
-  for (let i = 0; i < N; i++) for (let k = 0; k < 8; k++) { // the roll under the hair
-    const a = (k / 8) * Math.PI * 2, b = ((k + 1) / 8) * Math.PI * 2, v = (q) => 0.38 + 0.12 * Math.cos(q);
-    quad(at2(i, a, R, v(a), 0), at2(i + 1, a, R, v(a), 0), at2(i + 1, b, R, v(b), 0), at2(i, b, R, v(b), 0));
-  }
-  // Layers of hair combed from the roll's crest to both sides, each starting
-  // under the one above, so their flat shows from every side.
-  const LAYERS = [[1.5, 2.0, 2.4, 0.7], [0.95, 1.5, 1.95, 0.9], [0.45, 1.0, 1.45, 1], [-0.05, 0.5, 0.95, 1], [-0.4, 0.0, 0.35, 0.95]];
-  LAYERS.forEach(([a, b, c, k], f) => { for (const sd of f === LAYERS.length - 1 ? [1] : [1, -1]) {
-    const g = f + (sd > 0 ? 0 : 0.5), l = (i) => len * k * (1 + 0.14 * Math.sin((i % N) * (Math.PI * 2 / N) * 7 + g * 2.1));
-    for (let i = 0; i < N; i++) {
-      const mid = (n) => at2(n, sd * b, R + l(n) * 0.45, 0.6, g), tip = (n) => at2(n, sd * c, R + l(n), 1, g), root = (n) => at2(n, sd * a, R * 0.9, 0.2, g);
-      quad(root(i), root(i + 1), mid(i + 1), mid(i));
-      quad(mid(i), mid(i + 1), tip(i + 1), tip(i));
-    }
-  } });
-}
-function fur(out, o) {
-  const bulk = o.bulk || 0;
-  if (o.hood) furTrim(out, (t) => { // lying round the shoulders, with the hood on the back
-    const a = (t - 0.5) * 2 * 2.72, sn = Math.sin(a), cs = -Math.cos(a), b = (1 - cs) / 2; // a 0: the middle of the back
-    return { p: [sn * (0.31 + bulk * 0.4), 1.13 - b * 0.02, cs * (cs > 0 ? 0.25 : 0.36)], out: [sn, 0.1, cs], side: [-sn * 0.3, 1, -cs * 0.3] };
-  }, 0.085, 5, [['chest', 1]]);
-  else furTrim(out, (t) => { // the hood up (the hooded head's own): round the face
-    const a = t * Math.PI * 2, x = Math.sin(a), y = Math.cos(a);
-    return { p: [x * 0.355, 1.6 + y * 0.36, 0.43 + y * 0.05], out: [x, y, 0.8], side: [-x * 0.4, -y * 0.4, 1] };
-  }, 0.1, 7, [['head', 1]]);
 }
 
 // ---- the garments ---------------------------------------------------------
@@ -431,7 +392,7 @@ function torso(out, o) {
     plate(out, [[0.07, 0.9], [0.2, 0.9], [0.2, 1.03], [0.07, 1.03]], { z: front(0.004), depth: 0.018, role: o.patch, w: chestW, bend: hug(0.95) });
     plate(out, [[0.065, 1.0], [0.205, 1.0], [0.205, 1.045], [0.065, 1.045]], { z: front(0.016), depth: 0.014, role: o.patch, w: chestW, bend: hug(0.95) });
   }
-  if (o.slant) for (const sx of [-1, 1]) { // slanted hand pockets with a welt (a flight jacket, a shell)
+  if (o.slant) for (const sx of [-1, 1]) { // slanted hand pockets with a welt (a quilted jacket, a shell)
     const pts = [[0.115, 0.62], [0.145, 0.62], [0.215, 0.76], [0.185, 0.76]];
     plate(out, sx > 0 ? pts : mirror(pts), { z: front(-0.004), depth: 0.018, role: o.slant, w: [['spine', 1]] });
   }
@@ -477,11 +438,6 @@ function arm(out, o, side) {
     add(0.82, 0.068, 'skin');
   }
   sweep(out, o.quilt && !o.vest ? quilted(rings, 'x') : o.boa && !o.vest ? boa(rings, 'x') : o.stripes && arms === 'top' ? striped(rings, o.stripes, 'x', 0.16, sleeve) : rings, { capStart: true, capEnd: sleeve < 0.8, power: 2 });
-  // A flight jacket's zip pocket on the left upper sleeve.
-  if (o.armPocket && side > 0) {
-    box(out, [0.4, 1.107, 0.105 + bulk], [0.13, 0.09, 0.02], arms, chain(ARM(s), 0.4));
-    box(out, [0.4, 1.13, 0.118 + bulk], [0.1, 0.014, 0.012], o.armPocket, chain(ARM(s), 0.4));
-  }
   // A rounded fist and a thumb.
   const hw = [['hand' + s, 1]];
   const fist = (x, ry, rz) => ({ c: [x * side, 1.1, 0.005], u: [0, 1, 0], v: [0, 0, 1], ru: ry, rv: rz, role: 'skin', w: x < 0.8 ? [['wrist' + s, 1]] : hw });
@@ -639,7 +595,7 @@ export function buildOutfit(gltf, o, cellUv) {
   const part = (draw, keep = () => true, uvAt = null) => {
     const pos = [], nor = [], uv = [], si = [], sw = [];
     draw({
-      tri(ps, ns, ws, role, own) { // own: the piece's own texture coordinates (fur)
+      tri(ps, ns, ws, role) {
         if (!keep(role)) return;
         const cell = uvAt ? null : cellUv(role);
         const uvs = uvAt ? ps.map(uvAt) : null;
@@ -650,7 +606,7 @@ export function buildOutfit(gltf, o, cellUv) {
         for (let k = 0; k < 3; k++) {
           pos.push(ps[k].x, ps[k].y, ps[k].z);
           nor.push(ns[k].x, ns[k].y, ns[k].z);
-          uv.push(...(own ? own[k] : cell || uvs[k]));
+          uv.push(...(cell || uvs[k]));
           const w = ws[k].slice(0, 4);
           for (let j = 0; j < 4; j++) { si.push(w[j] ? index.get(w[j][0]) ?? 0 : 0); sw.push(w[j] ? w[j][1] : 0); }
         }
@@ -680,14 +636,13 @@ export function buildOutfit(gltf, o, cellUv) {
     Outfit_Limbs: part(drawArms, plain),
   };
   if (o.tail || o.spikes) geos.Outfit_Tail = part((out) => tails(out, o));
-  if (o.furTrim) geos.Outfit_Fur = part((out) => fur(out, o));
   if (o.print) {
     // Round the body and round each arm, a whole number of repeats (no
     // seam), about as big as on the dress's skirt (core/skirt-mesh.js).
     const round = (a, b, turns) => (Math.atan2(a, b) / (Math.PI * 2) + 0.5) * turns;
     const [body, sleeve, tall] = small ? [4, 2, 2.6] : [3, 1, 3];
     // o.wrapPrint: the body's picture goes round once, its bottom at the hem
-    // (a souvenir jacket's embroidery, a Nordic yoke), 0.8 m tall.
+    // (a Nordic jumper's snowflake yoke), 0.8 m tall.
     const once = o.wrapPrint;
     geos.Outfit_Print = part((out) => torso(out, o), (r) => r === 'top', (p) => (once ? [round(p.x, p.z - 0.01, 1), (p.y - 0.5) / 0.8] : [round(p.x, p.z - 0.01, body), p.y * tall]));
     geos.Outfit_Print_Sleeves = part(drawArms, (r) => r === 'top', (p) => (once ? [round(p.y - 1.107, p.z, 1), (1.3 - Math.abs(p.x)) / 0.8] : [round(p.y - 1.107, p.z, sleeve), Math.abs(p.x) * tall]));

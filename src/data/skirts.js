@@ -171,9 +171,7 @@ export const PAJAMA_PRINTS = {
   // the boa fleece's bobbles (characters/kaykit2.js BOA_FLEECE)
   'boa-ivory': sk('long', 'boa', null, 0xf7f2e6),
   'boa-mocha': sk('long', 'boa', null, 0xc29f80),
-  // drafts (2026-12-27)
-  'sukajan-black': sk('long', 'sukajan', null, 0x2b2b34, 0xf0a03c),
-  'sukajan-green': sk('long', 'sukajan', null, 0x2f7a5c, 0xf0a03c),
+  // the winter tops' checks, quilting and snowflakes (characters/kaykit2.js WINTER_TOPS)
   'nordic-red': sk('long', 'nordic', null, 0xc8322f, 0xfbf6ea),
   'nordic-navy': sk('long', 'nordic', null, 0x3a4f8c, 0xfbf6ea),
   'check-red': sk('long', 'buffalo', null, 0xd8392f, 0x26262b),

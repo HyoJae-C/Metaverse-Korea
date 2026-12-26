@@ -134,59 +134,12 @@ function drawNordic(g, n, base, acc) {
   const FLAKE = ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '####.####', '...###...', '..#.#.#..', '.#..#..#.', '....#....'];
   const band = (j) => { for (let i = 0; i < cols; i++) px(i, j); };
   const zig = (j, flip) => { for (let i = 0; i < cols; i++) { const k = i % 4, y = [0, 1, 2, 1][k]; px(i, j + (flip ? 2 - y : y)); } };
-  band(12); zig(14); 
+  band(12); zig(14);
   for (let f = 0; f < cols / 12; f++) FLAKE.forEach((r, j) => [...r].forEach((ch, i) => ch === '#' && px(f * 12 + i + 2, 19 + j)));
   zig(30, true); band(34);
   for (let j = 38; j < 52; j += 4) for (let i = (j / 4) % 2 ? 0 : 4; i < cols; i += 8) px(i, j);
 }
 
-// A souvenir jacket's embroidery, once round (the tile's middle the front,
-// its two sides the back): a folk-painting (minhwa) tiger under a pine
-// branch with a magpie on the back, a pine sprig and a small magpie in front.
-function drawSukajan(g, n) {
-  const m = n / 0.8; // pixels a metre, down the body; across, 0.58 of it
-  const at = (cx, cy, k, fn) => { for (const dx of [-n, 0, n]) { g.save(); g.translate(cx * n + dx, cy * n); g.scale(0.58 * m * k / 400, m * k / 400); fn(); g.restore(); } };
-  const ell = (x, y, rx, ry, f, a = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, Math.PI * 2); g.fill(); };
-  const line = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? (p.length > 2 ? g.quadraticCurveTo(...p) : g.lineTo(...p)) : g.moveTo(...p))); g.stroke(); };
-  const pine = (x, y, r) => { for (let i = 0; i < 9; i++) { const a = Math.PI + (i / 8) * Math.PI; line([[x, y], [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8]], i % 2 ? '#7fc07a' : '#4f9a5e', 5); } };
-  const magpie = () => {
-    line([[-6, 6], [-62, 40]], '#5b7fd0', 13); line([[-6, 2], [-58, 28]], '#1a1a20', 9);
-    ell(4, 0, 27, 18, '#f7f3ea', -0.35); ell(-4, -5, 24, 10, '#1a1a20', 0.45); ell(24, -17, 14, 13, '#1a1a20');
-    g.fillStyle = '#e9b84a'; g.beginPath(); g.moveTo(35, -21); g.lineTo(54, -15); g.lineTo(35, -11); g.fill();
-    ell(27, -20, 3.4, 3.4, '#fff');
-  };
-  const tiger = () => {
-    const O = '#f2a23a', K = '#22201f', C = '#fbf0d8';
-    line([[64, 120], [118, 116, 108, 74], [100, 52, 112, 40]], O, 20); // the tail
-    for (const [a, b] of [[[96, 92], [118, 98]], [[98, 70], [119, 70]]]) line([a, b], K, 7);
-    ell(0, 85, 84, 62, O); ell(0, 100, 42, 44, C); // sitting, front on
-    for (const s of [-1, 1]) { ell(s * 48, 128, 30, 20, O); for (const d of [-10, 0, 10]) line([[s * 48 + d, 130], [s * 48 + d, 142]], K, 4); for (const y of [62, 80, 98]) line([[s * 82, y], [s * 62, y + 7, s * 50, y]], K, 7); }
-    for (const s of [-1, 1]) { ell(s * 58, -58, 24, 24, O); ell(s * 58, -56, 12, 13, C); }
-    ell(0, -5, 82, 68, O); ell(0, 26, 48, 34, C);
-    for (const s of [-1, 1]) {
-      ell(s * 32, -14, 22, 22, '#fffdf4'); ell(s * 32, -14, 14, 14, '#e8c53a'); ell(s * 28, -12, 7, 8, K);
-      line([[s * 14, -40], [s * 34, -52, s * 54, -36]], K, 7);
-      line([[s * 80, 2], [s * 64, 2, s * 58, 8]], K, 7); line([[s * 76, 24], [s * 62, 22, s * 56, 26]], K, 7);
-      line([[0, 26], [s * 10, 44, s * 30, 34]], K, 5);
-      for (const y of [22, 32]) line([[s * 34, y], [s * 70, y + (y - 27) * 1.6]], '#fff', 3);
-    }
-    ell(0, 16, 13, 9, '#d3493c');
-    line([[-14, -64], [0, -58, 14, -64]], K, 6); line([[-11, -52], [0, -47, 11, -52]], K, 6); line([[0, -68], [0, -38]], K, 6);
-  };
-  at(0, 0.6, 1.02, tiger);
-  at(0, 0.27, 1, () => {
-    line([[-120, 20], [-40, -6, 30, 8], [90, 18, 128, -4]], '#8a5a34', 10);
-    pine(-92, 8, 38); pine(-40, 2, 32); pine(104, 2, 38);
-  });
-  at(0.012, 0.215, 0.95, magpie);
-  at(0.6, 0.33, 0.95, magpie);
-  at(0.6, 0.41, 0.8, () => { line([[-64, 4], [0, -10, 64, 2]], '#8a5a34', 11); for (const [x, y] of [[-46, 0], [44, -4]]) pine(x, y, 30); });
-  at(0.4, 0.4, 0.95, () => { // a red camellia with two leaves
-    for (const sx of [-1, 1]) ell(sx * 36, 16, 24, 11, '#4f9a5e', sx * 0.5);
-    for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * Math.PI * 0.4; ell(Math.cos(a) * 17, Math.sin(a) * 17, 17, 17, k % 2 ? '#d8402f' : '#e5563f'); }
-    ell(0, 0, 11, 11, '#f3cf5a');
-  });
-}
 function drawPattern(g, n, s) {
   const base = hex(s.color), acc = hex(s.accent ?? s.color);
   g.fillStyle = base;
@@ -420,7 +373,6 @@ function drawPattern(g, n, s) {
       break;
     }
     case 'nordic': drawNordic(g, n, base, acc); break;
-    case 'sukajan': drawSukajan(g, n); break;
     case 'melon': // the red flesh: black seeds, teardrops pointing up
       g.fillStyle = acc;
       for (const [x, y] of [[0.15, 0.2], [0.55, 0.12], [0.85, 0.4], [0.35, 0.5], [0.7, 0.75], [0.12, 0.8], [0.45, 0.9]]) {
@@ -446,13 +398,13 @@ function drawPattern(g, n, s) {
 }
 
 // Patterns drawn once round the skirt, at twice the size, not tiled.
-const ONCE_ROUND = new Set(['apron', 'leather', 'cargo', 'sukajan', 'nordic']);
+const ONCE_ROUND = new Set(['apron', 'leather', 'cargo', 'nordic']);
 const mats = new Map();
 export function skirtMaterial(id) {
   if (mats.has(id)) return mats.get(id);
   const s = skirtById(id);
   if (!s || typeof document === 'undefined') return null;
-  const n = s.pattern === 'sukajan' ? 1024 : ONCE_ROUND.has(s.pattern) ? 512 : 256;
+  const n = ONCE_ROUND.has(s.pattern) ? 512 : 256;
   const c = document.createElement('canvas');
   c.width = c.height = n;
   drawPattern(c.getContext('2d'), n, s);
