@@ -66,3 +66,11 @@ test('the screen counts as covered only with the full-screen reader or the galle
   assert.equal(covered(0.1), false, 'looked up only four times a second');
   assert.equal(covered(0.2), true);
 });
+
+test('a job puzzle round covers the screen: the street behind is not drawn', async () => {
+  const { COVERS } = await import('../src/game/screen-covered.js');
+  assert.match(COVERS, /\.m3-full/);
+  const seen = [];
+  const covered = createScreenCovered({ doc: { querySelector: (s) => { seen.push(s); return s === COVERS ? {} : null; }, body: { classList: { toggle() {} } } } });
+  assert.equal(covered(1), true);
+});

@@ -7,7 +7,7 @@ import { JOB_TEXT } from '../core/jobs.js';
 import { SERVING_FOODS, scoreOf, FULL_PTS } from '../core/match3.js';
 import { scoreOf as stockScore, FULL_PTS as STOCK_FULL } from '../core/merge.js';
 import { DAY_MAX, passPts, stageBonus, stars } from '../core/career.js';
-import { Match3Round, loadMatch3Words } from './match3-ui.js';
+import { Match3Round, loadMatch3Words, loadMatch3Pics } from './match3-ui.js';
 import { Merge3dRound } from './merge3d-ui.js';
 import { L, fmt } from './pocha-ui.js';
 import { t } from '../core/i18n.js';
@@ -37,6 +37,7 @@ export class JobUI {
     this.kind = kind; this.store = store; this.root.hidden = false;
     this.stage = 1; this.left = null; // (stages: core/career.js; left: shifts left today, once known)
     this._frame();
+    if (kind !== 'mart') loadMatch3Pics('serving');
     loadMatch3Words().then(() => { if (this.open && this.kind === kind && !this.m3 && !this.run) this.renderStart(); });
   }
   close() { clearInterval(this.timer); this.m3?.stop(); this.m3 = null; this.round = null; this.run = null; this.root.hidden = true; }
@@ -77,6 +78,9 @@ export class JobUI {
   async start(mode = 'new') {
     if (this._starting) return;
     this._starting = true;
+    // (the server opens the shift: on a slow line show that the tap was taken)
+    for (const b of this.root.querySelectorAll('button:not(.sheet-x)')) b.disabled = true;
+    this.root.append(el('p', 'order-hint', '⏳'));
     const r = await this.career.begin(this.kind, this.store?.name?.en || this.store?.id, mode);
     this._starting = false;
     if (this.root.hidden) return;

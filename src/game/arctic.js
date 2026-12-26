@@ -699,7 +699,7 @@ export function createArctic(game) {
   // A match-3 round with Christmas faces (core/match3.js, ui/match3-ui.js,
   // loaded the first time), paid by its points times 1.25.
   const SG = game.career.stages; // (stage goals and hearts: core/career.js)
-  const wrapKit = () => (S.wrapKit ??= import('../ui/match3-ui.js').then(async (m) => { await m.loadMatch3Words(); return m; }).catch((e) => { S.wrapKit = null; throw e; }));
+  const wrapKit = () => (S.wrapKit ??= import('../ui/match3-ui.js').then(async (m) => { await m.loadMatch3Words(); m.loadMatch3Pics('wrap'); return m; }).catch((e) => { S.wrapKit = null; throw e; }));
   // next: { stage, pass, line, left } after a round (stages and hearts:
   // core/career.js): the same card offers the next stage, or, the goal
   // missed, this stage again for a heart; or to stop.
@@ -724,6 +724,10 @@ export function createArctic(game) {
   async function startWrap(mode = 'new') {
     if (S.wrap) return;
     S.wrap = { starting: true };
+    // (the server opens the shift: on a slow line show that the tap was taken)
+    const pn = document.querySelector('.arc-panel');
+    pn?.querySelectorAll('button:not(.x)').forEach((b) => { b.disabled = true; });
+    pn?.append(Object.assign(document.createElement('p'), { textContent: '⏳' }));
     let m;
     try { m = await wrapKit(); } catch { S.wrap = null; toast(L(ARCTIC_TEXT.wrapSoon)); return; }
     const r = await game.career.begin('wrap', 'Rovaniemi', mode);

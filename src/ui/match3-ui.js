@@ -21,6 +21,13 @@ export const PRAISE = {
   ],
 };
 // The order ticket's words, by game.
+// The round's six pictures, asked for when its panel opens: on a slow line
+// they would otherwise start coming only once the clock is running.
+export function loadMatch3Pics(kind = 'serving') {
+  const name = kind === 'wrap' ? 'wrap' : 'serve';
+  for (let i = 0; i < 6; i++) { const im = new Image(); im.decoding = 'async'; im.src = `/assets/match3/${name}-${i}.webp`; }
+}
+
 const ORDER_KEYS = { serving: ['match3.order', 'match3.served'], wrap: ['match3.wrapOrder', 'match3.wrapServed'] };
 
 // Its words come with it: English and the language in use (zht reads zh).
