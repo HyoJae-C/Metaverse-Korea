@@ -5,3 +5,5 @@ dist/
 e2e-*.png
 .env.local
 tools/seoul-city/dist/
+__pycache__/
+secure*.json

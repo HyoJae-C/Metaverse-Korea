@@ -13,6 +13,7 @@ import json, math, os, random, sys
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+import secure
 from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, load, parts
 
 CELL = 10  # m, region.json "closed"
@@ -63,7 +64,8 @@ def runs_of(reach):
 
 
 def build(work, id):
-    S = SPEC[id]; osm = json.load(open(f'{work}/{id}-osm.json')); rnd = random.Random(7)
+    S = {'own': [], 'halls': {}, 'plaza': [], 'free': {}, 'stores': {}, **SPEC[id]}; shut_off = secure.sites(work); osm = [e for e in json.load(open(f'{work}/{id}-osm.json')) if not shut_off.intersects(shapely.LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0]))) or e[1] == SPEC[id]['park']]
+    rnd = random.Random(7)
     poly = lambda e: Polygon([G(q) for q in e[3]]).buffer(0)
     park = max((poly(e) for e in osm if e[1] == S['park'] and len(e[3]) > 3), key=lambda g: g.area)
     park = max(polys(park), key=lambda g: g.area); near = park.buffer(3)
@@ -132,13 +134,13 @@ def build(work, id):
         free[n] = [r1(best[1]), r1(best[2])]; shut = shut.union(best[3])
         for k in paths: paths[k] = [q for l in paths[k] for q in parts(l.difference(best[3])) if q.geom_type == 'LineString' and q.length > 1]
         best_b = best[3]; woods = [q for g in woods for q in polys(g.difference(best_b))]
-    if squares and 'plaza' in S and S['plaza']:  # the roomiest round spot of the main square (the troupe's circle)
+    if squares and S['plaza']:  # the roomiest round spot of the main square (the troupe's circle)
         sq = max(squares, key=lambda g: g.area); gate = [poly(e) for e in osm if e[1] in S['own']]
         room = sq.difference(unary_union([solid.buffer(.5)] + [g.buffer(2) for g in gate]))
         c = shapely.maximum_inscribed_circle(max(polys(room), key=lambda g: g.area)); a, b = c.coords; free['ring'] = [r1(a[0]), r1(a[1]), r1(c.length)]
-    gate = max((poly(e) for e in osm if e[1] in S['own']), key=lambda g: g.area)
-    r = list(gate.minimum_rotated_rectangle.exterior.coords); a, b = max(zip(r, r[1:]), key=lambda q: math.dist(*q))
-    out_gate = [r1(gate.centroid.x), r1(gate.centroid.y), round(math.atan2(b[1] - a[1], b[0] - a[0]), 3)]  # its middle, and the way its long side runs
+    gate = max((poly(e) for e in osm if e[1] in S['own']), key=lambda g: g.area, default=None); out_gate = None
+    if gate: r = list(gate.minimum_rotated_rectangle.exterior.coords); a, b = max(zip(r, r[1:]), key=lambda q: math.dist(*q))
+    if gate: out_gate = [r1(gate.centroid.x), r1(gate.centroid.y), round(math.atan2(b[1] - a[1], b[0] - a[0]), 3)]  # its middle, and the way its long side runs
 
     doors = {}
     for s, w in S['stores'].items():  # on the wall nearest a path or square
@@ -151,7 +153,7 @@ def build(work, id):
         doors[s] = best[1]
 
     areas = [{'k': 'park', 'p': ring(park), 'n': id}] + [{'k': 'grass', 'p': ring(g)} for g in lawns] + [{'k': 'plaza', 'p': ring(g)} for g in squares] + [{'k': 'water', 'p': ring(g, .3)} for g in ponds]
-    keep = unary_union([shut, path.buffer(.3)] + [g.buffer(.3) for g in squares] + [Point(a[:2]).buffer(1.2) for a in art] + [Point(q[:2]).buffer(q[2] + 1) for q in rides] + [g.buffer(-1.5) for g in lawns] + ([Point(S['garden'][:2]).buffer(S['garden'][2] + 1)] if 'garden' in S else []) + [Point(out_gate[:2]).buffer(10)])
+    keep = unary_union([shut, path.buffer(.3)] + [g.buffer(.3) for g in squares] + [Point(a[:2]).buffer(1.2) for a in art] + [Point(q[:2]).buffer(q[2] + 1) for q in rides] + [g.buffer(-1.5) for g in lawns] + ([Point(S['garden'][:2]).buffer(S['garden'][2] + 1)] if 'garden' in S else []) + ([Point(out_gate[:2]).buffer(10)] if gate else []))
     trees = []
     def plant(g, step):
         if g.is_empty: return

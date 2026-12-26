@@ -8,7 +8,7 @@ import { loadRegionMap } from '../src/core/districts.js';
 import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { quarterWalls } from '../src/game/quarter-walls.js';
-import { shrinkLandmarks } from '../src/game/quarter-landmarks.js';
+import { shrinkLandmarks, BANPO_W } from '../src/game/quarter-landmarks.js';
 import { smallGate } from '../src/game/city-wall-parts.js';
 import { GROUPS, spotAt } from '../src/game/gimpo-forecourt.js';
 import * as THREE from 'three';
@@ -52,4 +52,12 @@ test('the greenhouse is on its real spot, planes and stone walls are 1/4', () =>
 
 test("at today's size Gimpo's forecourt keeps every spot", () => {
   for (const [u0, v0, u1, v1] of GROUPS) assert.deepEqual(spotAt((u0 + u1) / 2, (v0 + v1) / 2), [(u0 + u1) / 2, (v0 + v1) / 2]);
+});
+
+test("Banpo Bridge is as wide as the big roads now, and the fountain's nozzles are at its edges", () => {
+  const l = map.landmarks.find((o) => o.type === 'banpobridge' && o.wRamp);
+  assert.equal(l.w, BANPO_W);
+  assert.ok(l.wRamp < l.w);
+  const side = +readFileSync(new URL('../src/core/rainbow-jets.js', import.meta.url), 'utf8').match(/SIDE_X = QUARTER \? ([\d.]+)/)[1];
+  assert.ok(Math.abs(side - (BANPO_W / 2 + 0.05)) < 1e-9);
 });

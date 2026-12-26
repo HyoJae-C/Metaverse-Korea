@@ -13,6 +13,7 @@ import json, math, os, random, sys, glob, base64
 import numpy as np, pyarrow.parquet as pq, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+import secure
 from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, parts, plain, real_lake, street, half, HALF
 
 QUARTER = [os.path.basename(f)[:-5] for f in glob.glob(ROOT + 'quarter/*.json')]
@@ -20,6 +21,7 @@ TILE = 500
 REACH = 1e4  # m from a street you can walk on: all of Seoul (you see it from the helicopter; on foot 320 would do)
 ROAD_K = 0.6  # the big roads between districts, against today's width (src/game/quarter-fill.js)
 UNIT = 0.05
+SNUG = {'gimpo', 'bukhansan', 'hyeonchungwon', 'banpo-jamwon'}  # today's map, but on its real spot: the real buildings come right up to it
 CELL = 125  # (src/game/quarter-fill.js CELL: a lawn is cut along it)
 TALL = 9  # storeys: from here up it is most likely a block of flats, with lawn and trees round its foot (made up: not on record)
 
@@ -39,13 +41,12 @@ def shapes(m, ox, oz):
         if isinstance(l.get('x'), (int, float)): out.append(Point(x + ox, z + oz).buffer(max(l.get('clear') or 0, l.get('r') if isinstance(l.get('r'), (int, float)) else 0, 5)))
     return [g for g in out if not g.is_empty]
 
-def greens(work, near, ground, built, feet, roads):
+def greens(work, shut, near, ground, built, feet, roads):
     """The real parks, lawns and woods (OSM) and the trees on them, and trees
     at the foot of the tall blocks (made up). Trees keep off walls and roads."""
     gtree = shapely.STRtree(ground); lawns = []; rnd = random.Random(1); spots = []
-    for kind, p, *_ in json.load(open(f'{work}/a.json')):
-        if kind == 'water' or len(p) < 3: continue
-        g = Polygon(p).buffer(0)
+    wild = [('wood', q) for q in parts(shut.simplify(3))]  # (secure.py: plain wood over them)
+    for kind, g in [(a[0], Polygon(a[1]).buffer(0).difference(shut)) for a in json.load(open(f'{work}/a.json')) if a[0] != 'water' and len(a[1]) > 2] + wild:
         if g.area < 12 or not near.intersects(g): continue
         g = g.simplify(.5).buffer(0).intersection(near)
         off = [ground[i] for i in gtree.query(g, predicate='intersects')]
@@ -77,10 +78,12 @@ def main(work):
     c = region['closed']; closed = closed_grid(c).copy(); C = c['cell']
     placed = [json.load(open(f)) for f in [ROOT + 'quarter/nanji.json', *sorted(glob.glob(ROOT + 'quarter/places/*.json'))]]  # the real places brought to life (src/game/quarter-places.js)
     for x0, z0, x1, z1 in [r for m in placed for r in m['open']]: closed[round((z0 - c['z0']) / C):round((z1 - c['z0']) / C), round((x0 - c['x0']) / C):round((x1 - c['x0']) / C)] = 0
-    keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
+    keep = []; snug = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
         m = load(d['map']); ox, oz = d.get('offset', [0, 0])
         if d['id'] in HALF: m = half(m)
+        if d['id'] in SNUG: snug += [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(30) for r in m['roads'] if r['k'] != 'walk']
+        if d['id'] in SNUG: m['roads'] = [r if r['k'] == 'walk' else {**r, 'w': r['w'] * ROAD_K} for r in m['roads']]  # (src/game/quarter-map.js)
         if d['id'] == 'songpa': m, lake = real_lake(m, ox, oz, load('quarter/lake.json')); keep += lake
         streets += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in m.get('roads', []) if len(r['p']) > 1 and not r.get('bike')]; g = shapes(m, ox, oz)
         if d['id'] in QUARTER:
@@ -88,14 +91,14 @@ def main(work):
             grow = 7 if d['id'] == 'bukchon' else 12
             zone = unary_union([b.buffer(grow) for b in made] + [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(12 if grow == 12 else 6) for r in m['roads'] if d['id'] == 'bukchon' or street(d['id'], r)]).buffer(6).buffer(-6)
             keep += [Polygon(q.exterior) for q in parts(zone)] + [q.buffer(1) for q in g]
-        elif d['id'] in HALF: keep += [q.buffer(1) for q in g]  # (on its real outline: the wood comes up to it)
+        elif d['id'] in HALF or d['id'] in SNUG: keep += [q.buffer(1) for q in g]  # (on its real outline: the wood comes up to it)
         else:  # (laid out by hand: its yards and lawns stay open)
             keep += [q for q in parts(unary_union([q.buffer(14) for q in g]).buffer(-6))]
         for l in m.get('landmarks', []):
             if l['type'] == 'gimpoairport':  # the airfield and the square in front of it (src/game/gimpo-forecourt.js)
                 U, V, x, z = l['u'], l['v'], l['x'] + ox, l['z'] + oz
                 at = lambda u, v: (x + u * U[0] + v * V[0], z + u * U[1] + v * V[1])
-                keep += [Polygon([at(-95, 0), at(200, 0), at(200, 190), at(-95, 190)]).buffer(0)]
+                keep += [Polygon([at(a, b), at(c, b), at(c, d), at(a, d)]).buffer(0) for a, b, c, d in ((-95, 0, 146, 66), (5, 60, 75, 97), (75, 66, 145, 85), (145, 60, 166, 135))]  # (the square, the car park, the walk and the international side)
         for q in m.get('streams', []):
             keep.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 3, cap_style=2))
     keep += [Polygon(w['p']).buffer(1) for w in region.get('water', [])] + [Polygon(a['p']).buffer(1) for a in base['areas'] + green['areas']]
@@ -127,9 +130,16 @@ def main(work):
     grown = np.pad(closed, 1, constant_values=1) == 0
     grown = np.logical_or.reduce([np.roll(grown, q, (0, 1)) for q in ((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1))])[1:-1, 1:-1]
     ix = np.floor((pts[:, 0] - c['x0']) / C).astype(int); iz = np.floor((pts[:, 1] - c['z0']) / C).astype(int)
+    shut = secure.sites(work); d[shapely.STRtree(geo).query(shut, predicate='intersects')] = 1e9  # (military and security sites)
+    woods = [w for w in (Polygon(a[1]).buffer(0) for a in json.load(open(f'{work}/a.json')) if a[0] == 'wood' and len(a[1]) > 3) if w.area > 2000]
+    lone = np.unique(shapely.STRtree(shapely.points(pts)).query(woods, predicate='contains')[1]); d[[i for i in lone if not classes[i]]] = 1e9  # (up in the woods, and nobody says what it is: it may be one of them)
     d[(ix < 0) | (iz < 0) | (ix >= c['w']) | (iz >= c['h'])] = 1e9
     cand = np.nonzero(d < REACH)[0]
     hit = set(shapely.STRtree(geo[cand]).query(pieces, predicate='intersects')[1].tolist())  # (asked this way round, each big piece is prepared once)
+    cut = {}  # (by today's streets there a big building loses the corner that stands in the road, not all of it)
+    for k in set(shapely.STRtree(shapely.points(pts[cand])).query(unary_union(snug), predicate='contains').tolist()) & hit:
+        g = geo[cand[k]]; q = max(parts(g.difference(keep)), key=lambda q: q.area, default=None) if g.area > 50 else None
+        if q is not None and q.area > .6 * g.area: cut[k] = q.buffer(-.1); hit.discard(k)
     tiles = {}; n = 0; solid = 0; lanes = 0; streets_near = shapely.box(c['x0'], c['z0'], c['x0'] + c['w'] * C, c['z0'] + c['h'] * C) if REACH > 5000 else shapely.union_all(streets).buffer(REACH * .8, quad_segs=2); shapely.prepare(streets_near)
     tile_of = lambda x, z: tiles.setdefault((math.floor(x / TILE), math.floor(z / TILE)), {'b': [], 'r': [], 'g': [], 't': []})
     KINDS = ['A', 'B', 'C', 'D']  # (as src/game/quarter-fill.js LANES; no service roads, no footpaths: too many, too thin)
@@ -140,6 +150,7 @@ def main(work):
         l = l.simplify(.3).intersection(streets_near)
         off = [ground[i] for i in gtree.query(l, predicate='intersects')] + ([beds[i] for i in btree.query(l, predicate='intersects')] if w[0] in 'AB' else [])
         if off: l = l.difference(unary_union(off))
+        if w[0] == 'D' and shut.intersects(l): l = l.difference(shut)
         for q in parts(l):
             if q.geom_type != 'LineString' or q.length < 2: continue
             m = q.interpolate(.5, normalized=True); tx, tz = math.floor(m.x / TILE), math.floor(m.y / TILE)
@@ -155,7 +166,7 @@ def main(work):
             laid.append(LineString([(t0[0][0] * TILE + a * .1, t0[0][1] * TILE + b * .1) for a, b in p]).buffer(1.9))
     for k, i in enumerate(cand):
         if k in hit: continue
-        g = max(parts(geo[i]), key=lambda q: q.area, default=None)
+        g = cut.get(k) or max(parts(geo[i]), key=lambda q: q.area, default=None)
         if g is None: continue
         g = Polygon(g.exterior).simplify(.35)
         if len(g.exterior.coords) > 9 or g.area < 14 or not g.is_valid:
@@ -165,6 +176,7 @@ def main(work):
         ring = [(round(x / UNIT), round(z / UNIT)) for x, z in g.exterior.coords[:-1]]
         ring = [q for j, q in enumerate(ring) if q != ring[j - 1]]
         if len(ring) < 3: continue
+        if shut.intersects(g): continue
         rnd = random.Random(int(i))
         if heights[i] and heights[i] > 1: f = heights[i] / 3.3
         elif floors[i]: f = floors[i]
@@ -181,7 +193,7 @@ def main(work):
         tile_of(x, z)['b'].append(flat); n += 1; solid += open_
         built.append(g)
         if f >= TALL: feet.append(g)
-    lawns, trees = greens(work, streets_near, ground, built, feet, laid + [b.buffer(.5) for b in beds])
+    lawns, trees = greens(work, shut, streets_near, ground, built, feet, laid + [b.buffer(.5) for b in beds])
     for (tx, tz), kind, ring in lawns:
         c0 = [(round((x - tx * TILE) / .1), round((z - tz * TILE) / .1)) for x, z in ring]
         flat = [kind, *c0[0]]
