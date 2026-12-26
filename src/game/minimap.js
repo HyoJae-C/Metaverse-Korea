@@ -111,10 +111,12 @@ export function createMinimap(game) {
       }
     };
     map.drawFill?.(g, { k: s, ox: -p.x * s, oz: -p.z * s, dpr, box: [p.x - VIEW_M * 1.5, p.z - VIEW_M * 1.5, p.x + VIEW_M * 1.5, p.z + VIEW_M * 1.5], again: redraw, far: false }); // (the filled-in city: game/map-fill.js)
+    g.globalAlpha = map.drawFill ? 0.5 : 1; // (its real houses show through)
     g.fillStyle = CLOSED_FILL;
     g.beginPath(); // (one path, so no seams between the rectangles)
     for (const c of near('closed', closed)) c.p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - p.x) * s, (z - p.z) * s));
     g.fill();
+    g.globalAlpha = 1;
     for (const a of near('areas', areas)) { g.fillStyle = AREA[a.k] || '#bfe3a8'; poly(a.p); g.fill(); }
     g.lineCap = g.lineJoin = 'round';
     for (const rd of near('roads', map.roads || [])) {

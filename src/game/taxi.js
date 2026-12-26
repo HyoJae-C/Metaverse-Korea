@@ -7,7 +7,7 @@
 // fare; someone short of money is treated by you, or left behind.
 import { getLanguage, localName, t } from '../core/i18n.js';
 import { showBubble } from '../core/players.js';
-import { nearestCarRoad, roadsNear, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
+import { nearestCarRoad, noTaxiAt, noTaxiZones, taxiFare } from '../core/taxi.js';
 import { isGameNight } from '../core/show-clock.js';
 import { cabCode, driveTaxi, parseCab, playTaxi } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
@@ -173,7 +173,7 @@ export function createTaxi(game) {
       taxiTimers = [];
       $('taxi-ride').hidden = true;
       // On the street the taxi pulls in and you step out (game/taxi-car.js).
-      const road = game.mode === 'street' && nearestCarRoad(roadsNear(game.map, fx, fz), fx, fz);
+      const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
       if (asGuest) { // (a shared ride: the host's taxi drops us both, we step out of it with them)
         asGuest = false;
         const was = game.me.root.visible;
@@ -234,7 +234,7 @@ export function createTaxi(game) {
   // On the street the taxi first drives up and takes you (game/taxi-car.js),
   // then go() starts the ride; elsewhere go() at once.
   function pickUp(go) {
-    const road = game.mode === 'street' && nearestCarRoad(roadsNear(game.map, game.me.root.position.x, game.me.root.position.z), game.me.root.position.x, game.me.root.position.z);
+    const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
     if (!road) { go(); return; }
     if (game.riding) setRiding(false);
     clearGuide();

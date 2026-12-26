@@ -164,7 +164,7 @@ import { karaokeMsg, parseKaraoke } from './core/karaoke-game.js';
 import { createDuckBoats } from './game/duck-boats.js';
 import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
-import { whyNoTaxi, roadsNear } from './core/taxi.js';
+import { whyNoTaxi } from './core/taxi.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
 import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
@@ -953,7 +953,7 @@ const roadGraph = new RoadGraph(map.roads.filter((r) => !r.base)); // (the base 
 // Walking routes around walls: a grid of the 1.4 km round the walker
 // (core/nav-window.js), built the first time a route is needed; to a farther
 // place the grid leads round the walls to the streets that go there. 1.5 m cells: 2 m cells closed Bukchon's alleys.
-const nav = createNavWindow((b) => new NavGrid(collision.polys.map((q) => q.p), map.lanesNear ? map.roads.concat(map.lanesNear((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, 700)) : map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] }), bounds);
+const nav = createNavWindow((b) => new NavGrid(collision.polys.map((q) => q.p), map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] }), bounds);
 const routePlanner = createRoutePlanner(nav, roadGraph);
 function planRoute(ax, az, bx, bz) {
   const poly = routePlanner.plan(ax, az, bx, bz);
@@ -4115,7 +4115,6 @@ let quarterFill = null, laterHanok = null, alleyRise = null;
 if (QUARTER) import('./game/alley-cam.js').then((m) => { alleyRise = m.alleyRise; }).catch(() => {});
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
   quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, onTile: nav.add, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
-  map.lanesNear = quarterFill.lanesNear;
 }).catch(() => {});
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
@@ -4362,7 +4361,7 @@ import('./game/minimap.js').then(({ createMinimap }) => {
 // Taxi rides to a picked place on the map. (game/taxi.js, downloaded at the
 // first ride, or when a friend asks to share theirs.)
 // Why no taxi can come for you here (core/taxi.js), in words, or null.
-const taxiCantCome = () => { const p = myPlace(), k = whyNoTaxi({ outdoors: outdoors(), mountain: mode === 'street' && bukhan.on(p.x, p.z), roads: roadsNear(map, p.x, p.z), x: p.x, z: p.z }); return k && t(k); };
+const taxiCantCome = () => { const p = myPlace(), k = whyNoTaxi({ outdoors: outdoors(), mountain: mode === 'street' && bukhan.on(p.x, p.z), roads: map.roads, x: p.x, z: p.z }); return k && t(k); };
 const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => createTaxi({
   get map() { return map; }, get mode() { return mode; }, get me() { return me; },
   get interior() { return interior; }, get wallet() { return wallet; }, get riding() { return riding; }, $,

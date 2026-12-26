@@ -7,7 +7,6 @@ import { hillGround } from '../core/hill-ground.js';
 import { ridgeGround } from '../core/ridge-ground.js';
 import { ground as bukchonGround } from '../data/bukchon.js';
 import { quarterProps } from './quarter-props.js';
-import { openCity } from './quarter-city.js';
 import { addPlaces } from './quarter-places.js';
 import { quarterNanji } from './quarter-nanji.js';
 import { quarterParks, seeOverWater } from './quarter-parks.js';
@@ -116,8 +115,7 @@ export const quarterFetch = (fetchJson) => async (file) => {
 const BASE_ROAD_K = 0.6;
 const SNUG = new Set(['gimpo', 'bukhansan', 'banpo-jamwon']); // (districts still on today's map: their streets too, not their walks)
 export async function loadQuarter(map, region, fetchJson) {
-  const moved = {}, seoul = fetchJson('seoul.json');
-  map.closed = []; // (no land is "not built yet" any more: game/quarter-city.js)
+  const moved = {};
   for (const r of map.roads) if (r.d === 'base' || (SNUG.has(r.d) && r.k !== 'walk')) r.w *= BASE_ROAD_K;
   quarterWalls(map); // (first: the houses on Naksan stand on its ground)
   await Promise.all(QUARTER_DISTRICTS.map(async (id) => {
@@ -133,7 +131,6 @@ export async function loadQuarter(map, region, fetchJson) {
   quarterParks(map);
   quarterNanji(map, await fetchJson('quarter/nanji.json'));
   await addPlaces(map, fetchJson);
-  openCity(map, await seoul);
   seeOverWater(map);
   return quarterProps(map);
 }

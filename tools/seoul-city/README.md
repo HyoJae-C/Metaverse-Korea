@@ -130,6 +130,4 @@ and trees: a jittered grid inside them, and a ring at the foot of every block of
 
 Then run `python3 tools/seoul-city/build_fill_map.py`: all of it as one 0.5 MB
 picture (`fill/map.png`, 4 m a pixel), which the game's map shows until it is
-near enough to draw single houses (`src/game/map-fill.js`). All of Seoul can be
-walked (`src/game/quarter-city.js`): a negative number of storeys in a tile
-only says that the land was closed when the tiles were made.
+near enough to draw single houses (`src/game/map-fill.js`).
