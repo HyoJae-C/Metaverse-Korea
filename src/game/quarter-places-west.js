@@ -21,6 +21,21 @@ export const WEST = [
     apply: openStreets,
     draw: () => import('./boramae-grounds.js'),
   },
+  {
+    // The Anyangcheon's riverside park from Mokdong down to Gocheok Bridge
+    // (tools/seoul-city/build_anyangcheon.py), crossed by its low footbridges.
+    id: 'anyangcheon',
+    names: { anyangcheon: { ko: '안양천 체육공원', en: 'Anyangcheon Sports Park', ja: '安養川体育公園', zh: '安养川体育公园' } },
+    apply(map, data) { openStreets(map, data); map.decks = [...(map.decks || []), ...data.decks]; },
+    draw: () => import('./anyangcheon-grounds.js'),
+  },
+  {
+    // Gocheok Sky Dome, the ballpark across the bridge (tools/seoul-city/build_gocheok.py).
+    id: 'gocheok',
+    names: { gocheok: { ko: '고척스카이돔', en: 'Gocheok Sky Dome', ja: '高尺スカイドーム', zh: '高尺天空巨蛋' } },
+    apply: openStreets,
+    draw: () => import('./gocheok-grounds.js'),
+  },
 ];
 
 // The streets to a place, and what stands solid in it (tools/seoul-city/build_west.py).

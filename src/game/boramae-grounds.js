@@ -10,21 +10,10 @@
 // Loaded with import() when you come near; two draw calls of its own.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addSnowCover } from '../core/snow-cover.js';
 import { leafHash } from '../core/season.js';
 import { pointInPoly } from '../core/collision.js';
 import { build as buildPark } from './park-grounds.js';
-
-const over = (n) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 2 });
-
-function painted(geo, hex) {
-  const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(hex);
-  g.deleteAttribute('uv');
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  return g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-}
-const sheet = (p, y) => new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0);
-const shrunk = (p, k) => { const x0 = p.reduce((s, q) => s + q[0], 0) / p.length, z0 = p.reduce((s, q) => s + q[1], 0) / p.length; return p.map(([x, z]) => [x0 + (x - x0) * k, z0 + (z - z0) * k]); };
+import { benches, loop, meshes, painted, sheet, shrunk } from './place-paint.js';
 
 // An old plane l long, nose along +x, standing on its wheels.
 const PAINT = { heli: [0x5b6b45, 0x3d4a30], jet: [0x98a3ab, 0x6f7a83], prop: [0xb4b9b8, 0x6f7a80], cargo: [0x6f7a55, 0x4d5a40] };
@@ -67,10 +56,9 @@ export function plane(kind, l) {
 }
 
 export function build({ scene, data, groundY, lowSpec = false }) {
-  const park = buildPark({ scene, data, groundY, lowSpec }), flat = [], up = [];
-  const ring = (p, w, y, hex) => flat.push(...p.map((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2; return painted(sheet([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], y), hex); }));
+  const park = buildPark({ scene, data, groundY, lowSpec }), flat = [], up = benches(data.benches);
   flat.push(painted(sheet(data.track, 0.04), 0xb8583f), painted(sheet(data.lawn, 0.05), 0x8fc673));
-  ring(data.lawn, 0.07, 0.058, 0xf4f1ea); ring(shrunk(data.track, 0.985), 0.05, 0.058, 0xf4f1ea);
+  flat.push(...loop(data.lawn, 0.07, 0.058, 0xf4f1ea), ...loop(shrunk(data.track, 0.985), 0.05, 0.058, 0xf4f1ea));
   for (const q of data.planes) {
     flat.push(painted(sheet(q.pad, 0.07), 0xc9c6bd));
     up.push(plane(q.k, q.l).rotateY(-Math.atan2(q.u[1], q.u[0])).translate(q.x, 0.02, q.z));
@@ -83,19 +71,11 @@ export function build({ scene, data, groundY, lowSpec = false }) {
     up.push(painted(new THREE.ExtrudeGeometry(new THREE.Shape(arc), { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2), 0x5d8a4e));
     for (let k = 0; k < 5; k++) { const t = a + 0.35 + (b - a - 0.7) * k / 4, r = rr * (0.55 + 0.25 * (k % 2)); up.push(painted(new THREE.IcosahedronGeometry(0.07, 0).translate(rx + Math.cos(t) * r, 0.24, rz + Math.sin(t) * r), [0xd84a5f, 0xf2a3b3, 0xf7e3c0][(i + k) % 3])); }
   });
-  for (const [x, z, ry] of data.benches) for (const [w, h, d, y, back] of [[0.5, 0.03, 0.16, 0.12, 0], [0.5, 0.12, 0.03, 0.17, -0.08], [0.4, 0.11, 0.05, 0, 0]]) up.push(painted(new THREE.BoxGeometry(w, h, d).translate(0, y + h / 2, back).rotateY(ry).translate(x, 0, z), y ? 0x9a6b45 : 0x55595c));
   const xs = data.reeds.map((q) => q[0]), zs = data.reeds.map((q) => q[1]);
   for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.7) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.7) {
     const a = x + leafHash(x, z) * 0.5, b = z + leafHash(z, x) * 0.5, h = 0.35 + leafHash(a, b) * 0.35;
     if (pointInPoly(a, b, data.reeds)) up.push(painted(new THREE.ConeGeometry(0.13, h, 4, 1, true).translate(a, h / 2, b), leafHash(b, a) < 0.5 ? 0xc9b07a : 0xa9a869));
   }
-  const own = new THREE.Group();
-  own.name = 'boramae';
-  for (const [name, list, mat] of [['boramae-flat', flat, addSnowCover(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...over(2) }))], ['boramae-built', up, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true })]]) {
-    const m = new THREE.Mesh(mergeGeometries(list), mat);
-    m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = !lowSpec && list === up;
-    own.add(m);
-  }
-  park.group.add(own);
+  park.group.add(meshes('boramae', flat, up, lowSpec));
   return park;
 }
