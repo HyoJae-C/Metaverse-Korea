@@ -19,6 +19,10 @@ export function withSite(map, site) {
   return out;
 }
 
+// Seongsu Square is its southern row here (quarter/seongsu.json "squares"): the
+// notice boards line up along the lane, their backs to the shops.
+const BOARDS = { 'A-1': [['rank', -38.1, 26.5, -0.3575], ['free', -36.4, 27.1, -0.3575], ['ask', -22, 32.4, -0.3575], ['news', -20.3, 33.1, -0.3575]] };
+
 // What stands by DDP by its number elsewhere: the hall's door, the meeting spot, the
 // stamp, and the subway exit under today's plaza (moved in place, before the
 // stairwells are cut).
@@ -26,7 +30,7 @@ export function ddpMoves(region, ddp) {
   for (const st of region.subway?.stations || []) for (const e of st.exits || []) Object.assign(e, ddp.exits[st.id]?.[e.n]);
   return {
     stores: Object.fromEntries(Object.entries(ddp.stores).map(([id, at]) => [id, [at]])),
-    zones: (list) => { for (const z of list) if (ddp.zones[z.id]) z.at = ddp.zones[z.id]; return list; },
+    zones: (list) => { for (const z of list) { if (ddp.zones[z.id]) z.at = ddp.zones[z.id]; if (BOARDS[z.id]) z.boardsAt = BOARDS[z.id]; } return list; },
     stamps: (list) => list.map((s) => (ddp.stamps[s.id] ? { ...s, place: { ...s.place, at: ddp.stamps[s.id] } } : s)),
   };
 }

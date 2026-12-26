@@ -49,7 +49,9 @@ for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
     moveShops(stores, q.stores);
     const all = Object.values(q.stores).flat();
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 1.2, `${a} ${b}`)));
-    for (const s of stores) if (q.stores[s.id]) assert.ok(Math.hypot(s.at[0] - was.get(s.id)[0], s.at[1] - was.get(s.id)[1]) < 20, s.id);
+    // (Seongsu's shops may also have moved closer to its square)
+    const toSquare = ([x, z]) => (id === 'seongsu' ? Math.hypot(x + 25, z - 33) : 0);
+    for (const s of stores) if (q.stores[s.id]) assert.ok(Math.hypot(s.at[0] - was.get(s.id)[0], s.at[1] - was.get(s.id)[1]) < 20 || toSquare(s.at) < toSquare(was.get(s.id)), s.id);
   });
 }
 
@@ -62,6 +64,18 @@ test('a gallery out in the park keeps its own building, smaller, its door on the
     const near = map.buildings.filter((b) => b.p.some(([a, c]) => Math.hypot(a - x, c - z) < 8));
     assert.ok(near.length && near.some((b) => Math.abs(b.h - storeys * q.storey) < 1e-9), `${x}, ${z}`);
   }
+});
+
+test('Seongsu Square is its southern row, with real blocks and most of the shops round it', () => {
+  const q = load('quarter/seongsu.json'), m = load(region.districts.find((x) => x.id === 'seongsu').map), own = (o) => ({ ...o, d: 'seongsu' });
+  const map = { buildings: m.buildings.map(own), roads: m.roads.map(own), areas: m.areas.map(own), landmarks: [], blockers: [] };
+  applyQuarter(map, 'seongsu', q);
+  const square = map.areas.find((a) => a.k === 'plaza' && a.p.length === 7).p, mid = (p) => [0, 1].map((k) => p.reduce((n, c) => n + c[k], 0) / p.length);
+  const inside = ([x, z], p) => p.reduce((on, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !on : on; }, false);
+  assert.ok(!map.buildings.some((b) => inside(mid(b.p), square)), 'nothing built on it');
+  for (const at of [[-4, 42], [-14, 36], [-29.6, 30.6], [-38.1, 26.5], [-20.3, 33.1]]) assert.ok(inside(at, square), 'the start, the boards and the signpost are on it');
+  assert.ok(map.buildings.filter((b) => { const [x, z] = mid(b.p); return x > -56 && x < 6 && z > -2 && z < 34 && !inside([x, z], square); }).length > 12);
+  assert.ok(Object.values(q.stores).filter(([[x, z]]) => Math.hypot(x + 25, z - 33) < 40).length >= 25);
 });
 
 test('World Food Street, where Santa walks, is on the real street at the 1/4 size too', () => {

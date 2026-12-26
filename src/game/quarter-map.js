@@ -60,6 +60,11 @@ export function applyQuarter(map, id, data, offset = [0, 0], groundY = null) {
     .map((b) => ({ ...b, h: storeys * data.storey, p: b.p.map(([px, pz]) => [x + (px - x) * k, z + (pz - z) * k]) })));
   map.buildings = map.buildings.filter((b) => b.d !== id || !isPlain(b)).concat(rooms, data.buildings.map((f) => lift(unpackBuilding(f, data, id), groundY)));
   map.roads = map.roads.filter((r) => r.d !== id || !old(r)).concat(data.roads.map((r) => street(r, id, groundY)));
+  // (a square made smaller, with real blocks on the rest: [its first point today, its outline])
+  for (const [first, p] of data.squares || []) {
+    const a = map.areas?.find((o) => o.k === 'plaza' && at([o.p[0][0] - offset[0], o.p[0][1] - offset[1]]) === at(first));
+    if (a) a.p = p.map(([x, z]) => [x + offset[0], z + offset[1]]);
+  }
 }
 
 // Bukchon: hanok on the real plots, each on its terrace up the hill. The homes

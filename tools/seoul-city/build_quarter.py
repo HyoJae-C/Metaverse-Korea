@@ -38,12 +38,25 @@ STAYS = {'songpa': {'Modu Land Bridge'}}
 def street(id, r):
     en = (r.get('n') or {}).get('en')
     return r['k'] != 'walk' and (en in REDO.get(id, ()) or (plain(r) and en not in STAYS.get(id, ())))
+# Seongsu's shops close in on its square (Yozi 2026-12-26: "가게들도 조금더 밀집해야될것같아
+# 광장근처로"): at this share of their way from it. Not the info centre, the bank by the
+# station, the fish market, the hut in the woods, the batting cages and the arcade, which are places of their own.
+CLOSER = {'seongsu': ([-25, 33], .5, 165, {'info-center', 'seoul-bank-seongsu', 'seongsu-fishmarket', 'hut-hedgehog', 'homerun-batting', 'punch-arcade', 'seongsu-popup-escape'})}
+def closer(id, s, at):
+    c, k, reach, stay = CLOSER.get(id, (at, 1, 0, ()))
+    return at if s['id'] in stay or s['id'] in ASTREET or not 20 < math.dist(at, c) < reach else [c[0] + (at[0] - c[0]) * k, c[1] + (at[1] - c[1]) * k]
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
 VILLAGE = 'bukchon'
 FRONT_K = 3.3 / 4 / 3.2  # a hanok's parts against today's (core/world-scale.js FRONT_K)
 
 load = lambda f: json.load(open(ROOT + f))
+
+# Today's Seongsu Square, 75 m long and 36 m deep, is six real blocks at 1/4. It
+# keeps the southern row, from the lane by Ongi Cafe down to the alleys; the four
+# blocks to the north are the real ones again (Yozi 2026-12-26: small people fill
+# less of it). By the first point of the area it replaces.
+SQUARES = {'seongsu': [[[-55.9, -7.6], [[-64.4, 15.2], [-40.2, 24], [-24.3, 29.8], [5.6, 41.5], [6.3, 41.7], [2, 53.1], [-68.7, 26.6]]]]}
 
 def parts(g):
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type in ('Polygon', 'LineString')]
@@ -71,7 +84,10 @@ def shop_bays(L):  # (core/hanok.js shopBays)
     return [-L / 2 + .3 + (i + .5) * (L - .6) / n for i in range(n)]
 
 # A shop whose nearest wall is in a yard nobody can walk into: looked for from the street outside it.
-ASTREET = {'banjjak-earrings': [-1119.5, -717.4]}
+ASTREET = {'banjjak-earrings': [-1119.5, -717.4],
+           'golmok-chicken': [-17.3, 28.1], 'chorok-plants': [-27.5, 24.2],  # (back on the square: they left it when #1305 opened it up)
+           # (from farther out to the row that faces it)
+           'tracer': [-53, 18.5], 'kiwami-sushi': [-48, 20.3], 'monoroom': [-43, 22.2], 'lip-blue': [-37.5, 24.1], 'basic-mood': [-13, 32.8], 'name-studio': [-5, 36]}
 
 def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtree):
     """Bukchon: the real plots along the real lanes, drawn as hanok
@@ -180,6 +196,8 @@ def main(work, ids):
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
     maps = {d['id']: (half(load(d['map'])) if d['id'] in HALF else load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
+    for id, list_ in SQUARES.items():
+        for a in maps[id][0]['areas']: a['p'] = next((p for at, p in list_ if a['k'] == 'plaza' and a['p'][0] == at), a['p'])
     # (The sites build_ddp.py and build_stream.py made: run those first.)
     ddp = load('quarter/ddp.json'); freed = {}
     for id, file in SITES.items():
@@ -293,6 +311,7 @@ def main(work, ids):
             out.append(flat); polys.append(Polygon([(x * UNIT, z * UNIT) for x, z in ring]))
         ptree = shapely.STRtree(polys)
         blocked = lambda x, z, r: len(ptree.query(Point(x, z).buffer(r), predicate='intersects')) > 0 or not zone.contains(Point(x, z))
+        fronts = unary_union([Polygon(p) for _, p in SQUARES.get(id, [])])  # (a square's row may stand back from the lane)
         for g in polys:
             c = list(shapely.geometry.polygon.orient(g, 1).exterior.coords)
             for (x1, z1), (x2, z2) in zip(c, c[1:]):
@@ -302,7 +321,8 @@ def main(work, ids):
                 k = max(1, int(L / SHOP_GAP))
                 for j in range(k):
                     f = (j + .5) / k; x, z = x1 + (x2 - x1) * f, z1 + (z2 - z1) * f
-                    if bed.distance(Point(x + nx * .6, z + nz * .6)) < 1.6: walls.append((x, z, nx, nz))
+                    front = Point(x + nx * .6, z + nz * .6)
+                    if bed.distance(front) < 1.6 or (fronts.distance(front) < 4.5 and fronts.distance(front) < fronts.distance(Point(x, z))): walls.append((x, z, nx, nz))
         W = np.array([w[:2] for w in walls])
         moved = {}; taken = []; far = []
         for s in stores:
@@ -310,7 +330,8 @@ def main(work, ids):
             if not zone.contains(Point(s['at'])): continue
             spots = []
             for at in [ASTREET.get(s['id'], s['at']), *[e['at'] for e in s.get('doors', [])]]:
-                D = np.hypot(*(W - at).T)
+                D = np.hypot(*(W - closer(id, s, at)).T)
+                if D.min() > 12: D = np.hypot(*(W - at).T)  # (closer in, no street there)
                 if D.min() > 12: continue  # in a landmark's own building, away from the streets
                 for i in np.argsort(D):
                     x, z, nx, nz = walls[i]
@@ -330,7 +351,7 @@ def main(work, ids):
             'dropRoads': [r['p'][0] for r in old if not plain(r) and r not in streets]}.items() if v}
         os.makedirs(ROOT + 'quarter', exist_ok=True)
         f = f'{ROOT}quarter/{id}.json'
-        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], **own_roads, 'roads': roads, 'buildings': out, **({'rooms': rooms} if rooms else {}), 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'unit': UNIT, 'storey': STOREY, 'keepRoads': [m['roads'][i]['p'][0] for i in keep], **own_roads, 'roads': roads, 'buildings': out, **({'rooms': rooms} if rooms else {}), **({'squares': SQUARES[id]} if id in SQUARES else {}), 'stores': moved}, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
         print(f"{id}: {len(made)} made blocks -> {len(out)} real buildings (height known {known}), {len(roads)} road pieces, {len(moved)} shops moved, median {np.median(far or [0]):.1f} m, max {max(far or [0]):.1f} m; {os.path.getsize(f) // 1024} KB")
 
 if __name__ == '__main__':
