@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { applyQuarter } from '../src/game/quarter-map.js';
 import { withSite, ddpMoves } from '../src/game/quarter-sites.js';
 import { mergeDistricts } from '../src/core/districts.js';
@@ -15,7 +16,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
 const { nearestFacade } = await import('../src/core/storefronts.js');
 
-const R = 0.35 * 0.47, root = new URL('../public/regions/another-seoul/', import.meta.url);
+const R = 0.35 * PEOPLE_Q, root = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
 const region = read('region.json'), ddp = read('quarter/ddp.json'), offset = region.districts.find((d) => d.id === 'euljiro').offset;
 const moves = ddpMoves(region, ddp);

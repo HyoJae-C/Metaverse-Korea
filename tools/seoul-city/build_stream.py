@@ -2,7 +2,7 @@
 src/game/quarter-sites.js): the channel 24 m wide today becomes 5.5 m (Yozi
 2026-12-26), on the same centre line, every bridge and stair at its spot along
 it. What people use down there (stairs, rails, lanterns, headroom under the
-bridges) goes by the people, 47%. The road each side comes in beside it, and
+bridges) goes by the people, 57%. The road each side comes in beside it, and
 today's made-up rows give way to real blocks.
 
   python3 tools/seoul-city/build_stream.py
@@ -13,7 +13,7 @@ import json, math
 from shapely.geometry import LineString, Point, Polygon
 from build_quarter import ROOT, load, parts
 
-K = 0.47  # what people use, against today's size
+K = 0.57  # what people use, against today's size
 WIDE, WATER, DEEP = 5.5, 1.9, 1.7  # m: the channel, its water (the real one is 1.4 to 4.9 at 1/4) and its depth (about 1.1 at 1/4: deeper, to walk under the bridges)
 ROAD = {'w': 2.6, 'off': 5.5}  # Cheonggyecheon-ro each side: its middle from the stream's (the real one: 4 to 5 m), clear of the stairs
 BRIDGE_WALK = 0.9            # m of balustrade each side of a bridge's walk, stream metres
@@ -65,7 +65,7 @@ def main():
     base = next(b for b in m['blockers'] if b.get('why', '').startswith('Bosingak')); square = next(a for a in m['areas'] if a.get('why', '').startswith('Bosingak'))
     near = lambda p: [round(B['at'][0] + (p[0] - bell['x']) * B['sc'][0], 2), round(B['at'][1] + (p[1] - bell['z']) * B['sc'][0], 2)]
     x0, z0, x1, z1 = B['plaza']; areas.append({**square, 'p': [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]})
-    out = {'why': 'Cheonggyecheon at 1/4; its stairs, rails, lanterns and depth by the people (47%)',
+    out = {'why': 'Cheonggyecheon at 1/4; its stairs, rails, lanterns and depth by the people (57%)',
            'drop': {'roads': [r['p'][0] for r in cg('roads')], 'buildings': [b['p'][0] for b in cg('buildings')], 'areas': [a['p'][0] for a in [*cg('areas'), square]], 'blockers': [base['p'][0]], 'landmarks': [[l['x'], l['z']] for l in (bell, sign)], 'streams': [s['at']]},
            'roads': roads, 'buildings': [], 'areas': areas, 'streams': [big], 'blockers': [{**base, 'p': [near(p) for p in base['p']]}],
            'landmarks': [{**bell, 'x': B['at'][0], 'z': B['at'][1], 'sc': B['sc'], 'go': B['go']}, {**sign, 'x': B['sign'][0], 'z': B['sign'][1]}],

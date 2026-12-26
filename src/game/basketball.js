@@ -6,6 +6,7 @@
 // the moves and their texts download the first time the panel opens.
 import { COURT_RADIUS, COURT_STAND, makeBall, makeCourt } from '../core/basketball-court.js';
 import * as THREE from 'three';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { buzz } from '../core/haptics.js';
 import { t } from '../core/i18n.js';
 import { lazyPanel } from '../core/lazy-panel.js';
@@ -17,13 +18,15 @@ export function createBasketball(game) {
   let court = null, courtBall = null;
   if (courtLm) {
     court = makeCourt();
-    court.group.position.set(courtLm.x, 0, courtLm.z);
+    court.group.position.set(courtLm.x, 0.03 * (1 - PEOPLE_K), courtLm.z);
     court.group.rotation.y = courtLm.ry || 0;
+    court.group.scale.setScalar(PEOPLE_K); // (a court for the people on it)
     court.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
     scene.add(court.group);
     court.group.updateMatrixWorld(true);
     courtBall = makeBall();
     courtBall.visible = false;
+    courtBall.scale.setScalar(PEOPLE_K);
     scene.add(courtBall);
   }
   let basketShot = null; // the move playing (ShotPlayer)
@@ -90,7 +93,7 @@ export function createBasketball(game) {
     if (game.mode !== 'street' || game.riding) { stopBasketShot(); basketUi.close(); return; }
     const s = basketShot.step(dt);
     p.x = s.x; p.z = s.z;
-    basketY = s.y;
+    basketY = s.y * PEOPLE_K;
     game.me.root.rotation.y = s.ry;
     game.me.setTrick({ spin: s.spin }, s.y);
     game.speed01 = s.speed;

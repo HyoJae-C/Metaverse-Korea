@@ -3,12 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { walkIns } from '../src/game/quarter-landmarks.js';
 import { CollisionMap, pointInPoly } from '../src/core/collision.js';
 import { mergeDistricts } from '../src/core/districts.js';
 import { BED_SPOTS, farmToLocal, farmToWorld } from '../src/core/farm-site.js';
 
-const K = 0.47, R = 0.35 * K;
+const K = PEOPLE_Q, R = 0.35 * K;
 const load = (id) => ({ id, offset: [0, 0], map: JSON.parse(readFileSync(new URL(`../public/regions/another-seoul/districts/${id}.json`, import.meta.url), 'utf8')) });
 const mid = (p) => [0, 1].map((i) => (Math.min(...p.map((q) => q[i])) + Math.max(...p.map((q) => q[i]))) / 2);
 
@@ -31,7 +32,7 @@ test('the open homes shrink round their gates, and you can still walk in', () =>
   assert.equal(oh.sc[0], oh.sc[1]);
 });
 
-test('the farm is 47% round its door, and a bed is found where it is drawn', () => {
+test('the farm is 57% round its door, and a bed is found where it is drawn', () => {
   const map = mergeDistricts([load('itaewon')]), door = farmToWorld(map.landmarks.find((l) => l.type === 'farm'), 0, 6.9);
   walkIns(map, K);
   const spot = map.landmarks.find((l) => l.type === 'farm'), now = farmToWorld(spot, 0, 6.9);

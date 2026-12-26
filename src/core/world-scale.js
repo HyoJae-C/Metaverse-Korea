@@ -1,5 +1,6 @@
 // The all-1/4 size switch (Yozi 2026-12-26: buildings and landmarks at 1/4
-// of real, people at a third of a real person = 0.47x today's 1.2 m chibi).
+// of real, people at 40% of a real person = 0.57x today's 1.2 m chibi;
+// 33% was tried first, 40% is easier to see on a phone).
 // Off unless the page is opened with ?scale=quarter, so the live game is
 // unchanged while the move is built behind it; ?scale=now turns it off again.
 // The choice stays for the tab (sessionStorage), so a reload keeps it.
@@ -16,15 +17,26 @@ function pick() {
   } catch { return false; }
 }
 export const QUARTER = typeof location !== 'undefined' && pick();
-// A person on the street, against today's size.
-export const PEOPLE_K = QUARTER ? 0.47 : 1;
+// A person on the street, against today's size. (Also K in tools/seoul-city/
+// build_lake.py and build_stream.py: build those again with it.)
+export const PEOPLE_Q = 0.57;
+export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
+// How far the camera stands, against a body as many times smaller: a little
+// nearer than today, so you see yourself well and as much of the street.
+export const CAM_K = QUARTER ? 0.47 / PEOPLE_Q : 1;
+// The taxi is a real car's size today, where a person is 0.7 of one: 40%
+// of real, as the people are. (Benches are PEOPLE_K: lower, and the feet of
+// someone sitting would go into the ground.)
+export const TAXI_K = QUARTER ? 0.4 : 1;
+// How high up its storey a shop's door goes: a little higher beside the people.
+export const DOOR_TOP = QUARTER ? 0.91 : 0.82;
 // The trees are 1/4 already but for their trunks and limbs, drawn stout for
 // the bigger person: this much of that beside the smaller one.
 export const TRUNK_K = QUARTER ? 0.55 : 1;
 // Walking, running and riding on the street, against today's speed: halfway
 // between today's and what the smaller body would do (Yozi 2026-12-26: "or
 // something in between"). The legs move at today's pace.
-export const PACE_K = QUARTER ? 0.735 : 1;
+export const PACE_K = QUARTER ? (1 + PEOPLE_Q) / 2 : 1;
 // A storey and a window bay of the made walls (core/facades.js).
 export const STOREY_NOW = 3.2, BAY_NOW = 3;
 export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;

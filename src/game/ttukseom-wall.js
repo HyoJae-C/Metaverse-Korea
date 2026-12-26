@@ -6,6 +6,7 @@
 // at for now (game/climb-wall-near.js says so). In its own metres: the
 // wall's back along x at z 0, its front towards +z.
 import * as THREE from 'three';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { mergeStatic } from '../core/merge-static.js';
 
 const SHOW = 280; // m: drawn from here
@@ -159,11 +160,12 @@ export const WALL_BLOCKS = [
 export function createTtukseomWall(game) {
   const { x, z, ry } = game.spot;
   const g = makeTtukseomWall();
-  g.position.set(x, 0, z);
+  g.position.set(x, 0.03 * (1 - PEOPLE_K), z);
   g.rotation.y = ry;
+  g.scale.setScalar(PEOPLE_K); // (the real 15 m tower at 1/4, then)
   game.scene.add(g);
   const s = Math.sin(ry), c = Math.cos(ry);
-  const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const W = (lx, lz) => [x + (lx * c + lz * s) * PEOPLE_K, z + (lz * c - lx * s) * PEOPLE_K];
   game.collision.add(WALL_BLOCKS.map(({ r: [x0, z0, x1, z1], low }) => ({ p: [W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1)], low })));
   return { group: g, update(d) { g.visible = d < SHOW; } };
 }

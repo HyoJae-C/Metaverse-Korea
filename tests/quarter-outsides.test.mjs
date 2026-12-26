@@ -6,6 +6,7 @@ import { lowerOutsides, LOWER } from '../src/game/quarter-outsides.js';
 import { SHRUNK } from '../src/game/quarter-landmarks.js';
 import { PLACES, placeOf } from '../src/core/shrunk-places.js';
 import { CollisionMap } from '../src/core/collision.js';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 
 const box = (x0, z0, x1, z1) => ({ p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] });
 const jongmyo = () => ({
@@ -48,4 +49,18 @@ test('City Hall goes back to its real spot at 1/4', () => {
 
 test('nothing is made smaller twice', () => {
   for (const s of SHRUNK) assert.ok(!LOWER[s.type], s.type);
+});
+
+test('the skate park and the court go down with the people, blockers and sign too', () => {
+  const map = {
+    landmarks: [{ type: 'skatepark', x: 100, z: 50 }, { type: 'sign', x: 110, z: 82 }, { type: 'basketball', x: 200, z: 50 }, { type: 'sign', x: 260, z: 50 }],
+    blockers: [box(90, 40, 92, 44), box(199, 44, 201, 45), box(230, 50, 232, 52)],
+  };
+  lowerOutsides(map);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  assert.deepEqual(map.landmarks[0].sc, [PEOPLE_Q, PEOPLE_Q]);
+  near(map.landmarks[1].x, 100 + 10 * PEOPLE_Q); near(map.landmarks[1].z, 50 + 32 * PEOPLE_Q);
+  assert.equal(map.landmarks[3].x, 260, 'a sign elsewhere stays');
+  near(map.blockers[0].p[0][0], 100 - 10 * PEOPLE_Q); near(map.blockers[1].p[0][1], 50 - 6 * PEOPLE_Q);
+  assert.equal(map.blockers[2].p[0][0], 230);
 });

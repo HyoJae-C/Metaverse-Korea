@@ -3,6 +3,7 @@
 // then loads the wall itself (game/ttukseom-wall.js). Small on purpose: this
 // is in the first download, the wall is not.
 import { t } from '../core/i18n.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 const LOAD = 220; // m: build it
 const TALK = 6; // m from the foot of the wall: the button
@@ -16,7 +17,7 @@ export function createClimbWallNear(game) {
     .then(({ createTtukseomWall }) => (wall = createTtukseomWall(game)))
     .catch((e) => { loading = null; console.warn('climbing wall', e); return null; }));
   // Where you stand to look up at it: in front of the tower.
-  const foot = s && [s.x + 5 * Math.sin(s.ry), s.z + 5 * Math.cos(s.ry)];
+  const foot = s && [s.x + 5 * PEOPLE_K * Math.sin(s.ry), s.z + 5 * PEOPLE_K * Math.cos(s.ry)];
   return {
     // Every frame on the street.
     update(p) {
@@ -25,7 +26,7 @@ export function createClimbWallNear(game) {
       if (wall) wall.update(d); else if (d < LOAD) load();
     },
     act(p) {
-      if (!wall || Math.hypot(p.x - foot[0], p.z - foot[1]) > TALK) return null;
+      if (!wall || Math.hypot(p.x - foot[0], p.z - foot[1]) > TALK * PEOPLE_K) return null;
       return { key: 'climbwall', label: '🧗 ' + t('climbWall.name'), run: () => game.toast('🚧 ' + t('climbWall.soon')) };
     },
   };

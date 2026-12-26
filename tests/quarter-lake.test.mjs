@@ -1,7 +1,8 @@
-// Seokchon Lake's real shore and the 47% island (?scale=quarter): src/game/quarter-lake.js
+// Seokchon Lake's real shore and the 57% island (?scale=quarter): src/game/quarter-lake.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { quarterLake } from '../src/game/quarter-lake.js';
 import { mergeDistricts } from '../src/core/districts.js';
 import { CollisionMap, pointInPoly } from '../src/core/collision.js';
@@ -25,17 +26,17 @@ test('the lake is its real size, on one shore, with the island in it', () => {
   assert.equal(map.areas.filter((a) => a.sunk).length, 2);
 });
 
-test('the island room is 47%, on the island drawn in the lake, and its doors come along', () => {
+test('the island room is 57%, on the island drawn in the lake, and its doors come along', () => {
   const { q } = make(), stores = read('stores.json').stores.filter((s) => s.id.startsWith('another-land'));
   q.park(stores);
   const { open } = stores.find((s) => s.open), drawn = lake.parks.at(-1);
-  assert.equal(open.k, 0.47);
+  assert.equal(open.k, PEOPLE_Q);
   for (const p of open.lawn) { const [x, z] = world(open, p); assert.ok(Math.min(...drawn.map(([a, b]) => Math.hypot(a - x, b - z))) < 0.15); }
   for (const s of stores) assert.ok(pointInPoly(...s.at, drawn), s.id);
 });
 
 test('you can cross the bridge and walk round the lake, but not onto the water', () => {
-  const { map } = make(), col = new CollisionMap(map.blockers.concat(map.buildings)), r = 0.35 * 0.47;
+  const { map } = make(), col = new CollisionMap(map.blockers.concat(map.buildings)), r = 0.35 * PEOPLE_Q;
   const road = (en) => map.roads.find((o) => o.n?.en === en);
   for (const en of ['Modu Land Bridge', 'Seokchon Lake walk', 'Songpa-daero']) {
     const { p } = road(en);

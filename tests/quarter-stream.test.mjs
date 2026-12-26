@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { applyQuarter } from '../src/game/quarter-map.js';
 import { SITES, withSite } from '../src/game/quarter-sites.js';
 import { mergeDistricts } from '../src/core/districts.js';
@@ -11,7 +12,7 @@ import { frameOf, holesOf, lowBlockers, streetBlockers, streamAt, streamUV, edge
 import { paradeRoutes, along } from '../src/core/lantern-parade.js';
 import { BOSINGAK, BOSINGAK_NOW, smallBosingak } from '../src/data/bosingak.js';
 
-const R = 0.35 * 0.47, root = new URL('../public/regions/another-seoul/', import.meta.url);
+const R = 0.35 * PEOPLE_Q, root = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
 const region = read('region.json'), offsetOf = (id) => region.districts.find((d) => d.id === id).offset;
 const today = mergeDistricts([{ id: 'gyeongbokgung', offset: offsetOf('gyeongbokgung'), map: read('districts/gyeongbokgung.json') }]);
@@ -27,7 +28,7 @@ test('one stream, 5.5 m wide on the same line, every bridge and stair where it w
   assert.ok(Math.abs(d(F.toWorld(100, -s.w / 2), F.toWorld(100, s.w / 2)) - 5.5) < 0.05);
   for (const n of ['bridges', 'stairs', 'stones']) s[n].forEach((b, i) => assert.ok(d(F.toWorld(b.u, 0), F0.toWorld(was[n][i].u, 0)) < 0.1, `${n} ${i}`));
   for (const [u, v] of [[50, 3], [700, -4], [2000, 1]]) { const [a, b] = streamUV(s, ...F.toWorld(u, v)); assert.ok(Math.abs(a - u) < 0.01 && Math.abs(b - v) < 0.01); }
-  assert.ok(holesOf(s)[0].every(([x, z]) => Math.abs(streamUV(s, x, z)[1]) * k < 4.1));
+  assert.ok(holesOf(s)[0].every(([x, z]) => Math.abs(streamUV(s, x, z)[1]) * k < 4.2));
 });
 
 test('every stair takes you down to the water and every bridge across', () => {

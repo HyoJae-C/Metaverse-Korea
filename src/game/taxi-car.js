@@ -5,7 +5,7 @@
 // near see it too (the 'cab' code below); downloaded with the taxi code, never with the game.
 import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
-import { PEOPLE_K } from '../core/world-scale.js';
+import { PEOPLE_K, TAXI_K } from '../core/world-scale.js';
 
 const ARRIVE_S = 2.4, BOARD_S = 0.5, LEAVE_S = 1.6; // seconds: drive up, get in (or out), pull away
 const IN_S = 1.4; // seconds to pull in at the drop-off
@@ -140,13 +140,13 @@ function buildTaxi(santa = false) {
   g.userData.santa = santa;
   driver.root.userData.person = false; // (a part of the taxi, not a person culled when far)
   driver.root.position.set(DRIVER_SEAT.x, DRIVER_SEAT.y, DRIVER_SEAT.z);
-  driver.root.scale.setScalar(DRIVER_SEAT.scale / PEOPLE_K); // (the car is PEOPLE_K on the street, and so is a character: once, not twice)
+  driver.root.scale.setScalar(DRIVER_SEAT.scale / PEOPLE_K); // (the street's own size is taken off again: the driver goes by the car)
   g.add(driver.root);
   g.userData.driver = driver;
   // A soft shadow under it.
   const sh = add(new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })), 0, 0.02, 0);
   sh.rotation.x = -Math.PI / 2;
-  g.scale.setScalar(PEOPLE_K);
+  g.scale.setScalar(TAXI_K);
   return g;
 }
 

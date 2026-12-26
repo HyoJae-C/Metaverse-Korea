@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadRegionMap } from '../src/core/districts.js';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { quarterWalls } from '../src/game/quarter-walls.js';
 import { shrinkLandmarks } from '../src/game/quarter-landmarks.js';
@@ -12,6 +13,7 @@ import { smallGate } from '../src/game/city-wall-parts.js';
 import { GROUPS, spotAt } from '../src/game/gimpo-forecourt.js';
 import * as THREE from 'three';
 
+const BODY = 0.35 * PEOPLE_Q;
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
 const map = await loadRegionMap(read('region.json'), async (f) => read(f));
@@ -29,8 +31,8 @@ test('the wall is 1/4 high, and the small gates 1/4 with the wall on to them', (
   for (const [g, ox, oz] of gates) {
     const c = Math.cos(g.ry), s = Math.sin(g.ry), at = (u, v) => [g.x + ox + u * c + v * s, g.z + oz - u * s + v * c];
     assert.ok(Math.abs(g.W - 5.1 * 4 / 7) < 1e-9, g.n.en);
-    for (let v = -1.2; v <= 1.2; v += 0.1) assert.ok(!solid.blocked(...at(0, v), 0.165), `${g.n.en}: the arch is open`);
-    for (const u of [-2.2, -1.7, -1, 1, 1.7, 2.2]) assert.ok([-1, -0.6, -0.3, 0, 0.3, 0.6].some((v) => solid.blocked(...at(u, v), 0.165)), `${g.n.en}: shut at ${u}`);
+    for (let v = -1.2; v <= 1.2; v += 0.1) assert.ok(!solid.blocked(...at(0, v), BODY), `${g.n.en}: the arch is open`);
+    for (const u of [-2.2, -1.7, -1, 1, 1.7, 2.2]) assert.ok([-1, -0.6, -0.3, 0, 0.3, 0.6].some((v) => solid.blocked(...at(u, v), BODY)), `${g.n.en}: shut at ${u}`);
     const size = new THREE.Box3().setFromObject(smallGate(g, 'g')).getSize(new THREE.Vector3());
     assert.ok(size.x < 3.6 && size.y < 2.5, `${g.n.en} ${size.x} ${size.y}`);
   }

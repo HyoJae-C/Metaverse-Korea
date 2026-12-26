@@ -45,6 +45,9 @@ def shop_bays(L):  # (core/hanok.js shopBays)
     n = 3 if L > 16 else 2
     return [-L / 2 + .3 + (i + .5) * (L - .6) / n for i in range(n)]
 
+# A shop whose nearest wall is in a yard nobody can walk into: looked for from the street outside it.
+ASTREET = {'banjjak-earrings': [-1119.5, -717.4]}
+
 def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtree):
     """Bukchon: the real plots along the real lanes, drawn as hanok
     (core/hanok.js). Which plots hold a hanok is not on record, so every small
@@ -62,7 +65,7 @@ def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtr
     stays.append(shapely.box(oh['x'] - oh['w'] / 2 * k, oh['z'] - oh['d'] / 2 * k, oh['x'] + oh['w'] / 2 * k, oh['z'] + oh['d'] / 2 * k + 2))
     stays[-1] = shapely.affinity.translate(stays[-1], ox, oz)
     keep = [b['p'][0] for b in m['blockers'] if any(s.contains(poly(b['p']).centroid) for s in stays)]
-    # (the three homes are drawn at 47% round their gates: src/game/quarter-landmarks.js walkIns)
+    # (the three homes are drawn at the people's size round their gates: src/game/quarter-landmarks.js walkIns)
     homes = [b for b in m['buildings'] if b.get('visit')]
     for i, b in enumerate(homes):
         x0, z0, x1, z1 = poly(b['p']).bounds; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; ux, uz = b['fr']
@@ -269,7 +272,7 @@ def main(work, ids):
             if s['id'] in ddp['stores'] or s.get('open') or s.get('hanpark') or s.get('below') or s.get('carts') or s.get('front') == 'landmark' or 'at' not in s: continue
             if not zone.contains(Point(s['at'])): continue
             spots = []
-            for at in [s['at'], *[e['at'] for e in s.get('doors', [])]]:
+            for at in [ASTREET.get(s['id'], s['at']), *[e['at'] for e in s.get('doors', [])]]:
                 D = np.hypot(*(W - at).T)
                 if D.min() > 12: continue  # in a landmark's own building, away from the streets
                 for i in np.argsort(D):

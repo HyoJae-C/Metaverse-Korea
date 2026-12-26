@@ -3,13 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PEOPLE_Q } from '../src/core/world-scale.js';
 import { smallerGardens } from '../src/game/quarter-landmarks.js';
 
 const read = () => JSON.parse(readFileSync(new URL('../public/regions/another-seoul/map.json', import.meta.url)));
 const mid = (p) => [0, 1].map((k) => (Math.min(...p.map((q) => q[k])) + Math.max(...p.map((q) => q[k]))) / 2);
 
 test('a garden shrinks with its benches, their blockers and the walk to it', () => {
-  const was = read(), map = read(), k = 0.47;
+  const was = read(), map = read(), k = PEOPLE_Q;
   smallerGardens(map, k);
   const g = map.landmarks.find((l) => l.type === 'rosegarden');
   const on = (m) => m.landmarks.filter((l) => l.type === 'bench' && Math.hypot(l.x - g.x, l.z - g.z) < 12).map((l) => Math.hypot(l.x - g.x, l.z - g.z));

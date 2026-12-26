@@ -1,11 +1,11 @@
-"""Seokchon Lake's real shore at 1/4 and Modu Land's island at 47% on it, for
+"""Seokchon Lake's real shore at 1/4 and Modu Land's island at 57% on it, for
 the all-1/4 size (?scale=quarter): public/regions/another-seoul/quarter/lake.json,
 put into the map by src/game/quarter-lake.js.
 
     python3 tools/seoul-city/build_lake.py <data dir>      # a.json: extract.py
 
 The shore is OpenStreetMap's (c OpenStreetMap contributors, ODbL). The island is
-the game's own (Yozi 2026-12-26: as small as the people on it, 47%), on the real
+the game's own (Yozi 2026-12-26: as small as the people on it, 57%), on the real
 one's place; the walk, rails, lamps, benches and cherry trees are laid out along
 the shore, not surveyed.
 """
@@ -14,9 +14,9 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union, split
 
 R = os.path.join(os.path.dirname(__file__), '../../public/regions/another-seoul/')
-K = 0.47          # src/core/world-scale.js PEOPLE_K
-LANDING_Z = 980   # where the bridge from the north shore meets the island (x stays)
-BRIDGE_W = 4.7    # today's 10 m at K
+K = 0.57          # src/core/world-scale.js PEOPLE_K
+LANDING_Z = 984   # where the bridge from the north shore meets the island (x stays)
+BRIDGE_W = 5.7    # today's 10 m at K
 MID = (1035, 960) # the landmark's own middle
 r1 = lambda v: round(v + 0.0, 1)
 pts = lambda ring: [[r1(x), r1(z)] for x, z in ring]

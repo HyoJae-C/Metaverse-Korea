@@ -4,6 +4,7 @@
 // a rail under you is a grind. Tricks in a row make a combo; landing banks
 // it into today's score and your best combo (just for fun, no coins).
 import { GRIND_NAME, bankPoints, inPark, parkGround, railNear } from '../core/skatepark.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { buzz } from '../core/haptics.js';
 import { dayKey } from '../core/daily.js';
@@ -67,7 +68,8 @@ export function createSkate(game) {
   // Every frame on the street, before the ground height is used.
   function skateTick(dt, p) {
     const was = game.inSkate;
-    const lx = skateLm ? p.x - skateLm.x : 1e9, lz = skateLm ? p.z - skateLm.z : 1e9;
+    // (the park's own metres: it is drawn at PEOPLE_K, as the people in it, so the ramps throw as far as ever)
+    const lx = skateLm ? (p.x - skateLm.x) / PEOPLE_K : 1e9, lz = skateLm ? (p.z - skateLm.z) / PEOPLE_K : 1e9;
     game.inSkate = game.mode === 'street' && !!skateLm && inPark(lx, lz);
     if (game.inSkate !== was) {
       game.action = STALE;
@@ -83,7 +85,7 @@ export function createSkate(game) {
     }
     if (game.riding !== 1) { // on foot (or in a car): just the ramps under you
       if (skater.air || skater.grind || skater.combo.length) { for (const e of skater.finish()) skateEvent(e); game.me.setTrick(null, 0); }
-      game.skateY = parkGround(lx, lz).y;
+      game.skateY = parkGround(lx, lz).y * PEOPLE_K;
       skateHud();
       return;
     }
@@ -98,14 +100,14 @@ export function createSkate(game) {
       else if (Math.abs(dot) > 0.45) {
         const t = (x - r.a[0]) * ux + (z - r.a[1]) * uz;
         x = r.a[0] + ux * t; z = r.a[1] + uz * t;
-        p.x = skateLm.x + x; p.z = skateLm.z + z;
+        p.x = skateLm.x + x * PEOPLE_K; p.z = skateLm.z + z * PEOPLE_K;
         game.me.root.rotation.y = Math.atan2(ux * Math.sign(dot), uz * Math.sign(dot));
       }
     }
     const g = parkGround(x, z);
     const { y, events } = skater.step(dt, g, railNear(x, z, skater.grind ? 1.1 : 0.9));
-    const landedNow = !skater.air && !skater.grind && game.skateY - g.y > 0.25;
-    game.skateY = y;
+    const landedNow = !skater.air && !skater.grind && game.skateY / PEOPLE_K - g.y > 0.25;
+    game.skateY = y * PEOPLE_K;
     if (landedNow && !events.some((e) => e.kind === 'bail')) sfx.skateLand(true);
     game.me.setTrick(skater.pose(), y - g.y);
     for (const e of events) skateEvent(e);
