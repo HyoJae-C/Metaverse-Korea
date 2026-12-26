@@ -10,6 +10,7 @@ import { PEOPLE_K } from '../core/world-scale.js';
 import { pointInPoly } from '../core/collision.js';
 import { FARM_HOUSE, farmToWorld } from '../core/farm-site.js';
 import { PEOPLE_SIZED } from './quarter-props.js';
+import { lowerOutsides } from './quarter-outsides.js';
 
 // type: the landmark in the middle. k: its new size against today's. r: what
 // goes with it, by the middle of each thing (m from the landmark). with: other
@@ -29,6 +30,12 @@ export const SHRUNK = [
   { type: 'bigak', k: 0.5, r: 1.5, solid: true },
   { type: 'tombhall', k: 0.5, r: 1.5, solid: true },
   { type: 'palacegate', mark: 'sp', k: 0.5, r: 7, solid: true }, // Daehanmun (its wall reaches on to it: pathsAndWalls)
+  // Gwanghwamun Square's two statues stood at their real height (10 and 17 m).
+  { type: 'statue', k: 0.25, r: 10, solid: true },
+  { type: 'bluehouse', k: 0.5, r: 20, solid: true }, // (50%)
+  { type: 'peacegate', k: 0.35, r: 16, solid: true }, // (real: 62 m wide, 24 m high)
+  { type: 'lonetree', k: 0.3, r: 2, solid: true },
+  { type: 'cgpgate', k: 0.35, r: 8, solid: true },
 ];
 
 const middle = (p) => {
@@ -121,6 +128,7 @@ function shrinkPlaces(map) {
       o.sc = [(o.sc?.[0] ?? 1) * k, (o.sc?.[1] ?? o.sc?.[0] ?? 1) * k];
       o.shrunk = k;
       if (o.clear) o.clear *= k;
+      if (o.type === 'plazalawn') o.y = 0.016; // (the mown grass takes y twice, city-hall-model.js: 0.027, a hair over the ground as before)
       if (o.type === 'maitreya') o.h *= 0.75; // (the statue was 50%, its plaza 37.5%)
     }
   }
@@ -185,6 +193,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   realPlanes(map);
   smallerGardens(map);
   walkIns(map);
+  lowerOutsides(map);
   shrinkPlaces(map);
   doors.push((p) => (PLACES.some((q) => inPlace(q, p)) ? placeNow(p, true) : null));
   for (const s of list) for (const l of map.landmarks.filter((o) => o.type === s.type && (!s.mark || o[s.mark]))) {

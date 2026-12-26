@@ -10,6 +10,9 @@ export const PLACES = [
   { id: 'jogyesa', box: [-1659, -845, -1609.4, -790], about: [-1608, -814], k: 2 / 3 },
   // Bongeunsa, round the point it was grown about (scripts/bongeunsa-layout.mjs PIVOT)
   { id: 'bongeunsa', box: [-51, 749, 66, 860], about: [57, 846.5], k: 2 / 3 },
+  // Seoul Plaza with both City Halls (37.5%), round the point that puts them back on their real spots
+  // (scripts/build-city-hall.mjs CH.real and CH.game)
+  { id: 'cityhall', box: [-1728, -634, -1655, -556], about: [-1738.5, -603], k: 2 / 3 },
 ];
 export const inPlace = (p, [x, z]) => x >= p.box[0] && x <= p.box[2] && z >= p.box[1] && z <= p.box[3];
 const move = ({ about: [cx, cz], k }, [x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k];

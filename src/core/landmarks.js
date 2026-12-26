@@ -632,6 +632,7 @@ export function buildLandmarks(list = [], scene) {
       g.position.set(l.x, l.y || 0, l.z); // (l.y: standing up on something, e.g. a hill's deck)
       g.rotation.y = l.ry || 0;
       if (l.sc) g.scale.set(l.sc[0], l.sc[1] ?? l.sc[0], l.sc[0]); // (sc: [across, up], e.g. the palace's footprints at 30% and heights at 50%)
+      if (l.flat) g.traverse((o) => { if (o.geometry?.type === 'PlaneGeometry' && o.material.map) o.scale.x *= l.flat; }); // (lower only: its signs shrink whole)
     } else continue;
     root.add(g);
   }

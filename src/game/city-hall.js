@@ -14,6 +14,7 @@
 // within sight), nothing here has a light or a texture of its own.
 import * as THREE from 'three';
 import { makeNpc, say, placeLabels, PHRASES } from '../core/npcs.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 const HIDE = 80; // m from the lawn's middle: past this nobody here is drawn
 const NAMES = ['Sora', 'Jun', 'Mina', 'Taeho', 'Yeji', 'Hyun', 'Dami', 'Seojun', 'Nari', 'Kai', 'Bora', 'Eunwoo'];
@@ -98,11 +99,12 @@ export function createCityHall(game) {
     part(0.08, 1.5, 0.08, -1.0, 1.75, -0.1, '#5b4630'); part(0.08, 1.5, 0.08, 1.0, 1.75, -0.1, '#5b4630');
     part(2.3, 0.5, 0.1, 0, 2.5, -0.1, '#2f6fb5'); // its blue board
     g.position.set(dx, 0, dz);
+    g.scale.setScalar(PEOPLE_K);
     game.scene.add(g);
     const o = makeNpc(game.labels, game.text?.('cityhall.clerk') || 'City Hall desk', game.randomLook?.());
     o.owner = api; o.home = 0;
     o.act = () => ({ key: 'cityhall-desk', label: '🏷️ ' + (game.text?.('cityhall.desk') || 'Name desk'), run: () => { o.ch.wave(); game.openNames?.(); } });
-    o.ch.root.position.set(dx, 0, dz + 0.9);
+    o.ch.root.position.set(dx, 0, dz + 0.9 * PEOPLE_K);
     game.scene.add(o.ch.root);
     staff.push(o);
     api.desk = g;
