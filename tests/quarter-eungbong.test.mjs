@@ -43,8 +43,22 @@ test('from the street up to the top, on ways that meet, with no jump', () => {
   assert.equal(walk.y(H.x, H.z), H.topH);
 });
 
-test('its slope off the ways is shut, and the pavilion waits: its spot is empty', () => {
-  assert.ok(!data.houses.some((h) => inPoly(-568, -90, h.p)));
+test('the climbing park: its yard is level and joined to the hill\'s ways, its walls are solid', () => {
+  const mid = (p) => [0, 1].map((k) => p.reduce((s, q) => s + q[k] / p.length, 0)), yard = data.areas.find((a) => a.n === 'climb').p, seen = new Set();
+  const [x0, x1] = [-590, -520], [z0, z1] = [-135, -95], todo = [[-1106, -222]]; // half metres, in the yard
+  while (todo.length) {
+    const [i, j] = todo.pop(), k = i + ',' + j, x = i / 2, z = j / 2;
+    if (seen.has(k) || x < x0 || x > x1 || z < z0 || z > z1 || collision.blocked(x, z, 0.2)) continue;
+    seen.add(k); todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+  }
+  assert.ok(H.trails.some((t) => t.p.some(([x, z]) => seen.has(Math.round((H.x + x) * 2) + ',' + Math.round((H.z + z) * 2)))), `${seen.size} spots`);
+  assert.equal(walk.y(-553, -111), 0);
+  for (const w of data.walls) { assert.ok(inPoly(...mid(w.p), yard)); assert.ok(collision.blocked(...mid(w.p), 0.2)); }
+});
+
+test('its slope off the ways is shut, and the pavilion stands on the top, open to walk into', () => {
+  const p = data.pavilion.p, x = p.reduce((s, q) => s + q[0] / p.length, 0), z = p.reduce((s, q) => s + q[1] / p.length, 0);
+  assert.ok(!collision.blocked(x, z, 0.2) && walk.y(x, z) === H.topH);
   let shut = 0, n = 0;
   for (let i = 0; i < data.bushes.length; i += 2) { n++; if (collision.blocked(data.bushes[i], data.bushes[i + 1], 0.2)) shut++; }
   assert.ok(shut > n * 0.8, `${shut} of ${n}`);

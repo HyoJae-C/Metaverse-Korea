@@ -1,6 +1,6 @@
 // Dream Forest at the all-1/4 size (game/quarter-places-east.js,
-// tools/seoul-city/build_dreamforest.py): the way there, the hills you
-// walk up, and what is drawn.
+// tools/seoul-city/build_dreamforest.py): the way there, its hills and the
+// observatory you walk up, and what is drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,6 +47,17 @@ test('every way up its hills can be walked, with no jump', () => {
       assert.ok(last == null || Math.abs(y - last) < 0.7, `${H.id}: a step of ${y - last} at ${H.x + x},${H.z + z}`);
       last = y;
     }
+  }
+});
+
+test('the observatory: up its stair to the deck, as high as the real one, and no way off its edge', () => {
+  const H = data.hills.find((h) => h.id === 'observatory'), W = ([x, z]) => [H.x + x, H.z + z], stair = H.trails[0].p.map(W);
+  for (const [x, z] of along([...stair, [H.x, H.z]])) assert.ok(!collision.blocked(x, z, 0.2), `${x},${z}`);
+  assert.ok(Math.abs(walk.y(H.x, H.z) - 49.7 / 4) < 0.01);
+  for (const [x, z] of H.top) {
+    const [ix, iz] = W([x * 0.95, z * 0.95]);
+    assert.equal(walk.y(ix, iz), H.topH);
+    assert.ok(collision.blocked(...W([x * 1.15, z * 1.15]), 0.2));
   }
 });
 

@@ -12,11 +12,11 @@ hills' heights from AWS Terrain Tiles (SRTM); the big roads that lead there.
 Writes public/regions/another-seoul/quarter/places/dreamforest.json, in the game's metres.
 
 On record: every outline, path, pond and road. Made up (`approx` in the file):
-the houses' heights and which trees stand where. The valley floor is level here
-(the real one falls 29 m from west to east), so a hill's height is what it has
-over the ground at its foot. Left out, their places empty, until there are
-pictures to build them from: Changnyeongwigung Jaesa (heritage), the
-observatory on the south hill and the pavilion on the pond (Aewoljeong).
+the buildings' heights, the observatory's shape and its stair (the real one has
+a sloping lift; its 49.7 m is on record), the pavilion, which trees stand where. The
+valley floor is level here (the real one falls 29 m from west to east), so a
+hill's height is what it has over the ground at its foot. Changnyeongwigung
+Jaesa (heritage) is left out, its yard empty: no pictures to build it from yet.
 """
 import json, math, sys, random
 import numpy as np, shapely
@@ -31,7 +31,11 @@ PARK, POND, FALLS, LAWN, SQUARE, HERITAGE, DEER, PLAY, FOUNTAIN = 485047329, 261
 WOODS = {'north': (261331646, 536963589), 'south': (536963590, 536963586), 'west': (536963586,)}
 RANGE = 536406783  # the golf range on the west hill's side
 ARTS, MEILIN = 261331648, 485469773
+RING = (-293, -2151)  # the square boardwalk on the pond: taken for the pavilion's (애월정)
 TOWER = (-366, -2111)  # the observatory
+STAIR = (-378.7, -2125.4)  # the stair's foot
+ROUND = [(-375, -2125.3), (-371.6, -2124.4)]
+DECK = 49.7 / 4  # m, over the arts center's square
 WAY = 1.4  # m, a path up a hill
 ROAD_W = {'primary': 8.4, 'secondary': 6, 'tertiary': 4.5}  # as the base map's (14 and 10 m by BASE_ROAD_K)
 START, WEST_GATE, EAST_GATE = (-809.4, -1390.1), (-398, -2168.5), (-224, -2112)  # (START: where the base map's Dongsomun-ro ends)
@@ -175,12 +179,28 @@ def main(work):
     walks = [(e, line(e)) for e in ways.values() if e[2].get('highway') in ('footway', 'path', 'steps', 'pedestrian', 'track', 'service') and not e[2].get('tunnel') and e[2].get('area') != 'yes']
     walks = [(e, l) for e, l in walks if l.intersects(box(-520, -2320, -190, -1960))]
     tower = min(around, key=lambda b: b.centroid.distance(Point(TOWER)))
-    steps = unary_union([l for e, l in walks if e[2]['highway'] == 'steps' and l.distance(Point(TOWER)) < 12])
+    # The observatory's stair runs beside the real steps, on their east side; nothing else goes under it
+    # (you stand at one height at a point), so the path from the north ends at the tower's foot and a short made-up one leads round to the stair.
+    tower = min(around, key=lambda b: b.centroid.distance(Point(TOWER)))
+    a, b = STAIR, (tower.centroid.x, tower.centroid.y); d = math.dist(a, b); ux, uz = (b[0] - a[0]) / d, (b[1] - a[1]) / d; s = d - 2.2
+    on = lambda k: (a[0] + ux * k, a[1] + uz * k)
+    side = lambda k, v: (on(k)[0] - uz * v, on(k)[1] + ux * v); deck = Polygon([side(s, -2.2), side(s + 4.4, -2.2), side(s + 4.4, 2.2), side(s, 2.2)])
+    air = unary_union([LineString([on(.6), on(s)]).buffer(1.5, cap_style=2), deck.buffer(1.2)])
+    steps = unary_union([l for e, l in walks if e[2]['highway'] == 'steps' and l.distance(Point(a)) < 4])
     hills = {}; ups = []
     for n in foot:
-        y, h = hill_of(n, foot[n], [l for e, l in walks if l.intersects(foot[n])], at)
+        own = [l.difference(air) if n == 'south' else l for e, l in walks if l.intersects(foot[n])]
+        if n == 'south': own.append(LineString([on(0), *ROUND]))
+        y, h = hill_of(n, foot[n], own, at)
         hills[n] = h; ups.append((foot[n], y))
     def y_at(x, z): return max([y(x, z) for f, y in ups if f.contains(Point(x, z))], default=0)
+
+    # The stair and the deck: a hill of their own in the air, looked at before the real one below.
+    y0 = y_at(*a); cx, cz = r1(b[0]), r1(b[1]); near_by = unary_union([deck, LineString([a, on(s)]).buffer(1)]).bounds
+    high = {'type': 'placehill', 'id': 'observatory', 'approx': 1, 'x': cx, 'z': cz, 'topH': round(DECK, 2), 'top': [[round(x - cx, 2), round(z - cz, 2)] for x, z in list(deck.exterior.coords)[:-1]],
+            'foot': [[r1(x - cx), r1(z - cz)] for x, z in list(tower.simplify(.2).exterior.coords)[:-1]],
+            'grid': {'x0': r1(near_by[0] - cx), 'z0': r1(near_by[1] - cz), 'cell': r1(max(near_by[2] - near_by[0], near_by[3] - near_by[1])), 'w': 2, 'h': 2, 'm': [0] * 4},
+            'trails': [{'w': 1.2, 'ease': 0, 'p': [[round(on(s * k / 8)[0] - cx, 2), round(on(s * k / 8)[1] - cz, 2), round(y0 + (DECK - y0) * k / 8, 2)] for k in range(9)]}]}
 
     # The park's own ground.
     paths, bridges, beds = [], [], []
@@ -203,14 +223,14 @@ def main(work):
         if not mine or yard_kept.contains(c) or b.equals(tower) or b.area < 1.5: continue
         f = 3 if poly(ARTS).contains(c) else 2 if b.area > 30 else 1
         hy = y_at(c.x, c.y)
-        if hy > .1: b = big(b.difference(steps.buffer(1)).buffer(-.3).buffer(.3)); c = b.centroid
+        if hy > .1: b = big(b.difference(air.buffer(.2)).difference(steps.buffer(1)).buffer(-.3).buffer(.3)); c = b.centroid
         if b.area < 1.5: continue
         houses.append({'h': round(f * STOREY, 2), 'p': ring(b, .15), 'approx': 1, **({'y': round(hy, 2)} if hy > .1 else {})})
 
     # Trees: on the hills, round the lawns, none on a path, a road or the stair.
     shut = unary_union(beds + [Polygon(h['p']).buffer(1) for h in houses] + [pond.buffer(.6), falls.buffer(.5), poly(LAWN).buffer(-1), poly(SQUARE).buffer(.4), yard_kept.buffer(.3), poly(DEER), tower.buffer(3), street.buffer(.8), poly(PLAY), poly(FOUNTAIN).buffer(1), poly(ARTS).buffer(1.5)]
                        + [q.buffer(.9) for q in streams]
-                       + [LineString([(p[0] + h['x'], p[1] + h['z']) for p in t['p']]).buffer(t['w'] / 2 + .8) for h in hills.values() for t in h['trails']]); shapely.prepare(shut)
+                       + [LineString([(p[0] + h['x'], p[1] + h['z']) for p in t['p']]).buffer(t['w'] / 2 + .8) for h in [high, *hills.values()] for t in h['trails']]); shapely.prepare(shut)
     trees = []
     for g, step in ((slopes.buffer(-1.5), 5.1), (park, 6)):
         x0, z0, x1, z1 = g.bounds
@@ -226,13 +246,13 @@ def main(work):
 
     x0, z0, x1, z1 = ground.bounds; named = {k: poly(i) for k, i in (('deer', DEER), ('heritage', HERITAGE))}
     out = {'source': '© OpenStreetMap contributors (ODbL); hills: SRTM (NASA), AWS Terrain Tiles; houses: Overture Maps Foundation (ODbL)',
-           'why': 'heights of houses and the trees are made up; the valley is level here',
+           'why': 'heights of houses, the observatory\'s shape and stair, the pavilion and the trees are made up; the valley is level here',
            'box': [r1(x0), r1(z0), r1(x1), r1(z1)], 'ground': [ring(g, .5) for g in parts(ground)], 'open': runs, 'areas': areas, 'houses': houses,
            'roads': [{'k': r['k'], 'w': ROAD_W[r['k']], 'n': {'ko': r['n'], 'en': ROADS[r['n']]}, 'p': [[r1(x), r1(z)] for x, z in r['p']]} for r in roads],
-           'hills': list(hills.values()), 'paths': {'foot': [flat(q) for q in paths], 'bike': [], 'drive': []}, 'widths': WIDTH,
+           'hills': [high, *hills.values()], 'paths': {'foot': [flat(q) for q in paths], 'bike': [], 'drive': []}, 'widths': WIDTH,
            'pitches': [{'t': 'play', 'p': ring(poly(PLAY), .15)}, {'t': 'mirror', 'p': ring(poly(FOUNTAIN), .15)}], 'fountains': [], 'piers': [], 'boats': [], 'tanks': [], 'bridges': [flat(q) for q in bridges], 'decks': [ring(q.buffer(.6, cap_style=2), .05) for q in planks],
            'streams': [flat(q) for q in streams], 'spots': {k: ring(g, .15) for k, g in named.items()},
-           'trees': [r1(v) for t in trees for v in t]}
+           'pavilion': {'x': RING[0], 'z': RING[1], 'approx': 1}, 'trees': [r1(v) for t in trees for v in t]}
     s = json.dumps(out, separators=(',', ':'), ensure_ascii=False)
     open(ROOT + 'quarter/places/dreamforest.json', 'w').write(s)
     print(f"{len(s) / 1024:.0f} KB; {sum(q.length for q in paths):.0f} m of paths, {len(bridges)} bridges, {len(streams)} streams, {len(houses)} houses, {len(trees)} trees, {len(runs)} runs, roads {[(r['n'], round(LineString(r['p']).length)) for r in roads]}")

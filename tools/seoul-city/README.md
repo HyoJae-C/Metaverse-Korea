@@ -90,7 +90,7 @@ last one (`roads`). Three things wait for pictures (named in the script).
 `extract_place.py <south-korea.osm.pbf> <work dir>/eungbong-osm.json 127.018 37.540 127.042 37.560`,
 the terrain tiles named at the top of the script, then `build_eungbong.py <work dir>`
 writes `quarter/places/eungbong.json`: the hill, its ways up, bare rock, woods and
-forsythias (each bush's spot is made up). The pavilion and the climbing wall wait for pictures.
+forsythias (each bush's spot is made up). The looks of the pavilion and of the climbing walls are made up too.
 
 ## build_gwangnaru.py: Gwangnaru Hangang Park
 

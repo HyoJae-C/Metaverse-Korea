@@ -26,8 +26,11 @@ export const EAST = [
   },
   {
     id: 'eungbong',
-    names: { park: { ko: '응봉산', en: 'Eungbongsan' } },
-    apply: (map, data) => withHills(map, data, 'eungbong'),
+    names: { park: { ko: '응봉산', en: 'Eungbongsan' }, climb: { ko: '응봉암벽등반공원', en: 'Eungbong Climbing Park' } },
+    apply(map, data) {
+      withHills(map, data, 'eungbong');
+      map.blockers.push(...data.walls.map((w) => ({ p: w.p, d: 'eungbong' })));
+    },
     draw: () => import('./eungbong-grounds.js'),
   },
   {

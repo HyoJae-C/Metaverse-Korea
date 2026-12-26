@@ -26,6 +26,8 @@ export function painter() {
   };
   return {
     list, add,
+    box: (w, h, d, x, y, z, ry, hex) => add(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z), hex),
+    slab: (p, y, h, hex) => add(new THREE.ExtrudeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y, 0), hex),
     rod: (a, b, r, hex) => { // a bar from a to b ([x, y, z])
       dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = dir.length();
       add(new THREE.CylinderGeometry(r, r, l, 5, 1).applyQuaternion(q.setFromUnitVectors(up, dir.divideScalar(l))).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), hex);
