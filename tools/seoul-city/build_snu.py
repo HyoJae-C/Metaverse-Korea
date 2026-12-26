@@ -38,9 +38,9 @@ def main(work):
     out = {'id': ID, 'source': '© OpenStreetMap contributors (ODbL)', 'approx': {'gate': "The gate's height and the lines of its strokes; its spot, width and depth are real", 'trees': 'Which trees and benches stand where'},
            'box': [r1(v) for v in ground.buffer(3).bounds], 'ground': [ring(g, .15) for g in parts(ground)],
            'areas': [{'k': 'park', 'p': ring(lawn, .1)}, {'k': 'plaza', 'p': ring(paving, .1), 'n': ID}], 'houses': [], 'paths': paths, 'widths': {'foot': .8, 'bike': 1.1, 'drive': 1.7},
-           'pitches': [], 'fountains': [], 'art': [], 'trees': [], 'roads': roads, 'gate': {'x': r2(x), 'z': r2(z), 'w': r2(w), 'd': r2(.55), 'h': 4.4}}
+           'pitches': [], 'fountains': [], 'art': [], 'trees': [], 'roads': roads, 'gate': {'x': r2(x), 'z': r2(z), 'w': r2(w), 'd': .7, 'h': 4.4}}
     # its feet: you walk through between them
-    solid = [box(x + u * w - .14, z - .28, x + u * w + .14, z + .28) for u in (.48, -.1, -.24)]
+    solid = [box(x + u * w - .14, z - .35, x + u * w + .14, z + .35) for u in (.48, -.1, -.24)]
     keep = unary_union([beds.buffer(.5), gate.buffer(4), others, paving])
     for i, gx in enumerate(range(int(lawn.bounds[0]), int(lawn.bounds[2]), 4)):
         for gz in range(int(lawn.bounds[1]) + i % 2 * 2, int(lawn.bounds[3]), 4):
