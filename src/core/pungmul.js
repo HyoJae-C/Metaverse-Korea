@@ -258,8 +258,9 @@ const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4();
 
 export class PungmulTroupe {
   // at: [x, z] the centre of the circle (world metres).
-  constructor(scene, [x, z], { lowSpec = false } = {}) {
-    Object.assign(this, { scene, x, z });
+  // k: how far apart they stand, against today (the all-1/4 size: people are smaller).
+  constructor(scene, [x, z], { lowSpec = false, k = 1 } = {}) {
+    Object.assign(this, { scene, x, z, k });
     this.near = lowSpec ? 90 : NEAR;
     this.people = null; // built when you first come near
     this.building = 0;
@@ -269,7 +270,7 @@ export class PungmulTroupe {
   // Where the circle is (for the debug hook and tests).
   spot() { return [this.x, this.z]; }
   // Close enough to see the show (for a hello toast).
-  watching(x, z, more = 0) { return Math.hypot(x - this.x, z - this.z) < RADIUS + 12 + more; }
+  watching(x, z, more = 0) { return Math.hypot(x - this.x, z - this.z) < RADIUS * this.k + 12 + more; }
   _buildSome(n) {
     this.people ||= [];
     for (let i = 0; i < n && this.people.length < TROUPE_N; i++) {
@@ -296,7 +297,7 @@ export class PungmulTroupe {
       const p = this.people[i], { ch, fx } = p, root = ch.root;
       root.visible = true;
       const [x, z, face] = troupeSpot(i, this.t);
-      const wx = this.x + x, wz = this.z + z;
+      const wx = this.x + x * this.k, wz = this.z + z * this.k;
       // which way they walk: from where they were a moment ago
       const ox = root.position.x, oz = root.position.z, moved = Math.hypot(wx - ox, wz - oz);
       root.position.set(wx, 0, wz);

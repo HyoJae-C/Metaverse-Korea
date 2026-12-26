@@ -147,6 +147,8 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     stats.cells--; stats.buildings -= c.list.length;
   }
   // A place made since the tiles were (build_fill.py keeps off the ones it knew).
+  // (a place opens land the tiles were made without: the houses on it and beside it get their walls)
+  const runs = places.flatMap(({ data }) => data.open), opened = ([x, z]) => runs.some(([x0, z0, x1, z1]) => x > x0 - 10 && x < x1 + 10 && z > z0 - 10 && z < z1 + 10);
   const taken = places.flatMap(({ data }) => data.ground.map((p) => [data.box, p]));
   const isTaken = ([x, z]) => taken.some(([b, p]) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && pointInPoly(x, z, p));
   function clear(cells) {
@@ -162,7 +164,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     fetchJson(`${base}${key}.json`).then((data) => {
       const cells = cellsOf(data, key.split('_').map(Number), index);
       clear(cells);
-      for (const c of cells.values()) collision?.add(c.list.filter((b) => b.solid));
+      for (const c of cells.values()) collision?.add(c.list.filter((b) => b.solid || opened(b.p[0])));
       tiles.set(key, cells);
     }).catch(() => setTimeout(() => tiles.delete(key), 15000)); // (asked again later)
   }

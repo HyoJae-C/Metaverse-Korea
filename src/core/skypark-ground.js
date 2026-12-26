@@ -8,6 +8,7 @@
 //   top   [[x, z], ...]  the level top (the silver grass fields), at `topH` m
 //   trails [{ w, p: [[x, z, y], ...] }]  the ways up (하늘길 and the stairs):
 //         you walk on their own even climb, and the ground eases into them
+//         over `ease` m if it has one (0: stairs in the air, a lookout's deck)
 //   foot  [[x, z], ...]  the hill's outline (a blocker; the top and the
 //         trails are decks through it: game/skypark-walk.js)
 //
@@ -90,7 +91,7 @@ const trailBoxes = new WeakMap();
 function trailBox(t) {
   let b = trailBoxes.get(t);
   if (!b) {
-    const r = t.w / 2 + SKYPARK_EASE;
+    const r = t.w / 2 + (t.ease ?? SKYPARK_EASE);
     b = [Infinity, Infinity, -Infinity, -Infinity];
     for (const [x, z] of t.p) { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], z - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], z + r); }
     trailBoxes.set(t, b);
@@ -111,8 +112,8 @@ export function skyparkHeight(l, x, z) {
   for (const t of l.trails) {
     const b = trailBox(t); // (a trail too far away to ease the ground: not looked at)
     if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
-    const n = trailNear(t, x, z), e = n.d - t.w / 2;
-    if (e < SKYPARK_EASE) { const k = smooth(e / SKYPARK_EASE); y = n.y * (1 - k) + y * k; }
+    const n = trailNear(t, x, z), e = n.d - t.w / 2, ease = t.ease ?? SKYPARK_EASE;
+    if (e < ease) { const k = smooth(e / ease); y = n.y * (1 - k) + y * k; }
   }
   return Math.max(0, y);
 }
