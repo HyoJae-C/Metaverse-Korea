@@ -9,6 +9,7 @@ import { landmarkPlaces, landmarkMatches, pierPlaces } from '../game/landmark-se
 import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map-favs.js';
 import { tripTimes, tripClock } from '../core/trip-times.js';
 import { isGameNight } from '../core/show-clock.js';
+import { PEOPLE_K } from '../core/world-scale.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -447,10 +448,20 @@ export class MapView {
     g.restore();
   }
 
-  // Opening zoom: the whole card's worth of streets, but never so far out on
-  // a small phone screen that the shop pins all merge into bubbles.
+  // Opening zoom: the streets round you, never so far out on a small phone
+  // screen that the shop pins all merge into bubbles. Smaller people on the
+  // street see that much less of it (Yozi 2026-12-26: open on where you are).
   _homeScale() {
-    return Math.max(Math.min(this.canvas.width, this.canvas.height) / 520, 0.8 * this.dpr);
+    return Math.max(Math.min(this.canvas.width, this.canvas.height) / 520, 0.8 * this.dpr) / PEOPLE_K;
+  }
+
+  // All of Seoul, or back in to where you are: the button on the map, and M
+  // again while it is open.
+  toggleSeoul() {
+    if (!this.seoul) return;
+    if (this.view.scale < SEOUL_ZOOM * this.dpr) { const { me } = this.getPlayers(); this.view.scale = this._homeScale(); this.view.cx = me.x; this.view.cz = me.z; }
+    else { this.view.scale = Math.min(0.045 * this.dpr, this.canvas.width / 9700); /* (9.3 km wide) */ this.view.cx = -1900; this.view.cz = -300; }
+    this.draw();
   }
 
   _resize() {
@@ -531,7 +542,11 @@ export class MapView {
     const dpr = this.dpr;
     const far = this.view.scale < SEOUL_ZOOM * dpr; // zoomed out: Seoul overview
     if (this.seoul) this._drawSeoul(g, poly, far, lang);
-    this.root.querySelector('.map-seoul')?.classList.toggle('on', far);
+    const seoulBtn = this.root.querySelector('.map-seoul');
+    if (seoulBtn) {
+      seoulBtn.classList.toggle('on', far);
+      seoulBtn.querySelector('span').textContent = t(far ? 'map.locate' : 'map.seoul'); // (where a tap, or M, goes)
+    }
     // Only what is on screen (zoomed in, most of the city is not).
     const [vx0, vz0] = this.toWorld(0, 0), [vx1, vz1] = this.toWorld(this.canvas.width, this.canvas.height);
     const seen = (o, pad = 0) => { const b = bboxOf(o); return b[2] + pad >= vx0 && b[0] - pad <= vx1 && b[3] + pad >= vz0 && b[1] - pad <= vz1; };
@@ -1427,11 +1442,7 @@ export class MapView {
     const seoulBtn = this.root.querySelector('.map-seoul');
     if (seoulBtn) {
       seoulBtn.hidden = !this.seoul;
-      seoulBtn.onclick = () => {
-        if (this.view.scale < SEOUL_ZOOM * this.dpr) { const { me } = this.getPlayers(); this.view.scale = this._homeScale(); this.view.cx = me.x; this.view.cz = me.z; }
-        else { this.view.scale = 0.045 * this.dpr; this.view.cx = -1900; this.view.cz = -300; }
-        this.draw();
-      };
+      seoulBtn.onclick = () => this.toggleSeoul();
     }
     addEventListener('resize', () => { if (this.open) { this._resize(); this.draw(); } });
   }

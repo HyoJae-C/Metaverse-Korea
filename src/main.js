@@ -4730,7 +4730,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement) && !spaceBusy()
     && !document.querySelector('#hud .sheet:not([hidden])') && !$('chat-btn').hidden) { e.preventDefault(); $('chat-btn').click(); return; }
   if (e.code === 'KeyE' && !e.repeat) runAction(); // holding the key acts once
-  if (e.code === 'KeyM') $('map-btn').click();
+  if (e.code === 'KeyM' && !e.repeat) { if ($('map-panel').hidden) $('map-btn').click(); else mapView.toggleSeoul(); } // (M again: all of Seoul, and back)
   // B for Bag: closes it if open; opens it only when no game or sheet is
   // taking keys and the bag button is on screen.
   if (e.code === 'KeyB' && !e.repeat) {

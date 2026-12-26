@@ -1972,6 +1972,9 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 .map-body { position: relative; }
 .map-seoul { position: absolute; top: 8px; left: 8px; z-index: 1; min-height: 32px; padding: 0 12px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(74, 63, 53, 0.2); }
 .map-seoul.on { background: #4a3f35; color: #fffaf0; }
+.map-seoul.on kbd { background: rgba(255, 250, 240, 0.25); color: inherit; }
+.map-seoul kbd { padding: 1px 6px; border-radius: 6px; background: rgba(74, 63, 53, 0.14); font: inherit; font-size: 11px; }
+@media (pointer: coarse) { .map-seoul kbd { display: none; } }
 .map-soon { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); z-index: 1; margin: 0; padding: 6px 14px; border-radius: 14px; background: rgba(74, 63, 53, 0.9); color: #fffaf0; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 /* A place picked from the search list: where it is, before going, and each
    way there with its time and cost like a maps app's route tabs (map-view.js _peek). */
