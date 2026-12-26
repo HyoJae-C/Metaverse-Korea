@@ -40,7 +40,7 @@ export function build({ scene, data, lowSpec = false }) {
   const group = new THREE.Group(), y = heightOn(data.hills);
   group.name = 'eungbong';
   const park = buildParkGrounds({ scene: group, real: { ...data, trees: offHills(data.trees, y) }, y, lowSpec });
-  group.add(...hillMeshes(data.hills, y, { cell: 2, rocks: data.rocks }));
+  group.add(...hillMeshes(data.hills, y, { cell: 3, rocks: data.rocks }));
 
   // Forsythias, about 0.5 m high (2 m really): yellow in spring, bare twigs in winter.
   const bushes = tufts(data.bushes.filter((_, i, l) => !lowSpec || leafHash(l[i - i % 2], 9) < 0.7), y, {

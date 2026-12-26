@@ -12,6 +12,7 @@
 // a few hundred stays cheap. Collision still comes from the outline
 // (core/collision.js).
 import * as THREE from 'three';
+import { slimGeometry } from './slim-geometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEASON } from './season.js';
 
@@ -391,7 +392,7 @@ export function* hanokSteps(buildings, { far = false } = {}) {
     if (!list.length) continue;
     const geo = mergeGeometries(list.map((g) => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(a)) g.deleteAttribute(a); return g; }));
     if (!geo) continue;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side }));
+    const mesh = new THREE.Mesh(slimGeometry(geo), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side }));
     mesh.name = name; // (walls cast shadows)
     group.add(mesh);
     yield;
@@ -399,7 +400,7 @@ export function* hanokSteps(buildings, { far = false } = {}) {
   for (const kind of ['stone', 'brick']) {
     const list = k[kind];
     if (!list.length) continue;
-    const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ map: wallTexture(kind), color: wallTexture(kind) ? 0xffffff : kind === 'brick' ? 0x9a4a3a : 0x9a9284 }));
+    const mesh = new THREE.Mesh(slimGeometry(mergeGeometries(list)), new THREE.MeshLambertMaterial({ map: wallTexture(kind), color: wallTexture(kind) ? 0xffffff : kind === 'brick' ? 0x9a4a3a : 0x9a9284 }));
     mesh.name = 'walls';
     group.add(mesh);
   }
