@@ -5,7 +5,7 @@ import { ITEMS } from '../src/core/inventory.js';
 import { quarterHeights } from '../src/core/world-scale.js';
 import { screenSpot, wallNear } from '../src/core/wall-screen.js';
 import { applyQuarter } from '../src/game/quarter-map.js';
-import { adLang, CAMPAIGNS, SLIDE, slideAt } from '../src/game/shop-ads.js';
+import { adLang, adLetters, CAMPAIGNS, SLIDE, slideAt } from '../src/game/shop-ads.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -21,6 +21,11 @@ test('an ad shows only what its shop sells, with words in every ad language', ()
       for (const l of ['en', 'ko', 'ja', 'zh']) assert.match(s.head[l], /^[^*]+\*[^*]+\*$/, `${s.item} ${l}`); // (two parts: a row each on a tall screen)
     }
   }
+});
+
+test("the ads' fonts have the letters in use (else run scripts/shop-ads/cut-fonts.py)", () => {
+  const cut = JSON.parse(readFileSync(new URL('../public/ads/fonts/letters.json', import.meta.url)));
+  for (const [id, letters] of Object.entries(adLetters(stores))) for (const c of letters) assert.ok(cut[id].includes(c), `${id}: ${c}`);
 });
 
 test('the slides go round, and other languages read English', () => {
