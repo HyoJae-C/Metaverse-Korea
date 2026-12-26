@@ -13,7 +13,7 @@ import json, math, os, random, sys, glob, base64
 import numpy as np, pyarrow.parquet as pq, shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
-from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, parts, plain, real_lake, street
+from build_quarter import ROOT, OLAT, OLON, M_LAT, M_LON, STOREY, FLOORS, load, parts, plain, real_lake, street, half, HALF
 
 QUARTER = [os.path.basename(f)[:-5] for f in glob.glob(ROOT + 'quarter/*.json')]
 TILE = 500
@@ -80,6 +80,7 @@ def main(work):
     keep = []; streets = [LineString(r['p']) for r in base['roads'] if len(r['p']) > 1]
     for d in region['districts']:
         m = load(d['map']); ox, oz = d.get('offset', [0, 0])
+        if d['id'] in HALF: m = half(m)
         if d['id'] == 'songpa': m, lake = real_lake(m, ox, oz, load('quarter/lake.json')); keep += lake
         streets += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in m.get('roads', []) if len(r['p']) > 1 and not r.get('bike')]; g = shapes(m, ox, oz)
         if d['id'] in QUARTER:
@@ -87,6 +88,7 @@ def main(work):
             grow = 7 if d['id'] == 'bukchon' else 12
             zone = unary_union([b.buffer(grow) for b in made] + [LineString([(x + ox, z + oz) for x, z in r['p']]).buffer(12 if grow == 12 else 6) for r in m['roads'] if d['id'] == 'bukchon' or street(d['id'], r)]).buffer(6).buffer(-6)
             keep += [Polygon(q.exterior) for q in parts(zone)] + [q.buffer(1) for q in g]
+        elif d['id'] in HALF: keep += [q.buffer(1) for q in g]  # (on its real outline: the wood comes up to it)
         else:  # (laid out by hand: its yards and lawns stay open)
             keep += [q for q in parts(unary_union([q.buffer(14) for q in g]).buffer(-6))]
         for l in m.get('landmarks', []):

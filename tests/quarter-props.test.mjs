@@ -89,3 +89,18 @@ test('a whole place shrinks round its fixed point; spots on it follow, others st
   assert.deepEqual(placeNow([0, 0], true), [0, 0]);
   assert.deepEqual(placeNow(at), at); // (the switch is off)
 });
+
+test('Seoul Arts Center goes back to 1/4 round the crossing at its gate, walks and all; what else is in the box stays', () => {
+  const map = {
+    landmarks: [{ type: 'artscenter', x: -943, z: 1783 }], pois: [{ x: -907.4, z: 1854.7 }],
+    buildings: [{ d: 'arts-center', h: 8, p: box(-883, 1803, 8) }, { d: 'base', h: 8, p: box(-883, 1803, 8) }],
+    blockers: [{ d: 'closed', p: box(-900, 1900, 10) }],
+    roads: [{ d: 'arts-center', k: 'walk', w: 4, p: [[-943, 1793], [-943, 1803]] }, { d: 'base', k: 'primary', w: 9, p: [[-943, 1793], [-943, 1803]] }],
+  };
+  const door = shrinkLandmarks(map);
+  assert.deepEqual(map.landmarks[0].sc, [0.5, 0.5]);
+  assert.deepEqual([map.buildings[0].h, map.buildings[0].p], [4, box(-913, 1793, 4)]);
+  assert.deepEqual([map.buildings[1].p, map.blockers[0].p], [box(-883, 1803, 8), box(-900, 1900, 10)]);
+  assert.deepEqual(map.roads.map((r) => [r.w, r.p]), [[2, [[-943, 1788], [-943, 1793]]], [9, [[-943, 1793], [-943, 1803]]]]);
+  assert.deepEqual(door([-933, 1863]), [-938, 1823]);
+});

@@ -5,11 +5,14 @@
 import { QUARTER } from './world-scale.js';
 
 // box: [x0, z0, x1, z1], what belongs to it. about: the point that stays.
+// d: a district that is all its own (then its things go by that, not by the box).
 export const PLACES = [
   // Jogyesa, round Iljumun's way in (data/jogyesa.js PIVOT), so the gate stays on its street
   { id: 'jogyesa', box: [-1659, -845, -1609.4, -790], about: [-1608, -814], k: 2 / 3 },
   // Bongeunsa, round the point it was grown about (scripts/bongeunsa-layout.mjs PIVOT)
   { id: 'bongeunsa', box: [-51, 749, 66, 860], about: [57, 846.5], k: 2 / 3 },
+  // Seoul Arts Center (50%), round the crossing in front of its gate (scripts/build-arts-center.mjs ANCHOR)
+  { id: 'artscenter', d: 'arts-center', box: [-1076, 1735, -797, 1965], about: [-943, 1783], k: 0.5 },
   // Seoul Plaza with both City Halls (37.5%), round the point that puts them back on their real spots
   // (scripts/build-city-hall.mjs CH.real and CH.game)
   { id: 'cityhall', box: [-1728, -634, -1655, -556], about: [-1738.5, -603], k: 2 / 3 },

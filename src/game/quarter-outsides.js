@@ -13,7 +13,6 @@ export const LOWER = {
   aquarium: 0.47,
   haneulstore: 0.5,
   poolhall: 0.47,
-  artscenter: 0.5, // the hat's tip 11 m
   arcade: PEOPLE_Q, // the market roofs, over the people under them
   zooentrance: 0.47,
 };

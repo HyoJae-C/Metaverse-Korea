@@ -59,6 +59,12 @@ def real_lake(m, ox, oz, lake):
     shore = Polygon([(x + mx, z + mz) for x, z in lake['shore']['lakes'][0]['shore']])
     return m, [Polygon(p).buffer(1) for p in lake['parks']] + [shore.buffer(1)]
 
+# Seoul Arts Center, 50% today, back at 1/4 round the crossing in front of it (src/core/shrunk-places.js).
+HALF = {'arts-center'}
+def half(m):
+    small = lambda o: {**o, **({'p': [[x / 2, z / 2] for x, z in o['p']]} if 'p' in o else {}), **({'w': o['w'] / 2} if 'w' in o else {})}
+    return {**m, **{k: [small(o) for o in m.get(k, [])] for k in ('areas', 'buildings', 'blockers', 'roads')}}
+
 def shop_bays(L):  # (core/hanok.js shopBays)
     n = 3 if L > 16 else 2
     return [-L / 2 + .3 + (i + .5) * (L - .6) / n for i in range(n)]
@@ -165,7 +171,7 @@ def main(work, ids):
     ways = [r for r in json.load(open(f'{work}/r.json')) if r[0] in ROAD and r[1] != 2 and len(r[2]) > 1]
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
-    maps = {d['id']: (load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
+    maps = {d['id']: (half(load(d['map'])) if d['id'] in HALF else load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
     # (The sites build_ddp.py and build_stream.py made: run those first.)
     ddp = load('quarter/ddp.json'); freed = {}
     for id, file in SITES.items():

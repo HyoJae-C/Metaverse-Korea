@@ -115,12 +115,13 @@ export function realPlanes(map) {
 function shrinkPlaces(map) {
   for (const place of PLACES) {
     const { k, point } = placeOf(place.id, true);
-    const mine = (p) => inPlace(place, middle(p));
+    const mine = (o) => (place.d ? o.d === place.d : inPlace(place, middle(o.p)));
     const smaller = (o) => ({ ...o, p: o.p.map(point), ...(o.h && { h: o.h * k }) });
     // (its own buildings: "custom", or made for it with a reason)
-    map.buildings = map.buildings.map((b) => ((b.custom || b.why) && mine(b.p) ? smaller(b) : b));
-    map.blockers = map.blockers.map((b) => (mine(b.p) ? smaller(b) : b));
-    if (map.areas) map.areas = map.areas.map((a) => (mine(a.p) ? smaller(a) : a));
+    map.buildings = map.buildings.map((b) => ((b.custom || b.why || place.d) && mine(b) ? smaller(b) : b));
+    map.blockers = map.blockers.map((b) => (mine(b) ? smaller(b) : b));
+    if (map.areas) map.areas = map.areas.map((a) => (mine(a) ? smaller(a) : a));
+    if (place.d && map.roads) map.roads = map.roads.map((r) => (mine(r) ? { ...smaller(r), w: r.w * k } : r));
     for (const o of [...map.landmarks, ...(map.pois || [])]) {
       if (!Number.isFinite(o.x) || !inPlace(place, [o.x, o.z])) continue;
       [o.x, o.z] = point([o.x, o.z]);
