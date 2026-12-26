@@ -940,7 +940,7 @@ if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeDat
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];
-map.quarterDdp?.zones(zoneData); // (?scale=quarter: DDP's plaza, game/quarter-ddp.js)
+map.quarterDdp?.zones(zoneData); // (?scale=quarter: DDP's plaza, game/quarter-sites.js)
 const goodsName = goodsNames(() => storeData); // (a carried thing's name in the language in use, the bag)
 const perfumes = perfumeIndex(storeData); // perfume shops' bottles, by product id
 perfumes.set(STINK_ID, { product: { id: STINK_ID, name: { get en() { return t('ginkgo.smell'); } } }, fx: STINK_FX, style: 'funny', icon: '🤢' }); // a squashed ginkgo nut's smell (game/ginkgo.js), worn like a scent

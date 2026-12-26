@@ -114,7 +114,7 @@ export function createLanternParade(game) {
     for (const f of festivalFigures()) {
       let k = 1;
       if (t != null && t > -20 && t < SHOW_SECONDS + AFTER_SECONDS) {
-        const lit = figureLitAt(f.u), a = t - lit;
+        const lit = figureLitAt(f.u * (stream.k || 1)), a = t - lit;
         if (a < 0) k = 1 - (1 - FIG_DIM) * Math.min(1, (t + 20) / 5); // dims over 5 s
         else if (a < 0.8) k = FIG_DIM + (FIG_FLARE - FIG_DIM) * (a / 0.8);
         else k = 1 + (FIG_FLARE - 1) * Math.exp(-(a - 0.8) / 4);

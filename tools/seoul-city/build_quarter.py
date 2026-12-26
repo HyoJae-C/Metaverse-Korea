@@ -29,6 +29,7 @@ FLOORS = {'house': 2, 'detached': 2, 'apartments': 13, 'residential': 3, 'commer
           'university': 5, 'industrial': 3, 'warehouse': 2, 'church': 3, 'hospital': 7, 'hotel': 12, 'garage': 1, 'roof': 1}
 PLAIN = {'p', 'h', 'f', 'it', 'gy', 'nk', 'y', 'y0', 'shop', 'main'}  # a made-up block or street; anything else on it is a place's own (src/game/quarter-map.js: the same rule)
 SLOPES = {'itaewon': 'gy', 'dongmyo': 'nk'}  # a sloped street's flag: its own module draws its roads (src/game/gyeongnidan.js, naksan.js)
+SITES = {'euljiro': 'ddp', 'gyeongbokgung': 'stream'}  # quarter/<file>.json: a place built for this size, in today's place (src/game/quarter-sites.js)
 plain = lambda x: not (set(x) - PLAIN - {'k', 'w', 'n'}) if 'k' in x else not (set(x) - PLAIN)
 SHOP_WALL, SHOP_GAP = 1.8, 2.3  # a shop's wall, and the room between two shops' doors
 
@@ -123,6 +124,14 @@ def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtr
     houses = [{'p': h['p'], 'fr': h['fr'], **({'shop': 1} if h.get('shop') else {})} for h in hanok]
     return {'unit': UNIT, 'storey': STOREY, 'keepRoads': [], 'keepBlockers': keep, 'drop': ['lanewalls', 'planters'], 'roads': roads, 'buildings': out, 'hanok': houses, 'stores': moved}, far, zone
 
+# Today's district map with a site as it will be: what quarter-sites.js does.
+def with_site(m, site):
+    m = dict(m)
+    for k, gone in site['drop'].items():
+        at = lambda o: o['at'] if k == 'streams' else [o['x'], o['z']] if k == 'landmarks' and 'x' in o else o.get('p', [None])[0]
+        m[k] = [o for o in m[k] if at(o) not in gone] + site[k]
+    return m
+
 def main(work, ids):
     region = load('region.json')
     stores = load('stores.json')['stores']
@@ -136,9 +145,12 @@ def main(work, ids):
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
     maps = {d['id']: (load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
-    # (DDP's site as build_ddp.py left it: run that first.)
-    from build_ddp import with_ddp
-    ddp = load('quarter/ddp.json'); freed = [b['p'] for b in maps['euljiro'][0]['buildings'] if b['p'][0] in ddp['drop']['buildings']]; maps['euljiro'] = (with_ddp(maps['euljiro'][0], ddp), maps['euljiro'][1])
+    # (The sites build_ddp.py and build_stream.py made: run those first.)
+    ddp = load('quarter/ddp.json'); freed = {}
+    for id, file in SITES.items():
+        m, o = maps[id]; site = load(f'quarter/{file}.json'); gone = site['drop']
+        freed[id] = [b['p'] for b in m['buildings'] if b['p'][0] in gone['buildings']], [r for r in m['roads'] if r['p'][0] in gone.get('roads', []) and r['k'] != 'walk']
+        maps[id] = with_site(m, site), o
     for st in region['subway']['stations']:
         for e in st['exits']: e.update(ddp['exits'].get(st['id'], {}).get(str(e['n']), {}))
     paved = [Polygon([(x + maps['euljiro'][1][0], z + maps['euljiro'][1][1]) for x, z in a['p']]) for a in ddp['areas'] if a['k'] == 'paving'][0]  # (no path is drawn over it)
@@ -156,8 +168,11 @@ def main(work, ids):
         r = m['meta'].get('ridge')
         if r:  # (Naksan: the city wall on the crest, and its gate)
             cut += [LineString([(p[0] + ox, p[1] + oz) for p in r['line']]).buffer(1.6), Point(r['gate']['x'] + ox, r['gate']['z'] + oz).buffer(6)]
-        for q in m.get('streams', []):  # (a sunken stream, along its path or straight along x)
-            cut.append(LineString([(x + q['at'][0] + ox, z + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]]).buffer(q['w'] / 2 + 1, cap_style=2))
+        for q in m.get('streams', []):  # (a sunken stream, along its path or straight along x; k: drawn smaller, its own metres)
+            k = q.get('k', 1); bank = LineString([(x * k + q['at'][0] + ox, z * k + q['at'][1] + oz) for x, z in q.get('path') or [[0, 0], [q['len'], 0]]])
+            cut.append(bank.buffer(q['w'] / 2 * k + (1.5 if k < 1 else 1), cap_style=2))
+            # (the real road each side of it, which the wider channel pushes out: the site has its own)
+            if k < 1: beside = bank.buffer(q['w'] / 2 * k + 5.5)
     keep_all += [Polygon(w['p']).buffer(0) for w in region.get('water', [])]
     keep_all += [Point(e['at']).buffer(5) for st in region['subway']['stations'] for e in st['exits']]  # (stairs at today's size)
     # (A place's buildings with the yards between them: a palace, a hanok village.)
@@ -175,7 +190,9 @@ def main(work, ids):
         oldL = [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in old]
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
         made = [poly(b['p']) for b in m['buildings'] if plain(b)]
-        if id == 'euljiro': made += [poly(p).buffer(-12) for p in freed]  # (today's bigger DDP: real blocks on the ground it leaves, no farther: build_fill.py has the rest)
+        gone, streets = freed.get(id, ([], []))  # (today's place was bigger: real blocks on the ground it leaves, no farther: build_fill.py has the rest)
+        made += [poly(p).buffer(-12 if id == 'euljiro' else 0) for p in gone]
+        old += streets; oldL += [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in streets]
         # The ground to redo: round today's blocks and streets, less what stays.
         zone = unary_union([b.buffer(12) for b in made] + [l.buffer(12) for l in oldL]).buffer(6).buffer(-6)
         zone = unary_union([Polygon(q.exterior) for q in parts(zone)])
@@ -189,9 +206,10 @@ def main(work, ids):
             h = m['meta']['hill']; f = h['fade']; w = h['win']
             hill = shapely.box(h['at'][0] + ox + w[0], h['at'][1] + oz + w[1] - f, h['at'][0] + ox + w[2] + f, h['at'][1] + oz + h['zs'])
         elif slope: hill = unary_union([poly(b['p']).buffer(14) for b in m['buildings'] if b.get(slope)])
-        roads = []; beds = []; named = [(l, r) for l, r in zip(oldL, old) if r.get('n')]
+        roads = []; beds = []; named = [(l, r) for l, r in zip(oldL, old) if r.get('n') and not any(o is r for o in streets if o['n']['en'] == 'Cheonggyecheon-ro')]
         for i in wtree.query(zone, predicate='intersects'):
             kind, w = ROAD[ways[i][0]]
+            if ways[i][0] in 'BC' and lines[i].intersection(beside).length > .8 * lines[i].length: continue
             for q in parts(shapely.intersection(lines[i], zone).difference(cut)):
                 if q.geom_type != 'LineString' or q.length < 1.5 or (kind in ('walk', 'service') and paved.contains(q.centroid)): continue
                 p = [[round(x, 1), round(z, 1)] for x, z in q.coords]

@@ -109,6 +109,12 @@ def main(work):
     keep += [Polygon(w['p']).buffer(1) for w in region.get('water', [])] + [Polygon(a['p']).buffer(1) for a in base['areas'] + green['areas']]
     keep += [Polygon(a['p']).buffer(1) for a in base.get('decks', [])]
     big = [r for r in base['roads'] + region.get('links', []) if len(r['p']) > 1]
+    for id in QUARTER:  # (what the districts' own files have already)
+        q = load(f'quarter/{id}.json'); u = q.get('unit')
+        if not u: continue  # (a site: ddp, lake, stream)
+        for f in q['buildings']:
+            p = np.cumsum(np.reshape(f[1:], (-1, 2)), axis=0) * u
+            if len(p) > 2: keep.append(Polygon(p).buffer(.1))
     keep += [Point(e['at']).buffer(6) for st in region['subway']['stations'] for e in st['exits']]
     ground = parts(unary_union([k.buffer(0) for k in keep])); gtree = shapely.STRtree(ground)  # (no lane runs over these)
     beds = [LineString(r['p']).buffer(r['w'] * ROAD_K / 2 + .4) for r in big]; btree = shapely.STRtree(beds)

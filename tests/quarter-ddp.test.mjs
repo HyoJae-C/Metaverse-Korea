@@ -1,10 +1,10 @@
-// DDP at its real size and place (?scale=quarter): src/game/quarter-ddp.js,
+// DDP at its real size and place (?scale=quarter): src/game/quarter-sites.js,
 // quarter/ddp.json (tools/seoul-city/build_ddp.py).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyQuarter } from '../src/game/quarter-map.js';
-import { withDdp, ddpMoves } from '../src/game/quarter-ddp.js';
+import { withSite, ddpMoves } from '../src/game/quarter-sites.js';
 import { mergeDistricts } from '../src/core/districts.js';
 import { CollisionMap, pointInPoly } from '../src/core/collision.js';
 import { blockersOf, outsideOf } from '../src/core/subway.js';
@@ -19,7 +19,7 @@ const R = 0.35 * 0.47, root = new URL('../public/regions/another-seoul/', import
 const read = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
 const region = read('region.json'), ddp = read('quarter/ddp.json'), offset = region.districts.find((d) => d.id === 'euljiro').offset;
 const moves = ddpMoves(region, ddp);
-const map = mergeDistricts([{ id: 'euljiro', offset, map: withDdp(read('districts/euljiro.json'), ddp) }]);
+const map = mergeDistricts([{ id: 'euljiro', offset, map: withSite(read('districts/euljiro.json'), ddp) }]);
 applyQuarter(map, 'euljiro', read('quarter/euljiro.json'), offset);
 const exit = region.subway.stations.find((s) => s.id === 'ddp-station').exits.find((e) => e.n === 1);
 const body = map.buildings.filter((b) => b.n?.en === 'Dongdaemun Design Plaza');
