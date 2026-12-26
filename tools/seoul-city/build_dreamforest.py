@@ -41,12 +41,12 @@ big = lambda g: max(parts(g), key=lambda q: q.area)
 lines_of = lambda g: [q for q in parts(g) if q.geom_type == 'LineString']
 
 
-def ground_of(work):
-    """The real ground in metres of the game, smoothed over the trees on it."""
-    Z = 2 ** 14; X, Y = 13973, 6340
-    a = np.vstack([np.hstack([np.array(Image.open(f'{work}/dem/{X + i}_{Y + j}.png').convert('RGB'), float) for i in range(2)]) for j in range(3)])
+def ground_of(work, X=13973, Y=6340, w=2, h=3, smooth=4):
+    """The real ground in metres of the game, smoothed over the trees on it, from w x h terrain tiles."""
+    Z = 2 ** 14
+    a = np.vstack([np.hstack([np.array(Image.open(f'{work}/dem/{X + i}_{Y + j}.png').convert('RGB'), float) for i in range(w)]) for j in range(h)])
     m = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
-    for _ in range(4):
+    for _ in range(smooth):
         p = np.pad(m, 1, mode='edge'); m = sum(p[1 + a:p.shape[0] - 1 + a, 1 + b:p.shape[1] - 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
 
     def at(x, z):
@@ -57,18 +57,22 @@ def ground_of(work):
     return at
 
 
-def hill_of(name, foot, ways, at):
-    """A hill as core/skypark-ground.js reads it: its ground on a grid, a small level top, its ways up."""
+def hill_of(name, foot, ways, at, ele=None, way=lambda l: WAY):
+    """A hill as core/skypark-ground.js reads it: its ground on a grid, a small level top, its ways up.
+    ele: its height on record (m over the sea), which the smoothed ground falls short of. way(l): a path's width."""
     C = 6; x0, z0, x1, z1 = foot.bounds
     rim = np.array([(q.x, q.y) for q in (foot.exterior.interpolate(s) for s in np.arange(0, foot.exterior.length, 4))])
     low = np.array([at(*q) for q in rim])
 
     def over(x, z):  # over the ground at the foot, the nearer the more it counts
         w = 1 / (((rim - (x, z)) ** 2).sum(1) + 1) ** 1.5
-        return max(0, at(x, z) - (w * low).sum() / w.sum())
+        return max(0, at(x, z) - (w * low).sum() / w.sum()) * grow
+    grow = 1
     xs = np.arange(math.floor(x0) - C, x1 + 2 * C, C); zs = np.arange(math.floor(z0) - C, z1 + 2 * C, C)
     H = {(x, z): over(x, z) if foot.contains(Point(x, z)) else 0 for z in zs for x in xs}
-    peak = max(H, key=H.get); top_h = r1(H[peak] - .6)
+    peak = max(H, key=H.get)
+    if ele: grow = 1 + (ele / 4 - at(*peak)) / H[peak]; H = {q: h * grow for q, h in H.items()}
+    top_h = r1(H[peak] - .6)
     cells = unary_union([box(x - C / 2, z - C / 2, x + C / 2, z + C / 2) for (x, z), h in H.items() if h >= top_h - .4]).buffer(.1)
     top = next(q for q in parts(cells) if q.contains(Point(peak)))
     top = Polygon(top.buffer(2).buffer(-1).exterior).simplify(.8)
@@ -81,19 +85,25 @@ def hill_of(name, foot, ways, at):
         h = min(over(x, z), top_h); b = edge.distance(p)
         h += (top_h - h) * max(0, 1 - b / 8)
         return h * min(1, foot.exterior.distance(p) / 8)
-    trails = []
+    trails, widths = [], []
     for part in lines_of(shapely.line_merge(unary_union(ways).intersection(foot.buffer(1)).difference(top.buffer(-.8)))):
         if part.length < 3: continue
         q = [Point(c) for c in part.simplify(.15).segmentize(3).coords]
         ys = np.array([y(p.x, p.y) for p in q])
         for _ in range(8): ys[1:-1] = (ys[:-2] + ys[1:-1] * 2 + ys[2:]) / 4  # (its ends stay: ways meet there)
-        trails.append([[p.x, p.y, h] for p, h in zip(q, ys)])
+        trails.append([[p.x, p.y, h] for p, h in zip(q, ys)]); widths.append(way(part))
     slopes = [abs(b[2] - a[2]) / max(.1, math.hypot(b[0] - a[0], b[1] - a[1])) for t in trails for a, b in zip(t, t[1:])]
     cx, cz = r1(top.centroid.x), r1(top.centroid.y); L = lambda p: [[r1(x - cx), r1(z - cz)] for x, z in p]
     print(f'{name}: top {top_h} m, {foot.area:.0f} m2, {len(trails)} ways, {sum(math.dist(a[:2], b[:2]) for t in trails for a, b in zip(t, t[1:])):.0f} m, steepest {max(slopes):.2f}')
     return y, {'type': 'placehill', 'id': name, 'x': cx, 'z': cz, 'topH': top_h, 'top': L(ring(top, .3)), 'foot': L(ring(foot, .5)),
                'grid': {'x0': r1(xs[0] - cx), 'z0': r1(zs[0] - cz), 'cell': C, 'w': len(xs), 'h': len(zs), 'm': [round(y(x, z) * 10) for z in zs for x in xs]},
-               'trails': [{'w': WAY, 'p': [[r1(x - cx), r1(z - cz), round(float(h), 2)] for x, z, h in t]} for t in trails]}
+               'trails': [{'w': w, 'p': [[r1(x - cx), r1(z - cz), round(float(h), 2)] for x, z, h in t]} for w, t in zip(widths, trails)]}
+
+
+def no_army(osm, ground):
+    """Yozi 2026-12-26: no military place in the game. One in the way is to be covered with plain wood first."""
+    army = [Polygon([G(q) for q in e[3]]).buffer(0) for e in osm if len(e[3]) > 3 and (e[2].get('landuse') == 'military' or 'military' in e[2])]
+    assert not any(m.intersects(ground) for m in army), 'a military place in the way'
 
 
 def way_there(ways):
@@ -209,9 +219,7 @@ def main(work):
 
     # Land to open: the park, the hills and the roads there.
     ground = unary_union([park, slopes, pen, poly(ARTS).buffer(2)]).buffer(.6).buffer(-.6)
-    # (Yozi 2026-12-26: no military places in the game)
-    army = [Polygon([G(q) for q in e[3]]).buffer(0) for e in osm if len(e[3]) > 3 and (e[2].get('landuse') == 'military' or 'military' in e[2])]
-    assert not any(m.intersects(ground) or m.intersects(street) for m in army), 'a military place in the way'
+    no_army(osm, ground.union(street))
     runs = runs_of(unary_union([ground, street.buffer(2), *[b.buffer(1) for b in beds]]))
     over = [b for b in (big(geo[i]) for i in near.query(street, predicate='intersects'))]
     print(f'{len(over)} houses stand into the roads, {sum(b.intersection(street).area for b in over):.0f} m2')
