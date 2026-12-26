@@ -424,6 +424,8 @@ export const PT = {
   "hud.music": "Música",
   "settings.title": "Configurações",
   "settings.steady": "Andar sempre (nunca correr)",
+  'settings.fps': 'Quadros por segundo',
+  'settings.fpsMax': 'Sem limite',
   "settings.saver": "Economia de bateria (mais fresco, 30 fps)",
   "settings.firstPerson": "Visão em primeira pessoa (V)",
   "settings.steer": "O joystick gira a câmera (celular)",

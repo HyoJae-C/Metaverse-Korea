@@ -424,6 +424,8 @@ export const JA = {
   'hud.music': '音楽',
   'settings.title': '設定',
   'settings.steady': '一定の速さで歩く（走らない）',
+  'settings.fps': '1秒あたりのフレーム数',
+  'settings.fpsMax': '制限なし',
   'settings.saver': 'バッテリーセーバー（熱を抑える・30fps）',
   'settings.firstPerson': '一人称視点 (V)',
   'settings.steer': 'スティックで視点も回る（スマホ）',
