@@ -36,6 +36,21 @@ export const WEST = [
     apply: openStreets,
     draw: () => import('./gocheok-grounds.js'),
   },
+  {
+    // Seoul National University's main gate (tools/seoul-city/build_snu.py), down Gwanak-ro.
+    id: 'snu',
+    names: { snu: { ko: '서울대학교 정문', en: 'Seoul National University Gate', ja: 'ソウル大学校 正門', zh: '首尔大学正门' } },
+    apply: openStreets,
+    draw: () => import('./snu-grounds.js'),
+  },
+  {
+    // Hyochang Park (tools/seoul-city/build_hyochang.py), without its graves and
+    // shrine until there are photos: nothing of a heritage site is guessed.
+    id: 'hyochang',
+    names: { hyochang: { ko: '효창공원', en: 'Hyochang Park', ja: '孝昌公園', zh: '孝昌公园' } },
+    apply: openStreets,
+    draw: () => import('./hyochang-grounds.js'),
+  },
 ];
 
 // The streets to a place, and what stands solid in it (tools/seoul-city/build_west.py).

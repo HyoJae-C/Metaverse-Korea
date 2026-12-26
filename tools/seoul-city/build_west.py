@@ -18,16 +18,11 @@ ring = lambda p, t=.1: [[r2(x), r2(z)] for x, z in list(p.simplify(t).exterior.c
 SLOW = {'primary': 1, 'secondary': 1, 'tertiary': 1.1, 'residential': 1.6, 'unclassified': 1.6}
 
 
-def secret(t):
-    """Military and guarded places stay out of the game (Yozi 2026-12-26)."""
-    return 'military' in t or t.get('landuse') == 'military' or t.get('building') == 'military'
-
-
 def without_secrets(osm):
-    """What the map may know: no such place, and nothing that stands inside one."""
-    zone = [Polygon([G(q) for q in e[3]]).buffer(0) for e in osm if secret(e[2]) and len(e[3]) > 3 and e[3][0] == e[3][-1]]
-    zone = unary_union(zone) if zone else Polygon()
-    return [e for e in osm if not secret(e[2]) and not zone.contains(LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0])))]
+    """What the map may know: nothing on military and security ground (tools/seoul-city/secure.py)."""
+    import secure
+    shut = secure.sites(); at = lambda e: LineString([G(q) for q in e[3]]) if len(e[3]) > 1 else Point(G(e[3][0]))
+    return [e for e in osm if not shut.intersects(at(e))]
 
 
 def street(osm, stops, names=None):
