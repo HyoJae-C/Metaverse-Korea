@@ -8,6 +8,7 @@ import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { TV_IDS } from './tv-pieces.js';
 import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
+import { WINTER_TIMED, WINTER_SECS } from './furniture-winter.js';
 import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
 
 const PET_DESC = {
@@ -65,7 +66,14 @@ const FURNITURE_DESC = {
   ja: '乙支路の家具通りで買った家具。家の「模様替え」で置けます。',
   zh: '在乙支路家具街买的家具。在家里点“装饰”就能摆放。',
 };
-const homeFurniture = () => Object.fromEntries(SHOP_FURNITURE_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: FURNITURE_DESC, furniture: true }]));
+// Winter's limited-time pieces (core/furniture-winter.js).
+const TIMED_DESC = {
+  en: 'Limited-time furniture. Put it in your home: Decorate at home, then pick it. Gone 7 days after you buy it.',
+  ko: '기간제 가구예요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요. 산 뒤 7일이 지나면 사라져요.',
+  ja: '期間限定の家具。家の「模様替え」で置けます。買ってから7日で消えます。',
+  zh: '限时家具。在家里点“装饰”就能摆放。购买7天后消失。',
+};
+const homeFurniture = () => Object.fromEntries(SHOP_FURNITURE_IDS.map(([id, emoji, name]) => [id, { emoji, name, desc: FURNITURE_DESC, furniture: true, ...(WINTER_TIMED.includes(id) ? { desc: TIMED_DESC, secs: WINTER_SECS } : {}) }]));
 const TANK_DESC = {
   en: 'A fish tank from the KONEXT Aquarium shop. Put it in your home with Decorate, then walk up to it to put in fish from your fish bag.',
   ko: '코넥스트 아쿠아리움 가게에서 산 어항이에요. 내 집에서 "꾸미기"로 놓고, 다가가서 물고기 가방의 물고기를 넣어 보세요.',
@@ -386,7 +394,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id)]); // (and the limited-time Christmas pieces: buying one again adds days instead)
+const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
