@@ -10,6 +10,7 @@ import { quarterProps } from './quarter-props.js';
 import { shrinkLandmarks } from './quarter-landmarks.js';
 import { quarterWalls } from './quarter-walls.js';
 import { quarterLake } from './quarter-lake.js';
+import { withDdp, ddpMoves } from './quarter-ddp.js';
 
 // Districts done so far; the rest keep today's blocks at a quarter of the height.
 export const QUARTER_DISTRICTS = ['bukchon', 'seongsu', 'gyeongbokgung', 'itaewon', 'seodaemun', 'hongdae', 'yeonnam', 'mangwon', 'yeouido', 'euljiro', 'dongmyo', 'myeongdong', 'gangnam', 'samseong'];
@@ -91,6 +92,7 @@ export function withPalace(map, palace) {
   return out;
 }
 export const quarterFetch = (fetchJson) => async (file) => {
+  if (file === 'districts/euljiro.json') return withDdp(...await Promise.all([fetchJson(file), fetchJson('quarter/ddp.json')]));
   const id = PALACES.find((p) => file === `districts/${p}.json`);
   if (!id) return fetchJson(file);
   const [map, palace] = await Promise.all([fetchJson(file), fetchJson(`quarter/palaces/${id}.json`)]);
@@ -111,7 +113,8 @@ export async function loadQuarter(map, region, fetchJson) {
     Object.assign(moved, data.stores);
   }));
   map.quarterLake = quarterLake(map, await fetchJson('quarter/lake.json'));
-  map.quarterShops = moved;
+  map.quarterDdp = ddpMoves(region, await fetchJson('quarter/ddp.json'));
+  map.quarterShops = Object.assign(moved, map.quarterDdp.stores);
   map.quarterDoor = shrinkLandmarks(map);
   return quarterProps(map);
 }

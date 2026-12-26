@@ -21,6 +21,8 @@ OLAT, OLON = 37.5446, 127.0557
 M_LAT = math.pi / 180 * 6378137
 M_LON = M_LAT * math.cos(OLAT * math.pi / 180)
 STOREY = 3.3 / 4
+LOW = {'e2865576-efe7-4367-a2c8-6b89c1f1f405': 1, 'd5abe481-15aa-48ec-b114-25fa60cfc846': 1,
+       'ef7fb18d-940a-4299-94f5-6742aa6127ac': 0}  # the History & Culture Park's museum and hall: no floors on record, one storey (not five by their size); 0: left out, a star-shaped roof between the two digs, not a block of flats
 UNIT = 0.05
 ROAD = {'A': ('primary', 3.4), 'B': ('secondary', 3), 'C': ('tertiary', 2.6), 'D': ('residential', 1.7), 'E': ('service', 1.2), 'F': ('walk', 1)}
 FLOORS = {'house': 2, 'detached': 2, 'apartments': 13, 'residential': 3, 'commercial': 5, 'retail': 2, 'office': 9, 'school': 4,
@@ -124,15 +126,22 @@ def village(m, off, region, stores, geo, tree, floors, classes, ways, lines, wtr
 def main(work, ids):
     region = load('region.json')
     stores = load('stores.json')['stores']
-    t = pq.read_table(f'{work}/overture.parquet', columns=['height', 'num_floors', 'class', 'geometry'])
+    t = pq.read_table(f'{work}/overture.parquet', columns=['id', 'height', 'num_floors', 'class', 'geometry'])
     geo = shapely.from_wkb(t.column('geometry').to_numpy(zero_copy_only=False))
     geo = shapely.transform(geo, lambda a: np.column_stack([(a[:, 0] - OLON) * M_LON / 4, -(a[:, 1] - OLAT) * M_LAT / 4]))
     heights, floors, classes = (t.column(c).to_pylist() for c in ('height', 'num_floors', 'class'))
+    for i, o in enumerate(t.column('id').to_pylist()): floors[i] = LOW.get(o, floors[i])
     tree = shapely.STRtree(geo)
     ways = [r for r in json.load(open(f'{work}/r.json')) if r[0] in ROAD and r[1] != 2 and len(r[2]) > 1]
     lines = [LineString(r[2]) for r in ways]
     wtree = shapely.STRtree(lines)
     maps = {d['id']: (load(d['map']), d.get('offset', [0, 0])) for d in region['districts']}
+    # (DDP's site as build_ddp.py left it: run that first.)
+    from build_ddp import with_ddp
+    ddp = load('quarter/ddp.json'); freed = [b['p'] for b in maps['euljiro'][0]['buildings'] if b['p'][0] in ddp['drop']['buildings']]; maps['euljiro'] = (with_ddp(maps['euljiro'][0], ddp), maps['euljiro'][1])
+    for st in region['subway']['stations']:
+        for e in st['exits']: e.update(ddp['exits'].get(st['id'], {}).get(str(e['n']), {}))
+    paved = [Polygon([(x + maps['euljiro'][1][0], z + maps['euljiro'][1][1]) for x, z in a['p']]) for a in ddp['areas'] if a['k'] == 'paving'][0]  # (no path is drawn over it)
     # What stays everywhere: parks, plazas, water, walls, landmarks and their buildings.
     keep_all = []; own = []; cut = []  # (cut: no street runs over these)
     for id, (m, (ox, oz)) in maps.items():
@@ -166,6 +175,7 @@ def main(work, ids):
         oldL = [LineString([(x + ox, z + oz) for x, z in r['p']]) for r in old]
         poly = lambda p: Polygon([(x + ox, z + oz) for x, z in p]).buffer(0)
         made = [poly(b['p']) for b in m['buildings'] if plain(b)]
+        if id == 'euljiro': made += [poly(p).buffer(-12) for p in freed]  # (today's bigger DDP: real blocks on the ground it leaves, no farther: build_fill.py has the rest)
         # The ground to redo: round today's blocks and streets, less what stays.
         zone = unary_union([b.buffer(12) for b in made] + [l.buffer(12) for l in oldL]).buffer(6).buffer(-6)
         zone = unary_union([Polygon(q.exterior) for q in parts(zone)])
@@ -183,7 +193,7 @@ def main(work, ids):
         for i in wtree.query(zone, predicate='intersects'):
             kind, w = ROAD[ways[i][0]]
             for q in parts(shapely.intersection(lines[i], zone).difference(cut)):
-                if q.geom_type != 'LineString' or q.length < 1.5: continue
+                if q.geom_type != 'LineString' or q.length < 1.5 or (kind in ('walk', 'service') and paved.contains(q.centroid)): continue
                 p = [[round(x, 1), round(z, 1)] for x, z in q.coords]
                 a = q.interpolate(q.length * .4); b = q.interpolate(q.length * .6)
                 r = {'k': kind, 'w': w, 'p': p}
@@ -203,6 +213,7 @@ def main(work, ids):
         out = []; walls = []; polys = []; known = 0
         for i in sorted(tree.query(zone, predicate='intersects')):
             g = max(parts(geo[i]), key=lambda q: q.area, default=None)
+            if floors[i] == 0: continue
             if g is None or not land.contains(g.representative_point()): continue
             g = Polygon(g.exterior).simplify(0.2).buffer(0).difference(bed).difference(stay)
             g = max(parts(g), key=lambda q: q.area, default=None)
@@ -237,7 +248,7 @@ def main(work, ids):
         W = np.array([w[:2] for w in walls])
         moved = {}; taken = []; far = []
         for s in stores:
-            if s.get('open') or s.get('hanpark') or s.get('below') or s.get('carts') or s.get('front') == 'landmark' or 'at' not in s: continue
+            if s['id'] in ddp['stores'] or s.get('open') or s.get('hanpark') or s.get('below') or s.get('carts') or s.get('front') == 'landmark' or 'at' not in s: continue
             if not zone.contains(Point(s['at'])): continue
             spots = []
             for at in [s['at'], *[e['at'] for e in s.get('doors', [])]]:
