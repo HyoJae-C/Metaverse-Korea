@@ -29,4 +29,10 @@ export const EAST = [
     apply: (map, data) => withHills(map, data, 'eungbong'),
     draw: () => import('./eungbong-grounds.js'),
   },
+  {
+    id: 'gwangnaru',
+    names: { park: { ko: '광나루한강공원', en: 'Gwangnaru Hangang Park' }, amsa: { ko: '암사생태공원', en: 'Amsa Ecological Park' }, han: { ko: '한강', en: 'Han River' } },
+    apply: (map, data) => map.blockers.push(...data.shut.map((p) => ({ p, low: true, d: 'gwangnaru' }))), // (piers, and bridge ends too low to walk under)
+    draw: () => import('./gwangnaru-grounds.js'),
+  },
 ];
