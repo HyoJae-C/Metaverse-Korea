@@ -25,11 +25,13 @@ function walk(o, force) {
     o.matrixWorldNeedsUpdate = false;
     force = true;
   }
+  if (o.userData.farAway) return; // (a person too far to be drawn, core/far-people.js: only where they stand)
   const children = o.children;
   for (let i = 0, l = children.length; i < l; i++) {
     const c = children[i];
     if (!c.visible) { if (force) c.matrixWorldNeedsUpdate = true; continue; }
-    if (c.updateMatrixWorld !== base) c.updateMatrixWorld(force); // (cameras and the like keep their own)
+    if (c.takeSize) walk(c, c.takeSize() || force); // (a person or an animal: core/street-size.js)
+    else if (c.updateMatrixWorld !== base) c.updateMatrixWorld(force); // (cameras and the like keep their own)
     else walk(c, force);
   }
 }

@@ -50,7 +50,7 @@ export class FarPeople {
     // people 1.5 km away).
     const walk = (o) => {
       if (o.userData.person && o !== keep) {
-        const far = farFrom(o.matrixWorld.elements), bare = far || farFrom(o.matrixWorld.elements, this.shoes2);
+        const far = o.userData.farAway = farFrom(o.matrixWorld.elements), bare = far || farFrom(o.matrixWorld.elements, this.shoes2);
         o.traverse((q) => { if ((q.isMesh || q.isSprite) && !kept.has(q)) set(q, q.name.startsWith('Outfit_Shoes') ? bare : far); });
         return;
       }

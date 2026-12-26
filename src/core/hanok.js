@@ -368,12 +368,17 @@ function house(k, b, i) {
 // triangles): main.js swaps the two by distance, block by block.
 // A house with "hk" (the all-1/4 size, game/quarter-map.js) is built on a plot
 // 1 / hk times as big, then the lot is drawn hk times as big: the same house, small.
-export function buildHanoks(buildings, { far = false } = {}) {
+export function buildHanoks(buildings, opts) {
+  return allSteps(hanokSteps(buildings, opts));
+}
+export function allSteps(steps) { for (;;) { const r = steps.next(); if (r.done) return r.value; } }
+// The same a house at a time, to be spread over frames (game/later-cells.js).
+export function* hanokSteps(buildings, { far = false } = {}) {
   const group = new THREE.Group();
   group.name = 'hanok';
   for (const s of new Set(buildings.map((b) => b.hk).filter(Boolean))) {
     const small = buildings.filter((b) => b.hk === s);
-    const g = buildHanoks(small.map(({ hk, ...b }) => ({ ...b, lv: (b.lv || 0) / s, p: b.p.map(([x, z]) => [x / s, z / s]) })), { far });
+    const g = yield* hanokSteps(small.map(({ hk, ...b }) => ({ ...b, lv: (b.lv || 0) / s, p: b.p.map(([x, z]) => [x / s, z / s]) })), { far });
     g.scale.setScalar(s);
     group.add(g);
   }
@@ -381,7 +386,7 @@ export function buildHanoks(buildings, { far = false } = {}) {
   if (!buildings.length) return group;
   const k = new Kit();
   k.far = far;
-  buildings.forEach((b, i) => { if (b.p && b.p.length >= 4) house(k, b, i); });
+  for (const [i, b] of buildings.entries()) if (b.p && b.p.length >= 4) { house(k, b, i); yield; }
   for (const [name, list, side] of [['walls', k.body, THREE.FrontSide], ['walls', k.roof, THREE.DoubleSide]]) {
     if (!list.length) continue;
     const geo = mergeGeometries(list.map((g) => { for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(a)) g.deleteAttribute(a); return g; }));
@@ -389,6 +394,7 @@ export function buildHanoks(buildings, { far = false } = {}) {
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side }));
     mesh.name = name; // (walls cast shadows)
     group.add(mesh);
+    yield;
   }
   for (const kind of ['stone', 'brick']) {
     const list = k[kind];

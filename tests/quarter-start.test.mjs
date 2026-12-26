@@ -30,3 +30,14 @@ test('blocks of houses are made once, the nearest first, and not past the fog', 
   for (let i = 0; i < 100; i++) later.update({ x: 800, z: 0 });
   assert.deepEqual([made, later.left], [[10, 50, 900], 0]);
 });
+
+test('a block made in steps takes a few of them a frame, and comes whole', () => {
+  let clock = 0;
+  const steps = function* () { for (let i = 0; i < 10; i++) { clock += 2; yield; } return 'block'; };
+  const made = [], later = createLaterCells([{ x: 100, z: 0, make: steps }], (o) => made.push(o), undefined, () => clock);
+  later.update({ x: 0, z: 0 });
+  assert.ok(clock <= 4, `${clock} ms in one frame`);
+  assert.deepEqual([made, later.left], [[], 1]);
+  for (let i = 0; i < 10; i++) later.update({ x: 0, z: 0 });
+  assert.deepEqual([made, later.left], [['block'], 0]);
+});

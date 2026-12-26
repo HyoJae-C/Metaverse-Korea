@@ -90,7 +90,7 @@ import { createTimedWear } from './game/timed-wear.js';
 import { BUKCHON, ViewBook, PartBook, EXPLORER_REWARD, inside as inPolygonXZ, nearestAt, ground as bukchonGround } from './data/bukchon.js';
 import { Enclosure, FarCull } from './core/enclosure.js';
 import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
-import { buildHanoks } from './core/hanok.js';
+import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
 import { CAM_K, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
@@ -5967,11 +5967,11 @@ for (const d of map.meta?.districts || []) {
   }
   for (const list of cells.values()) {
     const cx = list.reduce((s, b) => s + b.p[0][0], 0) / list.length, cz = list.reduce((s, b) => s + b.p[0][1], 0) / list.length;
-    const make = () => {
+    const make = function* () { // (a house at a time: game/later-cells.js)
       const lod = new THREE.LOD();
       lod.position.set(cx, 0, cz);
       for (const [far, from] of [[false, 0], [true, QUARTER ? 32 : 90]]) {
-        const g = buildHanoks(list, { far });
+        const g = yield* hanokSteps(list, { far });
         g.position.set(-cx, 0, -cz);
         g.traverse((o) => { if (o.isMesh) { o.castShadow = !far; o.receiveShadow = true; } });
         lod.addLevel(g, from);
@@ -5979,7 +5979,7 @@ for (const d of map.meta?.districts || []) {
       scene.add(lod);
       return lod;
     };
-    if (QUARTER) hanokLater.push({ x: cx, z: cz, make }); else openHanok.push(make());
+    if (QUARTER) hanokLater.push({ x: cx, z: cz, make }); else openHanok.push(allSteps(make()));
   }
   if (d.id === BUKCHON.district) { // the hill and its alleys
     const hill = buildBukchonHill(map.roads.filter((r) => r.d === d.id), d.offset, allExits.map(holeOf)); // (stairwells cut out of its paving)
