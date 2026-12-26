@@ -1,5 +1,5 @@
 """Seokchon Lake's real shore at 1/4 and Modu Land's island at 57% on it, for
-the all-1/4 size (?scale=quarter): public/regions/another-seoul/quarter/lake.json,
+the all-1/4 size (?scale=quarter): public/regions/another-seoul/quarter/lake.json (lake-25.json with --people25),
 put into the map by src/game/quarter-lake.js.
 
     python3 tools/seoul-city/build_lake.py <data dir>      # a.json: extract.py
@@ -14,9 +14,10 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union, split
 
 R = os.path.join(os.path.dirname(__file__), '../../public/regions/another-seoul/')
-K = 0.57          # src/core/world-scale.js PEOPLE_K
+P25 = '--people25' in sys.argv  # for ?people=25 (people at 25% of real, to compare): quarter/lake-25.json
+K = round(.25 / .7, 4) if P25 else 0.57  # src/core/world-scale.js PEOPLE_Q
 LANDING_Z = 984   # where the bridge from the north shore meets the island (x stays)
-BRIDGE_W = 5.7    # today's 10 m at K
+BRIDGE_W = round(10 * K, 2)  # today's 10 m at K
 MID = (1035, 960) # the landmark's own middle
 r1 = lambda v: round(v + 0.0, 1)
 pts = lambda ring: [[r1(x), r1(z)] for x, z in ring]
@@ -89,7 +90,7 @@ def main(work):
     out = {
         'k': K, 'from': [round(v, 3) for v in land], 'to': list(to), 'was': pts(old), 'bridgeW': BRIDGE_W,
         'spots': [[[958, 1071], pts([(p.x, p.y)])[0]]],  # the stamp stand on the south shore
-        'walk': {'w': 1.8, 'p': pts(walk.coords)}, 'olympic': pts([(q.x, q.y)])[0],
+        'walk': {'w': 1.3 if P25 else 1.8, 'p': pts(walk.coords)}, 'olympic': pts([(q.x, q.y)])[0],
         'pois': {'Modu Land': mid(island), 'Seokchon Lake (West)': mid(west.difference(island.buffer(4))), 'Seokchon Lake (East)': mid(east)},
         'parks': [open_(g.exterior) for g in green] + [open_(island.exterior)],
         'water': [open_(g.exterior) for g in water], 'blockers': [open_(g.exterior) for g in wet],
@@ -98,7 +99,7 @@ def main(work):
                   'lakes': [{'shore': rel(open_(lake.exterior)), 'islands': [rel(open_(island.exterior))]}], 'bridges': bridges,
                   'rails': [rel(q) for q in rails], 'lamps': rel(lamps), 'benches': [[*rel([b[:2]])[0], b[2]] for b in benches]},
     }
-    json.dump(out, open(R + 'quarter/lake.json', 'w'), separators=(',', ':'))
+    json.dump(out, open(R + f"quarter/lake{'-25' if P25 else ''}.json", 'w'), separators=(',', ':'))
     print('lake', round(lake.area), 'm2, island', round(island.area), 'm2; walk', round(walk.length), 'm;', len(lamps), 'lamps,', len(benches), 'benches;', len(green), 'park pieces;', len(wet), 'blockers;', os.path.getsize(R + 'quarter/lake.json'), 'bytes')
 
 if __name__ == '__main__':

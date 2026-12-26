@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
-import { QUARTER, TRUNK_K } from './world-scale.js';
+import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareCrown } from './bare-tree.js';
 
@@ -410,7 +410,7 @@ function stoneTexture() {
 // few reddish ones, and a darker joint. A tile that repeats every PAVING_TILE
 // metres; a block is 1 x 0.5 m (far bigger than a real one: at 0.5 x 0.25 m
 // the joints were too close together from the game's camera, Yozi 2026-12-01).
-export const PAVING_TILE = QUARTER ? 1.1 : 4; // (1/4 size: a block 0.28 × 0.14 m, a person's two feet; at 0.47 × 0.24 it was as wide as the body, Yozi 2026-12-26)
+export const PAVING_TILE = QUARTER ? 1.1 * BY_40 : 4; // (1/4 size: a block 0.28 × 0.14 m, a person's two feet; at 0.47 × 0.24 it was as wide as the body, Yozi 2026-12-26)
 let pavingTex;
 function pavingTexture() {
   if (pavingTex !== undefined) return pavingTex;

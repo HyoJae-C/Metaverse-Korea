@@ -1,5 +1,6 @@
 // Small painted pieces the places of west Seoul are drawn with (?scale=quarter):
 // each place merges its own into a flat mesh and a standing one.
+import { BY_40 } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addSnowCover } from '../core/snow-cover.js';
@@ -17,7 +18,7 @@ export const box = (w, h, d, x, y, z, ry = 0) => new THREE.BoxGeometry(w, h, d).
 export const shrunk = (p, k) => { const x0 = p.reduce((s, q) => s + q[0], 0) / p.length, z0 = p.reduce((s, q) => s + q[1], 0) / p.length; return p.map(([x, z]) => [x0 + (x - x0) * k, z0 + (z - z0) * k]); };
 // A painted line along a closed outline.
 export const loop = (p, w, y, hex) => p.map((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2; return painted(sheet([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], y), hex); });
-export const benches = (list) => list.flatMap(([x, z, ry]) => [[0.5, 0.03, 0.16, 0.12, 0], [0.5, 0.12, 0.03, 0.17, -0.08], [0.4, 0.11, 0.05, 0, 0]].map(([w, h, d, y, back]) => painted(new THREE.BoxGeometry(w, h, d).translate(0, y + h / 2, back).rotateY(ry).translate(x, 0, z), y ? 0x9a6b45 : 0x55595c)));
+export const benches = (list) => list.flatMap(([x, z, ry]) => [[0.5, 0.03, 0.16, 0.12, 0], [0.5, 0.12, 0.03, 0.17, -0.08], [0.4, 0.11, 0.05, 0, 0]].map(([w, h, d, y, back]) => painted(new THREE.BoxGeometry(w, h, d).translate(0, y + h / 2, back).scale(BY_40, BY_40, BY_40).rotateY(ry).translate(x, 0, z), y ? 0x9a6b45 : 0x55595c)));
 
 // The two meshes: `flat` lies on the park's ground, `up` stands.
 export function meshes(name, flat, up, lowSpec) {

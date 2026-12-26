@@ -11,6 +11,7 @@
 //
 // Shapes and places are OpenStreetMap's; what is made up is listed in the data
 // file (`approx`). Loaded with import() when you come near, about 20 draw calls.
+import { BY_40 } from '../core/world-scale.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addSnowCover } from '../core/snow-cover.js';
@@ -163,8 +164,9 @@ export function build({ scene, data, lowSpec = false }) {
   }
 
   for (const [x, z, ry] of data.benches) {
-    up.box(0.62, 0.035, 0.2, x, 0.15, z, ry, WOOD); up.box(0.62, 0.13, 0.03, x - Math.sin(ry) * 0.11, 0.21, z - Math.cos(ry) * 0.11, ry, WOOD);
-    for (const o of [-0.24, 0.24]) up.box(0.04, 0.15, 0.18, x + Math.cos(ry) * o, 0, z - Math.sin(ry) * o, ry, STEEL);
+    const k = BY_40;
+    up.box(0.62 * k, 0.035 * k, 0.2 * k, x, 0.15 * k, z, ry, WOOD); up.box(0.62 * k, 0.13 * k, 0.03 * k, x - Math.sin(ry) * 0.11 * k, 0.21 * k, z - Math.cos(ry) * 0.11 * k, ry, WOOD);
+    for (const o of [-0.24 * k, 0.24 * k]) up.box(0.04 * k, 0.15 * k, 0.18 * k, x + Math.cos(ry) * o, 0, z - Math.sin(ry) * o, ry, STEEL);
   }
   for (const [x, z] of data.lamps) { up.box(0.05, 1.05, 0.05, x, 0, z, 0, 0x5d666b); up.add(new THREE.CylinderGeometry(0.09, 0.07, 0.13, 6).translate(x, 1.1, z), 0xfff1c9); }
 
@@ -174,8 +176,8 @@ export function build({ scene, data, lowSpec = false }) {
   const H = deckHeight(deck, 1), raised = (q, y) => [q[0], q[1] + y, q[2]];
   const fence = (a, b) => { // posts, a top rail and two wires
     const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.1));
-    for (let i = 0; i <= n; i++) up.box(0.05, 0.36, 0.05, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n, 0, STEEL);
-    up.bar(raised(a, 0.34), raised(b, 0.34), 0.07, 0.05, WOOD); for (const y of [0.12, 0.23]) up.bar(raised(a, y), raised(b, y), 0.018, 0.018, STEEL);
+    for (let i = 0; i <= n; i++) up.box(0.05, 0.36 * BY_40, 0.05, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n, 0, STEEL);
+    up.bar(raised(a, 0.34 * BY_40), raised(b, 0.34 * BY_40), 0.07, 0.05, WOOD); for (const y of [0.12, 0.23]) up.bar(raised(a, y * BY_40), raised(b, y * BY_40), 0.018, 0.018, STEEL);
   };
   up.solid(data.lookout, H - 0.12, 0.11, WOOD);
   for (let s = 0.5; s < deck.len; s += 0.5) { const a = way(deck, s, -1.7), b = way(deck, s, 1.7); if ([a, b].every((q) => inPoly(q[0], q[2], data.lookout))) up.bar(raised(a, 0), raised(b, 0), 0.02, 0.006, 0x8b6a45); }

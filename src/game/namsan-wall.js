@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { namsanFlat } from '../core/namsan-shape.js';
-import { QUARTER, PEOPLE_K } from '../core/world-scale.js';
+import { BY_40, QUARTER, PEOPLE_K } from '../core/world-scale.js';
 import { graniteTexture, earthTexture, slabTexture, smallGate, STONE_K, PARAPET, GRANITE } from './city-wall-parts.js';
 
 const HIDE = 700; // m: past this from the wall, it is not drawn
@@ -19,7 +19,7 @@ const STEP = 2; // m: the wall follows the ground in pieces this long
 const FOOT = 2.5; // m: the wall's stone goes this far below its low side's ground (the slope's mesh can sit up to ~2.3 m under the true ground between its corners: Yozi 2026-12-05, the sky showed under the wall)
 export const TRAIL_LOOK = {
   steep: 0.14, // the trail's climb (8°) from which it is stone steps
-  rise: QUARTER ? 0.08 : 0.16, // m: a step's height
+  rise: QUARTER ? 0.08 * BY_40 : 0.16, // m: a step's height
   curb: [0.16, 0.12], // m: the stone curb's width and height
   lamp: 9, // m between the low lamps
   clearTrees: 5, // m past the trail's edge kept clear of the hill's trees (core/landmarks.js)

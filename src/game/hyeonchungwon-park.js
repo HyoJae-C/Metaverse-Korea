@@ -29,6 +29,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addSnowCover } from '../core/snow-cover.js';
+import { PEOPLE_K as K, QUARTER } from '../core/world-scale.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
 import { inPoly } from '../core/skypark-ground.js';
 import { wayNear, flatAt, hyeonchungBox } from '../core/hyeonchung-ground.js';
@@ -40,9 +41,9 @@ export const HC_PARK = {
   cell: 3, // m: the ground's grid
   sink: 0.1, // the grid is drawn this much lower (you walk on the true height)
   hide: 700, // m: past this nothing is drawn
-  rows: 2.2, // m between rows of headstones (Yozi 2026-11-24: a quarter fewer than 1.9 x 1.15 m, a little bigger)
-  stones: 1.33, // m between stones in a row (lowSpec: 2)
-  stone: [0.36, 0.72, 0.14], // m: a headstone (game-size)
+  rows: QUARTER ? 1.8 : 2.2, // m between rows of headstones (Yozi 2026-11-24: a quarter fewer than 1.9 x 1.15 m, a little bigger)
+  stones: QUARTER ? 1.05 : 1.33, // m between stones in a row (lowSpec: 2)
+  stone: [0.36 * K, 0.72 * K, 0.14 * K], // m: a headstone (by the people)
   edge: 0.9, // m: no stone this near a plot's edge or a road
   tile: 60, // m: headstones are drawn by tile
   stonesNear: 110, // m: a tile past this draws each stone as one flat face
@@ -489,7 +490,7 @@ export function buildHyeonchungwonPark({ scene, l, y, lowSpec = false, sky = nul
       for (let i = 0; i < 5; i++) { B.box(0.42, 1.25, 0.34, s * (w / 2 + 3.4 + i * 1.0), 0.92, 0.45, C.bronze, wm); B.box(0.3, 0.3, 0.3, s * (w / 2 + 3.4 + i * 1.0), 1.7, 0.45, C.bronze, wm); }
     }
     // The verse wall (the offering place's dedication, by Yi Eun-sang): dark stone in a granite frame, the three lines as they are cut.
-    const am = frame(l.altar.at, l.altar.ry, yT), vw = 6.2, vh = 1.7, vb = 1.25, vz = -1.25; // (the dark stone starts over the burner's height, so the lines are read past it)
+    const am = frame(l.altar.at, l.altar.ry, yT).scale(new THREE.Vector3(K, K, K)), vw = 6.2, vh = 1.7, vb = 1.25, vz = -1.25; // (the dark stone starts over the burner's height, so the lines are read past it)
     B.box(vw + 0.9, vb, 0.9, 0, vb / 2, vz, C.granite, am);
     B.box(vw + 1.1, 0.12, 1.0, 0, vb + 0.06, vz, C.stone, am);
     B.box(vw, vh, 0.4, 0, vb + vh / 2, vz, C.verse, am);
@@ -844,7 +845,7 @@ export function buildHyeonchungwonPark({ scene, l, y, lowSpec = false, sky = nul
     const geo = new THREE.BoxGeometry(sw, sh, sd).translate(0, sh / 2, 0), mat = addSnowCover(new THREE.MeshLambertMaterial({ color: 0xf4f2ec }));
     const flat = new THREE.PlaneGeometry(sw, sh).translate(0, sh / 2, 0), flatMat = new THREE.MeshLambertMaterial({ color: 0xf4f2ec, side: THREE.DoubleSide });
     group.userData.stoneTiles = [];
-    const flowerGeo = new THREE.PlaneGeometry(0.34, 0.56).rotateX(-Math.PI / 2 + 0.12);
+    const flowerGeo = new THREE.PlaneGeometry(0.34 * K, 0.56 * K).rotateX(-Math.PI / 2 + 0.12);
     const flowerMat = (() => {
       const c = document.createElement('canvas'); c.width = 48; c.height = 80;
       const g = c.getContext('2d');
@@ -861,7 +862,7 @@ export function buildHyeonchungwonPark({ scene, l, y, lowSpec = false, sky = nul
       const near = instanced(geo, mat, list, 'hyeonchung-stones-' + k), far = instanced(flat, flatMat, list, 'hyeonchung-stones-far-' + k);
       far.visible = false;
       // A white chrysanthemum laid before every stone (Yozi: one from the maker for each of them). Seen near only.
-      const laid = instanced(flowerGeo, flowerMat, list.map(([x, yy, z, ry]) => [x + Math.sin(ry) * 0.42, yy + 0.05, z + Math.cos(ry) * 0.42, ry]), 'hyeonchung-laid-' + k);
+      const laid = instanced(flowerGeo, flowerMat, list.map(([x, yy, z, ry]) => [x + Math.sin(ry) * 0.42 * K, yy + 0.05, z + Math.cos(ry) * 0.42 * K, ry]), 'hyeonchung-laid-' + k);
       near.add(laid);
       group.userData.stoneTiles.push({ mid, near, far });
       group.add(near, far);
