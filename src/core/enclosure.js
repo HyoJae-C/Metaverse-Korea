@@ -40,16 +40,35 @@ export class Enclosure {
   // Children of the roots whose bounds lie wholly inside the wall (minus the
   // inset, so the wall and the gates on its line stay).
   collect(roots, skip = new Set()) {
-    const bb = new THREE.Box3();
     const found = [];
     for (const r of roots) for (const o of r.children) {
       if (skip.has(o) || this.objects.has(o) || !o.visible) continue;
-      bb.setFromObject(o);
-      if (bb.isEmpty()) continue;
+      const bb = this.boundsInside(o);
+      if (!bb || bb.isEmpty()) continue;
       if (this.contains(bb.min.x, bb.min.z, this.inset) && this.contains(bb.max.x, bb.max.z, this.inset) && (!this.poly || (this.contains(bb.min.x, bb.max.z) && this.contains(bb.max.x, bb.min.z)))) found.push(o);
     }
     this.adopt(found);
     return found.length;
+  }
+  // An object's bounds, or null as soon as a part of it is out of the box:
+  // nearly everything in Seoul is, and measuring all of it took a second.
+  boundsInside(o) {
+    const { x0, x1, z0, z1 } = this.box, all = new THREE.Box3(), one = new THREE.Box3(), at = new THREE.Vector3();
+    o.updateWorldMatrix(true, true);
+    const walk = (c) => {
+      if (c.isSkinnedMesh) { // (a person is measured bone by bone: only one who stands near)
+        at.setFromMatrixPosition(c.matrixWorld);
+        if (at.x < x0 - 20 || at.x > x1 + 20 || at.z < z0 - 20 || at.z > z1 + 20) return false;
+      }
+      if (c.geometry) {
+        if (c.boundingBox !== undefined) { if (!c.boundingBox) c.computeBoundingBox(); one.copy(c.boundingBox); } else { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); one.copy(c.geometry.boundingBox); }
+        one.applyMatrix4(c.matrixWorld);
+        all.union(one);
+        if (all.min.x < x0 || all.max.x > x1 || all.min.z < z0 || all.max.z > z1) return false;
+      }
+      return c.children.every(walk);
+    };
+    return walk(o) ? all : null;
   }
   update(p) {
     const now = this.contains(p.x, p.z);
@@ -68,6 +87,17 @@ export class Enclosure {
 // Past the fog nothing can be seen, yet it would still be drawn: shops,
 // landmarks and lanterns further away than the fog's far edge are skipped.
 // far(): the distance (the fog's far edge, which the weather changes).
+// A low thing made of very many triangles (a bed of 800 flowers, 0.3 m tall) is
+// a line a pixel or two high long before the fog hides it, and ten beds of
+// Seoul Forest seen from Seongsu Square were most of what was drawn there: such
+// a one goes at 60 m and 200 times its height.
+const LOW = 1.2, MANY = 3000;
+export function lowMax(o, height) {
+  if (!(height < LOW)) return undefined;
+  let n = 0;
+  o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index?.count ?? c.geometry.attributes.position?.count ?? 0) / 3) * (c.isInstancedMesh ? c.count : 1); });
+  return n > MANY ? 60 + height * 200 : undefined;
+}
 const JUMP = 40; // m between two checks: a jump, not a walk or a ride
 export class FarCull {
   // objects: what to hide past the fog. A big one (over 150 m across) is
@@ -81,6 +111,7 @@ export class FarCull {
     this.items = [];
     this.boxes = [];
     this.seen = new Set();
+    this.empty = []; // [object, depth] with nothing in it yet: its model is still on its way
     for (const o of objects) this.add(o);
     this.watch = watch.filter(Boolean).map((c) => ({ c, n: c.children.length }));
     this.later = later;
@@ -97,18 +128,19 @@ export class FarCull {
     o.updateWorldMatrix(true, false);
     const bb = new THREE.Box3().setFromObject(o);
     if (bb.isEmpty()) { // still empty: a model loading (an ice cream sculpture) can say its size
-      if (o.userData.farR) { const c = o.getWorldPosition(new THREE.Vector3()); this.items.push({ o, x: c.x, z: c.z, r: o.userData.farR }); }
+      if (o.userData.farR) { const c = o.getWorldPosition(new THREE.Vector3()); this.items.push({ o, x: c.x, z: c.z, r: o.userData.farR, max: o.userData.farMax }); } else this.empty.push([o, depth]);
       return;
     }
     const c = bb.getCenter(new THREE.Vector3());
     const r = bb.getSize(new THREE.Vector3()).length() / 2;
-    if (r < 150) { this.items.push({ o, x: c.x, z: c.z, r, max: o.userData.farMax }); return; } // (farMax: small things hidden sooner, e.g. the stream's lanterns)
+    if (r < 150) { this.items.push({ o, x: c.x, z: c.z, r, max: o.userData.farMax ?? lowMax(o, bb.max.y - bb.min.y) }); return; } // (farMax: small things hidden sooner, e.g. the stream's lanterns)
     this.boxes.push({ o, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z });
     if (depth < 3) for (const k of o.children) this.add(k, depth + 1); // too big: its parts one by one
   }
   // Taken away for good (a block of houses let go: game/later-cells.js).
   remove(o) {
     this.seen.delete(o);
+    this.empty = this.empty.filter(([e]) => e !== o);
     this.items = this.items.filter((it) => it.o !== o);
     this.boxes = this.boxes.filter((b) => b.o !== o);
   }
@@ -123,6 +155,10 @@ export class FarCull {
     this.at = [p.x, p.z];
     for (const w of this.watch) if (w.c.children.length !== w.n) { w.n = w.c.children.length; for (const k of w.c.children) this.add(k); }
     if (this.later.length) this.later = this.later.filter((get) => { const g = get(); if (!g) return true; for (const k of g.children) this.add(k); return false; }); // (its parts, not the group: its own update shows and hides the whole)
+    if (this.empty.length) {
+      const come = this.empty.filter(([o]) => { let has = false; o.traverse((c) => { has ||= !!c.geometry; }); return has; });
+      if (come.length) { this.empty = this.empty.filter((e) => !come.includes(e)); for (const [o, depth] of come) { this.seen.delete(o); this.add(o, depth); } }
+    }
     const far = this.far();
     for (const it of this.items) {
       const hide = Math.hypot(it.x - p.x, it.z - p.z) - it.r > (it.max ? Math.min(far, it.max) : far);

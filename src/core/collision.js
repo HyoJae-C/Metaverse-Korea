@@ -1,11 +1,13 @@
 // 2D collision against building footprints using a uniform grid.
 
 const CELL = 25;
+const key = (cx, cz) => cx * 65536 + cz;
 
 export class CollisionMap {
   constructor(buildings) {
     this.cells = new Map();
     this.polys = [];
+    this.asked = 0; // (one more each question: a footprint in several squares is looked at once)
     this.decks = []; // walkable over what was there before (a pier over the river): addDeck
     this.add(buildings);
   }
@@ -23,10 +25,10 @@ export class CollisionMap {
         minX = Math.min(minX, x); maxX = Math.max(maxX, x);
         minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
       }
-      const id = this.polys.push({ p, minX, minZ, maxX, maxZ, low: !!b.low, off: b.off || null }) - 1;
+      const id = this.polys.push({ p, minX, minZ, maxX, maxZ, low: !!b.low, off: b.off || null, asked: 0 }) - 1;
       for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++) {
         for (let cz = Math.floor(minZ / CELL); cz <= Math.floor(maxZ / CELL); cz++) {
-          const k = cx + ',' + cz;
+          const k = key(cx, cz);
           if (!this.cells.has(k)) this.cells.set(k, []);
           this.cells.get(k).push(id);
         }
@@ -41,7 +43,9 @@ export class CollisionMap {
     const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
     const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
     const skip = new Set();
-    this.polys.forEach((q, id) => { if (q.minX <= box.maxX && q.maxX >= box.minX && q.minZ <= box.maxZ && q.maxZ >= box.minZ) skip.add(id); });
+    for (let cx = Math.floor(box.minX / CELL); cx <= Math.floor(box.maxX / CELL); cx++) for (let cz = Math.floor(box.minZ / CELL); cz <= Math.floor(box.maxZ / CELL); cz++) {
+      for (const id of this.cells.get(key(cx, cz)) || []) { const q = this.polys[id]; if (q.minX <= box.maxX && q.maxX >= box.minX && q.minZ <= box.maxZ && q.maxZ >= box.minZ) skip.add(id); }
+    }
     this.decks.push({ p, ...box, skip });
   }
 
@@ -53,19 +57,21 @@ export class CollisionMap {
   // The first footprint (its id) a circle at (x, z) overlaps, or -1; `skip`:
   // ids that don't count. (blocked: any at all.)
   _hit(x, z, r, tall, skip) {
-    const seen = new Set(skip || []);
-    for (const d of this.decks) if (x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ && pointInPoly(x, z, d.p)) for (const id of d.skip) seen.add(id);
+    const now = ++this.asked;
+    let on = null; // the decks underfoot
+    for (const d of this.decks) if (x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ && pointInPoly(x, z, d.p)) (on ||= []).push(d);
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) {
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) {
-        const ids = this.cells.get(cx + ',' + cz);
+        const ids = this.cells.get(key(cx, cz));
         if (!ids) continue;
         for (const id of ids) {
-          if (seen.has(id)) continue;
-          seen.add(id);
           const q = this.polys[id];
+          if (q.asked === now) continue;
+          q.asked = now;
           if (tall && q.low) continue;
           if (q.off?.()) continue;
           if (x + r < q.minX || x - r > q.maxX || z + r < q.minZ || z - r > q.maxZ) continue;
+          if (skip?.includes(id) || on?.some((d) => d.skip.has(id))) continue;
           if (circleHitsPoly(x, z, r, q.p)) return skip ? id : true;
         }
       }

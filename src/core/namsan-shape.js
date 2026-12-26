@@ -28,6 +28,21 @@ export function namsanFlat(l, a) {
 // dips), so the trail goes up at a walkable grade instead of over the
 // west side's bumps.
 const SPUR_SOFT = 0.04; // m²: (a way's own height holds on it: within a centimetre where another is 10 m off)
+// Every stretch of the ways, with the bounds of what it eases (asked for each
+// point of the hill's ground).
+const stretches = new WeakMap();
+function stretchesOf(sp) {
+  let out = stretches.get(sp);
+  if (!out) {
+    out = [];
+    for (const L of sp.lines) for (let i = 1; i < L.length; i++) {
+      const [x1, z1, h1] = L[i - 1], [x2, z2, h2] = L[i], dx = x2 - x1, dz = z2 - z1;
+      out.push({ x1, z1, h1, dx, dz, dh: h2 - h1, l2: dx * dx + dz * dz || 1, x0: Math.min(x1, x2) - sp.w, x9: Math.max(x1, x2) + sp.w, z0: Math.min(z1, z2) - sp.w, z9: Math.max(z1, z2) + sp.w });
+    }
+    stretches.set(sp, out);
+  }
+  return out;
+}
 function spurY(l, x, z, y) {
   const sp = l.spur;
   if (!sp) return y;
@@ -39,13 +54,14 @@ function spurY(l, x, z, y) {
   // where one becomes the nearer (steps of up to 9 m: Yozi 2026-12-05, the sky
   // showed under the city wall by the cable car's upper station).
   let best = Infinity, sw = 0, sh = 0;
-  for (const L of sp.lines) for (let i = 1; i < L.length; i++) {
-    const [x1, z1, h1] = L[i - 1], [x2, z2, h2] = L[i], dx = x2 - x1, dz = z2 - z1;
-    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz || 1)));
+  for (const s of stretchesOf(sp)) {
+    if (x < s.x0 || x > s.x9 || z < s.z0 || z > s.z9) continue;
+    const { x1, z1, h1, dx, dz, dh } = s;
+    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / s.l2));
     const d = Math.hypot(x - x1 - dx * t, z - z1 - dz * t);
     if (d >= sp.w) continue;
     const wt = (1 - d / sp.w) ** 2 / (d * d + SPUR_SOFT);
-    sw += wt; sh += wt * (h1 + (h2 - h1) * t);
+    sw += wt; sh += wt * (h1 + dh * t);
     if (d < best) best = d;
   }
   if (best >= sp.w) return y;

@@ -45,6 +45,16 @@ step appears in about 0.5 s instead of about 6 s; the game arrives while the
 player chooses. Keep `boot.js` tiny: anything it imports is on the critical
 path.
 
+Everything `src/main.js` does while it loads happens in one or two long freezes
+before the street shows, so it must not look through all of Seoul for each
+shop, gate or lamp: there are 30,000 buildings and 8,000 streets. Ask
+`buildingsNear` (`src/core/buildings-near.js`), `roadFinder`
+(`src/core/world.js`) or the collision map, which look only round the spot
+(2026-12-27: 9.6 → 4.5 s of script in the cloud browser). Draw signs and load
+models and pictures of one place when they first come into view
+(`onBeforeRender`: `src/core/park-signs.js`, `icecream` in
+`src/core/park-art.js`), not at the start.
+
 ## Rules for new features
 
 1. **Start as a module.** New features live in their own file under
@@ -72,6 +82,9 @@ path.
    so the off-screen ones are skipped.
 4. **Hide what is far.** People past 150 m are skipped (`src/core/far-people.js`).
    Props smaller than a person can usually go at 60–100 m.
+   A low thing of thousands of triangles (a flower bed) goes by itself, early
+   (`lowMax`, `src/core/enclosure.js`): ten beds of Seoul Forest, 300 m away,
+   were half of what Seongsu Square drew.
 5. **Let rooms go.** Only the last few rooms visited stay built (4 on a
    phone, 10 on a computer: `src/game/room-cache.js`); an older one is
    rebuilt when walked into again. Keep a room's people in `built.xxxNpc` /

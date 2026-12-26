@@ -10,6 +10,7 @@
 // sea (`wave`: a big wave rolling inside a box, KONEXT's media wall).
 import * as THREE from 'three';
 import { boxAway, inPoly } from './geom.js';
+import { buildingsNear } from './buildings-near.js';
 import { wallK } from './world-scale.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
@@ -19,6 +20,11 @@ const SMALL = 64; // px, a sleeping screen's still copy (longer side)
 // The wall nearest (x, z) that is at least `minLen` long: its middle point
 // nearest (x, z), the outward normal, and the building height.
 export function wallNear(buildings, x, z, minLen = 8) {
+  // (almost always there is one close by)
+  const near = nearestWall(buildingsNear(buildings, x, z, 40), x, z, minLen);
+  return near?.d <= 40 ? near : nearestWall(buildings, x, z, minLen);
+}
+function nearestWall(buildings, x, z, minLen) {
   let best = null;
   for (const b of buildings) {
     const p = b.p;

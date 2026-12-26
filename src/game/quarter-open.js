@@ -5,11 +5,12 @@ const CELL = 10; // m, region.json "closed"
 
 // The closed rectangles [[x, z] * 4] without the squares in `runs` ([x0, z0, x1, z1]).
 export function openLand(rects, runs) {
-  const open = new Set();
+  const open = new Set(), all = runs.reduce((a, r) => [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])], [Infinity, Infinity, -Infinity, -Infinity]);
   for (const [x0, z0, x1, z1] of runs) for (let z = z0; z < z1; z += CELL) for (let x = x0; x < x1; x += CELL) open.add(x + ',' + z);
   const out = [];
   for (const p of rects) {
     const [x0, z0] = p[0], [x1, z1] = p[2], keep = [];
+    if (x1 <= all[0] || x0 >= all[2] || z1 <= all[1] || z0 >= all[3]) { out.push(p); continue; } // (nowhere near)
     let cut = false;
     for (let z = z0; z < z1; z += CELL) {
       let from = null;

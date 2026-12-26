@@ -94,7 +94,7 @@ import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js'
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { CAM_K, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
+import { BIKE_BASIC, BIKE_K, CAM_K, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -1394,9 +1394,9 @@ const PLAYER_R = 0.35;
 const myR = () => (activeCollision === collision ? PLAYER_R * PEOPLE_K : PLAYER_R);
 // Street speeds are a bit faster than real life so the area feels compact;
 // shops are small rooms, so walking there stays slower.
-const WALK = 6.5, RUN = 12;
+const WALK = ON_FOOT.walk / PACE_K, RUN = ON_FOOT.run / PACE_K; // (PACE_K comes back in where you move)
 const gymLog = new GymLog(); // workouts make walking and running a touch faster (max +3%)
-const BIKE = 13.5; // the basic bike (and the tandem): a little faster than running, no stamina
+const BIKE = BIKE_BASIC * BIKE_K; // the basic bike (and the tandem): faster than running, no stamina
 const CAR = 26; // car: big roads only
 const MOTO = 24; // motorbike (from a developer code)
 // My bikes (core/bike-garage.js): faster models from the bike shop; they wear out slowly.
@@ -1406,12 +1406,13 @@ let inSkate = false; // in the skate park (rides slow down there; see skateTick)
 const skater = new Skater();
 let skateY = 0; // ground (or air) height in the skate park
 let skateTk = null; // { code, at }: the last trick, sent to others for a moment
-const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED * PEOPLE_K, garage.speed()) : garage.speed()) : BIKE);
+const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED * PEOPLE_K, garage.speed()) : garage.speed() * BIKE_K) : BIKE);
 const STORE_WALK = 4.2, STORE_RUN = 7;
 // Steady walk (a setting, PC and phone): a pace between walking and running
 // that never turns into a run, however long you keep moving. No stamina used;
 // the gym boost still applies on top, as with walking.
-const STEADY = 9, STORE_STEADY = 5.6;
+const STEADY = ON_FOOT.steady / PACE_K, STORE_STEADY = 5.6;
+const WALK_ANIM = 0.54; // (as ever: the walk's legs, not the run's)
 const STEADY_ANIM = 0.52; // speed01 for the steady pace: stays on the walk animation
 const STEADY_KEY = 'mk.steadyWalk';
 let steadyWalk = false;
@@ -4360,7 +4361,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
   onTaxi: (dest) => rideTaxi(dest),
   // 🚲 on the place card: guided there on your own bike (on it already: as you are)
   onBike: (g) => { if (mode === 'store') leaveStore(); setGuide(g); if (!riding) setRiding(true); },
-  bikeSpeed: () => garage.speed() * PACE_K, // (the card's bike time: core/trip-times.js)
+  bikeSpeed: () => garage.speed() * BIKE_K * PACE_K, // (the card's bike time: core/trip-times.js)
   noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
@@ -8422,7 +8423,7 @@ renderer.setAnimationLoop((now) => {
     let d = targetRy - me.root.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     me.root.rotation.y += d * Math.min(1, dt * 12);
-    const anim = steady || (quiet && inStore && !riding) ? Math.min(STEADY_ANIM, (speed / walkPace) * STEADY_ANIM) : Math.min(1, speed / (riding ? rideSpeed() : inStore ? STORE_RUN : RUN)); // (a hall with a show, the cathedral: the walk never looks like a run)
+    const anim = steady || (quiet && inStore && !riding) ? Math.min(STEADY_ANIM, (speed / walkPace) * STEADY_ANIM) : riding || running || inStore ? Math.min(1, speed / (riding ? rideSpeed() : inStore ? STORE_RUN : RUN)) : Math.min(WALK_ANIM, (speed / WALK) * WALK_ANIM); // (a hall with a show, the cathedral: the walk never looks like a run)
     speed01 = THREE.MathUtils.lerp(speed01, anim, Math.min(1, dt * 10));
   } else if (mag > 0.05 && boatTaxi.busy) { // walking round the boat taxi's deck (it carries you along)
     const speed = STORE_WALK * Math.min(1, mag);
@@ -8446,7 +8447,7 @@ renderer.setAnimationLoop((now) => {
     let d = Math.atan2(ddx, ddz) - me.root.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     me.root.rotation.y += d * Math.min(1, dt * 8);
-    speed01 = THREE.MathUtils.lerp(speed01, steady ? STEADY_ANIM : speed / (riding ? rideSpeed() : RUN), Math.min(1, dt * 10));
+    speed01 = THREE.MathUtils.lerp(speed01, steady ? STEADY_ANIM : riding || running ? speed / (riding ? rideSpeed() : RUN) : (speed / WALK) * WALK_ANIM, Math.min(1, dt * 10));
   } else if (runwayUi.walking && mode === 'store') {
     speed01 = THREE.MathUtils.lerp(speed01, runwayStep(p, dt), Math.min(1, dt * 10));
   } else if (riding !== 3) {
