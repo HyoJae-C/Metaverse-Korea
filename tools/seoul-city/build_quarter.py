@@ -86,6 +86,7 @@ def shop_bays(L):  # (core/hanok.js shopBays)
 # A shop whose nearest wall is in a yard nobody can walk into: looked for from the street outside it.
 ASTREET = {'banjjak-earrings': [-1119.5, -717.4],
            'golmok-chicken': [-17.3, 28.1], 'chorok-plants': [-27.5, 24.2],  # (back on the square: they left it when #1305 opened it up)
+           'maison-seoulsup': [1.1, 57.4],  # (its nearest wall is in a gap between two houses: the game hung it over Clear Lab's door)
            # (from farther out to the row that faces it)
            'tracer': [-53, 18.5], 'kiwami-sushi': [-48, 20.3], 'monoroom': [-43, 22.2], 'lip-blue': [-37.5, 24.1], 'basic-mood': [-13, 32.8], 'name-studio': [-5, 36]}
 
