@@ -37,7 +37,7 @@ await wait(1200);
 await shot('1-tree');
 
 // Beside it: hang an ornament.
-await page.evaluate(([x, z]) => __mk.goto(x + 3.6, z, -Math.PI / 2), [tx, tz]);
+await page.evaluate(([x, z]) => __mk.goto(x + 2.6, z, -Math.PI / 2), [tx, tz]);
 await wait(1200);
 const label = await page.evaluate(() => __mk.action());
 assert(/🎄/.test(label || ''), `beside the tree: "${label}"`);

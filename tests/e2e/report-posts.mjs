@@ -51,7 +51,7 @@ await page.click('#board-panel .sheet-x');
 // The tree: beside it, the panel has 🚩 Report an ornament.
 await page.waitForFunction(() => __mk.squareTree?.(), null, { timeout: 30000 });
 const [tx, tz] = (await page.evaluate(() => __mk.squareTree())).at;
-await page.evaluate(([x, z]) => __mk.goto(x + 3.6, z, -Math.PI / 2), [tx, tz]);
+await page.evaluate(([x, z]) => __mk.goto(x + 2.6, z, -Math.PI / 2), [tx, tz]);
 await page.waitForFunction(() => __mk.squareTree()?.rows === 1, null, { timeout: 20000 });
 await wait(800);
 await page.evaluate(() => __mk.act());
