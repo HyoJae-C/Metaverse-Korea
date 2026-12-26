@@ -1106,6 +1106,8 @@ export const ZH = {
   "style.random": "随机搭配",
   "style.undo": "撤销",
   "style.done": "完成",
+  "style.hoodDown": "放下帽兜",
+  "style.hoodUp": "戴上帽兜",
   "live.mic": "打开麦克风唱歌",
   "live.stop": "走下舞台",
   "live.mute": "麦克风静音",

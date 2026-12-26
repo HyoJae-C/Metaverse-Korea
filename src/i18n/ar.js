@@ -1100,6 +1100,8 @@ export const AR = {
   "style.random": "عشوائي",
   "style.undo": "تراجع",
   "style.done": "تم",
+  "style.hoodDown": "إنزال القلنسوة",
+  "style.hoodUp": "رفع القلنسوة",
   "live.mic": "شغّل الميكروفون وغنِّ",
   "live.stop": "انزل عن المسرح",
   "live.mute": "كتم الميكروفون",

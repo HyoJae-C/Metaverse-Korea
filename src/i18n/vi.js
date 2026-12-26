@@ -1100,6 +1100,8 @@ export const VI = {
   "style.random": "Ngẫu nhiên",
   "style.undo": "Hoàn tác",
   "style.done": "Xong",
+  "style.hoodDown": "Bỏ mũ áo xuống",
+  "style.hoodUp": "Đội mũ áo lên",
   "live.mic": "Bật micro và hát",
   "live.stop": "Rời sân khấu",
   "live.mute": "Tắt tiếng micro",

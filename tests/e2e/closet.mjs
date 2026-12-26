@@ -66,6 +66,24 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/closet-worn.png` });
   await page.click('#style-panel .bag-slot[aria-label="빨간 캡모자"]');
   if (await page.$('#style-panel .bag-slot.worn[aria-label="빨간 캡모자"]')) throw new Error('cap not off again');
+  // A hoodie's hood: up, down by the button, down by itself under a hat; "up" takes the hat off.
+  const hood = () => page.textContent('#style-panel .style-hood');
+  await page.click('#style-panel .bag-slot[aria-label="블랙 후드티"]');
+  if (!(await hood()).includes('후드 벗기')) throw new Error('hood not up: ' + await hood());
+  await page.click('#style-panel .style-hood');
+  if (!(await hood()).includes('후드 쓰기')) throw new Error('hood not down');
+  await page.waitForTimeout(1500);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/style-hood-down.png` });
+  await page.click('#style-panel .style-hood');
+  if (!(await hood()).includes('후드 벗기')) throw new Error('hood not up again');
+  await page.click('#style-panel .bag-slot[aria-label="빨간 캡모자"]');
+  if (!(await hood()).includes('후드 쓰기')) throw new Error('hood still up under the cap');
+  await page.waitForTimeout(1500);
+  if (shotDir) await page.screenshot({ path: `${shotDir}/style-hood-cap.png` });
+  await page.click('#style-panel .style-hood');
+  if (!(await hood()).includes('후드 벗기') || (await page.$('#style-panel .bag-slot.worn[aria-label="빨간 캡모자"]'))) throw new Error('hood up over the cap');
+  await page.click('#style-panel .bag-slot[aria-label="블랙 후드티"]');
+  if (await page.$('#style-panel .style-hood')) throw new Error('a hood button with no hood');
   // Layout A everywhere (you on top); a phone on its side puts you on the left.
   for (const [w, h, name] of [[1280, 800, 'pc'], [844, 390, 'phone-side']]) {
     await page.setViewportSize({ width: w, height: h });

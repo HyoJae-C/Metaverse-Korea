@@ -33,7 +33,7 @@ export function makeEars(a) {
     const spike = geo('dinoSpike', () => new THREE.ConeGeometry(0.075, 0.16, 4).rotateY(Math.PI / 4).scale(0.45, 1, 1));
     for (const [z, y, k] of [[0.16, 0.3, 0.7], [0.02, 0.37, 1], [-0.14, 0.33, 0.95], [-0.28, 0.2, 0.8]]) {
       const sp = new THREE.Mesh(spike, inner);
-      sp.position.set(0, y, z);
+      sp.position.set(0, y, a.hood && z < -0.2 ? z + 0.03 : z); // (the hood is round behind)
       sp.rotation.x = -Math.atan2(z, 0.35); // (standing out from the round of the hood)
       sp.scale.setScalar(k);
       g.add(sp);

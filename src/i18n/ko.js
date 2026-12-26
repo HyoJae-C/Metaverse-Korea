@@ -1106,6 +1106,8 @@ export const KO = {
   "style.random": "랜덤 코디",
   "style.undo": "되돌리기",
   "style.done": "완료",
+  "style.hoodDown": "후드 벗기",
+  "style.hoodUp": "후드 쓰기",
   "live.mic": "마이크 켜고 노래하기",
   "live.stop": "무대에서 내려가기",
   "live.mute": "마이크 음소거",
