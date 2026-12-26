@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PEOPLE_Q } from '../src/core/world-scale.js';
+import { BUILT, PEOPLE_Q } from '../src/core/world-scale.js';
 import { quarterLake } from '../src/game/quarter-lake.js';
 import { mergeDistricts } from '../src/core/districts.js';
 import { CollisionMap, pointInPoly } from '../src/core/collision.js';
@@ -10,7 +10,7 @@ import { STAMPS } from '../src/data/stamps.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R), 'utf8'));
-const lake = read('quarter/lake.json');
+const lake = read(`quarter/lake${BUILT}.json`);
 const offset = read('region.json').districts.find((d) => d.id === 'songpa').offset;
 const make = () => {
   const map = mergeDistricts([{ id: 'songpa', offset, map: read('districts/songpa.json') }]);
@@ -26,11 +26,11 @@ test('the lake is its real size, on one shore, with the island in it', () => {
   assert.equal(map.areas.filter((a) => a.sunk).length, 2);
 });
 
-test('the island room is 57%, on the island drawn in the lake, and its doors come along', () => {
+test('the island room is as small as the people, on the island drawn in the lake, and its doors come along', () => {
   const { q } = make(), stores = read('stores.json').stores.filter((s) => s.id.startsWith('another-land'));
   q.park(stores);
   const { open } = stores.find((s) => s.open), drawn = lake.parks.at(-1);
-  assert.equal(open.k, PEOPLE_Q);
+  assert.ok(Math.abs(open.k - PEOPLE_Q) < 1e-3);
   for (const p of open.lawn) { const [x, z] = world(open, p); assert.ok(Math.min(...drawn.map(([a, b]) => Math.hypot(a - x, b - z))) < 0.15); }
   for (const s of stores) assert.ok(pointInPoly(...s.at, drawn), s.id);
 });

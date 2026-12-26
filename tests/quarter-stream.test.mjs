@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PEOPLE_Q } from '../src/core/world-scale.js';
+import { BUILT, PEOPLE_Q } from '../src/core/world-scale.js';
 import { applyQuarter } from '../src/game/quarter-map.js';
 import { SITES, withSite } from '../src/game/quarter-sites.js';
 import { mergeDistricts } from '../src/core/districts.js';
@@ -17,7 +17,7 @@ const read = (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
 const region = read('region.json'), offsetOf = (id) => region.districts.find((d) => d.id === id).offset;
 const today = mergeDistricts([{ id: 'gyeongbokgung', offset: offsetOf('gyeongbokgung'), map: read('districts/gyeongbokgung.json') }]);
 const ids = ['gyeongbokgung', 'euljiro', 'myeongdong', 'dongmyo'];
-const map = mergeDistricts(ids.map((id) => ({ id, offset: offsetOf(id), map: SITES[id] ? withSite(read(`districts/${id}.json`), read(`quarter/${SITES[id]}.json`)) : read(`districts/${id}.json`) })));
+const map = mergeDistricts(ids.map((id) => ({ id, offset: offsetOf(id), map: SITES[id] ? withSite(read(`districts/${id}.json`), read(`quarter/${SITES[id]}${SITES[id] === 'stream' ? BUILT : ''}.json`)) : read(`districts/${id}.json`) })));
 for (const id of ids) applyQuarter(map, id, read(`quarter/${id}.json`), offsetOf(id));
 const was = today.streams[0], s = map.streams[0], F = frameOf(s), k = s.k;
 const street = new CollisionMap(map.buildings.concat(map.blockers, streetBlockers(s))), low = new CollisionMap(lowBlockers(s));

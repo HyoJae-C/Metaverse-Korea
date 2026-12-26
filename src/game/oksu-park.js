@@ -23,6 +23,7 @@ import { addSnowCover } from '../core/snow-cover.js';
 import { MIX, leafColor, leafHash } from '../core/season.js';
 import { seasonAt } from '../core/weather-roll.js';
 import { inPoly, trailNear } from '../core/skypark-ground.js';
+import { PEOPLE_K as K } from '../core/world-scale.js'; // (what a person uses goes by the people)
 import { islandRing, dalmajiBox } from '../core/dalmaji-ground.js';
 import { heightGrid } from '../core/height-grid.js';
 
@@ -32,12 +33,12 @@ export const OKSU_PARK = {
   sinkWay: 0.4, // and this much beside a way up, so a 2 m cell never covers the path
   lift: 0.05, // m: paths and their pads over the height you walk at
   drape: 0.6, // m: paths cut this often to lie on the ground
-  riser: 0.18, // m: one step's height
+  riser: 0.18 * K, // m: one step's height
   hide: 700, // m: past this it is not drawn
   trees: 300, // in the wood (lowSpec: 170)
   treeClear: 2.6, // m from a way up's middle
   post: 2, // m between railing posts
-  railH: 1.05, // m: the hand rail
+  railH: 1.05 * K, // m: the hand rail
   lamp: 16, // m between lamps
   bushStep: 1.5, // m between forsythia bushes
   forsythiaNear: 26, // m: from a photo island or the entrance, along the stairs
@@ -248,9 +249,9 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
         lamps.push([px, y(px, pz), pz, Math.atan2(-uz, ux)]);
       }, P.lamp * 0.4);
     }
-    const postGeo = new THREE.BoxGeometry(0.06, P.railH, 0.06).translate(0, P.railH / 2, 0);
+    const postGeo = new THREE.BoxGeometry(0.06 * K, P.railH, 0.06 * K).translate(0, P.railH / 2, 0);
     group.add(instanced(postGeo, new THREE.MeshLambertMaterial({ color: 0x3a3a3c }), posts.map(([x, yy, z]) => [x, yy, z]), 'dalmaji-posts'));
-    const railGeo = new THREE.BoxGeometry(0.07, 0.06, 1);
+    const railGeo = new THREE.BoxGeometry(0.07 * K, 0.06 * K, 1);
     const railMesh = new THREE.InstancedMesh(railGeo, new THREE.MeshLambertMaterial({ color: 0x8a4a34 }), Math.max(1, rails.length)); // (the brown hand rail)
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
     rails.forEach(([x, yy, z, ry, , , len, pitch], i) => { e.set(-pitch, ry, 0, 'YXZ'); railMesh.setMatrixAt(i, m4.compose(v.set(x, yy, z), q.setFromEuler(e), s.set(1, 1, len))); });
@@ -259,9 +260,9 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     railMesh.name = 'dalmaji-rails';
     group.add(railMesh);
     // lamps: a dark pole with a flat round head reaching over the way (the photo)
-    const pole = new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6).translate(0, 1.8, 0);
-    const arm = new THREE.BoxGeometry(0.05, 0.05, 0.7).translate(0, 3.55, -0.35);
-    const head = new THREE.CylinderGeometry(0.32, 0.28, 0.1, 10).translate(0, 3.5, -0.7);
+    const pole = new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6).translate(0, 1.8, 0).scale(K, K, K);
+    const arm = new THREE.BoxGeometry(0.05, 0.05, 0.7).translate(0, 3.55, -0.35).scale(K, K, K);
+    const head = new THREE.CylinderGeometry(0.32, 0.28, 0.1, 10).translate(0, 3.5, -0.7).scale(K, K, K);
     const darkMat = new THREE.MeshLambertMaterial({ color: 0x4a4c50 });
     group.add(instanced(pole, darkMat, lamps.map(([x, yy, z, ry]) => [x, yy, z, ry]), 'dalmaji-lamp-poles'));
     group.add(instanced(arm, darkMat, lamps.map(([x, yy, z, ry]) => [x, yy, z, ry]), 'dalmaji-lamp-arms'));
@@ -278,10 +279,10 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
     if (b) {
       const r = b.ring, cx = (r[0][0] + r[2][0]) / 2, cz = (r[0][1] + r[2][1]) / 2;
       const roof = new THREE.Mesh(new THREE.BoxGeometry(b.size[0] * 0.8, 0.12, b.size[1] * 0.6), new THREE.MeshLambertMaterial({ color: 0x6b5a4a }));
-      roof.position.set(cx, b.y + 2.7, cz);
+      roof.position.set(cx, b.y + 2.7 * K, cz);
       roof.rotation.y = b.ry;
       group.add(roof);
-      const pg = new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6).translate(0, 1.3, 0), pm = new THREE.MeshLambertMaterial({ color: 0x3a3a3c });
+      const pg = new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6).translate(0, 1.3, 0).scale(K, K, K), pm = new THREE.MeshLambertMaterial({ color: 0x3a3a3c });
       for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const du = (u * b.size[0] * 0.38), dw = (w * b.size[1] * 0.27), c = Math.cos(b.ry), s = Math.sin(b.ry);
         const m = new THREE.Mesh(pg, pm); m.position.set(cx + du * c + dw * s, b.y + 0.08, cz - du * s + dw * c); group.add(m);
@@ -346,8 +347,8 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
 
   { // Gazebos (정자): a wooden floor on posts and a four-sided roof.
     const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a3a }), roofMat = new THREE.MeshLambertMaterial({ color: 0x5b4636 });
-    const floor = new THREE.BoxGeometry(3.2, 0.15, 3.2), post = new THREE.CylinderGeometry(0.1, 0.1, 2.5, 6).translate(0, 1.25, 0);
-    const roof = new THREE.ConeGeometry(2.7, 1.2, 4).rotateY(Math.PI / 4).translate(0, 3.1, 0);
+    const floor = new THREE.BoxGeometry(3.2, 0.15, 3.2), post = new THREE.CylinderGeometry(0.1 * K, 0.1 * K, 2.5 * K, 6).translate(0, 1.25 * K, 0);
+    const roof = new THREE.ConeGeometry(2.7, 1.2 * K, 4).rotateY(Math.PI / 4).translate(0, 3.1 * K, 0);
     for (const g of gazebos) {
       const [x, z] = g.at, base = Math.max(...[[0, 0], [-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].map(([a, b]) => y(x + a, z + b))) + 0.45, low = Math.min(...[[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].map(([a, b]) => y(x + a, z + b)));
       const grp = new THREE.Group();
@@ -355,7 +356,7 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
       const f = new THREE.Mesh(floor, wood); grp.add(f);
       for (const [a, b] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) {
         const p = new THREE.Mesh(post, wood); p.position.set(a, 0, b); grp.add(p);
-        const leg = new THREE.Mesh(post, wood); leg.position.set(a, low - base - 0.2, b); leg.scale.y = Math.max(0.05, (base - low + 0.2) / 2.5); grp.add(leg);
+        const leg = new THREE.Mesh(post, wood); leg.position.set(a, low - base - 0.2, b); leg.scale.y = Math.max(0.05, (base - low + 0.2) / (2.5 * K)); grp.add(leg);
       }
       const r = new THREE.Mesh(roof, roofMat); r.castShadow = true; grp.add(r);
       group.add(grp);
@@ -364,19 +365,19 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
 
   if (l.toilet) { // The public toilet (game-size).
     const [cx, cz] = W(l.toilet.reduce((s, q) => [s[0] + q[0] / l.toilet.length, s[1] + q[1] / l.toilet.length], [0, 0]));
-    const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 2.6).translate(0, 1.4, 0), new THREE.MeshLambertMaterial({ color: 0xd9cfbf }));
+    const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8 * K, 2.6).translate(0, 1.4 * K, 0), new THREE.MeshLambertMaterial({ color: 0xd9cfbf }));
     b.position.set(cx, y(cx, cz) - 0.3, cz);
     group.add(b);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, 3), new THREE.MeshLambertMaterial({ color: 0x5b6b5a }));
-    roof.position.set(cx, y(cx, cz) + 2.6, cz);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2 * K, 3), new THREE.MeshLambertMaterial({ color: 0x5b6b5a }));
+    roof.position.set(cx, y(cx, cz) + 2.9 * K - 0.3, cz);
     group.add(roof);
   }
 
   { // Exercise bars (철봉) at OSM's exercise corners.
     const bars = (l.fitness || []).map(W).filter(([x, z]) => !nearTrail(x, z, 1.4)).map(([x, z]) => [x, y(x, z) - 0.05, z, hash(x, z) * 3]);
-    const geo = new THREE.BoxGeometry(0.08, 2, 0.08).translate(-0.7, 1, 0);
-    const geo2 = new THREE.BoxGeometry(0.08, 2, 0.08).translate(0.7, 1, 0);
-    const bar = new THREE.BoxGeometry(1.5, 0.05, 0.05).translate(0, 1.95, 0);
+    const geo = new THREE.BoxGeometry(0.08, 2, 0.08).translate(-0.7, 1, 0).scale(K, K, K);
+    const geo2 = new THREE.BoxGeometry(0.08, 2, 0.08).translate(0.7, 1, 0).scale(K, K, K);
+    const bar = new THREE.BoxGeometry(1.5, 0.05, 0.05).translate(0, 1.95, 0).scale(K, K, K);
     const mat = new THREE.MeshLambertMaterial({ color: 0x4f7fa8 });
     group.add(instanced(geo, mat, bars, 'dalmaji-bars-a'), instanced(geo2, mat, bars, 'dalmaji-bars-b'), instanced(bar, mat, bars, 'dalmaji-bars-c'));
   }
@@ -384,7 +385,8 @@ export function buildOksuPark({ scene, l, y, lowSpec = false }) {
   if (l.stone) { // The name stone (달맞이 근린공원) by the entrance stairs.
     const [x, z] = W(l.stone.at);
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0).scale(0.75, 1.5, 0.45), new THREE.MeshLambertMaterial({ color: 0xb4b1a9, flatShading: true }));
-    rock.position.set(x, y(x, z) + 0.9, z);
+    rock.position.set(x, y(x, z) + 0.9 * K, z);
+    rock.scale.setScalar(K);
     rock.rotation.y = l.stone.ry;
     group.add(rock);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.24), new THREE.MeshLambertMaterial({ map: stoneTexture() }));

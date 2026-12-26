@@ -9,12 +9,13 @@ today's made-up rows give way to real blocks.
 
 Run before build_quarter.py, which leaves the stream and its roads alone.
 """
-import json, math
+import json, math, sys
 from shapely.geometry import LineString, Point, Polygon
 from build_quarter import ROOT, load, parts
 
-K = 0.57  # what people use, against today's size
-WIDE, WATER, DEEP = 5.5, 1.9, 1.7  # m: the channel, its water (the real one is 1.4 to 4.9 at 1/4) and its depth (about 1.1 at 1/4: deeper, to walk under the bridges)
+P25 = '--people25' in sys.argv  # for ?people=25 (people at 25% of real, to compare): quarter/stream-25.json
+K = round(.25 / .7, 4) if P25 else 0.57  # what people use, against today's size (src/core/world-scale.js PEOPLE_Q)
+WIDE, WATER, DEEP = 5.5, 1.9, 1.07 if P25 else 1.7  # m: the channel, its water (the real one is 1.4 to 4.9 at 1/4) and its depth (about 1.1 at 1/4: deeper, to walk under the bridges)
 ROAD = {'w': 2.6, 'off': 5.5}  # Cheonggyecheon-ro each side: its middle from the stream's (the real one: 4 to 5 m), clear of the stairs
 BRIDGE_WALK = 0.9            # m of balustrade each side of a bridge's walk, stream metres
 
@@ -65,12 +66,12 @@ def main():
     base = next(b for b in m['blockers'] if b.get('why', '').startswith('Bosingak')); square = next(a for a in m['areas'] if a.get('why', '').startswith('Bosingak'))
     near = lambda p: [round(B['at'][0] + (p[0] - bell['x']) * B['sc'][0], 2), round(B['at'][1] + (p[1] - bell['z']) * B['sc'][0], 2)]
     x0, z0, x1, z1 = B['plaza']; areas.append({**square, 'p': [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]})
-    out = {'why': 'Cheonggyecheon at 1/4; its stairs, rails, lanterns and depth by the people (57%)',
+    out = {'why': 'Cheonggyecheon at 1/4; its stairs, rails, lanterns and depth by the people (' + ('36' if P25 else '57') + '%)',
            'drop': {'roads': [r['p'][0] for r in cg('roads')], 'buildings': [b['p'][0] for b in cg('buildings')], 'areas': [a['p'][0] for a in [*cg('areas'), square]], 'blockers': [base['p'][0]], 'landmarks': [[l['x'], l['z']] for l in (bell, sign)], 'streams': [s['at']]},
            'roads': roads, 'buildings': [], 'areas': areas, 'streams': [big], 'blockers': [{**base, 'p': [near(p) for p in base['p']]}],
            'landmarks': [{**bell, 'x': B['at'][0], 'z': B['at'][1], 'sc': B['sc'], 'go': B['go']}, {**sign, 'x': B['sign'][0], 'z': B['sign'][1]}],
            'pois': {bell['name']['en']: B['at']}}
-    json.dump(out, open(ROOT + 'quarter/stream.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(out, open(ROOT + f"quarter/stream{'-25' if P25 else ''}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f"channel {WIDE} m, roads' middles {off} m out, {len(cg('buildings'))} made-up blocks out")
 
 if __name__ == '__main__': main()

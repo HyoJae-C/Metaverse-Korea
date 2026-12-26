@@ -17,7 +17,8 @@
 //   hc.update(p, dt)  every frame on the street
 //   hc.tribute()      you paid your respects: incense burns at the altar
 //   hc.group          what loaded (main.js FarCull), or null
-import { hyeonchungHeight, hyeonchungBox } from '../core/hyeonchung-ground.js';
+import { PEOPLE_K as K, QUARTER } from '../core/world-scale.js';
+import { flatAt, hyeonchungHeight, hyeonchungBox } from '../core/hyeonchung-ground.js';
 
 const inPolygonXZ = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 
@@ -49,7 +50,7 @@ export function hyeonchungSolids(l) {
   const wing = (g.w - g.w * 0.52) / 2; // (the hall in the middle is open: you walk through)
   for (const k of [-1, 1]) { const u = k * (g.w / 2 - wing / 2); out.push(boxRing(g.at[0] + u * c, g.at[1] - u * s, wing, g.d * 0.62, g.ry)); }
   out.push(boxRing(t.at[0], t.at[1], t.w + 1.2, t.w + 1.2, t.ry));
-  out.push(boxRing(l.altar.at[0], l.altar.at[1], 3.4, 3.2, l.altar.ry)); // (the burner and the stone, the verse wall behind)
+  out.push(boxRing(l.altar.at[0], l.altar.at[1], 3.4 * K, 3.2 * K, l.altar.ry)); // (the burner and the stone, the verse wall behind)
   for (const [a, b] of l.walls) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); out.push(boxRing((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, len, 0.5, Math.atan2(-(b[1] - a[1]), b[0] - a[0]))); }
   if (l.flag) out.push(boxRing(l.flag.at[0], l.flag.at[1], 0.6, 0.6, 0));
   for (const m of l.memorials || []) out.push(boxRing(m.at[0], m.at[1], m.size[0], m.size[1], m.ry));
@@ -83,7 +84,8 @@ export function createHyeonchungwonWalk({ landmarks = [], collision = null, scen
   if (!l) return { y: () => 0, update() {}, tribute() {}, group: null, landmark: null, inside: false };
   const [bx0, bz0, bx1, bz1] = hyeonchungBox(l);
   const x0 = l.x + bx0, z0 = l.z + bz0, x1 = l.x + bx1, z1 = l.z + bz1;
-  const y = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : gateFloor(l, x - l.x, z - l.z) || hyeonchungHeight(l, x - l.x, z - l.z)); // (the gate's stone floor is 0.45 m up: you stand on it, not in it)
+  const paved = (x, z) => (QUARTER && !['lawn', 'court', undefined].includes(flatAt(l, x, z)?.k) ? 0.08 : 0); // (the terrace's paving is drawn 9 cm up: a small person stood in it to the shins)
+  const y = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : gateFloor(l, x - l.x, z - l.z) || hyeonchungHeight(l, x - l.x, z - l.z) + paved(x - l.x, z - l.z)); // (the gate's stone floor is 0.45 m up: you stand on it, not in it)
   const W = ([x, z]) => [l.x + x, l.z + z];
   collision?.add(ridgeSolids(l.ridge).map((p) => ({ p: p.map(W), low: true })));
   for (const f of l.flats) collision?.addDeck(f.p.map(W));

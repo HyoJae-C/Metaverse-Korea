@@ -21,7 +21,7 @@ export const QUARTER = typeof location !== 'undefined' && pick();
 // build_lake.py and build_stream.py: build those again with it.)
 // To try on the test page: ?scale=quarter&people=25 (Yozi 2026-12-26: people at
 // 1/4 too, to compare), people=40 back again; kept for the tab. Modu Land's
-// island and Cheonggyecheon were built for 40% and stay so.
+// island and Cheonggyecheon have a file for each (BUILT).
 function pickPeople() {
   try {
     const q = new URLSearchParams(location.search).get('people');
@@ -32,6 +32,9 @@ function pickPeople() {
 }
 export const PEOPLE_Q = pickPeople();
 export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
+// What was set by eye beside the people at 40% goes by this, so that it follows them at 25%.
+export const BY_40 = QUARTER ? PEOPLE_Q / 0.57 : 1;
+export const BUILT = PEOPLE_Q < 0.5 ? '-25' : ''; // quarter/lake<BUILT>.json, quarter/stream<BUILT>.json
 // How far the camera stands, against a body as many times smaller: a little
 // nearer than today, so you see yourself well and as much of the street.
 export const CAM_K = QUARTER ? 0.47 / 0.57 : 1;
@@ -40,7 +43,7 @@ export const CAM_K = QUARTER ? 0.47 / 0.57 : 1;
 // someone sitting would go into the ground.)
 export const TAXI_K = QUARTER ? PEOPLE_Q * 0.7 : 1;
 // How high up its storey a shop's door goes: a little higher beside the people.
-export const DOOR_TOP = QUARTER ? 0.91 : 0.82;
+export const DOOR_TOP = QUARTER && PEOPLE_Q > 0.5 ? 0.91 : 0.82;
 // The trees are 1/4 already but for their trunks and limbs, drawn stout for
 // the bigger person: this much of that beside the smaller one.
 export const TRUNK_K = QUARTER ? 0.55 : 1;

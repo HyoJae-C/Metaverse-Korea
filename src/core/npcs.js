@@ -8,6 +8,7 @@ import { randomLook } from '../data/appearance.js';
 import { showBubble } from './players.js';
 import { NAME_ROMAN, PER_ZONE, npcName } from '../data/npc-names.js';
 import { FAR_PEOPLE } from './far-people.js';
+import { PACE_K, PEOPLE_K } from './world-scale.js';
 const FAR2 = FAR_PEOPLE * FAR_PEOPLE;
 export { NAME_ROMAN };
 
@@ -129,8 +130,9 @@ export class StreetNpcs {
         o.home = [hx, hz];
         o.node = graph.nearest(hx + (Math.random() - 0.5) * 30, hz + (Math.random() - 0.5) * 30);
         o.prev = -1;
-        o.side = Math.random() < 0.5 ? -1.8 : 1.8; // keep to one side of the street
-        o.speed = 1.5 + Math.random() * 0.8;
+        o.side = (Math.random() < 0.5 ? -1.8 : 1.8) * PEOPLE_K; // keep to one side of the street
+        o.pace = 1.5 + Math.random() * 0.8; // (the legs')
+        o.speed = o.pace * PACE_K; // (and over the ground: smaller people, shorter steps)
         o.pause = Math.random() * 3;
         const [x, z] = graph.nodes[o.node];
         o.ch.root.position.set(x, this.groundY ? this.groundY(x, z) : 0, z);
@@ -237,7 +239,7 @@ export class StreetNpcs {
         }
       }
       if (far) continue;
-      o.ch.animate(dt, moving ? o.speed / 12 : 0);
+      o.ch.animate(dt, moving ? o.pace / 12 : 0);
       placeLabels(o, camera, width, height);
     }
   }
