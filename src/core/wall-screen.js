@@ -249,11 +249,7 @@ export class WallScreen {
     if (wave) drawWave(this.g, 0);
     else drawSoon(this.g, 0);
     this.img = null;
-    if (image && typeof Image !== 'undefined') {
-      const img = new Image();
-      img.onload = () => { this.img = img; };
-      img.src = image;
-    }
+    this.image = image; // (downloaded the first time someone sees the screen: update)
     const root = new THREE.Group();
     const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, h + 0.8, 0.4), new THREE.MeshLambertMaterial({ color: 0x1f1f24 }));
     frame.position.z = 0.2;
@@ -309,6 +305,12 @@ export class WallScreen {
     this.frameT += dt;
     if (this.frameT < 1 / fps) return;
     this.frameT = 0;
+    if (this.image && typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => { this.img = img; };
+      img.src = this.image;
+      this.image = null;
+    }
     if (this.draw) this.draw(this.g, this.t);
     else if (this.img) drawImage(this.g, this.img, this.t);
     else if (this.city) drawCity(this.g, this.city, this.t);
