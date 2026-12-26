@@ -1,36 +1,20 @@
 // The all-1/4 size switch (Yozi 2026-12-26: buildings and landmarks at 1/4
-// of real, people at 40% of a real person = 0.57x today's 1.2 m chibi;
-// 33% was tried first, 40% is easier to see on a phone).
-// Off unless the page is opened with ?scale=quarter, so the live game is
-// unchanged while the move is built behind it; ?scale=now turns it off again.
-// The choice stays for the tab (sessionStorage), so a reload keeps it.
+// of real, and people too: 0.36x the 1.2 m chibi of before; 33% and 40% were
+// tried first).
+// This is the game's one size (Yozi 2026-12-27: no way back to the old one). The
+// old size, which can't be reached on the site, is still here for local tests
+// (localhost with ?scale=now) until its maps are taken out.
 //
 // Only the street is resized: interiors (shops, homes, rooms) keep today's
 // size, so a person is 1x indoors and PEOPLE_K outdoors (core/character.js).
-const KEY = 'mk.scale';
-function pick() {
-  try {
-    const q = new URLSearchParams(location.search).get('scale');
-    if (q === 'quarter') sessionStorage.setItem(KEY, 'quarter');
-    else if (q === 'now') sessionStorage.removeItem(KEY);
-    return sessionStorage.getItem(KEY) === 'quarter';
-  } catch { return false; }
-}
-export const QUARTER = typeof location !== 'undefined' && pick();
+const local = typeof location !== 'undefined' && location.hostname === 'localhost';
+const asked = (key) => local && new URLSearchParams(location.search).get(key);
+export const QUARTER = typeof location !== 'undefined' && asked('scale') !== 'now';
 // A person on the street, against today's size. (Also K in tools/seoul-city/
 // build_lake.py and build_stream.py: build those again with it.)
-// To try on the test page: ?scale=quarter&people=25 (Yozi 2026-12-26: people at
-// 1/4 too, to compare), people=40 back again; kept for the tab. Modu Land's
-// island and Cheonggyecheon have a file for each (BUILT).
-function pickPeople() {
-  try {
-    const q = new URLSearchParams(location.search).get('people');
-    if (q === '25') sessionStorage.setItem('mk.people', '25');
-    else if (q) sessionStorage.removeItem('mk.people');
-    return sessionStorage.getItem('mk.people') === '25' ? 0.25 / 0.7 : 0.57;
-  } catch { return 0.57; }
-}
-export const PEOPLE_Q = pickPeople();
+// 1/4 of real, as the city (Yozi 2026-12-27); local tests can look at 40% with
+// ?people=40. Modu Land's island and Cheonggyecheon have a file for each (BUILT).
+export const PEOPLE_Q = asked('people') === '40' ? 0.57 : 0.25 / 0.7;
 export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
 // What was set by eye beside the people at 40% goes by this, so that it follows them at 25%.
 export const BY_40 = QUARTER ? PEOPLE_Q / 0.57 : 1;
