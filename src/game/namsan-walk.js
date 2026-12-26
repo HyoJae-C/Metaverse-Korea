@@ -20,7 +20,7 @@
 // is decks too; the wall itself (game/namsan-wall.js) loads when you come near.
 import { namsanGround, onNamsan, namsanReach, namsanFlat } from '../core/namsan-shape.js';
 import { NAMSAN_SUMMIT as S } from '../core/namsan-tower.js';
-import { QUARTER, PEOPLE_K } from '../core/world-scale.js';
+import { QUARTER, PEOPLE_K, FEET } from '../core/world-scale.js';
 
 // Places on the summit, m from the tower at a quarter, moved out with the
 // summit to 37.5% (core/namsan-tower.js NAMSAN_SUMMIT, Yozi 2026-12-02).
@@ -122,6 +122,9 @@ export function createNamsanWalk({ landmarks = [], collision, scene = null, road
   const reach = namsanReach(l), x0 = l.x - reach, x1 = l.x + reach, z0 = l.z - reach, z1 = l.z + reach;
   const palgak = at(W.palgak);
   const walkY = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 || !onNamsan(l, x - l.x, z - l.z) ? 0 : y(x, z) + palgakStep(x - palgak[0], z - palgak[1]));
+  // The feet: on the trails' earth and steps and the plaza's paving, which are
+  // drawn FLOOR above the hill (it hid the 1/4 people to the shins: Yozi 2026-12-27).
+  const FLOOR = 0.1 - FEET, feetY = (x, z) => { const h = walkY(x, z); return h > 0 ? h + Math.min(FLOOR, h) : 0; };
   let summit = null, loading = false;
   // The wall: its box, and when it has loaded.
   const wallPts = (l.wall?.runs || []).flat().map(([x, z]) => [l.x + x, l.z + z]);
@@ -130,7 +133,7 @@ export function createNamsanWalk({ landmarks = [], collision, scene = null, road
   return {
     line, tower, station, stationOut,
     lookUp: [{ x: tower[0], z: tower[1], ...W.lookUp }],
-    y: walkY,
+    y: feetY,
     // Every frame on the street: the plaza's models when you come near.
     update(p) {
       wall?.update(p);
