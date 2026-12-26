@@ -1229,24 +1229,29 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .taxi-window {
   position: relative; overflow: hidden; margin: max(30px, calc(env(safe-area-inset-top) + 20px)) 14px 0;
   border: 6px solid #2b2230; border-radius: 46% 46% 18px 18px / 16% 16% 18px 18px;
-  background: #c9d9e8; box-shadow: 0 0 0 4px #5b5160;
+  background: #c9d9e8; box-shadow: 0 0 0 4px #5b5160; container-type: size;
+  --seats: min(60cqw, 384px, 52cqh); /* how tall the seats are */
 }
-/* Outside: a real Modu Seoul street (under the line 2 tracks at Seongsu
-   Station), easing closer as if driving on. */
-.taxi-street {
-  position: absolute; inset: 0; background: #c9d9e8 url("/assets/taxi/street.webp") 62% 48% / cover no-repeat;
-  transform-origin: 62% 48%; animation: taxi-drive 5.6s linear forwards, taxi-sway 0.7s ease-in-out infinite alternate;
+/* Outside: three real places in the game (game/taxi-views.js), each easing
+   closer as if driving on, then fading into the next (5.6 s in all). */
+.taxi-street { position: absolute; inset: 0; animation: taxi-sway 0.7s ease-in-out infinite alternate; }
+.taxi-street i {
+  position: absolute; inset: 0; opacity: 0; background: 50% 35% / cover no-repeat;
+  animation: taxi-next 0.35s linear calc(var(--i) * 1.85s - 0.35s) forwards, taxi-drive 2.6s linear calc(var(--i) * 1.85s - 0.35s) forwards;
 }
-@keyframes taxi-drive { to { scale: 1.18; } }
+@keyframes taxi-next { to { opacity: 1; } }
+@keyframes taxi-drive { to { scale: 1.12; } }
 @keyframes taxi-sway { to { translate: 0 2px; } }
 .taxi-mirror {
   position: absolute; z-index: 2; left: 50%; top: 10px; width: 132px; height: 46px; margin-left: -66px;
-  border: 5px solid #2b2230; border-radius: 14px; background: url("/assets/taxi/driver.svg") 50% 47% / 190% no-repeat, linear-gradient(#e9e4ee, #c9c1d2);
+  border: 5px solid #2b2230; border-radius: 14px; background: url("/assets/taxi/mirror.webp") 50% 50% / cover no-repeat, linear-gradient(#e9e4ee, #c9c1d2);
   box-shadow: 0 4px 0 #0004;
 }
 .taxi-mirror::before { content: ''; position: absolute; left: 50%; top: -16px; width: 8px; height: 12px; margin-left: -4px; background: #2b2230; }
 .taxi-dash { position: absolute; z-index: 2; left: -4%; right: -4%; bottom: 0; height: 16%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: linear-gradient(#4a4250, #2e2938); border-top: 4px solid #2b2230; }
-.taxi-seats { position: absolute; z-index: 3; left: 0; right: 0; bottom: -6px; height: 46%; max-width: 640px; margin: 0 auto; background: url("/assets/taxi/seats.svg") bottom center / contain no-repeat; }
+.taxi-seats { position: absolute; z-index: 3; left: 50%; bottom: 0; height: var(--seats); aspect-ratio: 5 / 3; transform: translateX(-50%); background: url("/assets/taxi/seats.webp") 50% 100% / 100% 100% no-repeat; }
+/* The screen behind the passenger's seat (where: scripts/taxi-cab/shot.mjs): the shops' clothes ads (game/shop-ads.js). */
+.taxi-ad { position: absolute; left: 61.3%; top: 20.9%; width: 30.8%; height: 68.5%; border-radius: 3px; }
 .taxi-cabin {
   position: relative; display: grid; gap: 12px; width: min(100%, 760px); justify-self: center; box-sizing: border-box;
   padding: 14px 18px max(18px, calc(env(safe-area-inset-bottom) + 12px)); color: #fff;
@@ -1289,16 +1294,18 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .taxi-say strong { font: 600 18px/1.3 var(--font-display); }
 .taxi-say small { color: var(--ink-soft); }
 .taxi-shop {
-  position: absolute; z-index: 2; left: 26px; right: 26px; top: 32%; max-width: 520px; margin: 0 auto; transform: translateY(-50%); display: grid; gap: 4px; padding: 14px 16px 14px 20px;
+  position: absolute; z-index: 2; left: 16px; right: 16px; bottom: calc(var(--seats) * 0.87); max-width: 420px; margin: 0 auto; display: grid; gap: 1px; padding: 8px 12px 8px 20px;
   border: 3px solid var(--ink-line); border-radius: 18px; background: #fffaf0f5; color: var(--ink);
   box-shadow: inset 7px 0 0 var(--accent), 0 6px 0 #0004, 0 12px 24px #0003;
   animation: taxi-pop 0.35s cubic-bezier(.3, 1.6, .5, 1) both 0.2s;
 }
-@keyframes taxi-pop { from { transform: translateY(-50%) scale(0.7); opacity: 0; } }
+@keyframes taxi-pop { from { transform: scale(0.7); opacity: 0; } }
 .taxi-shop small { color: var(--ink-soft); font-weight: 800; }
-.taxi-shop strong { font: 600 20px/1.25 var(--font-display); }
-.taxi-shop span { font-size: 14px; line-height: 1.4; }
-@media (prefers-reduced-motion: reduce) { .taxi-street, .taxi-shop { animation: none; } }
+/* (a wide window: beside the seats, the view stays clear) */
+@container (min-width: 760px) { .taxi-seats { height: 64cqh; } .taxi-shop { left: 20px; right: auto; bottom: 22%; max-width: calc(50cqw - 53cqh - 34px); } }
+.taxi-shop strong { font: 600 17px/1.25 var(--font-display); }
+.taxi-shop span { font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .taxi-street, .taxi-shop { animation: none; } .taxi-street i { animation-name: taxi-next; } }
 /* A room being set up on the way in (game/tips.js): a tip over the screen. */
 .room-loading { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 24px; background: #2b2a33; }
 .room-loading p { max-width: 420px; margin: 0; padding: 14px 18px; border-radius: 18px; background: #fffaf0; color: var(--ink); font-size: 15px; font-weight: 700; line-height: 1.45; text-align: center; }

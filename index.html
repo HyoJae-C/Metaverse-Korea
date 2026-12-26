@@ -434,7 +434,7 @@
     <!-- Taxi ride: a short scene from the back seat, then you are dropped off. -->
     <div class="taxi-ride" id="taxi-ride" hidden>
       <div class="taxi-window">
-        <div class="taxi-street"></div>
+        <div class="taxi-street" id="taxi-street"></div>
         <div class="taxi-mirror" aria-hidden="true"></div>
         <div class="taxi-shop" id="taxi-shop" hidden>
           <strong id="taxi-shop-name"></strong>
@@ -442,7 +442,7 @@
           <span id="taxi-shop-line"></span>
         </div>
         <div class="taxi-dash"></div>
-        <div class="taxi-seats"></div>
+        <div class="taxi-seats"><canvas class="taxi-ad" id="taxi-ad" width="450" height="600"></canvas></div>
       </div>
       <div class="taxi-cabin">
         <div class="taxi-say" id="taxi-say">

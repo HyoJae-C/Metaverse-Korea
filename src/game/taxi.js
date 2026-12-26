@@ -13,6 +13,7 @@ import { cabCode, driveTaxi, parseCab, playTaxi } from './taxi-car.js';
 import { ASK_MS, GO_WAIT_MS, SHARE_RADIUS, TaxiHost, newTrip, taxiMsg, worstShare } from '../core/taxi-share.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { nextTip } from './tips.js';
+import { createTaxiViews } from './taxi-views.js';
 
 export const SHARE_TEXT = {
   title: { en: '🚕 Share the taxi?', ko: '🚕 택시 같이 탈까요?', ja: '🚕 タクシーに相乗りする？', zh: '🚕 一起拼车吗？' },
@@ -58,6 +59,8 @@ export function createTaxi(game) {
     ['네, 출발할게요!', 'ne, chulbalhalgeyo!', 'taxi.t2'],
     ['도착했습니다. 안녕히 가세요!', 'dochakhaetseumnida. annyeonghi gaseyo!', 'taxi.t3'],
   ];
+  const views = createTaxiViews({ $, shops: () => (game.shops?.() || []).map((it) => it.store) });
+  const night = () => isGameNight(Date.now());
   let taxiTimers = [];
   let inCab = false; // on the back seat (the scene showing): you aren't standing anywhere
   // While the back-seat scene covers the screen the 3D street behind it is
@@ -153,6 +156,7 @@ export function createTaxi(game) {
       $('taxi-tr').textContent = '';
     };
     $('taxi-dest').textContent = '📍 ' + t('taxi.to', { label }) + ' · ' + (free ? st('free') : t('taxi.fare', { n: won(fare) })) + (paid !== fare ? ' (' + st('paid', { n: won(paid) }) + ')' : '') + (mates?.length ? ' · ' + st('together', { names: mates.join(', ') }) : '');
+    views.show(night());
     $('taxi-ride').hidden = false;
     cabSync = cabCode(2); // (the people near stop drawing you)
     input.keys.clear();
@@ -172,6 +176,7 @@ export function createTaxi(game) {
       taxiTimers.forEach(clearTimeout);
       taxiTimers = [];
       $('taxi-ride').hidden = true;
+      views.hide();
       // On the street the taxi pulls in and you step out (game/taxi-car.js).
       const road = game.mode === 'street' && nearestCarRoad(game.map.roads, fx, fz);
       if (asGuest) { // (a shared ride: the host's taxi drops us both, we step out of it with them)
@@ -234,6 +239,7 @@ export function createTaxi(game) {
   // On the street the taxi first drives up and takes you (game/taxi-car.js),
   // then go() starts the ride; elsewhere go() at once.
   function pickUp(go) {
+    views.load(night());
     const road = game.mode === 'street' && nearestCarRoad(game.map.roads, game.me.root.position.x, game.me.root.position.z);
     if (!road) { go(); return; }
     if (game.riding) setRiding(false);
@@ -359,6 +365,7 @@ export function createTaxi(game) {
         const [fx, fz] = findFreeSpot(rx, rz);
         // We get in the host's taxi when it comes for them (watchCab); if
         // none comes (no road there), off at once.
+        views.load(night());
         boardWith = { host: from, start: () => ride({ fx, fz, tx: g.x, tz: g.z, label: guestPlace(g.x, g.z, name), fare: g.fare, paid: pays, mates: [name] }) };
         boardWith.timer = setTimeout(() => boardNow(), 1500);
         const w = watched.get(from);
