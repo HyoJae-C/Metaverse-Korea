@@ -229,9 +229,11 @@ function torso(out, o) {
     add(hemY, 0.3 + bulk, 0.228 + bulk, 'top');
   }
   const bodyTop = [[0.66, 0.29, 0.22], [0.78, 0.285, 0.215], [0.9, 0.295, 0.222], [1.0, 0.3, 0.225], [1.08, 0.292, 0.218]];
-  for (const [y, rx, rz] of bodyTop) if (y > (o.coat ? 0.6 : hemY)) add(y, rx + bulk, rz + bulk, 'top');
-  add(1.15, 0.25 + bulk * 0.8, 0.195 + bulk * 0.8, 'top');
-  add(1.21, 0.17 + bulk * 0.5, 0.14 + bulk * 0.5, 'top');
+  // (yoke: the chest and shoulders from 0.9 up in a second colour, a shell jacket)
+  const up = o.yoke || 'top';
+  for (const [y, rx, rz] of bodyTop) if (y > (o.coat ? 0.6 : hemY)) add(y, rx + bulk, rz + bulk, y >= 0.9 ? up : 'top');
+  add(1.15, 0.25 + bulk * 0.8, 0.195 + bulk * 0.8, up);
+  add(1.21, 0.17 + bulk * 0.5, 0.14 + bulk * 0.5, up);
   add(1.25, 0.12, 0.1, o.neck || 'top');
   sweep(out, o.quilt ? quilted(rings, 'y') : o.boa ? boa(rings, 'y') : o.stripes ? striped(rings, o.stripes, 'y', o.hem, 1.12) : rings, { power: 2.5 });
   // Neckline rim (crew neck) or collar.
@@ -390,6 +392,11 @@ function torso(out, o) {
     plate(out, [[0.07, 0.9], [0.2, 0.9], [0.2, 1.03], [0.07, 1.03]], { z: front(0.004), depth: 0.018, role: o.patch, w: chestW, bend: hug(0.95) });
     plate(out, [[0.065, 1.0], [0.205, 1.0], [0.205, 1.045], [0.065, 1.045]], { z: front(0.016), depth: 0.014, role: o.patch, w: chestW, bend: hug(0.95) });
   }
+  if (o.slant) for (const sx of [-1, 1]) { // slanted hand pockets with a welt (a flight jacket, a shell)
+    const pts = [[0.115, 0.62], [0.145, 0.62], [0.215, 0.76], [0.185, 0.76]];
+    plate(out, sx > 0 ? pts : mirror(pts), { z: front(-0.004), depth: 0.018, role: o.slant, w: [['spine', 1]] });
+  }
+  if (o.chestZip) box(out, [0.13, 0.98, front(0.0)], [0.022, 0.12, 0.02], o.chestZip, [['chest', 1]]);
   if (o.badge) box(out, [0.1, 0.98, front(-0.012)], [0.09, 0.09, 0.02], o.badge, [['chest', 1]]); // a chest logo or number
   if (o.zip) box(out, [0, 0.82, front(0.012)], [0.018, 0.56, 0.02], o.zip, [['spine', 0.5], ['chest', 0.5]]);
   // A fishing vest's pockets: two on the chest, two bigger ones below, each
@@ -431,6 +438,11 @@ function arm(out, o, side) {
     add(0.82, 0.068, 'skin');
   }
   sweep(out, o.quilt && !o.vest ? quilted(rings, 'x') : o.boa && !o.vest ? boa(rings, 'x') : o.stripes && arms === 'top' ? striped(rings, o.stripes, 'x', 0.16, sleeve) : rings, { capStart: true, capEnd: sleeve < 0.8, power: 2 });
+  // A flight jacket's zip pocket on the left upper sleeve.
+  if (o.armPocket && side > 0) {
+    box(out, [0.4, 1.107, 0.105 + bulk], [0.13, 0.09, 0.02], arms, chain(ARM(s), 0.4));
+    box(out, [0.4, 1.13, 0.118 + bulk], [0.1, 0.014, 0.012], o.armPocket, chain(ARM(s), 0.4));
+  }
   // A rounded fist and a thumb.
   const hw = [['hand' + s, 1]];
   const fist = (x, ry, rz) => ({ c: [x * side, 1.1, 0.005], u: [0, 1, 0], v: [0, 0, 1], ru: ry, rv: rz, role: 'skin', w: x < 0.8 ? [['wrist' + s, 1]] : hw });
@@ -634,8 +646,11 @@ export function buildOutfit(gltf, o, cellUv) {
     // seam), about as big as on the dress's skirt (core/skirt-mesh.js).
     const round = (a, b, turns) => (Math.atan2(a, b) / (Math.PI * 2) + 0.5) * turns;
     const [body, sleeve, tall] = small ? [4, 2, 2.6] : [3, 1, 3];
-    geos.Outfit_Print = part((out) => torso(out, o), (r) => r === 'top', (p) => [round(p.x, p.z - 0.01, body), p.y * tall]);
-    geos.Outfit_Print_Sleeves = part(drawArms, (r) => r === 'top', (p) => [round(p.y - 1.107, p.z, sleeve), Math.abs(p.x) * tall]);
+    // o.wrapPrint: the body's picture goes round once, its bottom at the hem
+    // (a souvenir jacket's embroidery, a Nordic yoke), 0.8 m tall.
+    const once = o.wrapPrint;
+    geos.Outfit_Print = part((out) => torso(out, o), (r) => r === 'top', (p) => (once ? [round(p.x, p.z - 0.01, 1), (p.y - 0.5) / 0.8] : [round(p.x, p.z - 0.01, body), p.y * tall]));
+    geos.Outfit_Print_Sleeves = part(drawArms, (r) => r === 'top', (p) => (once ? [round(p.y - 1.107, p.z, 1), (1.3 - Math.abs(p.x)) / 0.8] : [round(p.y - 1.107, p.z, sleeve), Math.abs(p.x) * tall]));
   }
   if (o.printLegs) { // round each leg (its middle at x ±0.171), three repeats
     const cut = o.cut || 'wide';

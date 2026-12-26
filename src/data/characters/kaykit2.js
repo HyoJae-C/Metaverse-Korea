@@ -186,6 +186,28 @@ const JEOGORI = { outfit: { hem: 0.86, sleeve: 0.84, cuff: 'accent', collar: 'ac
 const BAJI = { outfit: { hem: 0.6, sleeve: 0.84, cuff: 'accent', collar: 'accent2', goreum: 'accent', bulk: 0.014 }, colors: { accent2: IVORY } };
 const DURUMAGI = { outfit: { hem: 0.6, coat: 0.2, sleeve: 0.84, cuff: 'top', collar: 'accent2', goreum: 'accent', bulk: 0.02 }, colors: { accent2: IVORY } };
 
+// Drafts (2026-12-27).
+const SUKAJAN = { hem: 0.56, sleeve: 0.84, arms: 'accent2', cuff: 'accent', rib: 'accent', collar: 'accent', zip: 'stitch', wrapPrint: true, bulk: 0.02 };
+const LINER = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', placket: 'accent', buttons: { role: 'accent2', n: 4, x: 0, top: 1.02, gap: 0.12, size: 0.026 }, slant: 'accent', bulk: 0.026 };
+const BOMBER = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', collar: 'accent', zip: 'accent2', slant: 'accent3', points: 'accent2', armPocket: 'accent2', bulk: 0.038 };
+const NORDIC = { hem: 0.56, sleeve: 0.84, cuff: 'accent', rib: 'accent', turtle: 'accent', wrapPrint: true, bulk: 0.018 };
+const SHACKET = { hem: 0.54, sleeve: 0.84, cuff: 'top', collar: 'accent', points: 'accent', flaps: 'accent', buttons: { role: 'accent2', n: 4, x: 0, top: 0.98, gap: 0.12, size: 0.03 }, bulk: 0.024 };
+const SHELL = { hem: 0.54, sleeve: 0.84, arms: 'accent', yoke: 'accent', cuff: 'accent2', collar: 'accent', zip: 'accent2', hood: 'accent', slant: 'accent2', chestZip: 'accent2', bulk: 0.022 };
+const DRAFTS = {
+  'sukajan-black': { outfit: { ...SUKAJAN, print: 'sukajan-black' }, colors: { top: 0x2b2b34, accent: 0x2b2b34, accent2: 0xf3e6c8, stitch: 0xd8b24a } },
+  'sukajan-green': { outfit: { ...SUKAJAN, print: 'sukajan-green' }, colors: { top: 0x2f7a5c, accent: 0x2f7a5c, accent2: 0xf3e6c8, stitch: 0xd8b24a } },
+  'liner-olive': { outfit: { ...LINER, print: 'quilt-olive' }, colors: { top: 0x8a9358, accent: 0x5f673c, accent2: 0xe9dfc4 } },
+  'liner-black': { outfit: { ...LINER, print: 'quilt-black' }, colors: { top: 0x4a4a54, accent: 0x26262b, accent2: 0xe9dfc4 } },
+  'bomber-sage': { outfit: BOMBER, colors: { top: 0x9aa886, accent: 0x76836a, accent2: 0xf08a3c } },
+  'bomber-black': { outfit: BOMBER, colors: { top: 0x565660, accent: 0x34343b, accent2: 0xf08a3c } },
+  'nordic-red': { outfit: { ...NORDIC, print: 'nordic-red' }, colors: { top: 0xc8322f, accent: 0xc8322f } },
+  'nordic-navy': { outfit: { ...NORDIC, print: 'nordic-navy' }, colors: { top: 0x3a4f8c, accent: 0x3a4f8c } },
+  'shacket-red': { outfit: { ...SHACKET, print: 'check-red' }, colors: { top: 0xd8392f, accent: 0x3a3338, accent2: 0xe9dfc4 } },
+  'shacket-camel': { outfit: { ...SHACKET, print: 'check-camel' }, colors: { top: 0xe0b67c, accent: 0x7a5640, accent2: 0xf3e6c8 } },
+  'shell-blue': { outfit: SHELL, colors: { top: 0xe9e6de, accent: 0x3f78c8, accent2: 0x2b2b31 } },
+  'shell-orange': { outfit: SHELL, colors: { top: 0x5a5e68, accent: 0xf07a34, accent2: 0x2b2b31 } },
+};
+
 // Colour variants of a garment: { id: colours } -> model defs on one GLB.
 const variants = (glb, emoji, base, list, extra = {}) => Object.fromEntries(Object.entries(list).map(([id, colors]) => [id,
   { url: `models/kaykit2/${glb}.glb`, emoji, wear: wear({ ...base, colors: { ...base.colors, ...colors } }), ...extra }]));
@@ -260,6 +282,7 @@ export default {
     ...variants('rogue', '🧶', KNIT, {
       'knit-grey': { top: 0x9a9ca3, accent: 0x84868d }, 'knit-navy': { top: 0x51639a, accent: 0x44558a }, 'knit-cream': { top: 0xeee6d3, accent: 0xddd3bd },
     }),
+    ...Object.fromEntries(Object.entries(DRAFTS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🧥', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(TOPS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '👕', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(XMAS_CLOTHES).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: '🎅', wear: wear(def) }])),
     ...Object.fromEntries(Object.entries(PAJAMAS).map(([id, def]) => [id, { url: 'models/kaykit2/rogue.glb', emoji: def.emoji, wear: wear(def) }])),
