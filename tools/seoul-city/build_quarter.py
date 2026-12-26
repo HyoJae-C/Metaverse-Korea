@@ -160,6 +160,8 @@ def with_site(m, site):
         m[k] = [o for o in m[k] if at(o) not in gone] + site[k]
     return m
 
+# A made-up street whose real one runs elsewhere: the real one, through this point, takes its name (Find Santa walks it by name).
+MOVED = {'itaewon': [('World Food Street', (-1391.2, 268.8))]}  # Itaewon-ro 27ga-gil
 # Shops out in a park, no real wall near: they keep their own building, this much of today's size (made up ones go with the people).
 OWN_ROOM = {'seoul-forest-culture': .57, 'forest-gallery-1': .57, 'forest-gallery-2': .57, 'forest-gallery-3': .57, 'botanic-cactus-house': 1}
 
@@ -258,6 +260,8 @@ def main(work, ids):
                         c = l.distance(a) + l.distance(b)
                         if best is None or c < best[0]: best = (c, o)
                 if best: r['n'] = best[1]['n']
+                for en, at in MOVED.get(id, []):
+                    if q.distance(Point(at)) < .1: r['n'] = next(o['n'] for o in m['roads'] if (o.get('n') or {}).get('en') == en)
                 if hill is not None and hill.intersects(q):
                     r[slope] = 1
                     if best and best[1].get('main'): r['main'] = 1
