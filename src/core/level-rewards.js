@@ -83,9 +83,18 @@ function brushLetter(which) {
     ...ring(0, -0.041, 0.037)];
   return new THREE.ExtrudeGeometry(shapes, { depth: 0.004, bevelEnabled: false, curveSegments: 14 });
 }
+
+// The band's two ends turn in under the hair, instead of grazing it in a thin spike.
+function tucked(geo) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - 0.4 * Math.max(0, 1 - p.getY(i) / 0.13) ** 1.3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function makeHiBand(a) {
   const g = new THREE.Group();
-  g.add(merged('hiArch' + a.id, () => [[bandGeometry().rotateX(-0.18), a.color, 0, -0.025, 0.04]]));
+  g.add(merged('hiArch' + a.id, () => [[tucked(bandGeometry()).rotateX(-0.18), a.color, 0, -0.025, 0.04]]));
   const tops = [-1, 1].map((s) => { // (-1: the wearer's right, on the left when you face them: ㅎ first, then ㅇ)
     const top = merged('hiTop' + s + a.id, () => {
       const coil = Array.from({ length: 41 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.785) * 0.016, i / 40 * 0.13, Math.sin(i * 0.785) * 0.016));
