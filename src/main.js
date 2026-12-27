@@ -2672,7 +2672,7 @@ const dishUpgrade = createDishUpgrade({
 // setHeld below must not draw it (a finished errand + a held drink broke the
 // load: "openParkHere is not a function", then every message from others).
 let questChipReady = false;
-const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), interior?.arctic ? null : fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || null);
+const heldKind = () => (rodOut ? baitedRod(rodKind(rodSkins.equipped), interior?.arctic ? null : fishBait.fishing.bait?.id) : held?.kind === 'gift' ? giftKind(held) : held?.snack ? 'food:' + held.snack : isStick(held?.kind) ? held.kind + ':' + held.c : held?.kind === 'bait' ? 'bait:' + held.b : cameraHeld(held) || balloonKind(held) || held?.kind || (currentLook?.toy ? 'gift:' + currentLook.toy : null)); // (a free hand: the level reward carried in it, core/level-rewards.js)
 function setHeld(h) {
   held = h;
   try { if (h) localStorage.setItem(HELD_KEY, JSON.stringify(h)); else localStorage.removeItem(HELD_KEY); } catch { /* storage blocked */ }
@@ -2740,7 +2740,7 @@ function buyUmbrella(product) {
   shop.toast(L(UMB_TEXT.bought));
   shop.openProduct(product); // the button now says you have one
 }
-if (held) setHeld(held);
+if (held) setHeld(held); else me.setHeld(heldKind());
 if (held?.kind === 'book') bag.removeKind('book'); // one library book out at a time: the one in hand
 
 // Put what's in my hand into the bag, and take things back out.
@@ -3164,6 +3164,7 @@ function outfitAction(itemId, quiet = false) { // quiet: from the wardrobe, wher
   if (!it?.wear) return;
   const hood = it.wear.model ? { hoodDown: null } : null; // (new clothes: their hood up)
   const on = isWorn(it, myLook);
+  if (it.reward && !inventory.has(itemId)) return; // (a level reward is never bought)
   if (!inventory.has(itemId)) {
     const note = { name: it.name, at: interior?.store.name };
     if (!wallet.spend(it.price, note)) { shop.toast(t('pet.noCoins', { n: it.price - wallet.coins })); return; }
@@ -5118,7 +5119,8 @@ walletReady.then(() => {
   import('./game/player-level.js').then((m) => {
     const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp,
       onMark: (mk) => { if (mk !== myMark) { myMark = mk; styleMyTag(currentLook); } },
-      onLevel: (lv) => { if (lv >= 50) import('./game/level-prize.js').then((p) => p.offerLevelPrize({ wallet, bag, t, toast: (s) => shop.toast(s), lv })).catch(() => {}); } });
+      onLevel: (lv) => import('./game/level-prize.js').then((p) => p.offerLevelPrizes({ wallet, bag, inventory, items: ITEMS, t, toast: (s) => shop.toast(s), lv, calm: () => mode === 'street' && !seated && !riding && !document.querySelector('.level-back, .overlay:not([hidden])'),
+        timed: (id, left) => timedWear.bought(id, left), wear: (id) => { const w = ITEMS[id].wear; if (Object.keys(w).every((k) => !myLook[k])) outfitAction(id, true); } })).catch(() => {}) });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });

@@ -113,7 +113,7 @@ export function makeEars(a) {
   return g;
 }
 
-function bandGeometry() {
+export function bandGeometry() {
   const g = new THREE.TorusGeometry(R, 0.02, 6, 24, Math.PI);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * narrow(p.getY(i)));

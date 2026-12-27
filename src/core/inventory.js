@@ -10,6 +10,7 @@ import { TV_IDS } from './tv-pieces.js';
 import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
 import { WINTER_TIMED, WINTER_SECS } from './furniture-winter.js';
 import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
+import { REWARD_PIECES } from './level-rewards.js';
 
 const PET_DESC = {
   en: 'Tap Walk to take your pet along. Pets sometimes poop: clean it up quickly or you get a fine.',
@@ -135,6 +136,19 @@ function plushies(defs) {
   return out;
 }
 
+const LEVEL_HOME_DESC = {
+  en: 'A level reward: only levelling up gives it. Put it in your home: Decorate, then pick it. It can\'t be sold or given.',
+  ko: '레벨 보상이에요. 레벨을 올려야만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요. 팔거나 선물할 수 없어요.',
+  ja: 'レベル報酬です。レベルを上げた人だけがもらえます。家の「模様替え」で置けます。売ったり贈ったりできません。',
+  zh: '等级奖励，只有升级才能得到。在家里点“装饰”就能摆放。不能出售或赠送。',
+  es: 'Un premio de nivel: solo se consigue subiendo de nivel. Ponlo en tu casa: Decorar y elígelo. No se puede vender ni regalar.',
+  fr: 'Une récompense de niveau : on ne l\'obtient qu\'en montant de niveau. Place-la chez toi avec Décorer. Impossible de la vendre ou de l\'offrir.',
+  pt: 'Um prêmio de nível: só se ganha subindo de nível. Coloque em casa: toque em Decorar e escolha. Não pode ser vendido nem dado.',
+  id: 'Hadiah level: hanya didapat dengan naik level. Taruh di rumahmu lewat Hias. Tidak bisa dijual atau dihadiahkan.',
+  th: 'รางวัลเลเวล ได้จากการเพิ่มเลเวลเท่านั้น วางในบ้านได้โดยกดตกแต่ง ขายหรือให้เป็นของขวัญไม่ได้',
+  vi: 'Phần thưởng cấp độ: chỉ có khi lên cấp. Đặt trong nhà bằng nút Trang trí. Không thể bán hay tặng.',
+  ar: 'مكافأة مستوى: لا تُنال إلا برفع المستوى. ضعها في بيتك من زر التزيين. لا يمكن بيعها أو إهداؤها.',
+};
 export const ITEMS = {
   // The Euljiro basement escape room's keepsake (game/escape-room.js): given
   // by the server's record of getting out (supabase/116_escape.sql), never sold.
@@ -317,6 +331,9 @@ export const ITEMS = {
   }),
   // The other clothes shops: clothes, trousers, shoes and accessories.
   ...WEARABLES,
+  // Level rewards for your home (core/level-rewards.js): given by the server's
+  // record of the pick (supabase/167), never sold.
+  ...Object.fromEntries(REWARD_PIECES.map((p) => [p.id, { emoji: p.emoji, furniture: true, reward: true, name: p.name, desc: LEVEL_HOME_DESC }])),
   // Claw machine prizes (core/claw-game.js).
   ...plushies({
     'plush-simurugi': ['😑', { en: 'Simurugi plush', ko: '시무룩이 인형', ja: 'シムルギのぬいぐるみ', zh: '闷闷鬼玩偶' }],
@@ -394,7 +411,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
+const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

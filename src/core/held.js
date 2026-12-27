@@ -1,6 +1,7 @@
 // Things a character can hold in the right hand (others see them too).
 // Sizes are in metres; the caller scales them to the hand they sit in.
 import { drawFish } from './bungeo-truck.js';
+import { TOY_LOOKS } from './level-rewards.js';
 import * as THREE from 'three';
 import { rodSkin } from './rod-skins.js';
 import { frisbeeColor } from './frisbee.js';
@@ -19,7 +20,7 @@ export const heldBase = (kind) => (typeof kind === 'string' ? kind.split(':')[0]
 export const HELD_KINDS = ['coffee', 'rod', 'book', 'food', 'glass', 'gift', 'perfume', 'spear', 'duckmold', 'balloon', 'lipstick', 'bait', 'blush', 'camera'];
 // Bag goods that are held as themselves, not in a shopping bag: the held
 // kind is 'gift:<g>' (older clients still see 'gift', a shopping bag).
-export const GIFT_LOOKS = ['frisbee', 'mat', 'ramyeon', 'egg', 'kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap'];
+export const GIFT_LOOKS = ['frisbee', 'mat', 'ramyeon', 'egg', 'kimchi', 'japchae', 'kimbap', 'tteok', 'bibimbap', 'fan', 'pinwheel', 'haechi'];
 // (a frisbee also carries its colour: 'gift:frisbee.2')
 // (an upgraded dish carries its level from +5, when it looks bigger: 'gift:kimbap.12')
 export const giftKind = (e) => (!GIFT_LOOKS.includes(e?.g) ? 'gift' : e.g === 'frisbee' ? `gift:frisbee.${(e.q | 0) % 3}` : (e.lv | 0) >= 5 ? `gift:${e.g}.${Math.min(30, e.lv | 0)}` : 'gift:' + e.g);
@@ -530,7 +531,8 @@ function giftLook(g, sub) {
   g.name = 'held:gift:' + sub;
   const add = (geo, color, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); g.add(m); return m; };
   const [base, variant] = sub.split('.');
-  if (base === 'frisbee') { // held upright by its rim (game/frisbee.js), in its colour
+  if (TOY_LOOKS[base]) TOY_LOOKS[base](g); // a level reward (core/level-rewards.js)
+  else if (base === 'frisbee') { // held upright by its rim (game/frisbee.js), in its colour
     add(new THREE.CylinderGeometry(0.12, 0.11, 0.02, 20).rotateZ(Math.PI / 2), frisbeeColor({ q: +variant || 0 }), 0, 0.06);
     add(new THREE.TorusGeometry(0.105, 0.0035, 4, 24).rotateY(Math.PI / 2), '#ffffff', 0.011, 0.06); // a thin white line on the face
   } else if (sub === 'mat') { // a rolled-up picnic mat with two white straps, carried across

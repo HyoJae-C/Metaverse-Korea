@@ -15,7 +15,7 @@ test('a shop pays 25% of what you paid, rounded down like the server', () => {
   assert.equal(resaleCoins(0), 0);
   assert.equal(resaleCoins(60, 0), 0, 'the operator can stop it');
   assert.equal(resaleCoins(60, 20), 12);
-  for (const it of Object.values(WEARABLES)) assert.ok(resaleCoins(it.price) < it.price);
+  for (const it of Object.values(WEARABLES)) assert.ok(it.reward ? it.price === 0 : resaleCoins(it.price) < it.price);
   const sql = readFileSync(new URL('../supabase/034_player_market.sql', import.meta.url), 'utf8');
   assert.match(sql, /resell_pct set default 25/, 'the server pays the same 25%');
   assert.match(sql, /set resell_pct = 25 where id = 1 and resell_pct = 10/, 'and moves from 10% unless an operator changed it');
