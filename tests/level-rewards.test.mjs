@@ -9,7 +9,7 @@ import { ACCESSORIES, DEFAULT_LOOK, accessory, sanitizeLook } from '../src/data/
 import { GIFT_LOOKS, makeHeld } from '../src/core/held.js';
 import { closetKind } from '../src/core/closet.js';
 import { listable } from '../src/core/market.js';
-import { offerLevelPrizes } from '../src/game/level-prize.js';
+import { offerLevelPrizes, take } from '../src/game/level-prize.js';
 
 const things = LEVEL_PRIZES.filter((p) => p.item).flatMap((p) => (p.choices || [0]).map((c) => p.item(c)));
 
@@ -73,4 +73,16 @@ test('at Lv 1 nothing pops up in the first minutes, and an rpc is only a thenabl
   const said = [];
   await offerLevelPrizes({ wallet: { client }, inventory: { add() {}, has: () => false }, items: ITEMS, t: (k) => k, toast: (s) => said.push(s), lv: 1, calm: () => true });
   assert.deepEqual([calls, said], [['level_prize_list'], []]);
+});
+
+test('every reward can be taken, one after another, with the game\'s own way of putting it on', async () => {
+  const have = [], worn = [], bagged = [];
+  const client = { rpc: (fn, a) => ({ then: (f, r) => Promise.resolve({ data: fn === 'level_prize_list' ? {} : { c: a.p_c, op: 'op', age: 0 }, error: null }).then(f, r) }) };
+  const game = { wallet: { client }, items: ITEMS, t: (k) => k, toast() {}, lv: 1, calm: () => false, inventory: { add: (id) => have.push(id), has: () => false }, bag: { add: (e) => bagged.push(e) }, timed() {},
+    wear: (id) => { if (Object.keys(ITEMS[id].wear).length) worn.push(id); } }; // (as in main.js: throws for a thing that isn't worn)
+  await offerLevelPrizes(game); // (reads the list)
+  for (const p of LEVEL_PRIZES) assert.equal(await take(game, p, p.choices?.[0] || 0), 'ok', p.kind);
+  assert.deepEqual(have, ['f-lv-postcard', 'acc-hiband-pink', 'toy-fan', 'toy-pinwheel', 'f-lv-moonjar', 'toy-haechi']);
+  assert.deepEqual(worn, ['acc-hiband-pink', 'toy-fan', 'toy-pinwheel', 'toy-haechi']);
+  assert.equal(bagged.length, 1);
 });
