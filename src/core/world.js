@@ -3,6 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
+import { drawShape } from './building-shapes.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
@@ -518,7 +519,7 @@ export function makeRibbons(roads, color, y) {
 export function makeBuildings(buildings, lowSpec = false, mats = {}) {
   const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
   const rPos = [], rIdx = [], rCol = [];
-  const roofCol = new THREE.Color();
+  const roofCol = new THREE.Color(), faceCol = new THREE.Color();
   const col = new THREE.Color();
 
   const facades = facadesFor(buildings);
@@ -547,37 +548,51 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     // Whole storeys up a made wall, so no row of windows is cut by the roof.
     const storeys = storeysOf(top - base);
 
-    let u = 0;
-    for (let i = 0; i < p.length; i++) {
-      const [x1, z1] = p[i];
-      const [x2, z2] = p[(i + 1) % p.length];
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      if (len < 0.01) continue;
-      let v0 = base / STOREY, v1 = top / STOREY;
-      let u0 = u / BAY, u1 = (u + len) / BAY;
-      if (kind !== PLAIN) {
-        // Whole bays along each wall too (windows centred, none cut at a
-        // corner); a wall too short for a window is bare.
-        v0 = 0; v1 = storeys;
-        u0 = 0; u1 = baysOf(len) || 0.06;
+    // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
+    const wall = (ring, y0, y1, sv0, sv1) => {
+      let u = 0;
+      for (let i = 0; i < ring.length; i++) {
+        const [x1, z1] = ring[i];
+        const [x2, z2] = ring[(i + 1) % ring.length];
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 0.01) continue;
+        let v0 = y0 / STOREY, v1 = y1 / STOREY;
+        let u0 = u / BAY, u1 = (u + len) / BAY;
+        if (kind !== PLAIN) {
+          // Whole bays along each wall too (windows centred, none cut at a
+          // corner); a wall too short for a window is bare.
+          v0 = sv0; v1 = sv1;
+          u0 = 0; u1 = baysOf(len) || 0.06;
+        }
+        const s = wPos.length / 3;
+        wPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y1, z1);
+        wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+        const layer = wallLayer(b, facades[bi], baysOf(len));
+        for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
+        wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+        u += len;
       }
-      const s = wPos.length / 3;
-      wPos.push(x1, base, z1, x2, base, z2, x2, top, z2, x1, top, z1);
-      wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-      const layer = wallLayer(b, facades[bi], baysOf(len));
-      for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
-      wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
-      u += len;
-    }
-
-    const contour = p.map(([x, z]) => new THREE.Vector2(x, -z));
-    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
-    const s = rPos.length / 3;
-    for (const [x, z] of p) {
-      rPos.push(x, top, z);
-      rCol.push(roofCol.r, roofCol.g, roofCol.b);
-    }
-    for (const [a, bb, c] of tris) rIdx.push(s + a, s + c, s + bb);
+    };
+    // A flat roof or terrace, and any other plain-coloured face (a fan from its first corner).
+    const flat = (ring, y, hex) => {
+      const tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, -z)), []);
+      const s = rPos.length / 3;
+      faceCol.setHex(hex);
+      for (const [x, z] of ring) { rPos.push(x, y, z); rCol.push(faceCol.r, faceCol.g, faceCol.b); }
+      for (const [a, bb, c] of tris) rIdx.push(s + a, s + c, s + bb);
+    };
+    const face = (pts, hex) => {
+      const s = rPos.length / 3;
+      faceCol.setHex(hex);
+      for (const [x, y, z] of pts) { rPos.push(x, y, z); rCol.push(faceCol.r, faceCol.g, faceCol.b); }
+      // (wound so that a lid or a slope faces the sky: the snow settles by the normal)
+      const [a, b2, c] = pts, up = (b2[2] - a[2]) * (c[0] - a[0]) - (b2[0] - a[0]) * (c[2] - a[2]) >= 0;
+      for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
+    };
+    // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
+    if (kind !== PLAIN && drawShape({ wall, flat, face }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex())) return;
+    wall(p, base, top, 0, storeys);
+    flat(p, top, roofCol.getHex());
   });
 
   let walls = null, roofs = null;
