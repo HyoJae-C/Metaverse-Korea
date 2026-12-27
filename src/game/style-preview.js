@@ -21,11 +21,11 @@ import { DEFAULT_LOOK } from '../data/appearance.js';
 // (core/outfit-mesh.js names), or what hangs on the head or the body.
 const TOP = /^Outfit_(Body|Limbs|Print|Tail|Fur)/;
 const SHOW = {
-  head: 'head', face: 'head', ear: 'head', neck: 'body', back: 'body', hand: 'body',
+  head: 'head', face: 'head', ear: 'head', neck: 'body', back: 'body', hand: 'body', toy: 'held',
   shoes: /^Outfit_Shoes/, pants: /^Outfit_Legs/, skirt: /^Skirt$/, model: TOP,
 };
-const TURN = { head: 0.5, face: 0.3, ear: 1.1, neck: 0.3, back: 2.5, hand: 0.6, shoes: 0.8, pants: 0.35, skirt: 0.35, model: 0.35 };
-const slotOf = (wear) => ['head', 'face', 'ear', 'neck', 'back', 'hand', 'shoes', 'skirt', 'pants', 'model'].find((k) => wear?.[k] != null) || 'model';
+const TURN = { head: 0.5, face: 0.3, ear: 1.1, neck: 0.3, back: 2.5, hand: 0.6, toy: 0, shoes: 0.8, pants: 0.35, skirt: 0.35, model: 0.35 };
+const slotOf = (wear) => ['head', 'face', 'ear', 'neck', 'back', 'hand', 'toy', 'shoes', 'skirt', 'pants', 'model'].find((k) => wear?.[k] != null) || 'model';
 const THUMB = 128;
 
 export function createStylePreview({ look }) {
@@ -96,12 +96,13 @@ export function createStylePreview({ look }) {
   const box = new THREE.Box3(), one = new THREE.Box3(), size = new THREE.Vector3(), mid = new THREE.Vector3();
   async function shoot({ id, wear, tee, kind }) {
     const c = createCharacter({ ...DEFAULT_LOOK, ...wear, ...(tee ? { tee } : {}) });
+    if (wear?.toy) c.setHeld('gift:' + wear.toy);
     tScene.add(c.root); // (in a scene while it loads: see core/character.js)
     await loaded(c);
     const slot = tee ? 'model' : slotOf(wear), show = SHOW[slot];
     const shown = (o) => { for (let p = o; p && p !== c.root; p = p.parent) if (!p.visible) return false; return true; }; // (and nothing above it hidden)
     const under = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
-    const keep = (o) => (typeof show === 'string' ? under(o, c.acc[show])
+    const keep = (o) => (typeof show === 'string' ? under(o, show === 'held' ? c.heldObject : c.acc[show])
       : show.test(o.name) || (kind === 'dress' && /^(Skirt$|Outfit_Legs)/.test(o.name)) || (tee && under(o, c.acc.body)));
     c.root.traverse((o) => { if (o.isMesh && !keep(o)) o.visible = false; });
     if (c.shadow) c.shadow.visible = false;
@@ -164,6 +165,7 @@ export function createStylePreview({ look }) {
       shown = k;
       if (ch) scene.remove(ch.root);
       ch = createCharacter(l);
+      if (l.toy) ch.setHeld('gift:' + l.toy);
       scene.add(ch.root);
     },
   };

@@ -16,6 +16,33 @@ export const WEAR_DESC = {
     es: 'Ropa por tiempo limitado: desaparece 7 días después de comprarla. No se puede vender ni regalar.', ar: 'ملابس لفترة محدودة: تختفي بعد 7 أيام من شرائها. لا يمكن بيعها أو إهداؤها.', vi: 'Quần áo có thời hạn: biến mất 7 ngày sau khi mua. Không thể bán hay tặng.', fr: 'Vêtements à durée limitée : ils disparaissent 7 jours après l\'achat. Impossible de les vendre ou de les offrir.', pt: "Roupas por tempo limitado: somem 7 dias depois da compra. Não podem ser vendidas nem dadas.", th: 'เสื้อผ้าแบบจำกัดเวลา: หายไปหลังซื้อ 7 วัน ขายหรือให้เป็นของขวัญไม่ได้', id: 'Baju waktu terbatas: hilang 7 hari setelah dibeli. Tidak bisa dijual atau dihadiahkan.',
   },
   // Limited-time accessories (Pop-up B's Christmas line).
+  levelReward: {
+    en: 'A level reward: only levelling up gives it. Tap Wear to put it on. It can\'t be sold or given.',
+    ko: '레벨 보상이에요. 레벨을 올려야만 받아요. "입기"로 쓰고 "벗기"로 벗어요. 팔거나 선물할 수 없어요.',
+    ja: 'レベル報酬です。レベルを上げた人だけがもらえます。「着る」で着け、「脱ぐ」で外します。売ったり贈ったりできません。',
+    zh: '等级奖励，只有升级才能得到。点“穿上”戴上，点“脱下”取下。不能出售或赠送。',
+    es: 'Un premio de nivel: solo se consigue subiendo de nivel. Toca Poner para usarlo. No se puede vender ni regalar.',
+    fr: 'Une récompense de niveau : on ne l\'obtient qu\'en montant de niveau. Touche Porter pour la mettre. Impossible de la vendre ou de l\'offrir.',
+    pt: 'Um prêmio de nível: só se ganha subindo de nível. Toque em Vestir para usar. Não pode ser vendido nem dado.',
+    id: 'Hadiah level: hanya didapat dengan naik level. Ketuk Pakai untuk memakainya. Tidak bisa dijual atau dihadiahkan.',
+    th: 'รางวัลเลเวล ได้จากการเพิ่มเลเวลเท่านั้น แตะ สวมใส่ เพื่อใส่ ขายหรือให้เป็นของขวัญไม่ได้',
+    vi: 'Phần thưởng cấp độ: chỉ có khi lên cấp. Chạm Mặc để dùng. Không thể bán hay tặng.',
+    ar: 'مكافأة مستوى: لا تُنال إلا برفع المستوى. اضغط ارتدِ لتستخدمها. لا يمكن بيعها أو إهداؤها.',
+  },
+  // The same for one carried in the hand (look.toy): it shows while the hand is free.
+  levelToy: {
+    en: 'A level reward: only levelling up gives it. Tap Wear to carry it in your hand; it steps aside when you hold something else. It can\'t be sold or given.',
+    ko: '레벨 보상이에요. 레벨을 올려야만 받아요. "입기"를 누르면 손에 들어요. 다른 걸 들면 잠깐 넣어 둬요. 팔거나 선물할 수 없어요.',
+    ja: 'レベル報酬です。レベルを上げた人だけがもらえます。「着る」で手に持ちます。ほかの物を持つ間はしまいます。売ったり贈ったりできません。',
+    zh: '等级奖励，只有升级才能得到。点“穿上”拿在手里，手上拿别的东西时会先收起来。不能出售或赠送。',
+    es: 'Un premio de nivel: solo se consigue subiendo de nivel. Toca Poner para llevarlo en la mano; se guarda mientras sostienes otra cosa. No se puede vender ni regalar.',
+    fr: 'Une récompense de niveau : on ne l\'obtient qu\'en montant de niveau. Touche Porter pour la tenir ; elle se range quand tu tiens autre chose. Impossible de la vendre ou de l\'offrir.',
+    pt: 'Um prêmio de nível: só se ganha subindo de nível. Toque em Vestir para levar na mão; ele é guardado quando você segura outra coisa. Não pode ser vendido nem dado.',
+    id: 'Hadiah level: hanya didapat dengan naik level. Ketuk Pakai untuk memegangnya; disimpan dulu saat kamu memegang benda lain. Tidak bisa dijual atau dihadiahkan.',
+    th: 'รางวัลเลเวล ได้จากการเพิ่มเลเวลเท่านั้น แตะ สวมใส่ เพื่อถือไว้ในมือ จะเก็บไว้ก่อนเมื่อถือของอื่น ขายหรือให้เป็นของขวัญไม่ได้',
+    vi: 'Phần thưởng cấp độ: chỉ có khi lên cấp. Chạm Mặc để cầm trên tay; sẽ cất đi khi bạn cầm thứ khác. Không thể bán hay tặng.',
+    ar: 'مكافأة مستوى: لا تُنال إلا برفع المستوى. اضغط ارتدِ لتحملها في يدك، وتُحفظ جانبًا حين تحمل شيئًا آخر. لا يمكن بيعها أو إهداؤها.',
+  },
   timedAcc: {
     en: 'A limited-time accessory: gone 7 days after you buy it. Tap Wear to put it on, Take off to remove it. It can\'t be sold or given.',
     ko: '기간제 액세서리예요. 산 뒤 7일이 지나면 사라져요. "입기"로 쓰고 "벗기"로 벗어요. 팔거나 선물할 수 없어요.',

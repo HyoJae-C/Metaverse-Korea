@@ -1049,6 +1049,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
   let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
+  let heldPose = null; // the fan or plush in the hand: its own arm move, see setHeldPose
   let danceEm = null; // a dance from the emote wheel: { fn(t), t, dur } (core/dance-moves.js)
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
@@ -1076,6 +1077,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
     setMoves(fn) { extMoves = fn || null; },
+    setHeldPose(fn) { heldPose = fn || null; }, // what is in the hand moves the arm: fn(speed01) → bone offsets or null (core/level-rewards.js)
     // On skates, a pose in place of the stride: fn(stroke, dt) → bone offsets like STRIDE's, or null.
     setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
@@ -1337,6 +1339,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       }
       if (hugPillow) hugPillow.visible = !!hug;
       if (key === 'sit' && activity === 'recline' && !riding) moves = globalThis.__recline || RECLINE; // (debug: tune live)
+      if (heldPose) { const free = !moves && !riding && !emote && !hug && (key === 'idle' || key === 'walk'); const p = heldPose(free ? speed01 : 1); if (free) moves = p; }
       if (extMoves) moves = extMoves() || moves; // basketball shots and other scripted moves
       if (moves) {
         for (const [name, bone] of Object.entries(dBones)) {

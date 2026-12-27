@@ -19,6 +19,14 @@ import { TEAM_LIST } from './ballpark-teams.js';
 import { glowLeft } from '../core/glow.js';
 
 // Hairstyles from the hair salon (built in core/hair-styles.js).
+// The Lv 10 level reward's colours (core/level-rewards.js): the ㅎㅇ
+// headband's band and its ㅎ and ㅇ discs; c is the pick the server keeps.
+export const HIBAND_COLORS = {
+  1: { id: 'pink', band: 0xff7fa3, a: 0xffd84d, b: 0x7fd4f0, name: { en: 'Pink', ko: '분홍', ja: 'ピンク', zh: '粉色' } },
+  2: { id: 'yellow', band: 0xffc53d, a: 0xff8fb0, b: 0x8fe0a8, name: { en: 'Yellow', ko: '노랑', ja: 'イエロー', zh: '黄色' } },
+  3: { id: 'sky', band: 0x5fb8ec, a: 0xfff07a, b: 0xffa3c4, name: { en: 'Sky blue', ko: '하늘', ja: 'スカイブルー', zh: '天蓝' } },
+};
+
 export const HAIR_STYLES = ['short', 'crop', 'bangs', 'bob', 'long', 'pony', 'twin', 'bun', 'curly', 'pomp',
   'slick', 'buzz', 'comma', 'dandy', 'asperm', 'side', 'center', 'hippie', 'wave', 'hime', 'hush', 'mohawk', 'spiky', 'mullet', 'wolf', 'manbun', 'layered', 'afro', 'braids', 'dreads',
   'bowl', 'drill', 'fountain'];
@@ -118,7 +126,7 @@ export const PATCHES = {
 };
 export const HAT_SHAPES = ['bucket', 'cap', 'beanie', 'beret'];
 
-export const SLOTS = ['head', 'face', 'ear', 'neck', 'back', 'hand'];
+export const SLOTS = ['head', 'face', 'ear', 'neck', 'back', 'hand', 'toy']; // (toy: carried in the hand while it is free, core/level-rewards.js TOY_LOOKS)
 
 // Maeum Knot Studio's maedeup bracelets: a silk cord round the wrist with one
 // knot on it, worn in the glove slot (look.hand), so a bracelet and paw
@@ -236,6 +244,8 @@ export const ACCESSORIES = {
     // Rovaniemi's souvenir shop (game/arctic.js): a Lapland knit beanie.
     { id: 'beanie-lapland', shape: 'beanie', emoji: '🧶', color: 0x24407a },
     { id: 'antlers', shape: 'antlers', emoji: '🦌', color: 0x8a5a35, band: 0x5a3a22, ear: 0xa8774c },
+    // The Lv 10 reward (core/level-rewards.js): the ㅎㅇ headband, one of three colours.
+    ...Object.values(HIBAND_COLORS).map((h) => ({ id: 'hiband-' + h.id, shape: 'hiband', emoji: '🎀', color: h.band, left: h.a, right: h.b })),
   ],
   face: [
     { id: 'glasses', emoji: '👓', color: 0x4a3f35 },
@@ -259,6 +269,12 @@ export const ACCESSORIES = {
     { id: 'stars', shape: 'star', emoji: '⭐', color: 0xf5c842 },
     { id: 'hearts', shape: 'heart', emoji: '💗', color: 0xff5c8a },
     { id: 'cherries', shape: 'cherry', emoji: '🍒', color: 0xd8203a },
+  ],
+  // Level rewards carried in the hand (Lv 20, 30, 60).
+  toy: [
+    { id: 'fan', emoji: '🪭', color: 0xd9423f },
+    { id: 'pinwheel', emoji: '🎐', color: 0xffca3a },
+    { id: 'haechi', emoji: '🦁', color: 0xf6cf63 },
   ],
   neck: [
     { id: 'scarf', emoji: '🧣', color: 0xe9735c },
@@ -309,7 +325,7 @@ export const dyeColor = (id) => PALETTES.dye[id] ?? GAME_DYES[id];
 export const DEFAULT_LOOK = {
   model: MODELS[0],
   shirt: 'coral', pants: 'denim', hair: 'espresso', skin: 'fair',
-  head: null, face: null, ear: null, neck: null, back: null, hand: null,
+  head: null, face: null, ear: null, neck: null, back: null, hand: null, toy: null,
   hatColor: null, hatPatch: null, // set in the hat workshop
   hoodDown: null, // true: a hoodie's own hood lies on the back (core/model-pack.js hoodOf)
   dye: null, hairStyle: null, // hair salon

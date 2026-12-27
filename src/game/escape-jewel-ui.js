@@ -913,7 +913,7 @@ export function createUi(api) {
   // Dressed for the job (Yozi 2026-12-12; the frame puts these on for the
   // game only): everyone in black tights with a moon on the chest, the tiger's face
   // on it (and on the headband) or the magpie.
-  const TIGHTS = { model: 'tights-black', pants: 'black', shoes: 'black', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null };
+  const TIGHTS = { model: 'tights-black', toy: null, pants: 'black', shoes: 'black', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null };
   const TIGER = { ...TIGHTS, head: 'ears-tiger', tee: 'crew-tiger' };
   const STAFF = { ...TIGHTS, model: 'shirt-denim', pants: 'navy', shoes: 'white', head: 'cap-sky' }; // the locker's uniform, over the tights
   const MAGPIE = { ...TIGHTS, head: 'ears-magpie', tee: 'crew-magpie' };

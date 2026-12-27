@@ -216,7 +216,7 @@ export function createUi(api) {
     if (on) { me.setRock?.(1.25, 0.32, -0.42); me.setMoves?.(() => CRAWL_POSE); crawling = me; } else { crawling?.setRock?.(0, 0, 0); crawling?.setMoves?.(null); if (me !== crawling) { me.setRock?.(0, 0, 0); me.setMoves?.(null); } crawling = null; }
   }
 
-  const INMATE = { model: 'prison-stripe', pants: 'cream', shoes: 'white', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null, head: null };
+  const INMATE = { model: 'prison-stripe', toy: null, pants: 'cream', shoes: 'white', skirt: null, tee: null, neck: null, ear: null, face: null, back: null, hand: null, hatPatch: null, head: null };
   const GUARD = { ...INMATE, model: 'guard-blue', pants: 'navy', shoes: 'black', head: 'cap-black' };
 
   const tune = {
