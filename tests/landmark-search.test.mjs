@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { LANDMARK_SEARCH, landmarkPlaces, landmarkMatches } from '../src/game/landmark-search.js';
 import { loadRegionMap } from '../src/core/districts.js';
+import { addPlaces } from '../src/game/quarter-places.js';
+import { EAST } from '../src/game/quarter-places-east.js';
 import { inPoly } from '../src/core/geom.js';
 
 const base = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, base)));
 const map = await loadRegionMap(read('region.json'), async (f) => read(f));
+await addPlaces(map, async (f) => read(f), EAST); // (Eungbongsan, the Olympic Stadium)
 const places = landmarkPlaces(map.landmarks);
 const find = (q) => places.filter((p) => landmarkMatches(p, q)).map((p) => p.key);
 
@@ -22,6 +25,11 @@ test('Sungnyemun, Bosingak and the Gwanghwamun statues can be searched in Englis
   assert.deepEqual(find('Yi Sun-sin'), ['statue:admiral']);
   assert.deepEqual(find('흥인지문'), ['heunginjimun']);
   assert.deepEqual(find(''), [], 'landmarks are not listed until searched for');
+});
+
+test('Eungbongsan and the Olympic Stadium can be searched', () => {
+  for (const q of ['응봉산', '팔각정', 'Eungbong']) assert.deepEqual(find(q), ['placehill:eungbong'], q);
+  for (const q of ['주경기장', '종합운동장', 'Olympic Stadium']) assert.deepEqual(find(q), ['olympicstadium'], q);
 });
 
 test('guidance to a landmark ends on open ground, not inside a building or blocker', () => {

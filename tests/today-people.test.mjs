@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OUTFITS, outfitsFor } from '../src/core/today-people.js';
-import { AGAIN } from '../src/core/first-steps.js';
+import { AGAIN, PLACES } from '../src/core/first-steps.js';
 import { fits, storyPay } from '../src/core/today-people.js';
 import { AGES, CLAIMS_PER_DAY, EXPENSE_MAX, FAMOUS, FIRST, FIRST_OPEN, GIVEN, fixedPeople, PEOPLE_PAY, PEOPLE_PAY_MIN, PEOPLE_PER_DAY, STORIES, SURNAMES, TodayPeople, nameFor, payFor, peopleFor, taskNeed } from '../src/core/today-people.js';
 import { seededRandom } from '../src/core/geom.js';
@@ -89,7 +89,7 @@ test('every story has three favours and all its words (four languages; the rest 
   const REAL_ZONES = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/zones.json', import.meta.url), 'utf8')).zones.map((z) => z.id);
   const SHOPS = new Set(JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url), 'utf8')).stores.map((x) => x.id));
   assert.ok(new Set(FIRST.map((x) => x.at[0])).size >= 8, 'the story line leads all over Seoul, not only Seongsu');
-  for (const s of FIRST) {
+  for (const s of [...FIRST, ...PLACES]) {
     const asks = [s.tasks[0], ...(s.tasks2 ? [s.tasks2[0][0]] : []), ...(s.more || [])];
     for (const k of ['clue', 'trait', 'q', 'done', ...(s.tasks2 ? ['q2'] : []), ...(s.more || []).map((_, i) => 'q' + (i + 3))]) for (const l of ['en', 'ko', 'ja', 'zh']) assert.ok(packs[l][`people.${s.id}.${k}`], `${l} ${s.id} ${k}`);
     for (const k of ['a0', 'r0', 'b0', 's0', 'f0', 'e0']) assert.ok(!packs.en[`people.${s.id}.${k}`], `${s.id} ${k}: nothing to pick in the story line`);
@@ -116,11 +116,11 @@ test('every story has three favours and all its words (four languages; the rest 
   // other languages have all the words around a story, and a story either
   // whole or not at all (it then reads in English).
   const FULL = ['en', 'ko', 'ja', 'zh'];
-  const storyOfKey = (k) => [...STORIES, ...FIRST, ...AGAIN].find((s) => k.startsWith(`people.${s.id}.`))?.id;
+  const storyOfKey = (k) => [...STORIES, ...FIRST, ...AGAIN, ...PLACES].find((s) => k.startsWith(`people.${s.id}.`))?.id;
   for (const l of LANGS) {
     const mine = Object.keys(packs[l]), told = new Set(mine.map(storyOfKey).filter(Boolean));
     for (const k of mine) assert.ok(k in packs.en, `${l} ${k} is not in English`);
-    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length + AGAIN.length, `${l} has every story`);
+    if (FULL.includes(l)) assert.equal(told.size, STORIES.length + FIRST.length + AGAIN.length + PLACES.length, `${l} has every story`);
     for (const k of keys) {
       const id = storyOfKey(k);
       if (id && !told.has(id)) continue;
@@ -235,10 +235,10 @@ test('nobody is lost to the calendar: an unfinished person stays, a finished one
 
 test('the same person always: a fixed name, age and look for each story, no name twice', () => {
   const all = fixedPeople();
-  assert.equal(all.size, STORIES.length + FIRST.length + AGAIN.length);
+  assert.equal(all.size, STORIES.length + FIRST.length + AGAIN.length + PLACES.length);
   assert.equal(new Set([...all.values()].map((p) => p.name)).size, all.size - 2 - AGAIN.length, 'only the square guide (three times) and those who come back (AGAIN) are there twice');
   for (const [id, p] of all) {
-    const s = [...STORIES, ...FIRST, ...AGAIN].find((x) => x.id === id);
+    const s = [...STORIES, ...FIRST, ...AGAIN, ...PLACES].find((x) => x.id === id);
     assert.ok(!FAMOUS.has(p.name), p.name);
     if (!s.name) assert.ok(GIVEN[s.who[0]][p.g][p.name.slice(1)], `${id}: a name of their age`); // (the story line's people have their own names)
     if (!s.age) assert.ok(p.age >= AGES[s.who[0]][0] && p.age <= AGES[s.who[0]][1]);

@@ -20,6 +20,7 @@ import { canReach, nearestOnRoads } from '../core/reach.js';
 import { CYCLE_MS, NIGHT_FROM, cycleMs } from '../core/show-clock.js';
 import { cartsOut } from './night-carts.js';
 import { FAR_PAY, PEOPLE_PAY, PEOPLE_PAY_MIN, TodayPeople, fits as fitsIf, outfitsFor, taskNeed } from '../core/today-people.js';
+import { TrackLap } from '../core/track-lap.js';
 import { WEARABLES } from '../data/wearables.js';
 import '../ui/today-people.css';
 
@@ -78,12 +79,13 @@ export async function createTodayPeople(game) {
   function placeFor(task) {
     const sid = task.s || task.if?.park || task.to?.store, it = sid && game.storefronts.items.find((i) => i.store.id === sid);
     if (it?.door) { const at = it.go || it.door; return { x: at.x, z: at.z, name: it.store.name, store: sid }; }
+    if (task.to?.pt) return { x: task.to.pt[0], z: task.to.pt[1], name: null };
     const z = task.to?.zone && zoneOf(task.to.zone);
     if (z) return { x: z.x, z: z.z, name: z.zone.name };
     const m = task.to?.mark && game.landmark?.(task.to.mark);
     return m ? { x: m.x, z: m.z, name: null } : null; // (a landmark has no name of its own: the favour's words say it)
   }
-  const nearestFor = (task, me) => (task.t === 'did' || task.t === 'give' ? placeFor(task) : null) || nearestKind(kindOf(task), me.x, me.z);
+  const nearestFor = (task, me) => (task.t === 'did' || task.t === 'give' || task.to ? placeFor(task) : null) || nearestKind(kindOf(task), me.x, me.z);
   // How far a favour's place is from a zone, in metres (0: anywhere does).
   // core peopleFor keeps people mostly where their favours are near (Yozi
   // 2026-12-15), and a far favour pays a little more.
@@ -165,16 +167,30 @@ export async function createTodayPeople(game) {
     const now = performance.now();
     if (now < atNext) return;
     atNext = now + 500;
+    runLap(me);
     for (const p of quest.people) {
       const st = quest.state(p.i), task = st.st === 1 && quest.task(p.i);
       if (!task || task.e !== 'at' || st.n >= taskNeed(task)) continue;
       const to = task.to || {}, door = to.store && game.storefronts.items.find((i) => i.store.id === to.store)?.door, z = to.zone && zoneOf(to.zone), mark = to.mark && game.landmark?.(to.mark);
-      const g = door || z || mark;
+      const g = to.pt ? { x: to.pt[0], z: to.pt[1] } : door || z || mark;
       if (!g || Math.hypot(me.x - g.x, me.z - g.z) > (task.r || 20)) continue;
       const info = { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() };
       if (task.if && !fitsIf(task.if, info)) continue;
       quest.record('at:' + p.story, null, null, info); // (record looks at the condition again: without info "at night" never counted, JH 2026-12-19)
     }
+  }
+  // Once round the Olympic Stadium's track (core/track-lap.js), looked at
+  // only while someone asks for it.
+  let lap = null;
+  function runLap(me) {
+    const asked = quest.people.some((p) => { const task = quest.state(p.i).st === 1 && quest.task(p.i); return task && task.e === 'lap' && !quest.ready(p.i); });
+    if (!asked) { lap = null; return; }
+    const s = game.placeData?.('jamsil')?.stadium_;
+    if (!s) return;
+    lap ||= new TrackLap(s);
+    const got = lap.step(me.x, me.z, !game.riding?.());
+    if (got === 'half') game.toast('🏃 ' + t('people.lap.half'));
+    else if (got === 'lap') api.record('lap');
   }
   // Favours whose wording says "once": asked for more than one, they use '<key>.n'.
   const MANY = new Set(['eat', 'cook', 'pet', 'did.sell', 'did.job', 'did.delivery', 'did.sing', 'did.bowl', 'did.board', 'did.parkride', 'did.workout', 'did.photo', 'did.plant', 'did.furnish', 'did.checkin', 'did.meet', 'did.deposit', 'did.potato'].map((k) => 'people.task.' + k));
@@ -277,7 +293,7 @@ export async function createTodayPeople(game) {
   // drawn there (반지호 on 봉덕수, JH 2026-12-19: the 📅 list asked for the
   // newcomer's spot first).
   const spots = new Map(); // story id -> { s: [x, z], key }
-  const spotKeyOf = (p) => { const w = whereOf(p); return `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}`; };
+  const spotKeyOf = (p) => { const w = whereOf(p); return `${w.zone}|${w.in || ''}|${w.near || ''}|${w.by || ''}|${w.pt || ''}`; };
   const spotNow = (o) => { const k = spots.get(o.story); return k && k.key === spotKeyOf(o) ? k.s : null; };
   const crowded = (s, p) => quest.people.some((o) => {
     const at = o.story !== p.story && !homeOf(o) && spotNow(o);
@@ -301,7 +317,7 @@ export async function createTodayPeople(game) {
     const door = w.in && game.storefronts.items.find((i) => i.store.id === w.in)?.door, mark = w.near && game.landmark?.(w.near), z = zoneOf(w.zone);
     const out = byDoor(w); // (outside, by a shop's or a park's way in)
     spots.delete(p.story); p.spot = null; // (their old spot is not in the way of their new one)
-    const s = door ? [door.x, door.z] : out ? spotNear(out.x + 2.5, out.z + 2.5, p) : mark ? spotNear(mark.x + 7, mark.z + 7, p) : z ? spotNear(z.x + w.off[0], z.z + w.off[1], p) : null;
+    const s = w.pt ? w.pt : door ? [door.x, door.z] : out ? spotNear(out.x + 2.5, out.z + 2.5, p) : mark ? spotNear(mark.x + 7, mark.z + 7, p) : z ? spotNear(z.x + w.off[0], z.z + w.off[1], p) : null;
     if (!s) return null;
     spots.set(p.story, { s, key });
     p.spot = s; p.spotKey = key;
@@ -371,7 +387,7 @@ export async function createTodayPeople(game) {
     n.person = p;
     n.spotKey = p.spotKey;
     if (p.age < 13) { n.ch.root.scale.setScalar(0.74); n.labelY = 1.2; }
-    n.ch.root.position.set(x, 0, z);
+    n.ch.root.position.set(x, game.groundY?.(x, z) || 0, z); // (on a hill's top too)
     n.ch.root.rotation.y = (p.i * 1.7) % (Math.PI * 2);
     n.act = () => ({ key: 'people:' + p.i + ':' + quest.state(p.i).st, label: '💬 ' + t('people.talk', { name: label(p) }), run: () => talk(p) });
     game.scene.add(n.ch.root);
@@ -842,7 +858,8 @@ export async function createTodayPeople(game) {
       if (st.st === 1) { const dots = el('span', 'people-steps'), at = quest.step(p.i), all = p.plain ? quest.steps(p.i) : 2; for (let k = 1; k <= all; k++) dots.append(el('i', k < at || (k === at && ready) ? 'on' : k === at ? 'now' : '')); name.append(dots); }
       text.append(name);
       const home = homeOf(p) && storeOf(homeOf(p)), by = byStore(p), z = zoneOf(whereOf(p).zone);
-      const place = home ? t('people.inside', { place: localName(home.name, getLanguage()) }) : by ? localName(by.name, getLanguage()) : z ? localName(z.zone.name, getLanguage()) : '';
+      const at0 = whereOf(p).place;
+      const place = at0 ? t('people.place.' + at0) : home ? t('people.inside', { place: localName(home.name, getLanguage()) }) : by ? localName(by.name, getLanguage()) : z ? localName(z.zone.name, getLanguage()) : '';
       if (quest.locked(p.i)) name.append(el('span', 'people-lv', `🔒 Lv ${p.lv}`));
       const line = st.st === 0 ? t(`people.${p.base || p.story}.clue`, { place })
         : st.st === 3 ? t('people.quit.row') : st.st === 2 ? '' : ready ? '✓ ' + taskText(task, p) // (what they asked stays in view once it is done)
@@ -865,7 +882,7 @@ export async function createTodayPeople(game) {
       // (someone by a park's way in or a landmark is shown where they stand,
       // not at their meeting zone's middle: Ttukseom's people are not in
       // Seoul Forest, 2026-12-18)
-      const spot = home || by || whereOf(p).near ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
+      const spot = home || by || whereOf(p).near || whereOf(p).pt ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
       const dest = goal ? { kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) }
         : it ? { kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: it.name ? localName(it.name, getLanguage()) : taskText(task, p) }
           : { kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? `${label(p)} · ${place}` : label(p) };
@@ -891,7 +908,9 @@ export async function createTodayPeople(game) {
 
   onLanguageChange(() => { loadWords(getLanguage()).then(() => { refreshTags(); game.refresh(); }); });
 
-  quest.accept = (p, task, target) => task.t !== 'subway' || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
+  // (an emote asked for at a place counts only there)
+  const atPlace = (task) => { const me = game.me(); return game.mode() === 'street' && Math.hypot(me.x - task.to.pt[0], me.z - task.to.pt[1]) <= (task.r || 20); };
+  quest.accept = (p, task, target) => (task.t === 'emote' && task.to?.pt ? atPlace(task) : task.t !== 'subway') || !subwayTrip(p, task) || subwayTrip(p, task).to.id === target;
   const api = {
     quest, nearestKind, zoneXZ: (id) => { const z = zoneOf(id); return [z.x, z.z]; }, standSpot, walkable, roadNear: (x, z) => nearestOnRoads(game.roads || [], x, z), wide: (x, z) => !!game.blocked?.(x, z, 0.6), spotOf, placeFor, inPark: (x, z) => !!game.inPark?.(x, z), guideSpot: () => game.guideSpot?.(), trip: (i) => subwayTrip(quest.people[i]), problems, // (tests)
     // A passer-by's line now and then (core/npcs.js hint): where they saw one
@@ -899,7 +918,7 @@ export async function createTodayPeople(game) {
     // (Yozi 2026-12-15: street NPCs had nothing to say). [ko, rom, en].
     streetClue(o) {
       if (Math.random() > 0.35) return null;
-      const open = quest.people.filter((p) => quest.state(p.i).st === 0 && !quest.locked(p.i) && whereOf(p).zone !== o.zone);
+      const open = quest.people.filter((p) => quest.state(p.i).st === 0 && !quest.locked(p.i) && !whereOf(p).pt && whereOf(p).zone !== o.zone);
       const p = open[Math.floor(Math.random() * open.length)];
       const w = p && whereOf(p), home = w && (homeOf(p) || w.by) && storeOf(homeOf(p) || w.by), z = w && zoneOf(w.zone);
       const name = home?.name || z?.zone.name;
@@ -954,6 +973,7 @@ export async function createTodayPeople(game) {
         if (n.ch.root.visible !== on) { n.ch.root.visible = on; if (!on) { n.tag.style.display = 'none'; if (n.bubble) n.bubble.style.display = 'none'; } }
         if (n.pet) n.pet.root.visible = on;
         if (!on) continue;
+        if (whereOf(person).pt && !(n.t2 > performance.now())) { n.t2 = performance.now() + 1000; here.y = game.groundY?.(here.x, here.z) || 0; } // (the hill's drawn slope may have come after them)
         petBeside(n, dt);
         n.ch.animate(dt, speed);
         placeLabels(n, camera, w, h);

@@ -11,6 +11,8 @@ import { addPlaces } from '../src/game/quarter-places.js';
 import { EAST } from '../src/game/quarter-places-east.js';
 import { createNanjiWalk } from '../src/game/nanji-walk.js';
 import { build } from '../src/game/eungbong-grounds.js';
+import { NavGrid, pointAhead } from '../src/core/nav-grid.js';
+import { PLACES } from '../src/core/first-steps.js';
 
 const R = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
@@ -72,4 +74,26 @@ test('it all draws, light enough for a phone', () => {
   assert.ok(tris < 90e3 && draws < 40, `${Math.round(tris / 1000)}k triangles, ${draws} draws`);
   g.update({ x: 2000, z: 0 }, 0.016);
   assert.equal(g.group.visible, false);
+});
+
+test('the guide leads up the hill, and following it on foot gets there', () => {
+  const R = 0.35, me = R * 0.57, nav = new NavGrid(collision.polys.map((q) => q.p), map.roads, { minX: H.x - 300, minZ: H.z - 300, maxX: H.x + 300, maxZ: H.z + 300 }, { r: R + 0.1, cell: 1.5, decks: map.decks });
+  nav.hills(walk.tops, walk.ways, (x, z) => !collision.blocked(x, z, R));
+  const [tx, tz] = PLACES.find((p) => p.id === 'p-climb').pt2 || [-569.2, -90.3];
+  // (as main.js walks: toward the point 2.5 m ahead, a side-step when stuck)
+  for (const from of [[-561, -141], [-669, -58], [-500, -141], [-470, -60]]) {
+    let [x, z] = from, poly = nav.route(x, z, tx, tz), stuck = 0, side = 0, dir = 1, n = 0;
+    assert.ok(poly, `a route from ${from}`);
+    while (Math.hypot(x - tx, z - tz) > 3 && n++ < 6000) {
+      const [ax, az] = pointAhead(poly, x, z, 2.5), l = Math.hypot(ax - x, az - z) || 1, s = 0.075;
+      let ux = (ax - x) / l, uz = (az - z) / l;
+      if (side > 0) { side--; [ux, uz] = [ux * 0.3 - uz * dir, uz * 0.3 + ux * dir]; }
+      const [nx, nz] = collision.move(x, z, ux * s, uz * s, me);
+      stuck = Math.hypot(nx - x, nz - z) > s * 0.3 ? 0 : stuck + 1;
+      [x, z] = [nx, nz];
+      if (stuck > 15) { stuck = 0; side = 21; dir = -dir; poly = nav.route(x, z, tx, tz); }
+    }
+    assert.ok(Math.hypot(x - tx, z - tz) <= 3, `from ${from}: stopped at ${x.toFixed(1)},${z.toFixed(1)}`);
+    assert.ok(n * 0.075 < 420, `from ${from}: ${Math.round(n * 0.075)} m`);
+  }
 });

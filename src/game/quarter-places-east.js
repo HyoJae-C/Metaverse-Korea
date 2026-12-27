@@ -29,6 +29,7 @@ export const EAST = [
     names: { park: { ko: '응봉산', en: 'Eungbongsan' }, climb: { ko: '응봉암벽등반공원', en: 'Eungbong Climbing Park' } },
     apply(map, data) {
       withHills(map, data, 'eungbong');
+      map.landmarks.find((l) => l.type === 'placehill' && l.id === 'eungbong').label = { ko: '응봉산', en: 'Eungbongsan', ja: '鷹峰山', zh: '鹰峰山' }; // (its name on the map)
       map.blockers.push(...data.walls.map((w) => ({ p: w.p, d: 'eungbong' })));
     },
     draw: () => import('./eungbong-grounds.js'),
@@ -43,6 +44,7 @@ export const EAST = [
     id: 'jamsil',
     names: { complex: { ko: '잠실종합운동장', en: 'Jamsil Sports Complex' }, asia: { ko: '아시아공원', en: 'Asia Park' }, stadium: { ko: '올림픽주경기장', en: 'Olympic Stadium' } },
     apply(map, data) {
+      map.landmarks.push({ type: 'olympicstadium', x: data.stadium_.x, z: data.stadium_.z, label: { ko: '올림픽주경기장', en: 'Olympic Stadium', ja: 'オリンピック主競技場', zh: '奥林匹克主竞技场' } }); // (its name on the map and in the search)
       const [whole] = data.areas, inside = (p) => p.every(([x, z]) => pointInPoly(x, z, whole.p));
       map.areas = map.areas.filter((a) => !(a.d === 'songpa' && a.k === 'plaza' && inside(a.p))); // (the empty square that stood in for the pools)
       map.blockers.push(...[...data.stands, ...data.halls.map((h) => h.p)].map((p) => ({ p, d: 'jamsil' })));
