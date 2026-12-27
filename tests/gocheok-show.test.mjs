@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as S from '../src/core/gocheok-show.js';
+import { GOCHEOK_TEXT } from '../src/data/gocheok-text.js';
 
 const each = (opt, fn, step = 0.5) => { for (let t = 0; t < S.CYCLE * S.SETS.length; t += step) fn(S.showAt(S.CYCLE * 1000 + t, opt), t); };
 
-test('a show of about seven minutes at :00 and :30, a hall that is never empty', () => {
-  S.SETS.forEach((_, k) => assert.ok(S.showS(k) > 360 && S.showS(k) < 480, String(S.showS(k))));
-  assert.equal(S.showAt(1800 * 7).part, 'open');
+test('a show of about eleven minutes every hour, a hall that is never empty', () => {
+  S.SETS.forEach((_, k) => assert.ok(S.showS(k) > 600 && S.showS(k) < 720, String(S.showS(k))));
+  assert.equal(S.showAt(3600 * 7).part, 'open');
   const parts = new Set();
   each({}, (st) => {
     parts.add(st.part);
@@ -16,13 +17,13 @@ test('a show of about seven minutes at :00 and :30, a hall that is never empty',
     const c = S.crowdAt(st); assert.ok(c >= 0.2 && c <= 1);
     assert.equal(st.live, st.t < S.showS(st.k));
   });
-  assert.deepEqual([...parts].sort(), ['call', 'doors', 'end', 'guest', 'idle', 'leave', 'open', 'practice', 'song']);
+  assert.deepEqual([...parts].sort(), ['call', 'doors', 'end', 'guest', 'idle', 'leave', 'open', 'practice', 'song', 'talk']);
 });
 
 test('no encore: goodbye right after the call', () => {
   const call = S.programme(0).find((p) => p.part === 'call');
   assert.equal(S.showAt(call.from + call.len + 1, { encore: false }).part, 'end');
-  assert.equal(S.showAt(call.from + call.len + 1).song, 2);
+  assert.equal(S.showAt(call.from + call.len + 1).part, 'talk');
   each({ encore: false }, (st) => assert.ok(st.song !== 2 || !st.live));
 });
 
@@ -39,10 +40,13 @@ test('the songs: each has its file, and its parts fill it', () => {
   assert.ok(Math.abs(fire.first + 2 * bar - fire.dark[0][1]) < 0.03);
 });
 
-test('the whole concert in one: three songs with a talk between', () => {
-  const opt = { sets: [[0, 1, 2]] };
-  assert.deepEqual(S.programme(0, opt).map((p) => p.part), ['open', 'song', 'talk', 'song', 'guest', 'call', 'song', 'end']);
-  each(opt, (st) => S.groupAt(st));
+test('all three songs in every show, the next one introduced', () => {
+  assert.deepEqual(S.programme().map((p) => p.part), ['open', 'song', 'talk', 'song', 'guest', 'call', 'talk', 'song', 'end']);
+  assert.deepEqual(S.programme().filter((p) => p.part === 'song').map((p) => p.song), [0, 1, 2]);
+  const said = new Set();
+  each({}, (st) => { const w = S.wordsAt(st); if (w) { said.add(w.key); assert.ok(S.groupAt(st), 'someone is there to say it'); assert.equal(Object.keys(GOCHEOK_TEXT[w.key]).length, 11); } });
+  assert.deepEqual([...said], ['mcThanks', 'mcWalk', 'mcEncore', 'mcAgain', 'mcBye', 'mcBow']);
+  each({ sets: [[0, 2], [1, 2]] }, (st) => S.groupAt(st)); // (a shorter show, by turns)
 });
 
 test('the seven stay on the stages, never jump, and never stand in one another', () => {

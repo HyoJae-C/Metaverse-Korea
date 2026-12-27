@@ -8,6 +8,7 @@
 // wave from me, gc:e<n> n taps for the encore, gc:f it is full, gc:n it
 // wasn't, gc:? was it?, gc:o I'm singing along, gc:u I'm going up on stage.
 import * as THREE from 'three';
+import { getLanguage } from '../core/i18n.js';
 import { L, fmt } from '../ui/pocha-ui.js';
 import { lendHeld } from '../core/held.js';
 import { GocheokSound } from '../core/gocheok-sound.js';
@@ -21,6 +22,10 @@ const SPOTS = {
   lower: { icon: '💺', a: [1.15, -1.15, 0.8, -0.8], d: 5.3, pitch: 0.2 },
   upper: { icon: '🌃', a: [0.95, -0.95, 0.6, -0.6], d: 25.6, pitch: 0.3 },
 };
+// The group's talking voices: the browser's own reading voice, bent on purpose
+// (Yozi: read out by a machine, it is funnier). [pitch, rate] by member.
+const VOICES = [[1.2, 1], [1.7, 1.1], [0.1, 0.95], [0.5, 1.1], [1, 1.2], [1.4, 0.95], [2, 1.25]];
+const SPEECH = { zh: 'zh-CN', zht: 'zh-TW', pt: 'pt-BR' };
 const RIP_COLORS = ['#ffffff', '#ffe27a', '#ffb347', '#ff7ac0', '#7ae0ff'];
 
 lendHeld('lightstick', (g) => {
@@ -34,7 +39,7 @@ lendHeld('lightstick', (g) => {
 export function createGocheokConcert(game) {
   const now = () => Date.now() / 1000;
   const sound = new GocheokSound((ahead) => S.showAt(now() + ahead, { encore: encoreOn(Math.floor((now() + ahead) / S.CYCLE)) }));
-  const enc = new Map(); // half hour → { taps, full, seen (we were here for the call), sent }
+  const enc = new Map(); // hour → { taps, full, seen (we were here for the call), sent }
   const up = new Map(); // character → when its stick goes down (performance.now())
   let room = null, hall = null, st = null, beat = null, wasPart = '', wasOn = true;
   let combo = 0, bestBeat = -1, rip = null, filmed = 0, tapsUnsent = 0, tapT = 0, stickSaid = 0, hinted = false, chip = null, panel = null;
@@ -74,7 +79,7 @@ export function createGocheokConcert(game) {
   addEventListener('resize', () => setTimeout(placeChip, 100));
   async function leave() {
     if (!room) return;
-    closePanel(); chip?.remove(); chip = null; cap?.remove(); cap = null;
+    closePanel(); chip?.remove(); chip = null; cap?.remove(); cap = null; hush(); said = '';
     for (const ch of up.keys()) down(ch);
     up.clear(); ring(null);
     room = hall = st = beat = guest = back = null; tapsUnsent = 0; asked = -1;
@@ -193,11 +198,34 @@ export function createGocheokConcert(game) {
     if (Math.hypot(game.me.root.position.x, game.me.root.position.z - S.B_STAGE.z) < S.B_STAGE.r + 1) game.moveTo(room.scene, x, z, ry, ry + Math.PI); // (still up there)
   }
 
+  // ---- What the group says ----
+  let said = '', spoke = false;
+  const hush = () => { if (spoke) { spoke = false; globalThis.speechSynthesis?.cancel(); } };
+  const nameOf = (who) => { const n = S.GROUP.members[who] || S.GROUP; return getLanguage() === 'ko' ? n.ko : n.en; };
+  function talk() {
+    const w = S.wordsAt(st), key = w ? st.k + st.part + st.then + w.n : '';
+    if (key === said) return;
+    said = key;
+    if (!w) return;
+    if (w.who < 0 || !w.n) cheer(0.7);
+    if (st.pt - w.from < 1.5 && !sound.muted) speak(L(T[w.key]), w.who < 0 ? [2, 6, 3] : [w.who]); // (walked in halfway: read it)
+  }
+  function speak(text, voices) {
+    const say = globalThis.speechSynthesis;
+    if (!say) return;
+    try {
+      const lang = SPEECH[getLanguage()] || getLanguage(), all = say.getVoices(), voice = all.find((v) => v.lang?.slice(0, 2) === lang.slice(0, 2) && (lang.length < 3 || v.lang.replace('_', '-') === lang)) || all.find((v) => v.lang?.slice(0, 2) === lang.slice(0, 2));
+      if (all.length && !voice) return; // (no voice for this language: the caption alone)
+      hush(); spoke = true;
+      for (const i of voices) { const u = new SpeechSynthesisUtterance(text); u.lang = lang; if (voice) u.voice = voice; [u.pitch, u.rate] = VOICES[i]; say.speak(u); }
+    } catch { /* no speech in this browser */ }
+  }
+
   // ---- The lyrics ----
-  // The line being sung, under the stage; only for a song whose lines are timed (SONGS lines).
+  // The line being sung, under the stage (only for a song whose lines are timed, SONGS lines), or said between the songs.
   let cap = null;
   function caption() {
-    const line = st.part === 'song' && S.SONGS[st.song].lines?.findLast(([at]) => st.pt >= at)?.[1];
+    const w = S.wordsAt(st), line = w ? `${nameOf(w.who)}: ${L(T[w.key])}` : st.part === 'song' && S.SONGS[st.song].lines?.findLast(([at]) => st.pt >= at)?.[1];
     if (!line) { cap?.remove(); cap = null; return; }
     if (!cap) { cap = document.createElement('p'); cap.id = 'gocheok-line'; game.hud.append(cap); }
     if (cap.textContent !== line) cap.textContent = line;
@@ -208,6 +236,7 @@ export function createGocheokConcert(game) {
     const { part, k } = st;
     combo = 0; bestBeat = -9;
     if (part === 'open') { cheer(1); guest = null; asked = -1; }
+    if (part === 'song') hush();
     if (part === 'song' && was && !S.SONGS[st.song].dark) cheer(0.8);
     if (part === 'song' && !hinted) { hinted = true; game.toast(L(T.hint), 9000); }
     if (part === 'guest') guest = null;
@@ -215,12 +244,13 @@ export function createGocheokConcert(game) {
     if (part === 'end') cheer(1);
     game.clearAction();
   }
-  const singer = () => (beat ? Math.floor(Math.max(0, beat.beat) / 32) * 3 % S.MEMBERS : 3); // (whom the camera is on)
+  const singer = () => S.wordsAt(st)?.who ?? (beat ? Math.floor(Math.max(0, beat.beat) / 32) * 3 % S.MEMBERS : 3); // (whom the camera is on; -1: all of them)
   function screen() {
     const { part, song, next, pt } = st, s = S.SONGS[song];
     if (part === 'song' && beat?.dark) { hall.draw('black'); return; }
     if (part === 'song' && beat?.sing) { hall.draw('title', '오오오!', '다 같이 · SING ALONG', s.a, s.b); return; }
     const who = singer(), m = S.GROUP.members[who];
+    if (S.wordsAt(st)) { hall.draw('title', (m || S.GROUP).ko, (m || S.GROUP).en, '#4f6dff', '#ff7ac0'); return; }
     if (part === 'song' && pt > 9 && beat && beat.beat % 32 < 10 && beat.name !== 'chorus') { hall.draw('title', m.ko, m.en, s.a, s.b); return; } // (who is on the side screens)
     if (part === 'song') { hall.draw(pt < 7 ? 'title' : 'logo', s.name.ko, s.name.en, s.a, s.b); return; }
     if (part === 'call') { const e = enco(st.k), n = e.full ? 1 : Math.min(1, e.taps / S.encoreNeed(people())); hall.draw('call', 'ENCORE!', '앙코르!', '#7a3bd0', '#ff9a4d', Math.round(n * 40) / 40); return; }
@@ -267,9 +297,9 @@ export function createGocheokConcert(game) {
     if (rise > 0.4 && S.groundAt(me.x, me.z) !== S.FLOOR_Y) game.cam.pitch = Math.max(game.cam.pitch, Math.atan2(rise - 0.6, far) + 0.05);
 
     hall.show(S.groupAt(st), dt);
-    screen(); caption();
+    screen(); caption(); talk();
     // The side screens: whoever has the part, a dozen times a second.
-    if ((filmed -= dt) <= 0 && hall.members[0].root.visible) { filmed = 1 / 12; hall.film(game.renderer, singer()); }
+    if ((filmed -= dt) <= 0 && hall.members[0].root.visible) { filmed = 1 / 12; hall.film(game.renderer, Math.max(0, singer())); }
 
     for (const [ch, until] of up) if (performance.now() > until) { up.delete(ch); down(ch); }
     if (tapsUnsent && (askSend -= dt) <= 0) { askSend = 0.8; game.send('gc:e' + tapsUnsent); tapsUnsent = 0; }
@@ -314,7 +344,7 @@ export function createGocheokConcert(game) {
 
   return {
     enter, leave, tick, action, onMsg, busy: () => !!action(),
-    here: () => !!room, soundOn: () => !sound.muted, setSound: (on) => { wasOn = on; sound.setMuted(!on); },
+    here: () => !!room, soundOn: () => !sound.muted, setSound: (on) => { wasOn = on; if (!on) hush(); sound.setMuted(!on); },
     // (for tests)
     state: () => ({ part: st?.part, song: st?.song, beat: st && beatNow(), combo, guest, up: up.size, taps: st ? enco(st.k).taps : 0, full: st ? enco(st.k).full : false, words: hall?.u.uWords.value, here: !!room, sound: sound.where() }),
     tap,

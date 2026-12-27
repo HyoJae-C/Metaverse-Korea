@@ -71,6 +71,14 @@ await page.waitForTimeout(1200); await shot('dark');
 await page.waitForFunction(() => { const s = __mk.gocheok(); return s.beat && !s.beat.dark; }, null, { timeout: 8000 });
 await page.waitForTimeout(700); await shot('on');
 
+// Between the songs: thanks and the next song, as a caption and out loud.
+await page.evaluate((t) => { const say = speechSynthesis.speak; window.__said = []; speechSynthesis.speak = (u) => { window.__said.push([u.text, u.pitch]); say.call(speechSynthesis, u); }; speechSynthesis.getVoices = () => []; window.__showAt(t); }, at('talk'));
+await page.waitForFunction(() => /Walk With Me/.test(document.querySelector('#gocheok-line')?.textContent), null, { timeout: 12000 });
+await shot('talk');
+const said = await page.evaluate(() => window.__said);
+console.log('said', said);
+assert(said.length === 2 && /Thank you/.test(said[0][0]) && said[0][1] !== said[1][1], 'two of them speak, each in his own voice');
+
 await page.evaluate((t) => window.__showAt(t), at('guest') + 4);
 await page.waitForFunction(() => /Go up/.test(__mk.action() || ''), null, { timeout: 8000 });
 await page.keyboard.press('KeyE');
@@ -86,11 +94,11 @@ let s = await state();
 console.log('back at', s.at);
 assert(s.full, `the encore filled alone (${s.taps})`);
 await shot('call');
-await page.evaluate((t) => window.__showAt(t), at('song', 1) + 20);
+await page.evaluate((t) => window.__showAt(t), at('song', 2) + 20);
 await page.waitForTimeout(1500);
 s = await state();
 assert(s.part === 'song' && s.song === 2, 'one more song');
-await page.evaluate(() => window.__showAt(700));
+await page.evaluate(() => window.__showAt(900));
 await page.waitForTimeout(1500);
 console.log('later:', (await state()).part);
 await shot('rehearsal');

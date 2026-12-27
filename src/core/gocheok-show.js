@@ -1,7 +1,8 @@
-// The concert in Gocheok Sky Dome, on the clock: every half hour (:00 and
-// :30) a show of about seven minutes (a song, a guest on stage, the encore), the
-// same for everyone inside without the server doing anything. Between shows the group rehearses, and in the last
-// five minutes the hall fills up. Pure: no three.js here, so the tests and
+// The concert in Gocheok Sky Dome, on the clock: at every full hour a
+// show of about eleven minutes (two songs, a guest on stage, the encore, and
+// the group saying a few words between), the same for everyone inside without
+// the server doing anything. Between shows the group rehearses, and in the
+// last five minutes the hall fills up. Pure: no three.js here, so the tests and
 // the light room table (core/interior.js) can use it.
 //
 // The songs are Yozi's (public/assets/gocheok/), downloaded only when the
@@ -65,9 +66,9 @@ export const SONGS = [
       ['intro', 8, 'line', ['heart']], ['verse', 8, 'rows', ['wave']], ['pre', 2, 'vee', ['wave']], ['chorus', 9, 'vee', ['heart', 'star']], ['verse', 8, 'runway', ['wave', 'heart']], ['pre', 2, 'runway', ['wave']],
       ['chorus', 9, 'bvee', ['heart', 'star']], ['bridge', 4, 'ring', ['wave']], ['chorus', 7, 'ring', ['heart', 'wave']], ['outro', 12, 'bvee', ['heart']]] },
 ];
-// What is played each time, by turns; the last is the encore. (A list of
-// three or more plays with a talk between: [[0, 1, 2]] is the whole concert.)
-export const SETS = [[0, 2], [1, 2]];
+// What is played each time, by turns; the last is the encore. (All three every
+// time: Yozi, 2026-12-27. [[0, 2], [1, 2]] would be a shorter show.)
+export const SETS = [[0, 1, 2]];
 export const beatS = (song) => 60 / song.bpm;
 export const barsOf = (song) => song.parts.reduce((n, p) => n + p[1], 0);
 export const songS = (song) => song.seconds || barsOf(song) * 4 * beatS(song);
@@ -81,9 +82,9 @@ export function partsOf(song) {
 }
 export const darkAt = (song, t) => !!song.dark?.some(([p, q]) => t >= p && t < q);
 
-// ---- The half hour ---------------------------------------------------------------------
-export const CYCLE = 1800, DOORS = 300; // a show every half hour; the hall fills in the last five minutes
-const OPEN = 10, TALK = 10, GUEST = 30, CALL = 22, END = 14, LEAVE = 60, BREAK = 50;
+// ---- The hour --------------------------------------------------------------------------
+export const CYCLE = 3600, DOORS = 300; // a show every hour; the hall fills in the last five minutes
+const OPEN = 10, TALK = 12, GUEST = 30, CALL = 22, END = 14, LEAVE = 60, BREAK = 50;
 
 // The k-th show from its start: [{ part, from, len, song, was, then }]
 // (was, then: the songs before and after it).
@@ -94,6 +95,7 @@ export function programme(k = 0, { songs = SONGS, sets = SETS } = {}) {
   put('open', OPEN, -1, -1, main[0]);
   main.forEach((i, n) => { if (n) put('talk', TALK, -1, main[n - 1], i); put('song', songS(songs[i]), i); });
   put('guest', GUEST, -1, main.at(-1), encore); put('call', CALL, -1, main.at(-1), encore);
+  put('talk', TALK, -1, -1, encore); // (back out for the encore: no song just before)
   put('song', songS(songs[encore]), encore); put('end', END, -1, encore);
   return out;
 }
@@ -168,6 +170,19 @@ export const GROUP = { ko: '모레이즈', en: 'MOREIZ', members: [
   { ko: '크리스', en: 'CHRIS', look: { model: 'shirt-denim', dye: 'blonde', hairStyle: 'wolf' } },
 ] };
 export const MEMBERS = GROUP.members.length;
+// What they say between the songs, and at the end: [[second, who, key in
+// data/gocheok-text.js]]. who: a member, or -1 for all of them.
+export const WORDS = {
+  walk: [[0.6, 3, 'mcThanks'], [6.2, 6, 'mcWalk']],
+  again: [[0.6, 1, 'mcEncore'], [6.2, 2, 'mcAgain']],
+  end: [[0.6, 3, 'mcBye'], [8.6, -1, 'mcBow']],
+};
+// The line being said now: { who, key, from (s into the part), n } or null.
+export function wordsAt(st, songs = SONGS) {
+  const list = st.live && (st.part === 'end' ? WORDS.end : st.part === 'talk' ? WORDS[songs[st.then].id] : null);
+  const n = list ? list.findLastIndex(([at]) => st.pt >= at) : -1;
+  return n < 0 ? null : { from: list[n][0], who: list[n][1], key: list[n][2], n };
+}
 const F = FRONT;
 const FORMS = { // o: -3..3, the leader in the middle
   vee: (o) => [o * 2.1, F - 2.2 - Math.abs(o) * 0.8, 0],
@@ -226,7 +241,7 @@ export function groupAt(st, songs = SONGS) {
   const last = (s) => partsOf(songs[s]).at(-1).form, firstForm = (s) => partsOf(songs[s])[0].form;
   const greet = (bpm, id = 'heart') => (i) => ((Math.floor(pt / 2.5) + i) % 3 === 0 ? DANCE_MOVES[id](...clock(bpm)) : null);
   if (part === 'open') return pt < 4 ? null : each(firstForm(st.then), firstForm(st.then), 99);
-  if (part === 'talk') return each(last(st.was), firstForm(st.then), pt - 2, greet(96));
+  if (part === 'talk') return each(st.was < 0 ? firstForm(st.then) : last(st.was), firstForm(st.then), pt - 2, greet(96));
   if (part === 'guest') return st.len - pt < GUEST_BACK ? each('guest', firstForm(st.then), pt - (st.len - GUEST_BACK), greet(96)) : each(last(st.was), 'guest', pt, greet(100, 'heart'));
   if (part === 'end') { const f = st.was >= 0 ? last(st.was) : 'vee'; return each(f, f, 99, () => (pt < 9 ? DANCE_MOVES.heart(...clock(84)) : { spine: [0.75 * ease((pt - 9) / 0.6) * (1 - ease((pt - 12.6) / 0.8)), 0, 0] })); } // a deep bow
   return each('loose', 'loose', 99, (i) => ((Math.floor(pt / 6) + i) % 4 === 0 ? DANCE_MOVES[['step', 'shimmy', 'wave', 'star'][i % 4]](...clock(92)) : null)); // idle: trying a step here and there
