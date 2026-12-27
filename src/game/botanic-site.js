@@ -32,7 +32,7 @@ export function buildBotanicSite(l) {
   const shell = buildGreenhouseShell({ r: l.r / l.k, doors: l.doors });
   shell.scale.setScalar(l.k);
   group.add(shell);
-  const [ox, oz] = l.lid, lid = buildBotanicLid([l.x - ox, l.z - oz, l.r]);
+  const [ox, oz] = l.lid, { group: lid, near } = buildBotanicLid([l.x - ox, l.z - oz, l.r]);
   lid.position.set(ox - l.x, 0, oz - l.z);
   group.add(lid);
 
@@ -140,5 +140,5 @@ export function buildBotanicSite(l) {
     ...(frame ? [-1.3 * U, 1.3 * U].map((u) => { const x = frame.x + Math.cos(frame.ry) * u, z = frame.z - Math.sin(frame.ry) * u; return W([[x - 0.12, z - 0.12], [x + 0.12, z - 0.12], [x + 0.12, z + 0.12], [x - 0.12, z + 0.12]]); }) : []),
   ];
   const seats = benches.flatMap((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return [-0.45 * U, 0.45 * U].map((u) => ({ x: l.x + b.x + u * c, z: l.z + b.z - u * s, ry: b.ry, stand: [l.x + b.x + u * c + 0.85 * s * U, l.z + b.z - u * s + 0.85 * c * U], street: true })); });
-  return { group, colliders, seats };
+  return { group, colliders, seats, near: (p) => near(p.x - ox, p.z - oz) };
 }

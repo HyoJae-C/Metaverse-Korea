@@ -27,7 +27,8 @@ export function createBotanicNear(game) {
     landmark: l || null,
     get underSky() { return !!game.interior?.openSky?.night && !game.interior.openSky.glass; },
     update(p) {
-      if (!l || !game.scene || site || loading || Math.hypot(p.x - l.x, p.z - l.z) > BOTANIC_NEAR) return;
+      if (site) return site.near(p);
+      if (!l || !game.scene || loading || Math.hypot(p.x - l.x, p.z - l.z) > BOTANIC_NEAR) return;
       loading = true;
       import('./botanic-site.js').then(({ buildBotanicSite }) => {
         site = buildBotanicSite(l);

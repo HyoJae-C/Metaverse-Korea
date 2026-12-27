@@ -11,6 +11,7 @@ import { LID, GATES, inLid, edgeDist } from './botanic-lid.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const STEP = 4.5, HEDGE = 0.95;
+const CUTS = [22, -48, -118], NEAR = 62; // m: the drawn flowers and leaves come in stretches (north of each z), each only from close by; further off the hills' own colour says it
 const FLOWERS = ['#ff5f7e', '#ffc93d', '#ffffff', '#9a7be0', '#ff9fcb', '#ff8a4a'], KIND = ['tulips', 'tulips', 'daisies', 'spikes', 'daisies', 'tulips'];
 const GREENS = ['#6fae52', '#82bf60', '#5b9c4a', '#93c76a'].map((c) => new THREE.Color(c));
 const PINKS = ['#ffbdd6', '#ffd3e4', '#f9a3c4'].map((c) => new THREE.Color(c));
@@ -37,18 +38,19 @@ export function buildBotanicLid(glass) {
 
   // --- The hills: a grid, its outer corners pulled onto the edge ------------------
   const xs = LID.map((p) => p[0]), zs = LID.map((p) => p[1]), x0 = Math.min(...xs) - STEP, z0 = Math.min(...zs) - STEP, nx = Math.ceil((Math.max(...xs) - x0) / STEP) + 1, nz = Math.ceil((Math.max(...zs) - z0) / STEP) + 1;
-  const P = [], N = [], idx = [], ins = [];
+  const P = [], N = [], C = [], tint = new THREE.Color(), idx = [], ins = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     let x = x0 + i * STEP, z = z0 + j * STEP; const inside = inLid(x, z), d = edgeDist(x, z);
     ins.push(inside);
     if (!inside && d < STEP * 1.5) [x, z] = nearestEdge(x, z);
     P.push(x, inside ? hill(x, z, d) : HEDGE - 0.12, z); N.push(x / 3, z / 3);
+    const b = inside && d < 13 ? ribbon(x, z) : -1; tint.set(b < 0 ? '#ffffff' : FLOWERS[b]); C.push(tint.r, tint.g, tint.b);
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (ins[a] || ins[b] || ins[c] || ins[d]) idx.push(a, c, b, b, c, d); }
   const top = new THREE.BufferGeometry();
-  top.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute(N, 2)); top.setIndex(idx); top.computeVertexNormals();
+  top.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); top.setAttribute('uv', new THREE.Float32BufferAttribute(N, 2)); top.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); top.setIndex(idx); top.computeVertexNormals();
   const lawn = grass('#83c762'); lawn.wrapS = lawn.wrapT = THREE.RepeatWrapping;
-  still(top, lam({ map: lawn, side: THREE.DoubleSide }));
+  still(top, lam({ map: lawn, vertexColors: true, side: THREE.DoubleSide }));
 
   // --- The hedge round it, clipped square ------------------------------------------
   const hedge = [];
@@ -59,14 +61,15 @@ export function buildBotanicLid(glass) {
 
   // --- Flowers and trees on the hills: thick by the edge, where you pass ----------------
   // (always in leaf and in bloom: it stands for the garden inside, not for the season)
-  const plants = createPlanting(), crowns = [], far = [], cones = [], trunks = [], dark = new THREE.Color('#4a8a55'), bark = new THREE.Color('#7a5c44');
+  const zones = [...CUTS, 0].map(() => ({ g: new THREE.Group(), plants: createPlanting(), pts: [] })), zoneOf = (x, z) => { const i = CUTS.findIndex((c) => z > c), o = zones[i < 0 ? CUTS.length : i]; o.pts.push(x, z); return o.plants; };
+  const crowns = [], far = [], cones = [], trunks = [], dark = new THREE.Color('#4a8a55'), bark = new THREE.Color('#7a5c44');
   let k = 0;
   for (let x = x0; x < x0 + nx * STEP; x += 0.78) for (let z = z0; z < z0 + nz * STEP; z += 0.78) {
     k++; const X = x + (rnd(k, 1) - 0.5) * 0.6, Z = z + (rnd(k, 2) - 0.5) * 0.6;
     if (!inLid(X, Z)) continue;
     const d = edgeDist(X, Z), b = ribbon(X, Z);
     if (d < 0.45 || d > 11 || (d > 6 && k % 2) || b < 0 || offGlass(X, Z) < 0.4) continue;
-    plants.tuft(KIND[b], FLOWERS[b], X, Z, (d > 6 ? 1.05 : 0.72) + rnd(k, 3) * 0.2, hill(X, Z, d) - 0.06);
+    zoneOf(X, Z).tuft(KIND[b], FLOWERS[b], X, Z, (d > 6 ? 1.05 : 0.72) + rnd(k, 3) * 0.2, hill(X, Z, d) - 0.06);
   }
   for (let x = x0; x < x0 + nx * STEP; x += 6) for (let z = z0; z < z0 + nz * STEP; z += 6) {
     k++; const X = x + (rnd(k, 4) - 0.5) * 4.6, Z = z + (rnd(k, 5) - 0.5) * 4.6;
@@ -77,7 +80,7 @@ export function buildBotanicLid(glass) {
     const pink = rnd(k, 8) < 0.2, c = pink ? PINKS[k % 3] : GREENS[k % 4], close = d < 13;
     trunks.push([X, y - 0.2, Z, 0.13 * s, 1.5 * s, 0.13 * s, k, bark]);
     (close ? crowns : far).push([X, y + 1.75 * s, Z, 1.2 * s, s, 1.2 * s, k, c]);
-    if (close) plants.crown(pink ? 'blossoms' : 'clump', ['#' + c.getHexString()], X, y + 1.8 * s, Z, 1.2 * s, s, 1.2 * s, 15, 0.95 * s, -0.55);
+    if (close) zoneOf(X, Z).crown(pink ? 'blossoms' : 'clump', ['#' + c.getHexString()], X, y + 1.8 * s, Z, 1.2 * s, s, 1.2 * s, 15, 0.95 * s, -0.55);
   }
   inst(new THREE.IcosahedronGeometry(1, 0), lam({ color: '#dfe8d8' }), crowns);
   inst(new THREE.IcosahedronGeometry(1, 0), lam({ color: '#ffffff' }), far);
@@ -95,8 +98,8 @@ export function buildBotanicLid(glass) {
     const view = new THREE.ShapeGeometry(arch, 12), p = view.attributes.position, uv = view.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 1.25) / 2.5, p.getY(i) / 2.95);
     views.push(put(view.translate(0, 0, 0.42)));
     const cs = Math.cos(g.ry), sn = Math.sin(g.ry), at = (u, w) => [g.at[0] + u * cs + w * sn, g.at[1] - u * sn + w * cs];
-    for (let i = 0; i < 34; i++) { const a = (i / 33) * Math.PI, u = Math.cos(a) * 1.4, y = 1.7 + Math.sin(a) * 1.4, r = 0.14 + rnd(i, 3) * 0.1, [X, Z] = at(u, 0.56 + (rnd(i, 4) - 0.5) * 0.4); plants.crown('blossoms', [i % 4 ? '#ff9fc6' : '#ffffff'], X, y, Z, r, r, r, 4, 0.5, -0.4); }
-    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const [X, Z] = at(s * (1.75 + rnd(i, 6) * 0.9), 0.55 + rnd(i, 7) * 0.35), r = 0.17 + rnd(i, 8) * 0.12; plants.tuft(KIND[(i + (s > 0 ? 2 : 0)) % 6], FLOWERS[(i + (s > 0 ? 2 : 0)) % 6], X, Z, 0.42 + r); }
+    for (let i = 0; i < 34; i++) { const a = (i / 33) * Math.PI, u = Math.cos(a) * 1.4, y = 1.7 + Math.sin(a) * 1.4, r = 0.14 + rnd(i, 3) * 0.1, [X, Z] = at(u, 0.56 + (rnd(i, 4) - 0.5) * 0.4); zoneOf(X, Z).crown('blossoms', [i % 4 ? '#ff9fc6' : '#ffffff'], X, y, Z, r, r, r, 4, 0.5, -0.4); }
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const [X, Z] = at(s * (1.75 + rnd(i, 6) * 0.9), 0.55 + rnd(i, 7) * 0.35), r = 0.17 + rnd(i, 8) * 0.12; zoneOf(X, Z).tuft(KIND[(i + (s > 0 ? 2 : 0)) % 6], FLOWERS[(i + (s > 0 ? 2 : 0)) % 6], X, Z, 0.42 + r); }
   }
   still(mergeGeometries(white.map((g) => (g.index ? g.toNonIndexed() : g))), lam({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.25 }));
   still(mergeGeometries(signs), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 180, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 180); g.fillStyle = '#2f8a4f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 92px ${FONT}`; g.fillText('서울식물원', 512, 64); g.font = '800 44px system-ui, sans-serif'; g.fillText('SEOUL BOTANIC PARK', 512, 143); }) }));
@@ -108,6 +111,8 @@ export function buildBotanicLid(glass) {
     for (let i = 0; i < 900; i++) { const t = rnd(i, 4) ** 0.7, y = h * (0.53 + t * 0.47), half = w * (0.04 + t * 0.35), side = i % 2 ? 1 : -1, x = w / 2 + side * (half + rnd(i, 5) * w * 0.5); g.fillStyle = FLOWERS[(Math.floor(t * 9) + (side > 0 ? 2 : 0)) % 6]; g.beginPath(); g.arc(x, y, 2 + t * 9, 0, 6.3); g.fill(); }
   });
   still(mergeGeometries(views), lam({ map: scenery, emissive: '#ffffff', emissiveMap: scenery, emissiveIntensity: 0.35 }));
-  plants.build(group);
-  return group;
+  for (const o of zones) { o.plants.build(o.g); group.add(o.g); o.box = [0, 1].flatMap((k) => { const v = o.pts.filter((_, i) => i % 2 === k); return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))]; }); }
+  // (x, z): where I am, in the district's metres.
+  const near = (x, z) => { for (const { g, box: [a, b, c, d] } of zones) g.visible = Math.hypot(Math.max(a - x, x - b, 0), Math.max(c - z, z - d, 0)) < NEAR; };
+  return { group, near };
 }
