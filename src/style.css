@@ -2500,7 +2500,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
 
 /* Phones held upright, iPhone and Android alike (Yozi 2026-12-20: "위쪽에
    불투명 탭을 두고 사각으로 나눠", then "한줄 8개"): one solid row of eight
-   cells at the top: 👁️ hide, 🗺️ map, 📅 to do, 📢 notices, chat, bag, notes, ❓
+   cells at the top: 👁️ hide, 🗺️ map, 📅 to do, chat, bag, notes, 📢 notices, ❓
    (Lv sits in the 📅 window, the money in the 📒 notes). What you hold or shop for (☕ drink, ☂️
    umbrella, 📥 stow, 🛍️ cart) shows only then, in a small bar at the bottom right above the
    emote button (.held-bar, screen-layout.js moves them there). Nothing is
