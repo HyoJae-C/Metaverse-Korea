@@ -13,6 +13,24 @@ import { inPoly } from './geom.js';
 // or it is past the fog (FarCull below).
 const show = (o) => { o.visible = !o.userData.encHidden && !o.userData.farHidden; };
 
+// Puts a mesh's triangles wholly under `top` (in the world) last, and returns
+// how many corners come before them; null when it isn't worth it.
+const FEW = 200;
+export function lowLast(geometry, matrixWorld, top, keep = () => false) {
+  const { position } = geometry.attributes, n = (geometry.index?.count ?? position.count) / 3;
+  if (n < FEW) return null;
+  const at = (i) => (geometry.index ? geometry.index.getX(i) : i), v = new THREE.Vector3(), seen = [], low = [];
+  for (let t = 0; t < n; t++) {
+    const c = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)];
+    const hid = c.every((i) => { v.fromBufferAttribute(position, i).applyMatrix4(matrixWorld); return v.y < top && !keep(v.x, v.z); });
+    (hid ? low : seen).push(...c);
+  }
+  if (low.length < FEW * 3) return null;
+  const shown = seen.length;
+  geometry.setIndex(seen.concat(low));
+  return shown;
+}
+
 export class Enclosure {
   // poly: the wall's own line ([[x, z], ...]) when the place is not a
   // rectangle (Changdeokgung): inside means inside the box and the line.
@@ -24,6 +42,7 @@ export class Enclosure {
     this.inset = inset;
     this.onFirstEnter = onFirstEnter;
     this.objects = new Set();
+    this.tucked = []; // meshes drawn in part from outside (tuck)
     this.inside = null; // unknown until the first update
     this.loaded = false;
   }
@@ -70,8 +89,28 @@ export class Enclosure {
     };
     return walk(o) ? all : null;
   }
-  update(p) {
+  // What stands across the inset is not hidden (Gyeongbokgung's halls and
+  // corridors are one mesh a colour, and a few reach its wall). Its parts under
+  // the wall's top can't be seen from the street all the same: they go last in
+  // each mesh, and are left out while you and the camera are out there and low.
+  // top: a little under the wall's top; keep(x, z): seen through an open gate.
+  tuck(roots, top, keep) {
+    this.top = top;
+    for (const r of roots) r.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+      o.updateWorldMatrix(true, false);
+      const shown = lowLast(o.geometry, o.matrixWorld, top, keep);
+      if (shown !== null) this.tucked.push({ geometry: o.geometry, shown });
+    });
+    this.low = null;
+  }
+  // cameraY: how high the camera is (over the wall you see down into the yards).
+  update(p, cameraY = Infinity) {
     const now = this.contains(p.x, p.z);
+    if (this.tucked.length) {
+      const low = !now && cameraY < this.top;
+      if (low !== this.low) { this.low = low; for (const t of this.tucked) t.geometry.setDrawRange(0, low ? t.shown : Infinity); }
+    }
     if (now === this.inside) return null;
     const first = this.inside !== null;
     this.inside = now;

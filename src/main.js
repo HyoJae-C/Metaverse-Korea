@@ -6041,6 +6041,10 @@ for (const e of enclosures) {
   e.collect([landmarks, scene], enclosureSkip);
   e.adopt(storefronts.items.filter((i) => e.contains(i.group.position.x, i.group.position.z, 0.5)).map((i) => i.group));
 }
+if (QUARTER) { // Gyeongbokgung's halls and corridors reach its 1.75 m wall: under its top only the yards up to Geunjeongjeon's are drawn from outside (seen through Gwanghwamun)
+  const e = enclosures.find((q) => q.id === 'gyeongbokgung');
+  e?.tuck(landmarks.children.filter((o) => ['palacehalls', 'cloister'].includes(o.userData.landmark)), 1.6, (x, z) => z > e.box.z1 - 95);
+}
 // Shops, landmarks, subway entrances, stamp stands, meeting zones, the
 // stream's lanterns and stones, the zoo's pens and the wall posters past the
 // fog are not drawn. (The zoo alone was ~1,500 draw calls a frame from
@@ -6091,7 +6095,7 @@ function updateEnclosures(p, dt = 0) {
   // Coming up to the pungmul troupe: what it is (once each time you come up).
   if (pungmul?.watching(p.x, p.z)) { if (!pungmulNoted && !spaceBusy()) { pungmulNoted = true; shop.toast('🥁 ' + L(PUNGMUL_TEXT.hello)); } }
   else if (pungmulNoted && !pungmul?.watching(p.x, p.z, 15)) pungmulNoted = false;
-  for (const e of enclosures) if (e.update(p) === 'enter') shop.toast((AREA[e.id]?.icon || '🚪') + ' ' + L(AREA[e.id]?.name || DISTRICT_NAME[e.id] || { en: e.id }));
+  for (const e of enclosures) if (e.update(p, camera.position.y) === 'enter') shop.toast((AREA[e.id]?.icon || '🚪') + ' ' + L(AREA[e.id]?.name || DISTRICT_NAME[e.id] || { en: e.id }));
   // Walking up into Bukchon the first time this visit: what it is, and the rules.
   const inBk = bukchonIn(p.x, p.z), entered = wasInBukchon === false && inBk;
   wasInBukchon = inBk;
