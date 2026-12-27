@@ -16,7 +16,7 @@ async function join(name, view) {
   browsers.push(browser);
   const ctx = await browser.newContext(view);
   await useFakeRealtime(ctx, name);
-  await ctx.addInitScript(() => { const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; window.__showAt = (t) => { const n = Date.now() / 1000; off += (t - (n % 1800)) * 1000; }; });
+  await ctx.addInitScript(() => { const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; window.__showAt = (t) => { const n = Date.now() / 1000; off += (t - (n % 3600)) * 1000; }; });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(name + ' ' + e.message)); page.on('dialog', (d) => d.accept());
   await page.goto(`${url}?debug&room=${ROOM}`);

@@ -664,3 +664,4 @@
 #gocheok-seats { position: absolute; left: 12px; background: var(--panel); box-shadow: var(--shadow); }
 #gocheok-panel { display: grid; gap: 8px; }
 #gocheok-panel .chip { min-height: 46px; justify-content: flex-start; font-size: 15px; padding: 8px 14px; text-align: start; white-space: normal; }
+#gocheok-line { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); margin: 0; max-width: min(92vw, 640px); padding: 6px 14px; border-radius: 12px; background: rgba(10,8,24,.62); color: #fff; font-weight: 800; font-size: 17px; text-align: center; pointer-events: none; }

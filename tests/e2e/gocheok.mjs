@@ -12,7 +12,7 @@ const assert = (ok, msg) => { console.log(ok ? 'ok  ' : 'FAIL', msg); if (!ok) p
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 1000, height: 640 }, deviceScaleFactor: 1 });
 // __showAt(t): the clock jumps to t seconds after a show's start.
-await ctx.addInitScript(() => { const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; window.__showAt = (t) => { const n = Date.now() / 1000; off += (t - (n % 1800)) * 1000; }; });
+await ctx.addInitScript(() => { const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; window.__showAt = (t) => { const n = Date.now() / 1000; off += (t - (n % 3600)) * 1000; }; });
 const page = await ctx.newPage();
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 page.on('dialog', (d) => d.accept());
@@ -38,11 +38,13 @@ console.log('drawn', g);
 assert(g.calls < 300 && g.tris < 150000, 'inside the room budget (docs/PERFORMANCE.md)');
 
 // Tap right on the beat, as the ring closes.
+await page.setViewportSize({ width: 320, height: 240 }); // (software GL: small, so the frames keep up with the beat)
 const waved = await page.evaluate(() => new Promise((done) => {
   let last = -1, best = 0; const t0 = performance.now();
   const tick = () => { const g = __mk.gocheok(), b = g.beat; if (b && b.phase < 0.2 && b.beat !== last) { const was = g.combo; last = b.beat; g.tap(); best = Math.max(best, __mk.gocheok().combo); if (was >= 7) return done({ best, up: __mk.gocheok().up }); } if (performance.now() - t0 > 25000) return done({ best, late: true }); setTimeout(tick, 5); };
   tick();
 }));
+await page.setViewportSize({ width: 1000, height: 640 });
 console.log(waved);
 assert(!waved.late && waved.up === 1, 'eight on the beat send a wave, my stick is up');
 await page.waitForTimeout(500); await shot('wave');
@@ -55,6 +57,19 @@ for (const [spot, lo, hi] of [['floor', -5.3, -5.1], ['lower', -4.8, 0], ['upper
   assert(y > lo && y < hi, `${spot}: standing at y ${y.toFixed(2)}`);
   await shot('spot-' + spot);
 }
+
+// The song itself, once the music is on: streamed, and on the clock.
+assert(!(await state()).sound, 'music off: no song downloaded');
+await page.evaluate((t) => { document.getElementById('music-btn').click(); window.__showAt(t); }, at('song') + 60);
+await page.waitForTimeout(6000);
+const so = (await state()).sound;
+console.log('song', so);
+assert(so && Math.abs(so.at - so.want) < 0.3, 'the song plays on the clock');
+// Dark, then all on with the hit.
+await page.evaluate((t) => window.__showAt(t), at('song') + 1);
+await page.waitForTimeout(1200); await shot('dark');
+await page.waitForFunction(() => { const s = __mk.gocheok(); return s.beat && !s.beat.dark; }, null, { timeout: 8000 });
+await page.waitForTimeout(700); await shot('on');
 
 await page.evaluate((t) => window.__showAt(t), at('guest') + 4);
 await page.waitForFunction(() => /Go up/.test(__mk.action() || ''), null, { timeout: 8000 });
@@ -71,11 +86,11 @@ let s = await state();
 console.log('back at', s.at);
 assert(s.full, `the encore filled alone (${s.taps})`);
 await shot('call');
-await page.evaluate((t) => window.__showAt(t), at('song', 2) + 20);
+await page.evaluate((t) => window.__showAt(t), at('song', 1) + 20);
 await page.waitForTimeout(1500);
 s = await state();
 assert(s.part === 'song' && s.song === 2, 'one more song');
-await page.evaluate(() => window.__showAt(1800 + 700));
+await page.evaluate(() => window.__showAt(700));
 await page.waitForTimeout(1500);
 console.log('later:', (await state()).part);
 await shot('rehearsal');

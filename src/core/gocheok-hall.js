@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from './character.js';
 import { canvasTex } from './three-kit.js';
 import { fanMeshes, FAN_LOOKS } from './gocheok-fans.js';
-import { HALF, FLOOR_Y, STAGE, RUNWAY, B_STAGE, LOW, CONC, UP, BACK, AISLE, STAGE_Y, FRONT, ROOM_GOCHEOK, MEMBERS, groundAt, outBy } from './gocheok-show.js';
+import { HALF, FLOOR_Y, STAGE, RUNWAY, B_STAGE, LOW, CONC, UP, BACK, AISLE, STAGE_Y, FRONT, ROOM_GOCHEOK, GROUP, groundAt, outBy } from './gocheok-show.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif';
 const A = HALF.a, B = HALF.b, TAU = Math.PI * 2, WALL = CONC.d1 + 0.9; // WALL: the concourse's back wall
@@ -156,7 +156,7 @@ export function buildGocheokHall(store) {
   scene.add(new THREE.Mesh(mergeGeometries(strip.map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; })), edge));
   scene.add(new THREE.Mesh(ring(UP.d0 - 0.16, 3.35, UP.d0 - 0.14, 3.85), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(4096, 32, (g, w) => { // the LED band round the upper stand
     const s = g.createLinearGradient(0, 0, w, 0); for (let i = 0; i <= 12; i++) s.addColorStop(i / 12, i % 2 ? '#3f7dff' : '#ff4fa3'); g.fillStyle = s; g.fillRect(0, 0, w, 32);
-    g.fillStyle = '#fff'; g.font = `800 23px ${FONT}`; g.textBaseline = 'middle'; for (let x = 40; x < w; x += 512) { g.save(); g.translate(x + 200, 0); g.scale(-1, 1); g.fillText('HANBIT  ★  한빛', 0, 17); g.restore(); }
+    g.fillStyle = '#fff'; g.font = `800 23px ${FONT}`; g.textBaseline = 'middle'; for (let x = 40; x < w; x += 512) { g.save(); g.translate(x + 200, 0); g.scale(-1, 1); g.fillText('MOREIZ  ★  모레이즈', 0, 17); g.restore(); }
   }) })));
 
   // The way out, behind you as you come in.
@@ -176,12 +176,13 @@ export function buildGocheokHall(store) {
     if (key === drawn) return;
     drawn = key;
     const g = canvas.getContext('2d'), w = 1024, h = 512, s = g.createLinearGradient(0, 0, w, h);
+    if (kind === 'black') { g.fillStyle = '#05050c'; g.fillRect(0, 0, w, h); art.needsUpdate = true; return; }
     s.addColorStop(0, '#1d0b4a'); s.addColorStop(0.55, c1); s.addColorStop(1, c2); g.fillStyle = s; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(20,6,50,.55)'; for (let i = 0; i < 26; i++) { const bh = 40 + 70 * Math.abs(Math.sin(i * 2.3)) + (i === 13 ? 70 : 0); g.fillRect(i * 40, h - bh, 37, bh); }
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (kind === 'logo') {
       g.fillStyle = 'rgba(255,240,200,.95)'; g.beginPath(); g.arc(w / 2, 235, 175, 0, 7); g.fill();
-      g.fillStyle = c1; g.font = `900 150px ${FONT}`; g.fillText('한빛', w / 2, 215); g.font = `800 40px ${FONT}`; g.fillText('H A N B I T', w / 2, 320);
+      g.fillStyle = c1; g.font = `900 82px ${FONT}`; g.fillText('MOREIZ', w / 2, 220, 320); g.font = `800 44px ${FONT}`; g.fillText('모레이즈', w / 2, 300);
     } else {
       g.fillStyle = '#fff'; g.font = `900 ${kind === 'time' ? 190 : 140}px ${FONT}`; g.fillText(a, w / 2, 215, 960);
       g.font = `800 62px ${FONT}`; g.fillStyle = 'rgba(255,245,215,.95)'; g.fillText(b, w / 2, 350, 940);
@@ -209,9 +210,8 @@ export function buildGocheokHall(store) {
   const seats = seating(), { people: crowd, lights: sticks, ready } = fanMeshes(seats, u);
   scene.add(crowd, sticks);
 
-  // The seven on stage, a boy group made up for the game, like their name. The middle one leads.
-  const looks = [{ model: 'jacket-black', pants: 'black', dye: 'brown', hairStyle: 'side' }, { model: 'suit-navy', pants: 'black', dye: 'silver', hairStyle: 'comma' }, { model: 'varsity-black', pants: 'black', dye: 'pink', hairStyle: 'layered' }, { model: 'jacket-black', pants: 'cream', dye: 'blonde', hairStyle: 'wolf' }, { model: 'shirt-white', pants: 'black', dye: 'black', hairStyle: 'center' }, { model: 'suit-charcoal', pants: 'black', dye: 'blue', hairStyle: 'side' }, { model: 'shirt-white', pants: 'black', dye: 'red', hairStyle: 'layered' }];
-  const members = looks.slice(0, MEMBERS).map((l) => { const c = createCharacter({ model: 'basic', skin: 'fair', ...l }); c.pose = null; c.setMoves(() => c.pose); scene.add(c.root); return c; });
+  // The seven on stage, a boy group made up for the game (core/gocheok-show.js GROUP).
+  const members = GROUP.members.map(({ look }) => { const c = createCharacter({ model: 'basic', skin: 'fair', pants: 'black', ...look }); c.pose = null; c.setMoves(() => c.pose); scene.add(c.root); return c; });
   // group: core/gocheok-show.js groupAt(), or null while nobody is on stage.
   const show = (group, dt) => members.forEach((c, i) => {
     const m = group?.[i];

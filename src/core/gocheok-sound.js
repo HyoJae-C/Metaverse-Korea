@@ -1,44 +1,74 @@
-// The sound of the concert in Gocheok Sky Dome. A song with a file (Yozi's:
-// core/gocheok-show.js SONGS) plays it; until then a plain beat of the same
-// tempo stands in, made live with the clubs' instruments. Both run on the
-// clock, so everyone inside hears the same moment, and the light sticks can
-// keep its beat.
+// The sound of the concert in Gocheok Sky Dome. In the show Yozi's songs are
+// streamed from their files (core/gocheok-show.js SONGS); a rehearsal, or a
+// song that won't load, gets a plain beat of the same tempo made live with the
+// clubs' instruments. Both run on the clock, so everyone inside hears the same
+// moment, and the light sticks can keep its beat.
 import { ClubMusic, songPatterns, scaleNote } from './club-music.js';
 import { SONGS, partsOf } from './gocheok-show.js';
 
 const SECTION = { intro: 'intro', verse: 'verse', pre: 'build', chorus: 'drop', bridge: 'break', outro: 'outro' }; // (the clubs' names for them)
-const LOUD = 0.42;
+const LOUD = 0.42, SONG_LOUD = 0.6;
 
 export class GocheokSound extends ClubMusic {
   constructor(now) {
     super();
     this.now = now; // () → core/gocheok-show.js showAt(), `ahead` seconds from now
-    this.files = new Map(); // song → its decoded file (a promise)
+    this.el = null; // the <audio> the songs stream through (decoded whole, a song is 70 MB)
     this.key = '';
   }
 
-  async start() { this.key = ''; this.level = 1; return super.start('kpop'); }
-  stop() { super.stop(); this._cut(); this.files.clear(); }
+  async start() {
+    this.key = ''; this.level = 1;
+    if (!this.ctx && !this._init()) return false;
+    if (!this.el) {
+      this.el = new Audio(); this.el.preload = 'auto';
+      this.song$ = this.ctx.createGain();
+      this.ctx.createMediaElementSource(this.el).connect(this.song$).connect(this.ctx.destination);
+      this.el.addEventListener('error', () => { if (this.on && this.el.dataset.song) { console.warn('song', this.el.dataset.song); this.bad = this.el.dataset.song; this.key = ''; } });
+    }
+    this.bad = '';
+    this.song$.gain.value = this.muted ? 0 : SONG_LOUD;
+    // Phones may refuse to play outside a tap: the next tap (the light stick's) starts it.
+    this.unlock ||= () => { if (this.waiting) this._play$(); };
+    addEventListener('pointerdown', this.unlock); addEventListener('keydown', this.unlock);
+    return super.start('kpop');
+  }
+  stop() {
+    super.stop(); this._cut();
+    if (this.el) { delete this.el.dataset.song; this.el.removeAttribute('src'); }
+    removeEventListener('pointerdown', this.unlock); removeEventListener('keydown', this.unlock);
+  }
 
   _syncAt() { /* (the show's clock leads, in _schedule) */ }
 
-  // A song's file, fetched as its turn comes near.
-  _file(i) {
-    if (!SONGS[i].file) return null;
-    if (!this.files.has(i)) this.files.set(i, fetch(SONGS[i].file).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).catch((e) => { console.warn('song', e); this.files.delete(i); return null; }));
-    return this.files.get(i);
+  // The file for a moment of the show, or null for the plain beat.
+  // (With the music off nothing is downloaded.)
+  _file(st) { const f = !this.muted && st.live && st.song >= 0 && SONGS[st.song].file; return f && f !== this.bad ? f : null; }
+  _load(file) { if (this.el.dataset.song === file) return; this.el.dataset.song = file; this.el.src = file; this.el.load(); }
+  // (for tests) where the file is, and where the clock wants it.
+  where() { const st = this.now(0); return this.playing && !this.el.paused ? { file: this.el.dataset.song, at: this.el.currentTime, want: st.pt, song: st.song } : null; }
+  _play$() { this.waiting = false; this.el.play().catch(() => { this.waiting = this.playing; }); }
+  _cut() { this.playing = this.waiting = false; this.el?.pause(); }
+
+  // Keep the file on the clock: a small drift is played off, a big one jumped.
+  _follow(st) {
+    const el = this.el, want = st.pt - 0.1 + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
+    if (el.paused || el.seeking || el.readyState < 3) { if (el.paused && !this.waiting && !el.ended && want < st.len - 1) this._play$(); return; }
+    const d = el.currentTime - want;
+    if (Math.abs(d) > 0.3) { if (this.ctx.currentTime - (this.jumped || -9) > 2) { this.jumped = this.ctx.currentTime; el.currentTime = Math.max(0, want + 0.05); } return; }
+    el.playbackRate = Math.abs(d) < 0.03 ? 1 : 1 - Math.max(-0.04, Math.min(0.04, d * 0.4));
   }
-  _cut() { try { this.src?.stop(); } catch { /* not started */ } this.src = null; }
 
   _schedule() {
     if (!this.on) return;
     const t = this.ctx.currentTime, st = this.now(0.1), at = t + 0.1;
     this._level(st.live ? 1 : 0.3); // (a rehearsal: quieter)
-    const soon = this.now(20); if (soon.song >= 0) this._file(soon.song);
+    const soon = this.now(20); if (this._file(soon) && !this.playing) this._load(this._file(soon));
     const key = st.song < 0 ? st.part : st.k + ':' + st.part + st.song + ':' + Math.round(st.t - st.pt);
     if (key !== this.key) { this.key = key; this._cut(); this._begin(st, at); }
     if (st.part === 'call') { this._chant(st, at); return; }
-    if (st.song < 0 || SONGS[st.song].file) return;
+    if (this._file(st)) { this._follow(st); return; }
+    if (st.song < 0) return;
     if (this.nextTime < t - 0.3) this._begin(st, at); // (after a hidden tab: back to the clock)
     while (this.nextTime < t + 0.2 && this.step < this.total) { this._step(this.step++, this.nextTime); this.nextTime += this.stepDur; }
   }
@@ -47,15 +77,10 @@ export class GocheokSound extends ClubMusic {
     this.beatN = -1;
     if (st.song < 0) return;
     const song = SONGS[st.song];
-    if (song.file) {
-      const key = this.key;
-      this._file(st.song)?.then((buf) => {
-        if (!buf || !this.on || this.key !== key) return;
-        const from = this.now(0.05).pt, src = this.ctx.createBufferSource();
-        src.buffer = buf; src.connect(this.master);
-        src.start(this.ctx.currentTime + 0.05, Math.max(0, from));
-        this.src = src;
-      });
+    if (this._file(st)) {
+      this._load(song.file);
+      this.el.currentTime = Math.max(0, st.pt - 0.05); this.el.playbackRate = 1;
+      this.playing = true; this._play$();
       return;
     }
     this.parts = partsOf(song);
@@ -89,5 +114,5 @@ export class GocheokSound extends ClubMusic {
     this.level = k;
     this.master.gain.setTargetAtTime(LOUD * k, this.ctx.currentTime, 0.5);
   }
-  setMuted(m) { super.setMuted(m); if (!m && this.level !== 1) { const k = this.level; this.level = 1; setTimeout(() => this.on && !this.muted && this._level(k), 350); } }
+  setMuted(m) { if (m !== this.muted) this.key = ''; super.setMuted(m); if (this.song$) this.song$.gain.setTargetAtTime(m ? 0 : SONG_LOUD, this.ctx.currentTime, 0.1); if (!m && this.level !== 1) { const k = this.level; this.level = 1; setTimeout(() => this.on && !this.muted && this._level(k), 350); } }
 }

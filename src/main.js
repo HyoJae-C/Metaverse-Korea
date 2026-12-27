@@ -7554,7 +7554,7 @@ const ballparkCams = lazyPanel(() => import('./game/ballpark-cams.js').then(({ c
 // The concert in Gocheok Sky Dome (game/gocheok-concert.js, downloaded with the hall).
 const gocheok = lazyPanel(() => import('./game/gocheok-concert.js').then(({ createGocheokConcert }) => createGocheokConcert({
   get interior() { return interior; }, get me() { return me; }, get others() { return others; }, get myId() { return myId; }, get sfx() { return sfx; }, music, applyMusicBtn, renderer, cam, hud: $('hud'), button: $('action-btn'), onButton: () => !!action?.key?.startsWith?.('gc-'),
-  send: (m) => net.sendEmote(m), toast: (m, ms) => shop.toast(m, ms), blocked: (id) => safety.isBlocked(id, others.nameOf(id)), myName: () => nickname, moveTo: (...a) => moveMeTo(...a), holdOwn: () => me.setHeld(heldKind()), clearAction: () => { action = STALE; },
+  send: (m) => net.sendEmote(m), toast: (m, ms) => shop.toast(m, ms), blocked: (id) => safety.isBlocked(id, others.nameOf(id)), myName: () => nickname, moveTo: (...a) => moveMeTo(...a), holdOwn: () => me.setHeld(heldKind()), bubble: (text) => showBubble(myLabel, $('labels'), text), clearAction: () => { action = STALE; },
 })), { tick: () => {}, action: () => null, busy: () => false, onMsg: () => {}, leave: () => {}, here: () => false });
 roomSounds.push({ here: () => gocheok.here(), on: () => gocheok.soundOn(), set: (on) => gocheok.setSound(on) });
 // Café seats. Sitting snaps you onto the chair facing the table; moving or

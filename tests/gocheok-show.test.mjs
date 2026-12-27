@@ -1,38 +1,48 @@
 // The concert in Gocheok Sky Dome on the clock (core/gocheok-show.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import * as S from '../src/core/gocheok-show.js';
 
-const each = (opt, fn, step = 0.5) => { for (let t = 0; t < S.CYCLE; t += step) fn(S.showAt(1800 * 1000 + t, opt), t); };
+const each = (opt, fn, step = 0.5) => { for (let t = 0; t < S.CYCLE * S.SETS.length; t += step) fn(S.showAt(S.CYCLE * 1000 + t, opt), t); };
 
-test('a show of five to six minutes at :00 and :30, a hall that is never empty', () => {
-  assert.ok(S.showS() > 300 && S.showS() < 400, String(S.showS()));
+test('a show of about seven minutes at :00 and :30, a hall that is never empty', () => {
+  S.SETS.forEach((_, k) => assert.ok(S.showS(k) > 360 && S.showS(k) < 480, String(S.showS(k))));
   assert.equal(S.showAt(1800 * 7).part, 'open');
+  const parts = new Set();
   each({}, (st) => {
+    parts.add(st.part);
     assert.ok(st.pt >= -1e-6 && st.pt <= st.len + 1e-6, st.part);
     const c = S.crowdAt(st); assert.ok(c >= 0.2 && c <= 1);
-    assert.equal(st.live, st.t < S.showS());
+    assert.equal(st.live, st.t < S.showS(st.k));
   });
-  const parts = new Set(); each({}, (st) => parts.add(st.part));
-  assert.deepEqual([...parts], ['open', 'song', 'talk', 'guest', 'call', 'end', 'leave', 'idle', 'practice', 'doors']);
+  assert.deepEqual([...parts].sort(), ['call', 'doors', 'end', 'guest', 'idle', 'leave', 'open', 'practice', 'song']);
 });
 
 test('no encore: goodbye right after the call', () => {
-  const call = S.programme().find((p) => p.part === 'call');
+  const call = S.programme(0).find((p) => p.part === 'call');
   assert.equal(S.showAt(call.from + call.len + 1, { encore: false }).part, 'end');
   assert.equal(S.showAt(call.from + call.len + 1).song, 2);
   each({ encore: false }, (st) => assert.ok(st.song !== 2 || !st.live));
 });
 
-test('a song file of another length and tempo: the show and the dance follow', () => {
-  const songs = S.SONGS.map((s, i) => (i ? s : { ...s, seconds: 111.3, bpm: 131, first: 0.42 }));
-  assert.ok(Math.abs(S.showS(songs) - S.showS() - (111.3 - S.songS(S.SONGS[0]))) < 1e-6);
-  const parts = S.partsOf(songs[0]);
-  assert.ok(Math.abs(parts.at(-1).from + parts.at(-1).len - 111.3) < 1e-6);
-  for (const p of parts) assert.ok(p.len > 2, p.name);
-  const st = S.showAt(12 + 0.42 + 8 * 60 / 131 + 0.001, { songs }), b = S.beatAt(st, songs);
-  assert.equal(b.beat, 8); assert.ok(b.phase < 0.01);
-  each({ songs }, (st2) => S.groupAt(st2, songs));
+test('the songs: each has its file, and its parts fill it', () => {
+  for (const s of S.SONGS) {
+    assert.ok(existsSync(new URL('../public/' + s.file, import.meta.url)), s.file);
+    const bars = (s.seconds - s.first) / (240 / s.bpm);
+    assert.ok(bars - S.barsOf(s) >= 0 && bars - S.barsOf(s) < 2, `${s.id}: ${S.barsOf(s)} bars of ${bars}`);
+    const p = S.partsOf(s); assert.ok(Math.abs(p.at(-1).from + p.at(-1).len - s.seconds) < 1e-6);
+  }
+  // The dome goes dark and comes on with the opening's hit, on a bar.
+  const fire = S.SONGS[0], bar = 240 / fire.bpm;
+  assert.ok(S.darkAt(fire, 2) && !S.darkAt(fire, 5));
+  assert.ok(Math.abs(fire.first + 2 * bar - fire.dark[0][1]) < 0.03);
+});
+
+test('the whole concert in one: three songs with a talk between', () => {
+  const opt = { sets: [[0, 1, 2]] };
+  assert.deepEqual(S.programme(0, opt).map((p) => p.part), ['open', 'song', 'talk', 'song', 'guest', 'call', 'song', 'end']);
+  each(opt, (st) => S.groupAt(st));
 });
 
 test('the seven stay on the stages, never jump, and never stand in one another', () => {

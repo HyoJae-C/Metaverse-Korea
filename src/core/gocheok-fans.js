@@ -40,7 +40,7 @@ const PLACE = `
   void place() {
     at = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
     vec3 cm = uMe - cameraPosition; float cu = clamp(dot(at - cameraPosition, cm) / dot(cm, cm), 0., 1.);
-    gone = aKind.z > uFill || near() || distance(at.xz, uMe.xz) < 1.1 || (distance(at.xz, (cameraPosition + cm * cu).xz) < .8 && distance(at, uMe) < 9.) || distance(at, cameraPosition) < 1.6;
+    gone = aKind.z > uFill || near() || distance(at.xz, uMe.xz) < 1.1 || (distance(at.xz, (cameraPosition + cm * cu).xz) < .8 && distance(at, uMe) < 9.) || distance(at, cameraPosition) < 2.8;
     vec3 c = cameraPosition - at; c.y = 0.; c = normalize(c);
     side = vec3(c.z, 0., -c.x);
     look = normalize(vec3(${FOCUS[0].toFixed(1)} - at.x, 0., ${FOCUS[1].toFixed(1)} - at.z));
