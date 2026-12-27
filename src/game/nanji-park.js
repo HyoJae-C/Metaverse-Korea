@@ -18,6 +18,7 @@
 // About 40k triangles near (lowSpec: fewer tufts), 20 draw calls.
 import * as THREE from 'three';
 import { hillGround, hillWays } from './hill-ground.js';
+import { mergeStatic } from '../core/merge-static.js';
 import { SEASON } from '../core/season.js';
 import { BY_40, PEOPLE_K, QUARTER } from '../core/world-scale.js';
 import { inPoly, trailNear } from '../core/skypark-ground.js';
@@ -205,9 +206,10 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
       g.position.set(x, l.topH, z);
       g.add(new THREE.Mesh(tower, mat));
       const hub = new THREE.Group();
-      hub.position.set(0, T.h, 0.3);
+      hub.position.set(0, T.h, 0.3); // (one mesh: it turns as a whole)
       for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(blade, mat); b.rotation.z = (k * Math.PI * 2) / 3; hub.add(b); }
       hub.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), mat));
+      mergeStatic(hub);
       g.add(hub);
       g.rotation.y = Math.atan2(l.x - x, l.z - z) + Math.PI; // (all facing the same wind, across the top)
       spin.push(hub);
@@ -229,7 +231,9 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
   }
 
   const flames = [];
-  if (camp) { // The campground.
+  if (camp) { // The campground: a mesh a colour in the end, all but the flames.
+    const site = new THREE.Group();
+    group.add(site);
     const cw = ([x, z]) => [camp.x + x, camp.z + z];
     const TENT = ['#f2a541', '#5aa9e6', '#e85d75', '#7cc576', '#f7d046', '#9b7ede'];
     const tentGeo = new THREE.SphereGeometry(1.35, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1.2);
@@ -239,7 +243,7 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
     const legGeo = new THREE.BoxGeometry(0.04, 0.38, 0.04).translate(0, 0.19, 0);
     const chairMat = new THREE.MeshLambertMaterial({ color: 0x3f5d4a }), legMat = new THREE.MeshLambertMaterial({ color: 0x2d2d2d });
     // What stands round a spot (a tent, a fire) goes by the people: made round 0, drawn PEOPLE_K times as big.
-    const round = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(PEOPLE_K); group.add(g); return g; };
+    const round = (x, z) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(PEOPLE_K); site.add(g); return g; };
     const chair = (at, u, v, ry) => {
       const g = new THREE.Group(), x = at.position.x + u * PEOPLE_K, z = at.position.z + v * PEOPLE_K;
       g.position.set(u, 0, v);
@@ -291,6 +295,7 @@ export function buildNanjiPark({ scene, l, camp, y, lowSpec = false }) {
         chair(at, cx, cz, Math.atan2(-cx, -cz)); // facing the fire
       }
     }
+    mergeStatic(site, flames.map((f) => f.m));
   }
 
   scene.add(group);
