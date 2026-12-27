@@ -1472,8 +1472,9 @@ the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
 - **Ways in:** three garden gates (the Theme Garden's, Magongnaru Station's
   side, the lake's side: store `seoul-botanic-garden`, `at` and `doors`) and
   the greenhouse's own door on Magokdong-ro. You may leave by another gate
-  than you came in by, and a door in the garden leads on into the greenhouse
-  (`src/game/botanic-near.js`).
+  than you came in by, and a door in the garden leads on into the greenhouse.
+  The greenhouse has both its doors however you came in: one to the garden,
+  one to the street (`src/game/botanic-near.js`).
 - **The garden** (`src/core/theme-garden.js`) is made up and bigger than 1/4.
   Its hour, clouds, rain and snow are the street's; under the greenhouse's
   glass only the light is (`openSky`, `botanic.sky`).
