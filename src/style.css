@@ -689,7 +689,10 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   width: 60px; height: 60px; border-radius: 50%; font-size: 30px;
   background: var(--panel); box-shadow: var(--shadow); touch-action: none; position: relative; z-index: 2;
 }
-.emote-main .ico { display: block; width: 36px; height: 36px; margin: auto; }
+.emote-main .ico { display: block; width: 50px; height: 50px; margin: auto; }
+/* The two buttons at the thumb have no disc, only their picture (Yozi 2026-12-28); a thin white edge keeps it clear on dark ground. The disc comes back while the wheel is open or you ride. */
+.emote-main:not(.emote-wheel.open *), .ride-btn:not(.on) { background: none; box-shadow: none; }
+:is(.emote-main, .ride-btn) .ico { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
 .emote-wheel.open .emote-main { background: var(--mint); }
 .emote-petals > button {
   position: absolute; left: 5px; top: 5px; width: 50px; height: 50px; border-radius: 50%;
@@ -1067,9 +1070,11 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 /* The ride button: right above the emotes, where the thumb is (Yozi 2026-12-28). */
 .ride-btn {
   position: absolute; right: 17px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 70px);
-  width: 54px; height: 54px; border-radius: 50%;
+  width: 54px; height: 54px; padding: 0; border-radius: 50%; place-items: center;
 }
-.ride-btn span.ico { width: 32px; height: 32px; }
+.ride-btn.on { background: var(--mint); }
+.ride-btn span.ico { width: 50px; height: 50px; }
+.ride-btn.on span.ico { width: 40px; height: 40px; }
 .ride-btn small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .in-store .ride-btn, #hud:has(.emote-wheel.open, .game-panel:not([hidden])) .ride-btn { display: none; }
 /* Phones in the game: no credit line over the street (it is in Settings:
