@@ -49,7 +49,7 @@ function ask({ c, bag, t, toast }) {
       b.onclick = async () => {
         if (bag.fullFor?.({ kind: 'gift', g: 'mat', c: k, name: name.textContent, icon: '🎆' })) { toast(t('level.prize.full')); return; }
         row.querySelectorAll('button').forEach((o) => { o.disabled = true; });
-        const res = await c.rpc('level_prize_pick', { p_kind: KIND, p_c: k }).catch((e) => ({ error: e }));
+        const res = await Promise.resolve(c.rpc('level_prize_pick', { p_kind: KIND, p_c: k })).catch((e) => ({ error: e })); // (an rpc is only a thenable: no .catch of its own)
         if (res?.error || !res?.data) { toast(t('level.prize.later')); close(false); return; }
         const got = res.data.c;
         if (!res.data.again) bag.add({ kind: 'gift', sips: 1, name: t('level.prize.mat' + got), icon: '🎆', g: 'mat', c: got, op: res.data.op });
