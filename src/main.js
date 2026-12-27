@@ -957,7 +957,11 @@ const roadGraph = new RoadGraph(map.roads.filter((r) => !r.base)); // (the base 
 // Walking routes around walls: a grid of the 1.4 km round the walker
 // (core/nav-window.js), built the first time a route is needed; to a farther
 // place the grid leads round the walls to the streets that go there. 1.5 m cells: 2 m cells closed Bukchon's alleys.
-const nav = createNavWindow((b) => new NavGrid(collision.polys.map((q) => q.p), map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] }), bounds);
+const nav = createNavWindow((b) => {
+  const g = new NavGrid(collision.polys.map((q) => q.p), map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] });
+  g.hills(nanji.tops, nanji.ways, (x, z) => !collision.blocked(x, z, PLAYER_R));
+  return g;
+}, bounds);
 const routePlanner = createRoutePlanner(nav, roadGraph);
 function planRoute(ax, az, bx, bz) {
   const poly = routePlanner.plan(ax, az, bx, bz);
@@ -7465,7 +7469,7 @@ function askStoryLevel() {
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a person who can't be finished: the operator's error list)
-  landmark: (type) => map.landmarks.find((l) => l.type === type), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
+  landmark: (type) => map.landmarks.find((l) => l.type === type), placeData: (id) => map.quarterPlaces?.find((p) => p.id === id)?.data, groundY: (x, z) => streetY(x, z), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),

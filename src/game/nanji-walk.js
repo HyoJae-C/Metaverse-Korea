@@ -16,6 +16,7 @@
 //   const nanji = createNanjiWalk({ landmarks, collision, scene, seats });
 //   nanji.y(x, z)      ground height on the hill (0 off it)
 //   nanji.update(p, dt) every frame on the street
+//   nanji.tops, .ways  their level tops and ways up, for the walking routes (core/nav-grid.js hills)
 //   nanji.group        what loaded (main.js FarCull), or null
 import { skyparkHeight, skyparkBox } from '../core/skypark-ground.js';
 
@@ -25,15 +26,18 @@ export function createNanjiWalk({ landmarks = [], collision = null, scene = null
   const l = landmarks.find((q) => q.type === 'skypark');
   const camp = landmarks.find((q) => q.type === 'nanjicamp');
   const real = landmarks.find((q) => q.type === 'nanjiparks');
-  if (!l) return { y: () => 0, update() {}, group: null, landmark: null };
+  if (!l) return { y: () => 0, update() {}, group: null, landmark: null, tops: [], ways: [] };
   const more = landmarks.filter((q) => q.type === 'placehill'); // (the hills of game/quarter-places.js, kept like Noeul Park's)
   const hills = [l, real?.hill, ...more].filter(Boolean).map((h) => { const [bx0, bz0, bx1, bz1] = skyparkBox(h); return { h, x0: h.x + bx0, z0: h.z + bz0, x1: h.x + bx1, z1: h.z + bz1 }; });
   const y = (x, z) => { for (const { h, x0, z0, x1, z1 } of hills) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) { const v = skyparkHeight(h, x - h.x, z - h.z); if (v) return v; } return 0; };
   // The top and the ways up: decks through the hill's blocker.
+  const tops = [], ways = [];
   for (const { h } of hills) {
     const W = ([x, z]) => [h.x + x, h.z + z];
-    collision?.addDeck(h.top.map(W));
+    tops.push(h.top.map(W));
+    collision?.addDeck(tops.at(-1));
     for (const t of h.trails) {
+      ways.push(t.p.map(W));
       for (let i = 1; i < t.p.length; i++) {
         const a = W(t.p[i - 1]), b = W(t.p[i]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (len < 0.01) continue;
@@ -50,7 +54,7 @@ export function createNanjiWalk({ landmarks = [], collision = null, scene = null
   };
   let park = null, loading = false, grounds = null, coming = false;
   return {
-    y,
+    y, tops, ways,
     landmark: l,
     update(p, dt) {
       if (grounds) grounds.update(p, dt);
