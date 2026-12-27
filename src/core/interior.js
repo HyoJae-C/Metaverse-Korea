@@ -56,6 +56,7 @@ import { buildCulture } from './culture.js';
 import { buildPhotoShow, ROOM_PHOTO } from './photo-show.js';
 import { buildMemorial, ROOM_MEMORIAL } from './war-memorial.js';
 import { ROOM_DOME } from './dome-outside.js';
+import { ROOM_GOCHEOK } from './gocheok-show.js';
 import { ACTIVITY_ROOMS, decorateActivityRoom } from './activity-rooms.js';
 import { decorateLiveCafe } from './live-cafe-room.js';
 import { decorateBoardCafe } from './board-cafe-room.js';
@@ -95,6 +96,7 @@ export const ROOM_SIZES = {
   pool: POOL_ROOM, // Olympic Park Pool (see pool-hall.js)
   memorial: ROOM_MEMORIAL, // the War History Museum's exhibition floor (see war-memorial.js)
   dome: ROOM_DOME, // Modu Ballpark, the baseball stadium (see dome.js)
+  gocheok: ROOM_GOCHEOK, // Gocheok Sky Dome's concert hall (see gocheok-hall.js)
   aquarium: AQUA_ROOM, // KONEXT Aquarium (see aquarium.js)
   zoosea: SEA_ROOM, // the zoo's Sea Animals hall (see zoo-sea-hall.js)
   greenhouse: { w: 45.6, d: 45.6, h: 14 }, themegarden: { w: 106, d: 68, h: 14, x0: -76, x1: 30, z0: -34, z1: 34 }, // Seoul Botanic Park (see botanic-rooms.js)
@@ -255,6 +257,10 @@ function dartboardTexture() {
 let domeBuilder = null;
 export const setDomeBuilder = (fn) => { domeBuilder = fn; };
 export const needsDome = (store) => store?.workshop === 'dome' && !domeBuilder;
+// Gocheok Sky Dome's concert hall (gocheok-hall.js) the same way.
+let gocheokBuilder = null;
+export const setGocheokBuilder = (fn) => { gocheokBuilder = fn; };
+export const needsGocheok = (store) => store?.workshop === 'gocheok' && !gocheokBuilder;
 // Modu Land (themepark.js, with its coaster and bumper rink) the same way.
 let parkBuilder = null;
 export const setParkBuilder = (fn) => { parkBuilder = fn; };
@@ -275,6 +281,7 @@ export function buildInterior(store) {
   if (store.workshop === 'themepark') return parkBuilder(store, ROOM, EXIT);
   if (store.workshop === 'pool') return buildPoolHall(store, ROOM, EXIT);
   if (store.workshop === 'dome') return domeBuilder(store, ROOM, EXIT);
+  if (store.workshop === 'gocheok') return gocheokBuilder(store);
   if (store.workshop === 'haunted-house') return buildHauntedHouse(store, ROOM, EXIT);
   if (store.workshop === 'cathedral') return buildCathedralHall(store, ROOM, EXIT);
   if (store.workshop === 'opera') return buildOperaHall(store, ROOM, EXIT);

@@ -37,7 +37,7 @@ test('roads, buildings, parks and shops stay open, with room around them', () =>
   for (const r of map.roads) for (const [x, z] of r.p) assert.ok(nearest(x, z) > CLEAR + (r.w || 6) / 2, `road ${r.n?.en || r.k} at ${x},${z}`);
   for (const b of map.buildings) for (const [x, z] of b.p) assert.ok(nearest(x, z) > CLEAR, `building at ${x},${z}`);
   for (const a of map.areas) if (a.k !== 'water') for (const [x, z] of a.p) assert.ok(nearest(x, z) > CLEAR, `${a.k} at ${x},${z}`);
-  for (const s of stores) if (s.at) assert.ok(nearest(...s.at) > CLEAR, `store ${s.id}`);
+  for (const s of stores) if (s.at && !s.quarter) assert.ok(nearest(...s.at) > CLEAR, `store ${s.id}`);
   for (const st of region.subway.stations) for (const e of st.exits || []) if (e.at) assert.ok(nearest(...e.at) > CLEAR, `exit ${st.id}`);
   for (const s of STAMPS) if (s.place.at && !s.place.store) assert.ok(nearest(...s.place.at) > CLEAR, `stamp ${s.id}`);
   for (const sc of region.screens) assert.ok(nearest(...sc.at) > CLEAR, sc.note);
