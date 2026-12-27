@@ -105,13 +105,13 @@ export class Merge3dRound extends MergeRound {
       this.cam.aspect = w / h;
       // the whole table in view whatever the shape: back off until its near corners fit
       const fit = () => {
-        this.cam.lookAt(0, 0, -BOX_H * 0.46);
+        this.cam.lookAt(0, 0, -BOX_H * 0.42);
         this.cam.updateMatrixWorld();
-        const near = new THREE.Vector3(BOX_W / 2 + 0.45, 0, 0.5).project(this.cam), far = new THREE.Vector3(BOX_W / 2 + 0.45, RAIL + 1.6, -BOX_H - 0.3).project(this.cam);
+        const near = new THREE.Vector3(BOX_W / 2 + 0.45, 0, 0.5).project(this.cam), far = new THREE.Vector3(BOX_W / 2 + 0.45, RAIL + 0.9, -BOX_H - 0.3).project(this.cam);
         return Math.abs(near.x) < 0.97 && near.y > -0.95 && far.y < 0.95 && Math.abs(far.x) < 0.97;
       };
-      this.cam.position.set(0, 4.2, 2.2);
-      for (let i = 0; i < 60 && !fit(); i++) { this.cam.position.y += 0.3; this.cam.position.z += 0.2; }
+      this.cam.position.set(0, 3.4, 2.4);
+      for (let i = 0; i < 80 && !fit(); i++) { this.cam.position.y += 0.2; this.cam.position.z += 0.24; }
     }
     const warn = this.st.over / FULL_MS;
     this.line.material.color.set(warn > 0 ? 0xff4646 : 0xffffff);

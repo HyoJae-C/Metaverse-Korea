@@ -35,6 +35,8 @@
   .m3-full .mg-game > .mg-box { grid-column: 2; grid-row: 1 / -1; width: auto; min-width: 0; height: min(calc(100dvh - 60px), calc((100vw - 300px) * 8.4 / 7.5)); align-self: center; }
 }
 /* The 3D table (ui/merge3d-ui.js): the picture draws its own walls. */
-.mg-box.mg-3d { border: 0; border-radius: 14px; box-shadow: none; background: radial-gradient(90% 70% at 50% 30%, #0c6672, #032229); }
+.mg-box.mg-3d { aspect-ratio: 5 / 7; width: min(100%, calc((100dvh - 300px) * 0.714)); border: 0; border-radius: 14px; box-shadow: none; background: radial-gradient(90% 70% at 50% 30%, #0c6672, #032229); }
 .mg-pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 900; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 6px #000; animation: mg-pop 0.8s ease-out forwards; }
 @keyframes mg-pop { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -46px; } }
+@media (max-height: 640px) { .mg-box.mg-3d { width: min(100%, calc((100dvh - 230px) * 0.714)); } }
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) { .m3-full .mg-game > .mg-box.mg-3d { width: auto; } }
