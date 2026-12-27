@@ -14,6 +14,7 @@ import { lendHeld } from '../core/held.js';
 import { GocheokSound } from '../core/gocheok-sound.js';
 import * as S from '../core/gocheok-show.js';
 import { GOCHEOK_TEXT as T } from '../data/gocheok-text.js';
+import { lineAt } from '../data/gocheok-lyrics.js';
 
 const COMBO = 8, STICK_S = 6; // taps in a row for a wave; how long a stick stays up after a tap (s)
 const RIPPLE = { speed: 20, near: 26, hall: 110 }; // m/s, and how far a tap's and a wave's ring of light goes
@@ -222,10 +223,10 @@ export function createGocheokConcert(game) {
   }
 
   // ---- The lyrics ----
-  // The line being sung, under the stage (only for a song whose lines are timed, SONGS lines), or said between the songs.
+  // The line being sung, under the stage (only for a song whose lines are timed, data/gocheok-lyrics.js), or said between the songs.
   let cap = null;
   function caption() {
-    const w = S.wordsAt(st), line = w ? `${nameOf(w.who)}: ${L(T[w.key])}` : st.part === 'song' && S.SONGS[st.song].lines?.findLast(([at]) => st.pt >= at)?.[1];
+    const w = S.wordsAt(st), line = w ? `${nameOf(w.who)}: ${L(T[w.key])}` : st.part === 'song' && lineAt(S.SONGS[st.song].id, st.pt);
     if (!line) { cap?.remove(); cap = null; return; }
     if (!cap) { cap = document.createElement('p'); cap.id = 'gocheok-line'; game.hud.append(cap); }
     if (cap.textContent !== line) cap.textContent = line;

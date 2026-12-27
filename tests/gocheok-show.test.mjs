@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as S from '../src/core/gocheok-show.js';
 import { GOCHEOK_TEXT } from '../src/data/gocheok-text.js';
+import { LYRICS, lineAt } from '../src/data/gocheok-lyrics.js';
 
 const each = (opt, fn, step = 0.5) => { for (let t = 0; t < S.CYCLE * S.SETS.length; t += step) fn(S.showAt(S.CYCLE * 1000 + t, opt), t); };
 
@@ -38,6 +39,16 @@ test('the songs: each has its file, and its parts fill it', () => {
   const fire = S.SONGS[0], bar = 240 / fire.bpm;
   assert.ok(S.darkAt(fire, 2) && !S.darkAt(fire, 5));
   assert.ok(Math.abs(fire.first + 2 * bar - fire.dark[0][1]) < 0.03);
+});
+
+test('the lyrics: in order, inside their song, gone while the band plays alone', () => {
+  for (const [id, lines] of Object.entries(LYRICS)) {
+    const song = S.SONGS.find((s) => s.id === id);
+    lines.forEach(([at, text], i) => assert.ok(text && at < song.seconds && at > (lines[i - 1]?.[0] ?? 0), `${id} ${i}`));
+  }
+  assert.equal(lineAt('fire', 3), null);
+  assert.equal(lineAt('fire', 7), 'Three, two, one — 불을 켜!');
+  assert.equal(lineAt('fire', 125), null);
 });
 
 test('all three songs in every show, the next one introduced', () => {
