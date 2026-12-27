@@ -1462,20 +1462,30 @@ the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
   centre, the forest school and the research greenhouse (plain and unnamed;
   you cannot go in). Magokjungang 10-ro is within 10 m; the bigger roads round
   the garden come from the base map.
-- **The greenhouse is the one size exception** (Yozi 2026-11-21: "땅 1/4, 온실
-  50% 오픈형"): 45.6 m across instead of 22.8 m, and its middle is 10 m
-  north-west of the real one so the glass stays 4 m off Magokdong-ro's kerb.
-  It is an open building on the street: no room, you walk in through two
-  doorways (`src/game/botanic-near.js` in the first download,
-  `src/game/botanic-site.js` loaded near).
+- **The garden and the greenhouse are rooms** (Yozi 2026-12-27; before, the
+  greenhouse was an open building on the street). The street shows a **lid**
+  (`src/core/botanic-lid.js`: its outline, gates and what it takes off the
+  map; `src/core/botanic-lid-model.js`: a hedge, flower hills, trees), always
+  in bloom, and the greenhouse at its real place and size as closed glass
+  (`src/core/greenhouse-shell.js`). The Open Forest, the west walk, the
+  station exits and the Cactus House stay on the street.
+- **Ways in:** three garden gates (the Theme Garden's, Magongnaru Station's
+  side, the lake's side: store `seoul-botanic-garden`, `at` and `doors`) and
+  the greenhouse's own door on Magokdong-ro. You may leave by another gate
+  than you came in by, and a door in the garden leads on into the greenhouse
+  (`src/game/botanic-near.js`).
+- **The garden** (`src/core/theme-garden.js`) is made up and bigger than 1/4.
+  Its hour, clouds, rain and snow are the street's; under the greenhouse's
+  glass only the light is (`openSky`, `botanic.sky`).
 - **Made up** (`meta.approx`): the greenhouse's size, place, doors and the
   path round it; its support building is left out; everything planted (trees,
   flower beds, reeds outside; all of the inside); the Information Center (on
   the real visitor centre's spot); Magokjungang 10-ro as one road.
-- **Inside the greenhouse** (`src/core/botanic-layout.js`): a lily pond, a
-  ring of low beds, a wide walk, tall beds against the glass, and four walks
+- **Inside the greenhouse** (`src/core/botanic-layout.js`, drawn by
+  `src/core/greenhouse-room.js`): a waterfall in a pond, a ring of low beds, a wide walk, tall beds against the glass, and four walks
   through them. The half by the main door is tropical, the far half
-  Mediterranean. Merged per colour: the whole place is about 30 draw calls.
+  Mediterranean. Leaves and flowers are
+  drawn cards, one InstancedMesh a kind (`src/core/garden-kit.js`).
 - **Pot plants for the home** (`src/core/house-plants.js`, store
   `seoul-botanic-greenhouse`): ten pieces of furniture sold from stands on the
   beds' edge, bought through the usual product sheet (receipt as for any
@@ -1491,7 +1501,8 @@ the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
   The field's flowers follow `SEASON` (`FIELD_FLOWERS` in
   `src/game/botanic-site.js`: tulips, hydrangeas, cosmos, silver grass). The
   real path over the lake has footbridge rails; a made-up lookout deck goes
-  9 m out over the lake; a white photo frame stands in the biggest field.
+  9 m out over the lake; a white photo frame stands in the biggest field. (All
+  this is the map's data; what lies under the lid is taken off the street.)
 - **The Cactus & Succulent House** (stores.json `botanic-cactus-house`, made
   up): a shop door on the forest school's real building. Its room
   (`src/core/cactus-house.js`, with the room builder) has a sand island of big
@@ -1500,12 +1511,13 @@ the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
 - **Magongnaru Station** (Line 9, 905) at the garden's west edge: exits at the
   real 3 and 4, moved onto open ground inside the garden
   (`stationExits()` in the script). The stamp stand is outside the
-  greenhouse's main door. The land round Magok is still closed, and the boat
+  greenhouse's street door. The land round Magok is still closed, and the boat
   taxi's Magok pier is not built.
 - `tests/magok.test.mjs` checks the real outlines, the exception and its
   notes, that every stand can be walked to from the door, and the shop.
-  `tests/e2e/botanic.mjs` walks in and buys a monstera (`DAY=1` for daytime
-  pictures).
+  `tests/botanic-lid.test.mjs` checks the lid, and that every gate can be
+  walked to; `tests/e2e/botanic.mjs` goes in, buys a monstera and leaves by
+  another gate (`DAY=1` for daytime pictures).
 ## Gimpo Airport (Gangseo-gu)
 
 `scripts/build-gimpo.mjs` (data `scripts/data/gimpo-osm.json`, OpenStreetMap)

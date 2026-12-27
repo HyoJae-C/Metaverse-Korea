@@ -97,6 +97,7 @@ export const ROOM_SIZES = {
   dome: ROOM_DOME, // Modu Ballpark, the baseball stadium (see dome.js)
   aquarium: AQUA_ROOM, // KONEXT Aquarium (see aquarium.js)
   zoosea: SEA_ROOM, // the zoo's Sea Animals hall (see zoo-sea-hall.js)
+  greenhouse: { w: 45.6, d: 45.6, h: 14 }, themegarden: { w: 106, d: 68, h: 14, x0: -76, x1: 30, z0: -34, z1: 34 }, // Seoul Botanic Park (see botanic-rooms.js)
   zoo: ZOO_PARK_ROOM, // Children's Grand Park's zoo, the grounds (see zoo-park.js)
   cathedral: ROOM_CATHEDRAL, // inside Myeongdong Cathedral (see cathedral-hall.js)
   opera: ROOM_OPERA, concert: ROOM_CONCERT, // the Opera Theater in Seoul Arts Center's Opera House (see opera-hall.js)
@@ -260,6 +261,9 @@ export const setParkBuilder = (fn) => { parkBuilder = fn; };
 export const needsPark = (store) => store?.workshop === 'themepark' && !parkBuilder;
 // The zoo (zoo-park.js: the grounds, and the Sea Animals hall inside) too.
 let zooBuilders = null;
+let gardenBuilders = null; // (Seoul Botanic Park's garden and greenhouse: core/botanic-rooms.js)
+export const setGardenBuilders = (m) => { gardenBuilders = m; };
+export const needsGarden = (store) => (store?.workshop === 'themegarden' || store?.workshop === 'greenhouse') && !gardenBuilders;
 export const setZooBuilders = (m) => { zooBuilders = m; };
 export const needsZoo = (store) => (store?.workshop === 'zoo' || store?.workshop === 'zoo-sea') && !zooBuilders;
 
@@ -288,6 +292,8 @@ export function buildInterior(store) {
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);
   if (store.workshop === 'escape') return (ESCAPE_BUILD[store.escapeRoom] || buildEscapePress)(store, ROOM, EXIT);
   if (store.workshop === 'aquarium') return buildAquarium(store, ROOM, EXIT);
+  if (store.workshop === 'themegarden') return gardenBuilders.buildThemeGarden(store, ROOM);
+  if (store.workshop === 'greenhouse') return gardenBuilders.buildGreenhouseRoom(store, ROOM);
   if (store.workshop === 'zoo-sea') return zooBuilders.buildSeaHall(store, ROOM, EXIT);
   if (store.workshop === 'zoo') return zooBuilders.buildZooPark(store, ROOM, ZOO_PARK_EXIT);
   if (store.category === 'park') return buildPark(store, ROOM, EXIT);

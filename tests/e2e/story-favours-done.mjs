@@ -54,7 +54,6 @@ try {
       if (!place) return { id, k, err: 'no place for ' + JSON.stringify(task) };
       const where = { x: place.x, z: place.z };
       if (task.s === 'myeongdong-night-carts') { const site = window.__mk.nightCarts()[0]; if (site?.spots?.[0]) { where.x = site.spots[0][0] + 1; where.z = site.spots[0][1] + 1; } }
-      if (task.s === 'seoul-botanic-greenhouse') { const l = window.__mk.botanic.landmark; where.x = l.x; where.z = l.z + 2; } // (no door: walking in under the glass is the visit)
       window.__mk.goto(where.x + 1, where.z + 1);
       return { id, k, task: JSON.stringify(task), store: task.t === 'visit' ? task.s : null, x: Math.round(where.x), z: Math.round(where.z) };
     }, [id, k]);

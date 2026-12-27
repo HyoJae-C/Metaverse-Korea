@@ -1,7 +1,7 @@
-// End-to-end check: Seoul Botanic Park. The greenhouse loads near its place,
-// you walk in through the main doorway (no room: it is on the street), stand
-// by a pot stand, look at the plant, buy it, and find it in your bag as a
-// piece for your home. The rare stands are at the far end of the main walk.
+// End-to-end check: Seoul Botanic Park. In by the garden's station gate,
+// through its door into the greenhouse, a pot plant bought for your home, back
+// out to the garden and off by the lake gate; the greenhouse's own street
+// door; snow in the garden and none under the glass.
 //   npm run build && npx vite preview --port 4173 &
 //   node tests/e2e/botanic.mjs http://localhost:4173/ [screenshot dir]   (DAY=1: daytime pictures)
 import { chromium } from 'playwright';
@@ -14,7 +14,7 @@ const R = new URL('../../public/regions/another-seoul/', import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, R)));
 const [ox, oz] = read('region.json').districts.find((d) => d.id === 'magok').offset;
 const l = read('districts/magok.json').landmarks.find((q) => q.type === 'botanic');
-const gx = l.x + ox, gz = l.z + oz, main = l.doors.find((d) => d.main);
+const gx = l.real[0] + ox, gz = l.real[1] + oz;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'botanic');
@@ -23,7 +23,7 @@ if (process.env.DAY) await ctx.addInitScript(() => {
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 });
-// Today's first mission is "visit the greenhouse": walking in under the glass must count (there is no door).
+// Today's first mission is "visit the greenhouse": going in from the garden must count.
 await ctx.addInitScript(() => {
   const d = new Date(), p = (n) => String(n).padStart(2, '0'), day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   if (!localStorage.getItem('mk.daily')) localStorage.setItem('mk.daily', JSON.stringify({ day, missions: [{ type: 'visit', target: 'seoul-botanic-greenhouse', need: 1, id: 'visit:seoul-botanic-greenhouse', n: 0 }], bonus: false, streak: 1, last: day, total: 0 }));
@@ -41,97 +41,102 @@ const shot = async (name) => { if (S) await page.screenshot({ path: `${S}/${name
 const wait = (ms) => page.waitForTimeout(ms);
 const label = () => page.evaluate(() => document.getElementById('action-btn')?.textContent || '');
 
-// Outside the main door.
-const out = (r, da = 0) => [gx + Math.cos(main.a + da) * r, gz + Math.sin(main.a + da) * r];
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), out(l.r + 14));
+// Outside, at the garden's station gate: the lid, and a button to go in.
+const { GATES, GLASS_DOOR, inLid } = await import('../../src/core/botanic-lid.js');
+const at = (q) => [q[0] + ox, q[1] + oz], here = () => page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
+const act = async (text) => { await page.waitForFunction((t) => (document.getElementById('action-btn')?.textContent || '').includes(t), text, { timeout: 10000 }); await page.click('#action-btn'); };
+const room = (id) => page.waitForFunction((k) => (k ? __mk.room().id === k : __mk.room().mode === 'street'), id, { timeout: 30000 });
+const station = GATES[1], lake = GATES[2];
+await page.evaluate(([x, z]) => __mk.goto(x, z, 0), at(station.ring));
 await page.waitForFunction(() => !!__mk.botanic?.group, null, { timeout: 30000 });
-assert(true, 'the greenhouse loaded near');
+assert(true, 'the park loaded near');
+await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.25, dist: 8 }), station.ry);
 await wait(2500);
-await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.16, dist: 15 }), Math.atan2(Math.cos(main.a), Math.sin(main.a)));
-await wait(1500);
-await shot('1-main-door');
-console.log('outside render', JSON.stringify(await page.evaluate(() => __mk.renderInfo?.())));
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), out(l.r + 46, -0.5));
-await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.5, dist: 46 }), Math.atan2(Math.cos(main.a - 0.5), Math.sin(main.a - 0.5)));
-await wait(1500);
-await shot('2-from-the-lake-side');
-
-// In through the doorway on foot: nothing in the way, and still on the street.
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), out(l.r + 3));
-await page.evaluate((ry) => __mk.face(ry), Math.atan2(-Math.cos(main.a), -Math.sin(main.a)));
+await shot('1-station-gate');
+const outside = await page.evaluate(() => __mk.renderInfo());
+console.log('outside render', JSON.stringify(outside));
+assert(outside.frameTris < 130000 && outside.calls < 200, 'the street by the gate stays light');
+// The lid is solid: walking at the hedge beside the gate stops at it.
+await page.evaluate(([x, z]) => __mk.goto(x, z, 0), at([-88, 30]));
+await page.evaluate((ry) => { __mk.cam({ yaw: ry + Math.PI, pitch: 0.3, dist: 8 }); __mk.face(ry); }, Math.PI / 2);
 await wait(500);
-await page.keyboard.down('w'); await wait(5500); await page.keyboard.up('w');
-const walked = await page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
-assert(Math.hypot(walked[0] - gx, walked[1] - gz) < l.r - 4, `walked in through the door (${walked.map((v) => v.toFixed(1))}, ${(Math.hypot(walked[0] - gx, walked[1] - gz)).toFixed(1)} m from the middle)`);
-assert(await page.evaluate(() => __mk.room().mode === 'street'), 'inside the greenhouse is still the street');
-const visit = await page.evaluate(() => __mk.missions().find((m) => m.target === 'seoul-botanic-greenhouse'));
-assert(visit && visit.n === 1, `walking in counts as the visit for a daily mission (${JSON.stringify(visit)})`);
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), out(l.r - 6));
-await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.2, dist: 7 }), Math.atan2(Math.cos(main.a), Math.sin(main.a)));
-await wait(1500);
-await shot('3-inside-from-the-door');
-console.log('inside render', JSON.stringify(await page.evaluate(() => __mk.renderInfo?.())));
+await page.keyboard.down('w'); await wait(4000); await page.keyboard.up('w');
+const wall = await here();
+assert(!inLid(wall[0] - ox, wall[1] - oz), `the hedge stops me (${wall.map((v) => v.toFixed(1))})`);
 
-// A pot stand: look, buy, and it is in the bag.
-const stands = await page.evaluate(() => __mk.botanic.site.products.map((p) => ({ id: p.product.id, item: p.product.furniture, rare: p.rare, price: p.product.price, x: p.pos.x, z: p.pos.z, at: p.at })));
-assert(stands.length === 10 && stands.filter((s) => s.rare).length === 5, 'ten pot stands, five of them rare');
-const first = stands.find((s) => s.item === 'plant-monstera');
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), [first.x, first.z]);
-await page.waitForFunction(() => (document.getElementById('action-btn')?.textContent || '').includes('👀'), null, { timeout: 10000 });
-console.log('action:', await label());
-await page.evaluate((s) => __mk.cam({ yaw: Math.atan2(s.x - s.at[0], s.z - s.at[1]), pitch: 0.25, dist: 5 }), first);
-await wait(1200);
-await shot('4-everyday-stand');
-await page.click('#action-btn');
+// In by the station gate, across the garden, into the greenhouse.
+await page.evaluate(([x, z]) => __mk.goto(x, z, 0), at(station.ring));
+await act('🚪');
+await room('seoul-botanic-garden');
+await wait(2500);
+await shot('2-garden');
+const inside = { r: await page.evaluate(() => __mk.renderInfo()) };
+console.log('garden render', JSON.stringify(inside.r));
+assert(inside.r.frameTris < 150000 && inside.r.calls < 300, 'the garden is inside the room budget');
+await page.evaluate(() => { __mk.goto(0, -28.5, 0); });
+await act('🌴');
+await room('seoul-botanic-greenhouse');
+await wait(2500);
+await shot('3-greenhouse');
+const glass = await page.evaluate(() => __mk.renderInfo());
+console.log('greenhouse render', JSON.stringify(glass));
+assert(glass.frameTris < 150000 && glass.calls < 300, 'and so is the greenhouse');
+const visit = await page.evaluate(() => __mk.missions().find((m) => m.target === 'seoul-botanic-greenhouse'));
+assert(visit && visit.n === 1, `going in counts as the visit for a daily mission (${JSON.stringify(visit)})`);
+
+// A pot plant: look, buy, and it is in the bag.
+await page.evaluate(() => __mk.product(0));
 await page.waitForSelector('#product-panel:not([hidden])', { timeout: 10000 });
 await wait(600);
-await shot('5-buy-sheet');
-// Buy it: the "Spend ₩…?" sheet, then it is in the bag as a piece for the home.
+await shot('4-buy-sheet');
 const buy = await page.evaluate(() => [...document.querySelectorAll('#product-panel button')].filter((b) => !b.hidden && b.offsetParent && /18,000/.test(b.textContent)).map((b) => b.id)[0]);
 await page.click('#' + buy);
 await page.click('.spend-ask:not([hidden]) .primary', { timeout: 5000 }).catch(() => {});
 await page.waitForFunction(() => __mk.owns('plant-monstera'), null, { timeout: 8000 }).catch(() => {});
 assert(await page.evaluate(() => __mk.owns('plant-monstera')), 'bought the monstera: it is in the bag');
-const rare = stands.find((s) => s.item === 'plant-baobab');
-assert(Math.hypot(rare.x - first.x, rare.z - first.z) > 18, 'the rare stands are across the greenhouse from the door');
 if (!(await page.isHidden('#product-panel'))) await page.keyboard.press('Escape');
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), [rare.x, rare.z]);
-await page.evaluate((s) => __mk.cam({ yaw: Math.atan2(s.x - s.at[0], s.z - s.at[1]) + 0.5, pitch: 0.3, dist: 9 }), rare);
-await wait(1500);
-await shot('6-rare-stands');
-// From the pond, looking round.
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), [gx + 4.2, gz]);
-await page.evaluate(() => __mk.cam({ yaw: 2.2, pitch: 0.12, dist: 5 }));
-await wait(1200);
-await shot('7-by-the-pond');
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), [gx, gz + 80]);
-await page.evaluate(() => __mk.cam({ yaw: 0, pitch: 0.75, dist: 90 }));
-await wait(2000);
-await shot('8-park-from-above');
-assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
-// The garden: the flower field, the lookout deck over the lake, a bench, the stamp.
-const big = l.fields.reduce((a, b) => (b.length > a.length ? b : a)), fc = [big.reduce((t, q) => t + q[0], 0) / big.length + gx, big.reduce((t, q) => t + q[1], 0) / big.length + gz];
-await page.evaluate(([x, z]) => __mk.goto(x, z + 5, 0), fc);
-await page.evaluate(() => __mk.cam({ yaw: 2.4, pitch: 0.42, dist: 30 }));
-await wait(2000);
-await shot('9-flower-field');
-console.log('field render', JSON.stringify(await page.evaluate(() => __mk.renderInfo?.())));
-const [da, db] = l.deck.map(([x, z]) => [x + gx, z + gz]);
-await page.evaluate(([x, z]) => __mk.goto(x, z, 0), da);
-await page.evaluate((ry) => { __mk.cam({ yaw: ry + Math.PI, pitch: 0.3, dist: 10 }); __mk.face(ry); }, Math.atan2(db[0] - da[0], db[1] - da[1])); // (the camera behind me: W walks away from it)
-await wait(600);
-await page.keyboard.down('w'); await wait(3200); await page.keyboard.up('w');
-const onDeck = await page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
-assert(Math.hypot(onDeck[0] - db[0], onDeck[1] - db[1]) < 4, `walked out along the deck over the lake (${Math.hypot(onDeck[0] - db[0], onDeck[1] - db[1]).toFixed(1)} m from its end)`);
-await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.3, dist: 14 }), Math.atan2(db[0] - da[0], db[1] - da[1]) + 0.7);
+// Back to the garden by the same door, and out by the lake gate.
+await page.evaluate(() => __mk.goto(0, 21, 0));
+await act('🌷');
+await room('seoul-botanic-garden');
+assert(true, 'back in the garden');
+await page.evaluate(() => __mk.goto(-49, -28.4, 0));
+await act('🚪');
+await room(null);
+await wait(800);
+const left = await here();
+assert(Math.hypot(left[0] - ox - lake.ring[0], left[1] - oz - lake.ring[1]) < 4, `out at the lake gate, not where I came in (${left.map((v) => v.toFixed(1))})`);
+
+// The greenhouse's own door on the street: in, and out to the street again.
+const own = [gx + Math.cos(GLASS_DOOR.a) * GLASS_DOOR.ring, gz + Math.sin(GLASS_DOOR.a) * GLASS_DOOR.ring];
+await page.evaluate(([x, z]) => __mk.goto(x, z, 0), own);
+await page.evaluate((yaw) => __mk.cam({ yaw, pitch: 0.25, dist: 9 }), Math.PI / 2 - GLASS_DOOR.a);
 await wait(1500);
-await shot('10-lake-deck');
-await page.evaluate((ry) => __mk.cam({ yaw: ry + Math.PI, pitch: 0.3, dist: 10 }), Math.atan2(db[0] - da[0], db[1] - da[1]));
-await wait(600);
-await page.keyboard.down('w'); await wait(2500); await page.keyboard.up('w');
-const stopped = await page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
-assert(Math.hypot(stopped[0] - da[0], stopped[1] - da[1]) < Math.hypot(db[0] - da[0], db[1] - da[1]) + 1.2, 'the deck ends at its rail: no walking on into the water');
+await shot('5-greenhouse-door');
+await act('🚪');
+await room('seoul-botanic-greenhouse');
+await wait(800);
+await page.evaluate(() => __mk.goto(0, 21, 0));
+await act('🚪');
+await room(null);
+const again = await here();
+assert(Math.hypot(again[0] - own[0], again[1] - own[1]) < 4, 'and out by it');
+
+// Snow on the street: it lies in the garden too, and not under the glass.
+await page.evaluate(() => __mk.snow(1));
+await page.evaluate(() => __mk.enter('seoul-botanic-garden'));
+await room('seoul-botanic-garden');
+await wait(2500);
+await shot('6-garden-snow');
+assert(await page.evaluate(() => __mk.snow()) === 1, 'snow in the garden');
+await page.evaluate(() => __mk.enter('seoul-botanic-greenhouse'));
+await room('seoul-botanic-greenhouse');
+await wait(1500);
+assert(await page.evaluate(() => __mk.snow()) === 0, 'no snow under the glass');
+await page.evaluate(() => { __mk.snow(0); __mk.leave(); });
+await room(null);
+assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 
 // The streams: no walking through the water (only where a path crosses).
 {
@@ -194,24 +199,6 @@ assert(went, 'walked down exit 3 into Magongnaru Station');
 console.log('room:', JSON.stringify(await page.evaluate(() => { const r = __mk.room(); return { mode: r.mode, store: r.store?.id || r.id || null }; })));
 await wait(1500);
 await shot('12-in-the-station');
-// A snowy day (Yozi 2026-11-21): the snow settles on the park but not under the glass, and there is no snow to gather inside.
-await page.evaluate(() => __mk.leave?.());
-await wait(1500);
-await page.evaluate(([x, z]) => { __mk.snow(1); __mk.goto(x + 6, z + 3, 0); }, [gx, gz]);
-await page.waitForFunction(() => !!__mk.botanic?.group, null, { timeout: 30000 });
-await wait(12000); // (the cover pass runs every 10 s while there is snow)
-const snowy = await page.evaluate(() => { let dry = 0, wet = 0, white = 0; __mk.botanic.group.traverse((o) => { if (!o.isMesh) return; if (o.userData.noSnow) { dry++; if (o.material.userData.snowCover) wet++; } else if (o.material.userData.snowCover) white++; }); return { dry, wet, white }; });
-assert(snowy.dry > 10 && snowy.wet === 0, `nothing under the glass takes snow (${JSON.stringify(snowy)})`);
-assert(snowy.white > 3, 'the park outside does');
-await page.evaluate(([x, z]) => __mk.goto(x + 6, z + 3, 0), [gx, gz]);
-await wait(1200);
-const here = await page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
-assert(Math.hypot(here[0] - gx, here[1] - gz) < 10, 'standing in the greenhouse');
-assert(!(await label()).includes('❄️'), `no snowball to make inside: "${await label()}"`);
-await page.evaluate(([x, z]) => __mk.goto(x + 40, z + 30, 0), [gx, gz]);
-await page.waitForFunction(() => (document.getElementById('action-btn')?.textContent || '').includes('❄️'), null, { timeout: 8000 }).catch(() => {});
-assert((await label()).includes('❄️'), `outside there is: "${await label()}"`);
-await page.evaluate(() => __mk.snow(0));
 assert(errors.length === 0, 'no page errors at the end' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(process.exitCode ? 'FAILED' : 'OK');
