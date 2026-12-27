@@ -5,13 +5,14 @@
 // concourse between the lower and the upper stands. What the real inside
 // looks like is only roughly known: colours, rows and trusses are made up.
 //
-// The crowd is one InstancedMesh (a flat person each, 2 triangles) and their
-// light sticks another; the sticks' colours, waves and words are all done in
-// the shader, so thousands of them cost nothing on the CPU.
+// The crowd (core/gocheok-fans.js) is flat pictures of our own characters, one
+// InstancedMesh, and their light sticks another; the sticks' colours, waves
+// and words are all done in the shader.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from './character.js';
 import { canvasTex } from './three-kit.js';
+import { fanMeshes, FAN_LOOKS } from './gocheok-fans.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif';
 export const FLOOR_Y = -5.2;
@@ -57,68 +58,7 @@ function rod(a, b, r = 0.14) {
 }
 const roofY = (k) => 21 + 13 * Math.sqrt(Math.max(0, 1 - k * k)); // k: 0 the middle, 1 the wall
 
-// ---- The crowd ----------------------------------------------------------------
-const SWAY = `
-  vec3 up = vec3(0., 1., 0.);
-  vec4 at = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.);
-  vec3 side = normalize(cross(up, cameraPosition - at.xyz));
-  float hop = abs(sin(uTime * 3.14159 * 2. + aSeat.x * .7)) * uHop * (.5 + .5 * fract(aSeat.x * 7.3));`;
-// Room round you, and a clear line from the camera to you.
-const CLEAR = `
-  vec3 cm = uMe - cameraPosition; float cu = clamp(dot(at.xyz - cameraPosition, cm) / dot(cm, cm), 0., 1.);
-  if (distance(at.xz, uMe.xz) < 1.15 || distance(at.xz, (cameraPosition + cm * cu).xz) < .75 && distance(at.xyz, uMe) < 9.) { gl_Position = vec4(2., 2., 2., 1.); return; }`;
-function people(seats, u) {
-  const tex = canvasTex(64, 96, (g) => {
-    g.fillStyle = '#fff';
-    g.beginPath(); g.arc(30, 24, 14, 0, 7); g.fill();
-    g.beginPath(); g.moveTo(10, 96); g.quadraticCurveTo(8, 42, 30, 41); g.quadraticCurveTo(52, 42, 50, 96); g.fill();
-    g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(46, 54); g.lineTo(57, 14); g.stroke(); // the arm that holds the stick
-  });
-  const m = new THREE.ShaderMaterial({
-    uniforms: { ...u, map: { value: tex } }, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 aSeat; uniform float uTime, uHop; uniform vec3 uMe; varying vec2 vUv; varying vec3 vC; uniform vec3 uA;
-      void main() { ${SWAY} ${CLEAR} vUv = uv;
-        float lit = exp(-distance(at.xyz, vec3(0., -2., -24.)) / 26.);
-        vC = instanceColor * (.025 + .30 * lit) + uA * (.018 + .09 * lit);
-        gl_Position = projectionMatrix * viewMatrix * vec4(at.xyz + side * position.x + up * (position.y + hop * .16), 1.); }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vC;
-      void main() { if (texture2D(map, vUv).a < .5) discard; gl_FragColor = vec4(vC * (.55 + .6 * vUv.y), 1.); 
-      #include <colorspace_fragment>
-      }`,
-  });
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 1.38).translate(0, 0.69, 0), m, seats.length);
-  const C = ['#5a6377', '#8a5f66', '#d8d3ca', '#3f4654', '#7f8f6a', '#a99a83', '#4c5f8a', '#c79a9a'].map((c) => new THREE.Color(c)), o = new THREE.Matrix4();
-  seats.forEach((s, i) => { mesh.setMatrixAt(i, o.makeTranslation(s.x, s.y, s.z)); mesh.setColorAt(i, C[(i * 7 + (i >> 3)) % C.length]); });
-  mesh.frustumCulled = false; mesh.name = 'gocheok-crowd';
-  return mesh;
-}
-function sticks(seats, u) {
-  const tex = canvasTex(64, 64, (g) => {
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.2, 'rgba(255,255,255,.95)'); r.addColorStop(0.34, 'rgba(255,255,255,.32)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  });
-  const m = new THREE.ShaderMaterial({
-    uniforms: { ...u, map: { value: tex } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec4 aSeat; uniform float uTime, uHop, uWave, uWords; uniform vec3 uA, uB, uMe; varying vec2 vUv; varying vec3 vC;
-      void main() { ${SWAY} ${CLEAR} vUv = uv;
-        float swing = sin(uTime * 3.14159 + aSeat.x * .35) * .2;
-        float w = .5 + .5 * sin(aSeat.y * 3. + aSeat.z * .16 - uTime * 2.4);
-        vec3 c = mix(uA, uB, smoothstep(.25, .75, w) * uWave);
-        c *= .75 + .5 * fract(aSeat.x * 3.7);
-        if (aSeat.w > -.5) c = mix(c, mix(uA * .16, vec3(1.25, 1.05, .7), aSeat.w), uWords);
-        vC = c;
-        vec4 mv = viewMatrix * vec4(at.xyz + side * (.36 + swing) + up * (1.36 + hop * .16 - abs(swing) * .3), 1.);
-        float s = 1. + clamp(-mv.z / 60., 0., 1.) * .9 + max(aSeat.w, 0.) * uWords * .7; // (far ones stay big enough to see)
-        gl_Position = projectionMatrix * (mv + vec4(position.xy * s, 0., 0.)); }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vC;
-      void main() { float a = texture2D(map, vUv).a; gl_FragColor = vec4((vC + vec3(.55) * smoothstep(.85, 1., a)) * a, a); }`,
-  });
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 0.8), m, seats.length), o = new THREE.Matrix4();
-  seats.forEach((s, i) => mesh.setMatrixAt(i, o.makeTranslation(s.x, s.y, s.z)));
-  mesh.frustumCulled = false; mesh.name = 'gocheok-sticks'; mesh.renderOrder = 5;
-  return mesh;
-}
+// ---- The crowd (core/gocheok-fans.js) -----------------------------------------
 // Which seats of the upper stand facing the stage light up to write `text`.
 function wordSeats(text, rows, cols) {
   const c = document.createElement('canvas'); c.width = cols; c.height = rows;
@@ -130,7 +70,7 @@ function wordSeats(text, rows, cols) {
 function seating() {
   const seats = [], hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   let n = 0;
-  const put = (x, y, z, a, word = -1) => { n++; if (word < 0 && hash(n) < 0.07) return; seats.push({ x, y, z, seat: [hash(n + 9) * 20, a, z, word] }); };
+  const put = (x, y, z, a, sit, word = -1) => { n++; if (word < 0 && hash(n) < 0.07) return; seats.push({ x, y, z, seat: [hash(n + 9) * 20, a, z, word], kind: [Math.floor(hash(n + 5) * FAN_LOOKS.length), sit, hash(n + 3)] }); };
   const stand = (S, words) => {
     for (let r = 0; r < S.rows; r++) {
       const d = S.d0 + (r + 0.5) * S.depth, y = S.y0 + r * S.rise, cols = Math.round((A + B + 2 * d) * Math.PI / 0.95);
@@ -141,7 +81,7 @@ function seating() {
         if (!words && Math.abs(x) < 2.4 && z > 0) continue; // the way down from the door
         let w = -1;
         if (words && Math.abs(x) < 31 && z > 0) w = words(S.rows - 1 - r, Math.min(71, Math.max(0, Math.round(35.5 - x / 31 * 35))));
-        put(x, y, z, a, w);
+        put(x, y, z, a, 1, w);
       }
     }
   };
@@ -155,7 +95,7 @@ function seating() {
       if (Math.abs(jx) < RUNWAY.w / 2 + 1.1 && jz < B_STAGE.z) continue;
       if (Math.hypot(jx, jz - B_STAGE.z) < B_STAGE.r + 1.2) continue;
       if (Math.abs(Math.abs(jx) - 13) < 0.9 || Math.abs(jz - 13.5) < 0.9 || Math.abs(jz + 9) < 0.8) continue; // aisles between the pens
-      put(jx, FLOOR_Y, jz, Math.atan2(jx, jz));
+      put(jx, FLOOR_Y, jz, Math.atan2(jx, jz), 0);
     }
   }
   return seats;
@@ -168,7 +108,7 @@ export function buildGocheokHall() {
   scene.fog = new THREE.Fog('#141433', 60, 190);
   scene.add(new THREE.HemisphereLight(0x8d9bd8, 0x2a2440, 1.15));
   const key = new THREE.DirectionalLight(0xfff2e0, 2.1); key.position.set(6, 22, 26); scene.add(key); // (on the people near you and on stage)
-  const u = { uTime: { value: 0 }, uHop: { value: 1 }, uWave: { value: 1 }, uWords: { value: 0 }, uMe: { value: new THREE.Vector3(0, -99, 0) }, uA: { value: new THREE.Color('#ff4fa3') }, uB: { value: new THREE.Color('#4f8dff') } };
+  const u = { uTime: { value: 0 }, uBeat: { value: 0 }, uFill: { value: 1 }, uHouse: { value: 0 }, uOn: { value: 1 }, uFlash: { value: 0 }, uRip: { value: new THREE.Vector4(0, 0, 0, 0) }, uRipC: { value: new THREE.Color('#ffe27a') }, uHop: { value: 1 }, uWave: { value: 1 }, uWords: { value: 0 }, uMe: { value: new THREE.Vector3(0, -99, 0) }, uA: { value: new THREE.Color('#ff4fa3') }, uB: { value: new THREE.Color('#4f8dff') } };
 
   // Still parts, one mesh: floor, stands, concourse, roof trusses, stage.
   const still = [], add = (g, c) => still.push(tint(g, c));
@@ -245,17 +185,15 @@ export function buildGocheokHall() {
   for (let i = 0; i < 8; i++) beams.push({ m: beam((i - 3.5) * 5.2, FLOOR_Y + 18.3, front + 2, 20, 1.5, i % 2 ? '#ffd9a0' : '#c8a2ff', 0.4), i });
 
   // Seats, crowd and sticks.
-  const seats = seating(), attr = new THREE.InstancedBufferAttribute(new Float32Array(seats.flatMap((s) => s.seat)), 4);
-  const crowd = people(seats, u), light = sticks(seats, u);
-  crowd.geometry.setAttribute('aSeat', attr); light.geometry.setAttribute('aSeat', attr);
+  const seats = seating(), { people: crowd, lights: light, ready } = fanMeshes(seats, u);
   scene.add(crowd, light);
 
-  // The five on stage (made up for the game, like their name).
-  const looks = [{ model: 'suit-navy', pants: 'black', dye: 'silver', hairStyle: 'comma' }, { model: 'varsity-black', pants: 'black', dye: 'pink', hairStyle: 'layered' }, { model: 'jacket-black', pants: 'cream', dye: 'blonde', hairStyle: 'wolf' }, { model: 'shirt-white', pants: 'black', dye: 'black', hairStyle: 'center' }, { model: 'suit-charcoal', pants: 'black', dye: 'blue', hairStyle: 'side' }];
-  const five = looks.map((l) => { const c = createCharacter({ model: 'basic', skin: 'fair', ...l }); scene.add(c.root); return c; });
-  const place = (where = 'main') => five.forEach((c, i) => {
-    const o = i - 2;
-    if (where === 'b') c.root.position.set(o * 1.5, sy, B_STAGE.z + 1.6 - Math.abs(o) * 0.9); else c.root.position.set(o * 2.4, sy, front - 2.6 - Math.abs(o) * 0.9);
+  // The seven on stage, a boy group made up for the game, like their name. The middle one leads.
+  const looks = [{ model: 'jacket-black', pants: 'black', dye: 'brown', hairStyle: 'side' }, { model: 'suit-navy', pants: 'black', dye: 'silver', hairStyle: 'comma' }, { model: 'varsity-black', pants: 'black', dye: 'pink', hairStyle: 'layered' }, { model: 'jacket-black', pants: 'cream', dye: 'blonde', hairStyle: 'wolf' }, { model: 'shirt-white', pants: 'black', dye: 'black', hairStyle: 'center' }, { model: 'suit-charcoal', pants: 'black', dye: 'blue', hairStyle: 'side' }, { model: 'shirt-white', pants: 'black', dye: 'red', hairStyle: 'layered' }];
+  const members = looks.map((l) => { const c = createCharacter({ model: 'basic', skin: 'fair', ...l }); scene.add(c.root); return c; });
+  const place = (where = 'main') => members.forEach((c, i) => {
+    const o = i - 3;
+    if (where === 'b') c.root.position.set(o * 1.15, sy, B_STAGE.z + 1.9 - Math.abs(o) * 0.85); else c.root.position.set(o * 2.4, sy, front - 2.6 - Math.abs(o) * 0.8);
   });
   place();
 
@@ -268,17 +206,17 @@ export function buildGocheokHall() {
   const stageCam = new THREE.PerspectiveCamera(24, 0.8, 0.5, 60);
   let t = 0;
   return {
-    scene, u, five, place, conf, seats: seats.length,
+    scene, u, ready, members, place, conf, seats: seats.length,
     animate(dt) {
-      t += dt; u.uTime.value = t;
-      five.forEach((c) => c.animate(dt, 0));
+      t += dt; u.uTime.value = t; u.uBeat.value = t * 2;
+      members.forEach((c) => c.animate(dt, 0));
       for (const { m, i, up } of beams) { const s = Math.sin(t * 0.8 + i * 0.7); m.rotation.set(up ? -1.15 - 0.22 * Math.sin(t * 0.5 + i) : -0.12, 0, up ? (i - 4.5) * 0.13 + s * 0.16 : s * 0.3); }
       for (let i = 0; i < N; i++) { const f = (i * 0.618 + t * 0.05) % 1; V.set(Math.sin(i * 12.9) * 21 + Math.sin(t + i) * 0.5, FLOOR_Y + 17 - f * 17, -26 + (i * 7.31 % 34)); M.compose(V, Q.setFromEuler(E.set(t * 2 + i, i, t + i * 2)), ONE); conf.setMatrixAt(i, M); }
       conf.instanceMatrix.needsUpdate = true;
     },
     // The camera on the singer, for the side screens (a few times a second).
-    film(renderer, who = 2) {
-      const p = five[who].root.position, hide = [crowd, light, ...sides];
+    film(renderer, who = 3) {
+      const p = members[who].root.position, hide = [crowd, light, ...sides];
       hide.forEach((m) => { m.visible = false; });
       stageCam.position.set(p.x + 0.6, p.y + 1.3, p.z + 5.6); stageCam.lookAt(p.x, p.y + 0.85, p.z);
       renderer.setRenderTarget(rt); renderer.render(scene, stageCam); renderer.setRenderTarget(null);

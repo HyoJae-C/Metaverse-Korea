@@ -1,0 +1,19 @@
+<!doctype html><body style="margin:0;background:#888"><script type="module">
+import * as THREE from 'three';
+import { createCharacter } from '/src/core/character.js';
+import { FAN_LOOKS, FAN_VIEWS, FAN_CELL } from '/src/core/gocheok-fans.js';
+const [W,H]=FAN_CELL,S=3; // drawn three times as big, then made smaller
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W*S,H*S);R.setClearColor(0,0);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0xb8b8cc,2.3));const d=new THREE.DirectionalLight(0xffffff,1.5);d.position.set(2,5,6);const rig=new THREE.Group();rig.add(d);sc.add(rig);
+const cam=new THREE.OrthographicCamera(-FAN_VIEWS.w/2,FAN_VIEWS.w/2,FAN_VIEWS.h,0,-10,20);
+const out=document.createElement('canvas');out.width=W*FAN_LOOKS.length;out.height=H*10;document.body.append(out);const g=out.getContext('2d');g.imageSmoothingQuality='high';
+const chs=FAN_LOOKS.map(l=>createCharacter(l));
+window.bake=async()=>{await Promise.all(chs.map(c=>c.ready));await new Promise(r=>setTimeout(r,1500));
+ for(let i=0;i<chs.length;i++){const c=chs[i];sc.add(c.root);c.shadow.visible=false;
+  for(let sit=0;sit<2;sit++){
+   const o=(i*7%5-2)*.06; c.setMoves(()=>({armR:[-2.65+o,.28,0],foreR:[-.2,0,0],armL:sit?[-.7,-.1,0]:[-.25-(i%3)*.35,-.25,0],foreL:[-.5-(i%3)*.3,0,0],head:[-.08,0,o]}));
+   for(let k=0;k<30;k++)c.animate(.05,0,!!sit);
+   for(let v=0;v<5;v++){const a=v*Math.PI/4;c.root.rotation.y=-a;R.render(sc,cam);g.drawImage(R.domElement,i*W,(sit*5+v)*H,W,H);}
+  } c.root.removeFromParent();}
+ return out.toDataURL('image/png')};window.ready=1;
+</script></body>
