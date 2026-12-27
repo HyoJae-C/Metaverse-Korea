@@ -68,6 +68,8 @@ assert(so && Math.abs(so.at - so.want) < 0.3, 'the song plays on the clock');
 // Dark, then all on with the hit.
 await page.evaluate((t) => window.__showAt(t), at('song') + 1);
 await page.waitForTimeout(1200); await shot('dark');
+await page.evaluate((t) => window.__showAt(t), at('song') + 7.3); // (the countdown is sung in the dark)
+await page.waitForFunction(() => /Three, two, one/.test(document.querySelector('#gocheok-line')?.textContent) && __mk.gocheok().beat.dark, null, { timeout: 3000 }).then(() => assert(true, 'the lyrics, on their time'), () => assert(false, 'the lyrics, on their time'));
 await page.waitForFunction(() => { const s = __mk.gocheok(); return s.beat && !s.beat.dark; }, null, { timeout: 8000 });
 await page.waitForTimeout(700); await shot('on');
 

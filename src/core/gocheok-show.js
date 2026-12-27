@@ -47,14 +47,14 @@ export function groundAt(x, z) {
 // ---- The songs ----------------------------------------------------------------------
 // parts: [name, bars, where the seven stand, what they dance, sing (the crowd
 // sings along)]. Bars were counted off the files (tempo, first beat, where a
-// part comes back, where the bass drops out), not by ear.
+// part comes back, where the bass drops out), not by ear; 'fire' also by when
+// its lines are sung (data/gocheok-lyrics.js).
 // dark: [from, to] in seconds, all lights out, then on at once with the hit.
-// lines: [[second, 'a line of the lyrics']], shown as captions once timed.
 export const SONGS = [
-  { id: 'fire', name: { ko: '불을 켜', en: 'Light It Up' }, bpm: 129, file: 'assets/gocheok/fire.mp3', seconds: 185.6, first: 0.388, dark: [[0, 4.1], [9.05, 10.46]],
+  { id: 'fire', name: { ko: '불을 켜', en: 'Light It Up' }, bpm: 129, file: 'assets/gocheok/fire.mp3', seconds: 185.6, first: 0.388, dark: [[0, 4.1], [6.9, 10.46]],
     key: 57, prog: [0, 5, 2, 6], a: '#ff4fa3', b: '#ffb13d', parts: [
-      ['intro', 8, 'vee', ['freeze', 'pump']], ['verse', 8, 'rows', ['wave', 'shimmy']], ['verse', 7, 'arrow', ['star', 'shimmy']], ['pre', 5, 'line', ['pump']], ['chorus', 9, 'vee', ['star', 'pump']],
-      ['verse', 8, 'rows', ['shimmy', 'freeze']], ['verse', 7, 'arrow', ['wave', 'star']], ['pre', 2, 'line', ['pump']], ['chorus', 9, 'vee', ['star', 'pump']], ['bridge', 3, 'line', ['spin']],
+      ['intro', 8, 'vee', ['freeze', 'pump']], ['verse', 8, 'rows', ['wave', 'shimmy']], ['verse', 6, 'arrow', ['star', 'shimmy']], ['pre', 6, 'line', ['pump']], ['chorus', 11, 'vee', ['star', 'pump']],
+      ['verse', 5, 'rows', ['shimmy', 'freeze']], ['verse', 7, 'arrow', ['wave', 'star']], ['pre', 3, 'line', ['pump']], ['chorus', 9, 'vee', ['star', 'pump']], ['bridge', 3, 'line', ['spin']],
       ['bridge', 11, 'runway', ['wave', 'pump']], ['chorus', 14, 'bvee', ['star', 'freeze']], ['chorus', 8, 'ring', ['pump', 'star']]] },
   { id: 'walk', name: { ko: '서울의 밤 part 1 (같이 걷자)', en: 'Seoul Night Part 1 (Walk With Me)' }, bpm: 121, file: 'assets/gocheok/walk.mp3', seconds: 204.3, first: 0.296,
     key: 60, major: true, prog: [0, 4, 5, 3], a: '#4f8dff', b: '#41e0c0', parts: [

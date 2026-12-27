@@ -32,7 +32,7 @@ export const WEST = [
   {
     // Gocheok Sky Dome, the ballpark across the bridge (tools/seoul-city/build_gocheok.py).
     id: 'gocheok',
-    names: { gocheok: { ko: '고척스카이돔', en: 'Gocheok Sky Dome', ja: '高尺スカイドーム', zh: '高尺天空巨蛋' } },
+    names: { gocheok: { ko: '고척모두하늘돔', en: 'Gocheok Modu Sky Dome', ja: '高尺モドゥスカイドーム', zh: '高尺Modu天空巨蛋' } },
     apply: openStreets,
     draw: () => import('./gocheok-grounds.js'),
   },
