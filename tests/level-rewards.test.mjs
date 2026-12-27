@@ -56,7 +56,7 @@ test('the models build: one or two draws in the hand, a few on the head', () => 
     const g = new THREE.Group();
     p.build(g);
     const s = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-    assert.ok(meshes(g) === 1 && s.x <= p.size[0] + 0.05 && s.z <= p.size[1] + 0.05, `${p.id} ${s.toArray()}`);
+    assert.ok(meshes(g) <= 2 && s.x <= p.size[0] + 0.05 && s.z <= p.size[1] + 0.05, `${p.id} ${s.toArray()}`);
   }
 });
 

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { createCharacter } from '../core/character.js';
 import { DEFAULT_LOOK } from '../data/appearance.js';
+import { artReady } from '../core/level-rewards.js';
 
 // Each piece's picture in the wardrobe (Yozi 2026-12-09: "the clothes' icons
 // are bad, can't each have its own?", then "the piece alone, the trousers
@@ -99,6 +100,7 @@ export function createStylePreview({ look }) {
     if (wear?.toy) c.setHeld('gift:' + wear.toy);
     tScene.add(c.root); // (in a scene while it loads: see core/character.js)
     await loaded(c);
+    if (wear?.toy) await artReady(); // (the picture on the fan)
     const slot = tee ? 'model' : slotOf(wear), show = SHOW[slot];
     const shown = (o) => { for (let p = o; p && p !== c.root; p = p.parent) if (!p.visible) return false; return true; }; // (and nothing above it hidden)
     const under = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };

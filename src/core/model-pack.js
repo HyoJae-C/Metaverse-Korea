@@ -319,7 +319,7 @@ const HUG_POSE = { armL: [-1.4, 0, 0], armR: [-1.4, 0, 0], foreL: [-0.9, 0, 0], 
 // Where the held pillow lies, in the model's rest units: along the body,
 // its middle at the tummy, a little in front.
 const HUG_AT = { y: 0.72, z: 0.38 };
-const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), _hv3 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _hv = new THREE.Vector3(), _hv2 = new THREE.Vector3(), _hv3 = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion();
 // The bench press bar: a long bar with a plate at each end, along its y axis.
 function makeBarbell() {
   const g = new THREE.Group();
@@ -1049,7 +1049,22 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   let activity = null; // a looping pose while doing something (gym, fishing, dancing)
   let extStride = null; // on skates: (stroke, dt) => another pose for the stride bones (the ice rink's glides)
   let extMoves = null; // a scripted move (basketball shots): () => bone offsets
-  let heldPose = null; // the fan or plush in the hand: its own arm move, see setHeldPose
+  let heldPose = null; // the fan or plush in the hand: how the arms carry it, see setHeldPose
+  // Points the upper arm and the forearm along two directions in the body's
+  // frame. Each bone takes the shortest turn from its rest pose, so the skin
+  // of the shoulder and elbow doesn't twist.
+  function carryArm(side, dirs) {
+    [['arm', 'fore'], ['fore', null]].forEach(([part, next], i) => {
+      const bone = dBones[part + side], child = next ? dBones[next + side] : bone?.children.find((c) => c.isBone);
+      if (!bone || !child) return;
+      const rest = armRest.get(bone);
+      bone.parent.updateWorldMatrix(true, false);
+      m.getWorldQuaternion(_cq);
+      _hv.set(...dirs[i]).applyQuaternion(_cq).applyQuaternion(bone.parent.getWorldQuaternion(_cq2).invert()).normalize();
+      _hv2.copy(child.position).applyQuaternion(rest).normalize();
+      bone.quaternion.setFromUnitVectors(_hv2, _hv).multiply(rest);
+    });
+  }
   let danceEm = null; // a dance from the emote wheel: { fn(t), t, dur } (core/dance-moves.js)
   let umbrellaUp = false; // left hand up by the head, holding the umbrella's pole
   let pullT = 0;
@@ -1066,6 +1081,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
   const lRest = new Map(Object.values(lBones).filter(Boolean).map((b) => [b, b.quaternion.clone()]));
   let strideT = 0, strideAmp = 0; // kick scooter / inline skates: stroke phase and how much of it shows
   const dBones = { spine: m.getObjectByName('spine'), head: headBone, armL: m.getObjectByName('upperarml'), armR: m.getObjectByName('upperarmr'), foreL: m.getObjectByName('lowerarml'), foreR: m.getObjectByName('lowerarmr') };
+  const armRest = new Map([dBones.armR, dBones.foreR, dBones.armL, dBones.foreL].filter(Boolean).map((b) => [b, b.quaternion.clone()])); // (before any clip plays)
   return {
     // Where held things go. The loader drops dots from names (handslot.r → handslotr).
     hand: m.getObjectByName('handslotr') || m.getObjectByName('handslot.r') || m.getObjectByName('handr'),
@@ -1077,7 +1093,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     setUmbrella(on) { umbrellaUp = !!on; },
     // A scripted move laid over the clip: fn() → bone offsets, or null.
     setMoves(fn) { extMoves = fn || null; },
-    setHeldPose(fn) { heldPose = fn || null; }, // what is in the hand moves the arm: fn(speed01) → bone offsets or null (core/level-rewards.js)
+    setHeldPose(fn) { heldPose = fn || null; }, // what is in the hand shapes the arms: fn(speed01) → { R: [upper, fore], L } or null (core/level-rewards.js)
     // On skates, a pose in place of the stride: fn(stroke, dt) → bone offsets like STRIDE's, or null.
     setStride(fn) { extStride = fn || null; },
     // Wind in the hair, 0..1 (the roller coaster).
@@ -1339,7 +1355,6 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       }
       if (hugPillow) hugPillow.visible = !!hug;
       if (key === 'sit' && activity === 'recline' && !riding) moves = globalThis.__recline || RECLINE; // (debug: tune live)
-      if (heldPose) { const free = !moves && !riding && !emote && !hug && (key === 'idle' || key === 'walk'); const p = heldPose(free ? speed01 : 1); if (free) moves = p; }
       if (extMoves) moves = extMoves() || moves; // basketball shots and other scripted moves
       if (moves) {
         for (const [name, bone] of Object.entries(dBones)) {
@@ -1350,6 +1365,10 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
           const r = moves[name];
           if (bone && r) bone.rotation.set(bone.rotation.x + r[0], bone.rotation.y + r[1], bone.rotation.z + r[2]);
         }
+      }
+      if (heldPose) { // carrying a level reward: the arms set from rest, so they stay steady over the walk and run clips
+        const p = heldPose(speed01);
+        if (p && !moves && !riding && !emote && !hug && (key === 'idle' || key === 'walk' || key === 'run')) for (const side of ['R', 'L']) if (p[side] && !(side === 'L' && umbrellaUp)) carryArm(side, p[side]);
       }
       if (barbell?.visible && handL && handR) { // the bar runs from hand to hand
         m.updateMatrixWorld(true);

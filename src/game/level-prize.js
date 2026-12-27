@@ -13,7 +13,7 @@
 // place is free.
 import * as THREE from 'three';
 import { fireworksCanvas } from '../core/picnic-mat.js';
-import { REWARD_PIECES, TOY_LOOKS, makeHiBand, nextPrize, prizesDue, prizesLost } from '../core/level-rewards.js';
+import { REWARD_PIECES, artReady, TOY_LOOKS, makeHiBand, nextPrize, prizesDue, prizesLost } from '../core/level-rewards.js';
 import { HIBAND_COLORS, accessory } from '../data/appearance.js';
 import { getLanguage, localName } from '../core/i18n.js';
 
@@ -47,8 +47,10 @@ export async function offerLevelPrizes(game) {
       return;
     }
     if (!game.calm()) return;
+    const shots = await pictures(due);
+    if (!game.calm()) return; // (something opened while they were drawn)
     asked = due.at(-1).at;
-    await show(game, due);
+    await show(game, due, shots);
   } finally { busy = false; }
 }
 
@@ -70,7 +72,7 @@ async function take({ wallet, bag, inventory, t, wear }, p, choice) {
 }
 
 // ---- The window ----
-function show(game, due) {
+function show(game, due, shots) {
   const { t, items, lv, toast } = game;
   return new Promise((resolve) => {
     const el = (tag, cls, text) => { const o = document.createElement(tag); if (cls) o.className = cls; if (text != null) o.textContent = text; return o; };
@@ -82,7 +84,7 @@ function show(game, due) {
     x.setAttribute('aria-label', 'Close');
     x.onclick = close;
     card.append(x, el('small', 'lv-head', '🎁 ' + t('level.prize.head')));
-    const chosen = {}, shots = pictures(due);
+    const chosen = {};
     const go = el('button', 'primary lp-take', t('level.prize.take'));
     const ready = () => { go.disabled = due.some((p) => p.choices && !chosen[p.kind]); };
     for (const p of due) {
@@ -148,10 +150,18 @@ function show(game, due) {
 
 // A picture of each thing (inventory id → <img>), shot from the real models
 // in a small 3D view that is let go at once.
-export function pictures(due, px = 168) {
+async function pictures(due, px = 168) {
   const out = new Map();
   const ids = due.flatMap((p) => (p.item ? (p.choices || [0]).map((k) => p.item(k)) : []));
   if (!ids.length) return out;
+  const things = new Map(ids.map((id) => {
+    const g = new THREE.Group();
+    if (id.startsWith('acc-')) g.add(makeHiBand(accessory('head', id.slice(4))));
+    else if (id.startsWith('toy-')) TOY_LOOKS[id.slice(4)](g);
+    else REWARD_PIECES.find((p) => p.id === id).build(g);
+    return [id, g];
+  }));
+  await Promise.race([artReady(), new Promise((ok) => setTimeout(ok, 4000))]); // (the pictures on them)
   let r = null;
   try { r = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch { /* no second 3D view: names only */ }
   r?.setSize(px, px, false);
@@ -165,10 +175,7 @@ export function pictures(due, px = 168) {
     img.alt = '';
     out.set(id, img);
     if (!r) continue;
-    const g = new THREE.Group();
-    if (id.startsWith('acc-')) g.add(makeHiBand(accessory('head', id.slice(4))));
-    else if (id.startsWith('toy-')) TOY_LOOKS[id.slice(4)](g);
-    else REWARD_PIECES.find((p) => p.id === id).build(g);
+    const g = things.get(id);
     g.rotation.y = id === 'toy-pinwheel' ? 0.25 : -0.3;
     scene.add(g);
     box.setFromObject(g); box.getSize(size); box.getCenter(mid);
