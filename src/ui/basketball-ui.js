@@ -169,7 +169,7 @@ export class BasketballUI {
     const coins = medal ? this.medals.add(BASKET_GAME, medal) : 0;
     if (coins) this.wallet?.add(coins, undefined, { r: 'medal', once: 'medal:' + BASKET_GAME + ':' + medal });
     xpPlay('basketball');
-    this.onMedal?.(medal, coins);
+    this.onMedal?.(medal, coins, pts);
     this._frame();
     const note = BL('done', { n: pts, m: made }) + (medal ? '  ' + medalIcon(medal) + ' ' + t('grill.' + medal) : '') + (coins ? '  🪙 +' + coins : '');
     const list = el('ol', 'bb-list');

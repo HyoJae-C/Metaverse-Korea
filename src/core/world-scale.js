@@ -24,9 +24,15 @@ export const FEET = QUARTER ? 0.04 : 0;
 // What was set by eye beside the people at 40% goes by this, so that it follows them at 25%.
 export const BY_40 = QUARTER ? PEOPLE_Q / 0.57 : 1;
 export const BUILT = PEOPLE_Q < 0.5 ? '-25' : ''; // quarter/lake<BUILT>.json, quarter/stream<BUILT>.json
-// How far the camera stands, against a body as many times smaller: a little
-// nearer than today, so you see yourself well and as much of the street.
-export const CAM_K = QUARTER ? 0.47 / 0.57 : 1;
+// How far the camera stands, against a body as many times smaller. From
+// nearer (0.82) the street flew past at the feet of so small a person (Yozi
+// 2026-12-27: many find it looks too fast); this is a quarter further back.
+export const CAM_K = QUARTER ? 1.03 : 1;
+// How much quicker the legs of the small people on the street go than the same
+// clip indoors: at the clip's own pace they slid along, a step every 2.7 m at a
+// walk. Not all the way to a foot that never slides: that is about ten times,
+// a blur.
+export const LEGS = QUARTER ? { walk: 1.35, run: 1.2 } : { walk: 1, run: 1 };
 // The taxi is a real car's size today, where a person is 0.7 of one: 40%
 // of real, as the people are. (Benches are PEOPLE_K: lower, and the feet of
 // someone sitting would go into the ground.)
@@ -44,10 +50,11 @@ export const PACE_K = QUARTER ? (1.25 * (1 + PEOPLE_Q)) / 2 : 1;
 // On foot on the street, m/s: walking, the steady walk (a setting) and running;
 // and the basic bike. Walk 1, run 2, bike 4, as a real person's are, with the
 // walk half of what it was (Yozi 2026-12-27: running felt far too fast beside
-// the smaller city). Indoors has its own (main.js STORE_WALK).
-export const ON_FOOT = QUARTER ? { walk: 2.75, steady: 4, run: 5.5 } : { walk: 6.5, steady: 9, run: 12 };
+// the smaller city), then all three 18% lower, the same way round (the same
+// day, tried side by side). Indoors has its own (main.js STORE_WALK).
+export const ON_FOOT = QUARTER ? { walk: 2.25, steady: 3.3, run: 4.5 } : { walk: 6.5, steady: 9, run: 12 };
 export const BIKE_BASIC = 13.5; // (core/bike-garage.js: every bike, board and scooter against this one)
-export const BIKE_K = QUARTER ? 11 / (BIKE_BASIC * PACE_K) : 1;
+export const BIKE_K = QUARTER ? 9 / (BIKE_BASIC * PACE_K) : 1;
 // A storey and a window bay of the made walls (core/facades.js).
 export const STOREY_NOW = 3.2, BAY_NOW = 3;
 export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;

@@ -8,6 +8,8 @@
 // Pure helpers are exported for tests.
 
 export const STEP_GAP = { walk: 0.48, run: 0.32 }; // seconds between steps
+// On the street of small people: slower (Yozi 2026-12-27: walking sounded hurried).
+export const STREET_STEP_GAP = { walk: 0.62, run: 0.36 };
 export const STEP_VOL = { walk: 0.043, run: 0.064 }; // ~15% under the first version
 export const WIND_MAX = 0.035; // wind gain at full speed
 export const ENGINE_MAX = 0.05; // engine gain
@@ -58,7 +60,8 @@ export class MotionSound {
     return (this.noise = b);
   }
 
-  // Each frame. state: { walking, running, riding (0–5), speed01, indoor }.
+  // Each frame. state: { walking, running, riding (0–5), speed01, indoor, small }
+  // (small: on the street, where people are PEOPLE_K).
   update(dt, st) {
     const c = this.sfx.on && this.sfx.ctx && this.sfx.ctx.state === 'running' ? this.sfx.ctx : null;
     // Footsteps.
@@ -66,7 +69,7 @@ export class MotionSound {
       this.stepT -= dt;
       if (this.stepT <= 0) {
         const kind = st.running ? 'run' : 'walk';
-        this.stepT = STEP_GAP[kind] * (0.94 + Math.random() * 0.12);
+        this.stepT = (st.small ? STREET_STEP_GAP : STEP_GAP)[kind] * (0.94 + Math.random() * 0.12);
         const vol = STEP_VOL[kind] * (st.indoor ? 0.8 : 1);
         this._step(c, vol, st.indoor);
       }

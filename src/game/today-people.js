@@ -32,7 +32,7 @@ function loadWords(lang) {
   const get = (x) => import(`../i18n/people/${x}.js`).then((m) => m.default, () => ({}));
   return Promise.all([get('en'), l !== 'en' && LANGS.includes(l) ? get(l) : null]).then(([en, mine]) => addStrings(mine ? { en, [l]: mine } : { en }));
 }
-const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋', catch: '🎣', at: '📍', duck: '🦆', picnic: '🧺', dal: '🎈', boattaxi: '⛴️', tandem: '🚲', bat: '⚾', aim: '🎯', hoop: '🏀', bumper: '🚗', busk: '🎸', hanbok: '👘', folk: '🪁', water: '💧', harvest: '🥬', potato: '🥔', invest: '📈', stamp: '🔖', food: '🍡' };
+const DID_ICON = { delivery: '🛵', job: '🧑‍🍳', sell: '🐟', checkin: '📅', meet: '🔎', deposit: '🏦', plant: '🌱', seedshop: '🌰', tv: '📺', furnish: '🪑', bowl: '🎳', sing: '🎤', board: '🎲', tarot: '🔮', photo: '📸', parkride: '🎢', skate: '⛸️', golf: '⛳', word: '📖', workout: '🧘', greet: '👋', catch: '🎣', at: '📍', duck: '🦆', picnic: '🧺', dal: '🎈', boattaxi: '⛴️', tandem: '🚲', bat: '⚾', aim: '🎯', hoop: '🏀', bumper: '🚗', busk: '🎸', hanbok: '👘', folk: '🪁', water: '💧', harvest: '🥬', potato: '🥔', invest: '📈', stamp: '🔖', food: '🍡', archery: '🏹' };
 const TASK_ICON = { bring: '🎁', give: '🧺', emote: '😊', talk: '👋', sit: '🪑', bike: '🚲', eat: '🍚', pet: '🐾', fish: '🎣', cook: '🍳', job: '🧑‍🍳', subway: '🚇', visit: '🛍️', with: '🤝', taxi: '🚕', ride: '⛴️', highfive: '🙌', dance: '💃' };
 
 const WITH_ICON = { salon: '💇', eat: '🍚', shop: '👕', cafe: '☕', walk: '🚶', fish: '🎣', emote: '🕺' };
@@ -183,7 +183,7 @@ export async function createTodayPeople(game) {
     const key = !task.key && taskNeed(task) > 1 && MANY.has(base) ? base + '.n' : base; // ("두 번", "열 건": its own wording)
     const trip = task.t === 'subway' ? subwayTrip(p, task) : null, stop = (st) => localName(st?.name || {}, getLanguage());
     if (task.t === 'subway' && !trip) return t('people.task.subway.any');
-    return t(key, { n: taskNeed(task), from: stop(trip?.from), star: task.if?.star || 0, place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : placeOfTask(task) }) + nightFrom(task);
+    return t(key, { n: taskNeed(task), from: stop(trip?.from), star: task.if?.star || 0, score: task.if?.score || 0, place: trip ? stop(trip.to) : task.w === 'walk' ? placeName(walkGoal(p)) : placeOfTask(task) }) + nightFrom(task);
   }
   const clock = (d) => { const l = getLanguage(); try { return d.toLocaleTimeString(l === 'zht' ? 'zh-TW' : l, { hour: '2-digit', minute: '2-digit' }); } catch { return d.toTimeString().slice(0, 5); } };
   // "At night" in the day: when the night comes, on this device's clock

@@ -36,7 +36,7 @@ test('the newest wallet_apply still checks the list', () => {
 // Seoul's First Steps pay once each under the rule 'first' (141): the same list.
 test("every first-step person's pay is on the server list", () => {
   // (a chain's third and fourth favour pay on their own: '<id>:3', '<id>:4'; those who come back: '<id>-2')
-  const ids = [...FIRST.flatMap((f) => [f.id, ...(f.more || []).map((_, k) => f.id + ':' + (k + 3))]), ...AGAIN.map((a) => a.id)];
+  const ids = [...FIRST.flatMap((f) => [f.id, ...(f.more || []).map((_, k) => f.id + ':' + (k + 3))]), ...AGAIN.flatMap((a) => [a.id, ...(a.more || []).map((_, k) => a.id + ':' + (k + 3))])];
   for (const id of ids) {
     const op = onceId('people:first:' + id);
     assert.equal(kept.get(op), 'first', `add to a new supabase file: insert into public.reward_once_ids (r, what, op_id) values ('first', '${id.replace(':', '-s')}', '${op}');`);

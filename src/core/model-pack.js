@@ -1095,7 +1095,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
     headMesh, headBone, // (a costume head hides them)
     // How high a board or scooter deck holds you up.
     setBoardHeight(y) { boardY = y; },
-    update(dt, speed01, sit, riding) {
+    update(dt, speed01, sit, riding, legs = null) { // (legs: { walk, run }, how much quicker they go: world-scale.js LEGS)
       // In a bumper car (activity 'bumper'): driving, like the open car,
       // but sat back in the little car's seat.
       const bumper = activity === 'bumper' && sit && !riding;
@@ -1162,7 +1162,7 @@ export async function attachModel(look, { root, body, headAcc, bodyAcc }) {
       // models (the body stayed upright, as if sitting), so the standing
       // idle is laid flat on its back instead: head towards -z, face up.
       to(key === 'lie' ? 'idle' : key);
-      if (current && (key === 'walk' || key === 'run')) current.setEffectiveTimeScale(0.8 + speed01 * 0.5);
+      if (current && (key === 'walk' || key === 'run')) current.setEffectiveTimeScale((0.8 + speed01 * 0.5) * (legs?.[key] || 1));
       let stroke = null;
       if (board || kick || skates) {
         const S = globalThis.__stride?.[riding] || STRIDE[riding]; // debug: tune live
