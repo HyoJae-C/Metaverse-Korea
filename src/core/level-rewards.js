@@ -111,7 +111,7 @@ export function makeHiBand(a) {
         ...[[0, s < 0 ? 'hieut' : 'ieung'], [Math.PI, s < 0 ? 'ieung' : 'bieup']].map(([ry, l]) => [brushLetter(l).translate(0, 0, 0.0185).rotateY(ry), INK, 0, y]), // ㅎㅇ (hi) as you come, ㅂㅇ (bye) as you go (Yozi 2026-12-27)
       ];
     });
-    top.position.set(s * 0.11, 0.292, 0); // (close together, so they read as one ㅎㅇ: Yozi 2026-12-27)
+    top.position.set(s * 0.12, 0.292, 0); // (close together, so they read as one ㅎㅇ, with a little air between)
     g.add(top);
     return top;
   });
@@ -124,9 +124,11 @@ export function makeHiBand(a) {
     g.getWorldPosition(here);
     wobble += (Math.min(1, here.distanceTo(last) / dt / 2) - wobble) * Math.min(1, dt * 4);
     last.copy(here);
+    // Two springs, each with its own beat, so they never nod together (Yozi 2026-12-27).
     tops.forEach((o, i) => {
-      o.rotation.z = (i ? -0.12 : 0.12) + Math.sin(now * 6 + i * 0.6) * (0.03 + wobble * 0.14);
-      o.rotation.x = Math.sin(now * 8 + i) * (0.02 + wobble * 0.16);
+      const f = i ? 7.3 : 5.1, sway = Math.sin(now * f + i * 2) * 0.7 + Math.sin(now * f * 0.43 + i * 4) * 0.3, nod = Math.sin(now * f * 1.27 + i) * 0.7 + Math.sin(now * f * 0.61 + i * 3) * 0.3;
+      o.rotation.z = (i ? -0.12 : 0.12) + sway * (0.05 + wobble * 0.13);
+      o.rotation.x = nod * (0.04 + wobble * 0.18);
     });
   };
   return g;
