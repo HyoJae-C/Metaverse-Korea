@@ -8601,7 +8601,7 @@ renderer.setAnimationLoop((now) => {
     running: input.run && !stamina.tired && !steadyWalk && !quiet, // (walking only in a quiet place: its steps too)
     riding: ride ? 0 : riding,
     speed01,
-    indoor: mode === 'store',
+    indoor: mode === 'store', small: QUARTER && mode === 'street',
   });
   // Event-based sync: send only when our state changed (moving, turning,
   // slowing to a stop; a teleport or a newcomer forces a send), plus a slow
