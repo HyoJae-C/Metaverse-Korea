@@ -5673,7 +5673,7 @@ const districtOfStore = (st) => st.district || districtAt(dBoxes, ...storeAt(st)
       for (const e of edges) {
         if (e.dist < 12 || e.dist > 300) continue;
         const w = wallNear(map.buildings, e.mx, e.mz, 7 * PEOPLE_K);
-        if (!w || (w.b.d || 'map') !== d || w.h < 7 * PEOPLE_K) continue;
+        if (!w || (w.b.d || 'map') !== d || w.b.hanok || w.h < 7 * PEOPLE_K) continue; // (not over a hanok's posts and eaves)
         // Facing the hub side, not over a subway entrance or a shop's sign.
         if ((hub.x - w.x) * w.nx + (hub.z - w.z) * w.nz < 0) continue;
         if (allExits.some((ex) => Math.hypot(ex.at[0] - w.x, ex.at[1] - w.z) < 14 * PEOPLE_K)) continue;

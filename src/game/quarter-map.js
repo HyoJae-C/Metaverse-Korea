@@ -129,6 +129,8 @@ export async function loadQuarter(map, region, fetchJson) {
     applyQuarter(map, id, data, offset, hill ? hillGround(hill, offset) : ridge ? ridgeGround(ridge, offset) : null);
     Object.assign(moved, data.stores);
   }));
+  const { hill, id: hillId } = map.meta.districts.find((d) => d.hill) || {};
+  if (hill) map.quarterSlope = hillGround(hill, region.districts.find((d) => d.id === hillId)?.offset); // (shops' doors up Gyeongnidan-gil: core/storefronts.js)
   map.quarterLake = quarterLake(map, await fetchJson(`quarter/lake${BUILT}.json`));
   map.quarterDdp = ddpMoves(region, await fetchJson('quarter/ddp.json'));
   map.quarterShops = Object.assign(moved, map.quarterDdp.stores);

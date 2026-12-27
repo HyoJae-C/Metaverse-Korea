@@ -13,7 +13,7 @@ test('letting a sign face go disposes its texture and material', () => {
   tex.addEventListener('dispose', () => { texGone = true; });
   mat.addEventListener('dispose', () => { matGone = true; });
   const it = { signMat: mat, store: { colors: { sign: '#336699' } } };
-  Storefronts.prototype.showSign.call({}, it, false);
+  Storefronts.prototype.showSign.call(Object.create(Storefronts.prototype), it, false);
   assert.equal(mat.map, null);
   assert.ok(texGone, 'texture disposed');
   assert.ok(matGone, 'material disposed');

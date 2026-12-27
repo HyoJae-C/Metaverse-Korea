@@ -57,6 +57,10 @@ export const FRONT_K = STOREY_M / STOREY_NOW;
 // Shop signs against the rest of the front: at a true quarter a shop is hard to
 // spot on its wall, so its sign is 1.6 times that.
 export const SIGN_UP = QUARTER ? 1.6 : 1;
+// The band of a wall a shop's sign has, in storeys up: from the top of the
+// ground floor's glass to the foot of the next floor's windows (Yozi
+// 2026-12-27: signs lay over the windows and past the ends of their walls).
+export const SIGN_BAND = [0.77, 1.2];
 
 // How tall today's buildings are against the real ones, by district (medians
 // against the buildings whose height is known, 2026-12-25; the rest 0.55).
