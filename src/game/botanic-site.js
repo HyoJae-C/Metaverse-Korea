@@ -56,7 +56,7 @@ export function buildBotanicSite(l) {
   if (beds.length) {
     const FL = ['#f2668a', '#f2c230', '#a06ad8', '#f08a4a', '#fbf7f2'].map((c) => new THREE.Color(c));
     const soil = inst(new THREE.CylinderGeometry(1, 1.05, 0.18, 14).translate(0, 0.09, 0), '#7a5a40', beds.length), per = 14;
-    const blooms = inst(new THREE.IcosahedronGeometry(0.22, 0).translate(0, 0.42, 0), '#ffffff', beds.length * per);
+    const blooms = inst(new THREE.OctahedronGeometry(0.24, 0).translate(0, 0.42, 0), '#ffffff', beds.length * per);
     beds.forEach(([x, z, r, c], i) => {
       soil.setMatrixAt(i, m4.compose(P(x, z), q4.identity(), s4.set(r, U, r)));
       for (let k = 0; k < per; k++) { const a = k * 2.4, d = r * 0.86 * Math.sqrt((k + 0.5) / per); blooms.setMatrixAt(i * per + k, m4.compose(v4.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d), q4.identity(), s4.set(U, (1 + (k % 3) * 0.25) * U, U))); blooms.setColorAt(i * per + k, FL[(c + (k % 4 === 0 ? 4 : 0)) % 5]); }
@@ -70,7 +70,7 @@ export function buildBotanicSite(l) {
   }
   // The theme garden's flower field: the season's flowers in stripes of colour,
   // a low clump every metre or so over a darker ground.
-  const fields = l.fields || [];
+  const fields = l.fields || []; let tall = null, mid = null;
   if (fields.length) {
     const inP = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
     const F = FIELD_FLOWERS[SEASON] || FIELD_FLOWERS.summer;
@@ -85,9 +85,10 @@ export function buildBotanicSite(l) {
         if (inP(px, pz, p)) spots.push([px, pz]);
       }
     }
-    const plants = createPlanting();
+    const plants = createPlanting(); tall = new THREE.Group(); group.add(tall);
     spots.forEach(([x, z], i) => plants.tuft(F.kind, F.colors[(Math.floor((x * 0.8 + z * 0.6) / 4.5 + 100) + (leafHash(i, 4) < 0.12 ? 1 : 0)) % F.colors.length], x, z, 0.42 + leafHash(i, 3) * 0.2)); // stripes across the field, a stray one here and there
-    plants.build(group);
+    plants.build(tall);
+    mid = fields.map((p) => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0])); // (its tufts only from close by, like the lid's flowers)
   }
   // Wood: the footbridges' boards and rails, the lookout deck, the park's
   // benches and the photo frame in the flowers (boxes, one mesh).
@@ -140,5 +141,5 @@ export function buildBotanicSite(l) {
     ...(frame ? [-1.3 * U, 1.3 * U].map((u) => { const x = frame.x + Math.cos(frame.ry) * u, z = frame.z - Math.sin(frame.ry) * u; return W([[x - 0.12, z - 0.12], [x + 0.12, z - 0.12], [x + 0.12, z + 0.12], [x - 0.12, z + 0.12]]); }) : []),
   ];
   const seats = benches.flatMap((b) => { const c = Math.cos(b.ry), s = Math.sin(b.ry); return [-0.45 * U, 0.45 * U].map((u) => ({ x: l.x + b.x + u * c, z: l.z + b.z - u * s, ry: b.ry, stand: [l.x + b.x + u * c + 0.85 * s * U, l.z + b.z - u * s + 0.85 * c * U], street: true })); });
-  return { group, colliders, seats, near: (p) => near(p.x - ox, p.z - oz) };
+  return { group, colliders, seats, near: (p) => { near(p.x - ox, p.z - oz); if (tall) tall.visible = mid.some(([x, z]) => Math.hypot(p.x - l.x - x, p.z - l.z - z) < 58); } };
 }

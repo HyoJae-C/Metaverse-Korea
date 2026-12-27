@@ -11,7 +11,7 @@ import { LID, GATES, inLid, edgeDist } from './botanic-lid.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 const STEP = 4.5, HEDGE = 0.95;
-const CUTS = [22, -48, -118], NEAR = 62; // m: the drawn flowers and leaves come in stretches (north of each z), each only from close by; further off the hills' own colour says it
+const CUTS = [22, -48, -118], NEAR = 46; // m: the drawn flowers and leaves come in stretches (north of each z), each only from close by; further off the hills' own colour says it
 const FLOWERS = ['#ff5f7e', '#ffc93d', '#ffffff', '#9a7be0', '#ff9fcb', '#ff8a4a'], KIND = ['tulips', 'tulips', 'daisies', 'spikes', 'daisies', 'tulips'];
 const GREENS = ['#6fae52', '#82bf60', '#5b9c4a', '#93c76a'].map((c) => new THREE.Color(c));
 const PINKS = ['#ffbdd6', '#ffd3e4', '#f9a3c4'].map((c) => new THREE.Color(c));
@@ -76,16 +76,17 @@ export function buildBotanicLid(glass) {
     if (!inLid(X, Z)) continue;
     const d = edgeDist(X, Z); if (d < 1.4 || offGlass(X, Z) < 2.4 || offGate(X, Z) < 3.4 || (ribbon(X, Z) >= 0 && d < 9 && rnd(k, 9) < 0.7)) continue;
     const y = hill(X, Z, d), s = 0.75 + rnd(k, 6) * 0.55;
+    if (d > 13 && k % 2) continue; // (the middle, seen only over the trees in front: half as many, bigger, no trunks)
     if (rnd(k, 7) < 0.16) { cones.push([X, y, Z, 0.5 * s, 3 * s, 0.5 * s, k, dark]); continue; }
     const pink = rnd(k, 8) < 0.2, c = pink ? PINKS[k % 3] : GREENS[k % 4], close = d < 13;
-    trunks.push([X, y - 0.2, Z, 0.13 * s, 1.5 * s, 0.13 * s, k, bark]);
-    (close ? crowns : far).push([X, y + 1.75 * s, Z, 1.2 * s, s, 1.2 * s, k, c]);
+    if (close) trunks.push([X, y - 0.2, Z, 0.13 * s, 1.5 * s, 0.13 * s, k, bark]);
+    if (close) crowns.push([X, y + 1.75 * s, Z, 1.2 * s, s, 1.2 * s, k, c]); else far.push([X, y + 1.3 * s, Z, 1.7 * s, 1.45 * s, 1.7 * s, k, c]);
     if (close) zoneOf(X, Z).crown(pink ? 'blossoms' : 'clump', ['#' + c.getHexString()], X, y + 1.8 * s, Z, 1.2 * s, s, 1.2 * s, 15, 0.95 * s, -0.55);
   }
   inst(new THREE.IcosahedronGeometry(1, 0), lam({ color: '#dfe8d8' }), crowns);
   inst(new THREE.IcosahedronGeometry(1, 0), lam({ color: '#ffffff' }), far);
   inst(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), lam({ color: '#ffffff' }), cones);
-  inst(new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true).translate(0, 0.5, 0), lam({ color: '#ffffff' }), trunks);
+  inst(new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true).translate(0, 0.5, 0), lam({ color: '#ffffff' }), trunks);
 
   // --- The gates (roses over the arch) --------------------------------------------------------------------
   const white = [], signs = [], views = [];

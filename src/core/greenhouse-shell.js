@@ -37,7 +37,7 @@ export function buildGreenhouseShell({ r, rim = 13, dip = 8.6, lean = 1.07, side
   const wp = (i, t) => { const a = (i / sides) * Math.PI * 2, q = (r + (top - r) * t) + 0.05; return [Math.sin(a) * q, rim * t, Math.cos(a) * q]; };
   for (let i = 0; i < sides; i++) { bars.push([wp(i, 0), wp(i + 1, 0.5)], [wp(i + 1, 0), wp(i, 0.5)], [wp(i, 0.5), wp(i + 1, 1)], [wp(i + 1, 0.5), wp(i, 1)]); }
   const V = THREE.Vector3, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V(0, 1, 0);
-  const lattice = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }), bars.length);
+  const lattice = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.62, 1, 3, 1, true), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }), bars.length);
   bars.forEach(([a, b], i) => { const A = new V(...a), B = new V(...b), d = B.clone().sub(A), l = d.length(); lattice.setMatrixAt(i, m.compose(A.add(B).multiplyScalar(0.5), q.setFromUnitVectors(up, d.normalize()), new V(0.13, l, 0.13))); });
   lattice.computeBoundingSphere();
   group.add(lattice);
