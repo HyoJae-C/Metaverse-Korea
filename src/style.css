@@ -408,6 +408,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .ico-cart { background-image: url("/assets/icons/cart.webp"); }
 .ico-daily { background-image: url("/assets/icons/daily.webp"); }
 .ico-help { background-image: url("/assets/icons/help.webp"); }
+.ico-smile { background-image: url("/assets/icons/smile.webp"); }
 .tool#drink-btn.cup span { background-image: url("/assets/icons/drink.webp"); }
 .tool[aria-pressed='true'] { background: var(--mint); }
 .badge {
@@ -688,6 +689,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   width: 60px; height: 60px; border-radius: 50%; font-size: 30px;
   background: var(--panel); box-shadow: var(--shadow); touch-action: none; position: relative; z-index: 2;
 }
+.emote-main .ico { display: block; width: 36px; height: 36px; margin: auto; }
 .emote-wheel.open .emote-main { background: var(--mint); }
 .emote-petals > button {
   position: absolute; left: 5px; top: 5px; width: 50px; height: 50px; border-radius: 50%;
