@@ -61,7 +61,7 @@ const matEntry = (t, k, op) => ({ kind: 'gift', sips: 1, name: t('level.prize.ma
 
 // Ask the server for one reward and put it where it goes: 'ok', 'full' (the
 // mat needs room in the bag) or 'later' (no answer).
-async function take({ wallet, bag, inventory, items, t, wear, timed }, p, choice) {
+export async function take({ wallet, bag, inventory, items, t, wear, timed }, p, choice) {
   if (!p.item && bag.fullFor?.(matEntry(t, choice))) return 'full';
   const { data, error } = await call(wallet.client, 'level_prize_pick', { p_kind: p.kind, p_c: choice }) || {};
   if (error || !data) return 'later';
@@ -71,7 +71,7 @@ async function take({ wallet, bag, inventory, items, t, wear, timed }, p, choice
     if (!kept) return 'ok'; // (taken on another device long ago, its days are up)
     inventory.add(kept.id);
     if (kept.left) timed?.(kept.id, kept.left);
-    wear?.(kept.id);
+    if (items[kept.id].wear) wear?.(kept.id); // (the postcard and the moon jar are home pieces: nothing to put on)
   } else if (!data.again) bag.add(matEntry(t, data.c, data.op));
   return 'ok';
 }
@@ -119,7 +119,7 @@ function show(game, due, shots) {
     go.onclick = async () => {
       card.querySelectorAll('button').forEach((o) => { o.disabled = true; });
       const got = [];
-      for (const p of due) got.push(await take(game, p, chosen[p.kind] || 0));
+      for (const p of due) got.push(await take(game, p, chosen[p.kind] || 0).catch((e) => { console.error(e); return 'later'; })); // (one that goes wrong never keeps the others, or the window, stuck)
       if (got.includes('ok')) toast('🎁 ' + t('level.prize.got'));
       const bad = got.find((r) => r !== 'ok');
       if (bad) setTimeout(() => toast(t('level.prize.' + bad)), got.includes('ok') ? 2600 : 0);

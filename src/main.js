@@ -5120,7 +5120,7 @@ walletReady.then(() => {
     const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp,
       onMark: (mk) => { if (mk !== myMark) { myMark = mk; styleMyTag(currentLook); } },
       onLevel: (lv) => import('./game/level-prize.js').then((p) => p.offerLevelPrizes({ wallet, bag, inventory, items: ITEMS, t, toast: (s) => shop.toast(s), lv, calm: () => mode === 'street' && !seated && !riding && !document.querySelector('.level-back, .overlay:not([hidden])'),
-        timed: (id, left) => timedWear.bought(id, left), wear: (id) => { const w = ITEMS[id].wear; if (Object.keys(w).every((k) => !myLook[k])) outfitAction(id, true); } })).catch(() => {}) });
+        timed: (id, left) => timedWear.bought(id, left), wear: (id) => { const w = ITEMS[id].wear; if (w && Object.keys(w).every((k) => !myLook[k])) outfitAction(id, true); } })).catch(() => {}) });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });
