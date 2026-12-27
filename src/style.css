@@ -1127,6 +1127,11 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
   background: #e6f5f1; color: #2a7466; font-size: 13.5px; font-weight: 800; white-space: nowrap;
 }
 .m-go:active { transform: translateY(1px); background: #d5eee7; }
+.regular-sub { flex-wrap: wrap; }
+.regular-sub .regular-hint { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.missions li.regular-row.due { background: linear-gradient(135deg, #fff8e1, #ffeec2); border-color: #ffd98a; }
+.missions li.regular-row .regular-swap { background: #f4efe8; color: var(--ink-soft); font-size: 12.5px; }
+.missions li.regular-note { min-height: 0; padding: 2px 4px; background: none; border: 0; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
 #daily-bonus {
   margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #fff6dc;
   font-size: 13px; line-height: 1.45; color: #6b5a3e; text-align: start;

@@ -4,6 +4,8 @@ import { Daily, REWARD, checkInPay } from '../core/daily.js';
 import { t } from '../core/i18n.js';
 import { placeClosed } from './live-stage.js';
 
+export const REGULAR_LV = 45; // (the server checks too: supabase/166_regular_errands.sql)
+
 export function createDaily(game) {
   const { $, npcs, storefronts, wallet } = game;
   game.daily = new Daily(wallet, {
@@ -50,6 +52,9 @@ export function createDaily(game) {
       $('daily-count').textContent = '';
       $('daily-bonus').textContent = '';
     }
+    // 단골 부탁 from Lv 45 (game/regular-errands.js, loaded the first time).
+    if ((game.level?.() || 0) >= REGULAR_LV) import('./regular-errands.js').then((m) => m.renderRegular($('regular-sub'), $('regular-list'))).catch(() => {});
+    else { $('regular-sub').hidden = true; $('regular-list').hidden = true; }
     $('daily-dot').hidden = !game.daily.hasNews();
   }
   const api = { renderDaily, syncFromServer, people: null };

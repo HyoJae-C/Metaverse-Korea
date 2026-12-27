@@ -7260,7 +7260,7 @@ $('ad-btn').onclick = async () => {
 
 // Daily check-in and today's three missions. (game/daily.js)
 const dailyGame = createDaily({
-  get daily() { return daily; }, set daily(v) { daily = v; }, $, npcs, storefronts, wallet,
+  get daily() { return daily; }, set daily(v) { daily = v; }, $, npcs, storefronts, wallet, level: () => storyLevel, // (단골 부탁 from Lv 45)
 });
 const { renderDaily, syncFromServer: syncDaily } = dailyGame;
 // Square missions: what the guide can check on the spot, the HUD chip, and
