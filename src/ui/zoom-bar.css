@@ -47,11 +47,10 @@
 }
 .zoom-bar.held .zoom-knob span { display: block; }
 .zoom-bar.held .zoom-marks i.base { color: transparent; text-shadow: none; }
-/* The chat lines (and, on a phone, an open notice) sit where the bar is: they start beside it. */
+/* The chat lines sit where the bar is: they start beside it. */
 #hud.zoom-on:not(.chat-open) .chat-log { left: calc(max(6px, env(safe-area-inset-left, 0px)) + 62px); }
 @media (pointer: coarse) {
   .zoom-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 208px); height: clamp(120px, calc(100dvh - 430px), 200px); }
-  #hud.zoom-on #notice-pin:not(.folded) { left: calc(max(6px, env(safe-area-inset-left, 0px)) + 62px); }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   html.android .zoom-bar { translate: 0 calc(-1 * var(--row)); }

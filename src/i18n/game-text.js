@@ -19,7 +19,7 @@ export const LOGIN_TEXT = {
   },
   google: { en: 'Sign in with Google (saves)', ko: '구글로 로그인 (저장돼요)', ja: 'Googleでログイン（保存されます）', zh: '用 Google 登录（会保存）' },
   guest: { en: 'Play as a guest', ko: '게스트로 시작', ja: 'ゲストで始める', zh: '以游客身份开始' },
-  note: { en: 'You can link Google later in ⚙️ Settings too.', ko: '나중에 ⚙️ 설정에서도 구글을 연결할 수 있어요.', ja: 'あとで ⚙️ 設定からもGoogleを連携できます。', zh: '之后也可以在 ⚙️ 设置里绑定 Google。' },
+  note: { en: 'You can link Google later in ❓ Settings too.', ko: '나중에 ❓ 설정에서도 구글을 연결할 수 있어요.', ja: 'あとで ❓ 設定からもGoogleを連携できます。', zh: '之后也可以在 ❓ 设置里绑定 Google。' },
 };
 
 export const OPERATOR_TEXT = {

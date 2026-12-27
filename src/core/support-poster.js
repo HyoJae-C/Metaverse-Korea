@@ -31,11 +31,11 @@ export const SUPPORT_TEXT = {
     th: 'กาแฟหนึ่งแก้วช่วยให้เมืองเติบโต!',
   },
   how: {
-    en: 'Scan, or ⚙️ Settings → Support', ko: 'QR 스캔 또는 ⚙️ 설정 → 후원', ja: 'QRか ⚙️ 設定 → 応援',
-    zh: '扫码或 ⚙️ 设置 → 支持', es: 'Escanea o ⚙️ Ajustes → Apoyar', vi: 'Quét mã hoặc ⚙️ Cài đặt → Ủng hộ',
-    id: 'Pindai atau ⚙️ Pengaturan → Dukung', ar: 'امسح الرمز أو ⚙️ الإعدادات ← ادعم',
-    fr: 'Scanne, ou ⚙️ Réglages → Soutenir', pt: "Escaneie, ou ⚙️ Configurações → Apoiar",
-    th: 'สแกน หรือ ⚙️ การตั้งค่า → สนับสนุน',
+    en: 'Scan, or ❓ Settings → Support', ko: 'QR 스캔 또는 ❓ 설정 → 후원', ja: 'QRか ❓ 設定 → 応援',
+    zh: '扫码或 ❓ 设置 → 支持', es: 'Escanea o ❓ Ajustes → Apoyar', vi: 'Quét mã hoặc ❓ Cài đặt → Ủng hộ',
+    id: 'Pindai atau ❓ Pengaturan → Dukung', ar: 'امسح الرمز أو ❓ الإعدادات ← ادعم',
+    fr: 'Scanne, ou ❓ Réglages → Soutenir', pt: "Escaneie, ou ❓ Configurações → Apoiar",
+    th: 'สแกน หรือ ❓ การตั้งค่า → สนับสนุน',
   },
 };
 

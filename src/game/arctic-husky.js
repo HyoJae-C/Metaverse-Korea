@@ -66,7 +66,7 @@ const STYLE = `
 .hk-btns button.down { transform: translateY(5px); box-shadow: none; }
 .hk-btns b { display: block; font-size: 30px; line-height: 1; }
 .hk-btns small { display: block; font-size: 11px; opacity: .85; }
-body.hk-on :is(.tools, #keys-panel, .emote-wheel, #action-btn, .site-foot) { display: none !important; }
+body.hk-on :is(.tools, .ride-btn, #keys-panel, .emote-wheel, #action-btn, .site-foot) { display: none !important; }
 .hk-lines { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; background: repeating-conic-gradient(from 0deg at 50% 46%, rgba(255,255,255,.5) 0 .7deg, transparent .7deg 9deg); -webkit-mask: radial-gradient(circle at 50% 46%, transparent 38%, #000 80%); mask: radial-gradient(circle at 50% 46%, transparent 38%, #000 80%); }
 .hk-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-weight: 800; }
 .hk-table td { padding: 4px 8px; text-align: left; } .hk-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; } .hk-table tr.me { background: #ffe9b0; }

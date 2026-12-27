@@ -60,6 +60,7 @@ import { TrailLog, trailProgress, trailsWith } from './core/trails.js';
 import { StampStands } from './core/stamp-stands.js';
 import { StampUI, STAMP_TEXT } from './ui/stamp-ui.js';
 import { FAN_AT, FAN_KEEP, FAN_NOTE, ringPoly } from './core/palace-fan.js';
+import { createRideChoice, rideList } from './game/ride-choice.js';
 import { createPalaceView } from './game/palace-view.js';
 import { createCheongwadaeNote } from './game/cheongwadae-note.js';
 import { createCityHallNear } from './game/city-hall-near.js';
@@ -206,7 +207,7 @@ import { DISTRICT_NAME } from './ui/district-names.js';
 import { Music, Sfx } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
-import { Garage, BODY_SKINS, BIKE_MODELS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
+import { Garage, BODY_SKINS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
 import { Wallet, demoAd, kstDay, opIdFor, newOpId } from './core/wallet.js';
 import { PROMOS } from './data/promos.js';
 import { won } from './core/money.js';
@@ -240,7 +241,7 @@ import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js
 import { createNavWindow, createRoutePlanner } from './core/nav-window.js';
 import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
-import { BIKE_LABELS as BIKE_TEXT, TIER_STARS } from './ui/bike-labels.js';
+import { BIKE_LABELS as BIKE_TEXT } from './ui/bike-labels.js';
 import { RINK_FENCE } from './core/bumper-cars.js';
 import { createArcade } from './game/arcade.js';
 import { createBoardGames, BOARD_GAMES_OPEN } from './game/board-games.js';
@@ -556,7 +557,7 @@ visit.toStep(STEP.READY);
 // Sign-in is offered, not asked: new players go straight to their character
 // (a "keep your progress?" screen before seeing the game lost players), and
 // Google sits in a small link here for anyone with a save on another device
-// (?login opens it as before). Linking later: ⚙️ Settings.
+// (?login opens it as before). Linking later: ❓ Settings.
 for (const id of ['login-link', 'login-link-look']) {
   $(id).hidden = !askLogin();
   $(id).onclick = (e) => { e.preventDefault(); showLogin(); };
@@ -1565,7 +1566,7 @@ if (!input.isTouch) {
   fit();
 }
 const refreshHelp = () => {
-  // (and where the full guide is: ⚙️ › 📖, since the ❓ moved into Settings)
+  // (and where the full guide is: ❓ › 📖)
   $('help-text').textContent = t(input.isTouch ? 'help.mobile' : 'help.desktop') + '\n' + t('help.more');
 };
 refreshHelp();
@@ -2818,7 +2819,13 @@ const bagUi = new BagUI({
     itemEl('wallet-items-title').querySelector('.bag-owned').textContent = L(BAG_TEXT.owned);
     return [itemEl('wallet-items-title'), itemEl('wallet-items')];
   },
-  rides: () => (garage.s.own.length > 1 ? { nodes: [bagRideList()], count: garage.s.own.length } : null),
+  rides: () => {
+    const count = garage.s.own.length + rideChoice.big().length;
+    return count > 1 ? { count, nodes: [rideList({
+      garage, choice: rideChoice, L, t, fmt, riding: () => riding, toast: (m) => shop.toast(m), pop: () => sfx.pop?.(),
+      ride: (kind) => (riding === kind ? applyRide() : setRiding(kind)), redraw: () => { if (!$('bag-panel').hidden) bagUi.render(); },
+    })] } : null;
+  },
 });
 // 🪞 Style (Yozi 2026-12-09): clothes, perfume and makeup in a window of
 // their own, next to the bag, laid out like the start screen's character
@@ -2906,40 +2913,6 @@ const styleUi = new BagUI({
     },
   }),
 });
-// The bag's Rides tab: every ride you own (bike, board, skates, scooter), to
-// switch without going back to a ride shop. On the street and on foot,
-// "Ride this" also gets you on it.
-function bagRideList() {
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const list = el('div', 'bag-rides');
-  for (const m of BIKE_MODELS.filter((b) => garage.has(b.id))) {
-    const on = garage.s.use === m.id;
-    const row = el('div', 'lp-row bike-row' + (on ? ' on' : ''));
-    const sw = el('span', 'bike-swatch');
-    sw.style.background = m.color;
-    const text = el('span', 'lp-text');
-    const name = el('strong', null, `${VEHICLE_ICON[m.type]} ${L(m.name)} `);
-    name.append(el('span', 'tier-stars t' + m.tier, TIER_STARS[m.tier]));
-    text.append(name, el('small', null, `${L(BIKE_TEXT.speed)} ${garage.speedOf(m.id).toFixed(1)} · ${fmt(L(BIKE_TEXT.dur), { n: Math.floor(garage.durability(m.id)) })}`));
-    const btns = el('span', 'bike-btns');
-    if (on) btns.append(el('small', 'bike-using', '✓ ' + L(riding === 1 ? BIKE_TEXT.using : BIKE_TEXT.picked)));
-    else {
-      const b = el('button', 'chip', L(BIKE_TEXT.use));
-      b.onclick = () => {
-        garage.use(m.id);
-        sfx.pop?.();
-        if (riding === 1) applyRide();
-        else if (!riding && mode === 'street') { bagUi.hide(); setRiding(1); }
-        shop.toast(fmt(L(riding === 1 ? BIKE_TEXT.switched : BIKE_TEXT.pickedNote), { name: `${VEHICLE_ICON[m.type]} ${L(m.name)}` }));
-        if (!$('bag-panel').hidden) bagUi.render();
-      };
-      btns.append(b);
-    }
-    row.append(sw, text, btns);
-    list.append(row);
-  }
-  return list;
-}
 $('bag-btn').onclick = () => { if (escapeRoom.loaded && escapeRoom.bag()) return; if ($('bag-panel').hidden) { styleUi.hide(); bagUi.show(); } else bagUi.hide(); }; // (in an escape game: that game's own bag)
 bagUi.styleWin = styleUi; styleUi.bagWin = bagUi; // 🪞 Style is a tab of the bag (ui/bag-ui.js tabsRow): clothes, perfume and makeup
 $('bag-btn').querySelector('small').textContent = L(BAG_TEXT.title);
@@ -3267,34 +3240,10 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
     if (lastJoin[0] !== room) joinRoom(room, lastJoin[1]);
   },
 })), { action: () => null });
-// What you can ride: the share bike always, plus owned vehicles.
-const RIDES = [
-  { kind: 1, emoji: '🚲', label: 'ride.bike' },
-  { kind: 2, emoji: '🚲🚲', label: 'ride.tandem', item: 'tandem' },
-  { kind: 4, emoji: '🏎️', label: 'ride.car', item: 'car' },
-  { kind: 6, emoji: '🚘', label: 'ride.limo', item: 'limo' },
-  { kind: 5, emoji: '🏍️', label: 'ride.moto', item: 'moto' },
-];
-function ridePicker() {
-  if (riding) { setRiding(0); return; }
-  const rides = RIDES.filter((r) => !r.item || inventory.has(r.item));
-  if (rides.length === 1) { startRide(1); return; }
-  $('ride-options').replaceChildren(...rides.map((r) => {
-    const b = document.createElement('button');
-    b.className = 'primary';
-    b.textContent = r.kind === 1 ? `${VEHICLE_ICON[garage.current.type]} ${L(garage.current.name)}` : `${r.emoji} ${t(r.label)}`;
-    b.onclick = () => { $('ride-panel').hidden = true; startRide(r.kind); };
-    return b;
-  }));
-  $('ride-panel').hidden = false;
-}
-$('ride-close').onclick = () => { $('ride-panel').hidden = true; };
-// Cars go anywhere now (alleys too), like the bikes.
-function startRide(kind) {
-  setRiding(kind);
-}
-// My bike (from the toolbar): ride anywhere on the street, tap again to get off.
-$('bike-btn').onclick = () => ridePicker();
+// The ride button: straight on what was chosen in the bag's Rides tab
+// (game/ride-choice.js), tap again to get off. Cars go anywhere too, as the bikes do.
+const rideChoice = createRideChoice({ garage, owns: (item) => inventory.has(item) });
+$('bike-btn').onclick = () => setRiding(riding ? 0 : rideChoice.kind);
 onLanguageChange(() => { $('bike-label').textContent = t(riding ? 'bike.offShort' : 'hud.bike'); });
 
 function teacherLabel() { return L({ en: 'Teacher', ko: '선생님', ja: '先生', zh: '老师' }); }
@@ -7226,7 +7175,7 @@ $('wallet-close').onclick = () => { $('wallet-panel').hidden = true; };
 // HUD button so people find them (they used to hide inside the wallet).
 $('notes-btn').onclick = () => { const p = $('notes-panel'); p.hidden = !p.hidden; if (!p.hidden) { $('wallet-panel').hidden = true; escapeBook.offer($('escbook-btn')); } };
 $('notes-close').onclick = () => { $('notes-panel').hidden = true; };
-// The game guide (⚙️ › 📖). (game/help-book.js)
+// The game guide (❓ › 📖). (game/help-book.js)
 const helpBook = createHelpBook({ $ });
 // Budget book. (ui/ledger-ui.js)
 createLedger({ $, wallet });
@@ -9060,7 +9009,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     cameraRef: () => camera,
     frustumClass: () => THREE.Frustum,
     renderInfo: () => { let tris = 0; scene.traverseVisible((o) => { if (o.isMesh && o.geometry) { const g = o.geometry; const n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); } }); return { calls: renderer.info.render.calls, frameTris: renderer.info.render.triangles, sceneTris: Math.round(tris), geometries: renderer.info.memory.geometries }; },
-    ride: (k) => startRide(k),
+    ride: (k) => setRiding(k),
     groundAt: (x, z) => streetY(x, z), seoulMap: () => map, // (how high the street is, and the joined map)
     place: (x, z) => me.root.position.set(x, 0, z),
     parkStaff: () => Object.keys(interior?.rideStaff || {}),

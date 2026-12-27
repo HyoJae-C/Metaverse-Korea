@@ -750,19 +750,25 @@ export function createChat(game) {
   const SOON_MS = 30 * 60e3;
   const upright = typeof matchMedia === 'function' ? matchMedia('(max-width: 700px) and (orientation: portrait)') : { matches: false };
   upright.addEventListener?.('change', () => renderPinned());
+  // Phones held upright: behind the 📢 of the tab row, closed until tapped or
+  // until a new notice comes (Yozi 2026-12-28).
+  const newsBtn = $('notices-btn'), newsCount = $('notices-count');
+  let newsOpen = false;
+  if (newsBtn) newsBtn.onclick = () => { newsOpen = !newsOpen; renderPinned(); };
   let showLine = '';
   function renderPinned(list = pinned.list()) {
     const now = Date.now(), show = showNoticeText(nextShow(now), now, t, clock), sun = sunsetNoticeText(nextSunset(now), now, t, clock);
     showLine = show.label + show.text + sun.label + sun.text;
     const count = list.length + 2;
     pinBox.hidden = false;
-    pinBox.classList.toggle('folded', pinFolded);
+    const shut = upright.matches ? !newsOpen : pinFolded;
+    pinBox.classList.toggle('folded', shut);
     const fold = document.createElement('button');
     fold.type = 'button';
     fold.className = 'notice-pin-fold';
-    fold.textContent = pinFolded ? '📢 ' + count : '▴';
-    fold.setAttribute('aria-label', pinFolded ? 'Show notices' : 'Hide notices');
-    fold.onclick = () => { setFolded(!pinFolded); renderPinned(); };
+    fold.textContent = shut ? '📢 ' + count : '▴';
+    fold.setAttribute('aria-label', shut ? 'Show notices' : 'Hide notices');
+    fold.onclick = () => { if (upright.matches) newsOpen = false; else setFolded(!pinFolded); renderPinned(); };
     const row = (label, body) => {
       const r = document.createElement('div');
       r.className = 'notice-pin-row';
@@ -771,15 +777,18 @@ export function createChat(game) {
       r.append(b, document.createTextNode(' ' + body));
       return r;
     };
-    // The shows always sit in the 📅 "to do today" window too. On phones held
-    // upright that is their place (Yozi 2026-12-20: one window, a clean
-    // screen); the pin then carries them only from 30 minutes before.
+    // The shows always sit in the 📅 "to do today" window too. The number on
+    // the 📢 of phones held upright counts one only from 30 minutes before.
     $('daily-today')?.replaceChildren(row(show.label, show.text), row(sun.label, sun.text));
     const soon = (s) => s.on || s.start - now < SOON_MS;
-    const sched = upright.matches ? [soon(nextShow(now)) && row(show.label, show.text), soon(nextSunset(now)) && row(sun.label, sun.text)].filter(Boolean) : [row(show.label, show.text), row(sun.label, sun.text)];
-    if (upright.matches && !list.length && !sched.length) { pinBox.hidden = true; pinBox.replaceChildren(); return; }
-    if (upright.matches) fold.textContent = pinFolded ? '📢 ' + (list.length + sched.length) : '▴';
-    const rows = pinFolded ? [] : [...list.map((n) => row('📢 ' + L(NOTICE_LABEL), n.body)), ...sched];
+    if (newsBtn) {
+      const n = list.length + soon(nextShow(now)) + soon(nextSunset(now));
+      newsCount.textContent = n;
+      newsCount.hidden = !n;
+      newsBtn.querySelector('small').textContent = L(NOTICE_LABEL);
+      newsBtn.setAttribute('aria-pressed', String(newsOpen));
+    }
+    const rows = shut ? [] : [...list.map((n) => row('📢 ' + L(NOTICE_LABEL), n.body)), row(show.label, show.text), row(sun.label, sun.text)];
     pinBox.replaceChildren(...rows, fold);
   }
   // The countdown: checked every 15 s, drawn again only when its words change.
@@ -791,7 +800,7 @@ export function createChat(game) {
   const noticeFeed = new NoticeFeed(({ id, body, at, pinned: pin }) => {
     // A pinned one stays at the top until deleted, so it does not go into the
     // chat log as well (it showed twice there while typing).
-    if (pin) { if (isNewPin(id)) setFolded(false); pinned.add({ id, body, at, pinned: true }); try { game.sfx.pop?.(); } catch { /* not set up yet */ } return; }
+    if (pin) { if (isNewPin(id)) { setFolded(false); newsOpen = true; } pinned.add({ id, body, at, pinned: true }); try { game.sfx.pop?.(); } catch { /* not set up yet */ } return; }
     const line = addChatLine('📢 ' + L(NOTICE_LABEL), body, 'notice');
     line.dataset.stay = '1';
     noticeLines.set(id, line);

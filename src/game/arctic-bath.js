@@ -88,7 +88,7 @@ function whiskMesh() {
 const STYLE = `
 .ba-hud { position: fixed; inset: 0; z-index: 58; pointer-events: none; color: #fff; font-weight: 900; text-shadow: 0 2px 0 #3a1408; user-select: none; -webkit-user-select: none; }
 .ba-hud[hidden], .ba-hud [hidden] { display: none; }
-body.ba-in :is(.tools, #keys-panel, .emote-wheel, #action-btn, .site-foot) { display: none !important; }
+body.ba-in :is(.tools, .ride-btn, #keys-panel, .emote-wheel, #action-btn, .site-foot) { display: none !important; }
 .ba-bar { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); width: min(58vw, 300px); text-align: center; font-size: 16px; }
 .ba-bar i { display: block; height: 18px; margin-top: 4px; border: 3px solid #fff; border-radius: 12px; background: rgba(20,20,40,.65); overflow: hidden; box-sizing: border-box; }
 .ba-bar u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffc21f, #ff6a1f 60%, #ff2a2a); background-size: min(58vw, 300px) 100%; }
