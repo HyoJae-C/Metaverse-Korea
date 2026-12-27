@@ -2013,6 +2013,7 @@ export const ZH = {
   "level.gotTitle": "新等级：{title}",
   "level.prize.head": "等级奖励",
   "level.prize.pick": "选一个，之后不能更换。",
+  "level.prize.days": "⌛ 领取后可用{d}天",
   "level.prize.take": "领取奖励",
   "level.prize.next": "下一个奖励：Lv {n}",
   "level.prize.got": "已领取！在衣橱、背包和家里的装饰中查看。",

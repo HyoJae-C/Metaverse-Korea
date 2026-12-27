@@ -2010,6 +2010,7 @@ export const VI = {
   "level.gotTitle": "Hạng mới: {title}",
   "level.prize.head": "Phần thưởng cấp độ",
   "level.prize.pick": "Chọn một. Sau này không đổi được.",
+  "level.prize.days": "⌛ Dùng trong {d} ngày sau khi nhận",
   "level.prize.take": "Nhận thưởng",
   "level.prize.next": "Phần thưởng tiếp theo ở Lv {n}",
   "level.prize.got": "Đã nhận! Xem trong tủ đồ, túi và phần trang trí nhà.",

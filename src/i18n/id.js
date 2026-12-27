@@ -2010,6 +2010,7 @@ export const ID = {
   "level.gotTitle": "Peringkat baru: {title}",
   "level.prize.head": "Hadiah level",
   "level.prize.pick": "Pilih satu. Tidak bisa diganti nanti.",
+  "level.prize.days": "⌛ Milikmu selama {d} hari",
   "level.prize.take": "Ambil hadiah",
   "level.prize.next": "Hadiah berikutnya di Lv {n}",
   "level.prize.got": "Diterima! Lihat di lemari, tas, dan hiasan rumahmu.",

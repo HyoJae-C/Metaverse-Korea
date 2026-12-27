@@ -2009,6 +2009,7 @@ export const ES = {
   "level.gotTitle": "Nuevo rango: {title}",
   "level.prize.head": "Premios de nivel",
   "level.prize.pick": "Elige uno. No podrás cambiarlo después.",
+  "level.prize.days": "⌛ Tuyo por {d} días",
   "level.prize.take": "Recibir",
   "level.prize.next": "Próximo premio en Lv {n}",
   "level.prize.got": "¡Recibido! Míralo en tu armario, tu bolsa y la decoración de casa.",

@@ -2010,6 +2010,7 @@ export const TH = {
   "level.gotTitle": "ระดับใหม่: {title}",
   "level.prize.head": "รางวัลเลเวล",
   "level.prize.pick": "เลือกหนึ่งอย่าง เปลี่ยนทีหลังไม่ได้",
+  "level.prize.days": "⌛ ใช้ได้ {d} วันหลังได้รับ",
   "level.prize.take": "รับรางวัล",
   "level.prize.next": "รางวัลถัดไปที่ Lv {n}",
   "level.prize.got": "ได้รับแล้ว! ดูได้ในตู้เสื้อผ้า กระเป๋า และการตกแต่งบ้าน",

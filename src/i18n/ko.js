@@ -2013,6 +2013,7 @@ export const KO = {
   "level.gotTitle": "새 등급: {title}",
   "level.prize.head": "레벨 보상",
   "level.prize.pick": "하나를 골라요. 나중에 바꿀 수 없어요.",
+  "level.prize.days": "⌛ 받은 뒤 {d}일 동안 써요",
   "level.prize.take": "보상 받기",
   "level.prize.next": "다음 보상은 Lv {n}",
   "level.prize.got": "받았어요! 옷장, 가방, 내 집 꾸미기에서 볼 수 있어요.",

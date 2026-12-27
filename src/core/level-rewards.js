@@ -28,8 +28,13 @@ export const LEVEL_PRIZES = [
 // What I may pick now and haven't (picked: { kind: { c, op } }), lowest level first.
 export const prizesDue = (lv, picked = {}) => LEVEL_PRIZES.filter((p) => lv >= p.at && !picked[p.kind]);
 export const nextPrize = (lv) => LEVEL_PRIZES.find((p) => p.at > lv) || null;
-// Things picked earlier that are not in this inventory (a new device): put back.
-export const prizesLost = (picked, has) => LEVEL_PRIZES.filter((p) => p.item && picked[p.kind]).map((p) => p.item(picked[p.kind].c)).filter((id) => !has(id));
+// The things picked earlier, with the seconds a limited-time one has left
+// (the ㅎㅇ headband, 7 days from the pick; age: seconds since, from the
+// server); one whose time is up is not among them.
+export const prizesKept = (picked, items) => LEVEL_PRIZES.filter((p) => p.item && picked[p.kind]).map((p) => {
+  const id = p.item(picked[p.kind].c), secs = items[id]?.secs;
+  return { id, left: secs ? secs - (picked[p.kind].age || 0) : null };
+}).filter((k) => k.left === null || k.left > 0);
 
 // One mesh per model: every part painted and merged (parts: [geometry, colour, x, y, z]).
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true });

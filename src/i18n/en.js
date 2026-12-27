@@ -2012,6 +2012,7 @@ export const EN = {
   "level.gotTitle": "New grade: {title}",
   "level.prize.head": "Level rewards",
   "level.prize.pick": "Pick one. You can't change it later.",
+  "level.prize.days": "⌛ Yours for {d} days",
   "level.prize.take": "Get rewards",
   "level.prize.next": "Next reward at Lv {n}",
   "level.prize.got": "Got it! Look in your wardrobe, bag and home decorating.",

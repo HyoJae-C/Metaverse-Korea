@@ -246,8 +246,8 @@ export const WEARABLES = {
   // Level rewards (core/level-rewards.js): in no shop, price 0, given by the
   // server's record of the pick (supabase/167). reward: main.js never "buys" one.
   ...Object.fromEntries(Object.values(HIBAND_COLORS).map((h) => ['acc-hiband-' + h.id,
-    item('🎀', 0, { head: 'hiband-' + h.id, hatPatch: null }, { head: null }, WEAR_DESC.levelReward,
-      { en: `ㅎㅇ headband (${h.name.en})`, ko: `ㅎㅇ 머리띠 (${h.name.ko})`, ja: `ㅎㅇカチューシャ（${h.name.ja}）`, zh: `ㅎㅇ发箍（${h.name.zh}）` }, { reward: true })])),
+    item('🎀', 0, { head: 'hiband-' + h.id, hatPatch: null }, { head: null }, WEAR_DESC.levelTimed,
+      { en: `ㅎㅇ headband (${h.name.en})`, ko: `ㅎㅇ 머리띠 (${h.name.ko})`, ja: `ㅎㅇカチューシャ（${h.name.ja}）`, zh: `ㅎㅇ发箍（${h.name.zh}）` }, { reward: true, secs: TIMED_SECS })])),
   'toy-fan': item('🪭', 0, { toy: 'fan' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Seoul fan', ko: '서울 부채', ja: 'ソウルのうちわ', zh: '首尔团扇' }, { reward: true }),
   'toy-pinwheel': item('🎐', 0, { toy: 'pinwheel' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Pinwheel', ko: '바람개비', ja: '風車', zh: '风车' }, { reward: true }),
   'toy-haechi': item('🦁', 0, { toy: 'haechi' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Haechi plush', ko: '해치 인형', ja: 'ヘチのぬいぐるみ', zh: '獬豸玩偶' }, { reward: true }),

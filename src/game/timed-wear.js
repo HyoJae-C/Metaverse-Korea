@@ -69,10 +69,10 @@ export function createTimedWear(game) {
   setInterval(() => { tick(); tickRides(); }, 5000);
   return {
     // (main.js: a limited item was just bought)
-    bought(id) {
-      const secs = ITEMS[id]?.secs;
-      if (!secs) return;
-      map = startTimed(map, id, secs);
+    // left: seconds it has left, when it was got earlier (a level reward: game/level-prize.js).
+    bought(id, left = ITEMS[id]?.secs) {
+      if (!ITEMS[id]?.secs) return;
+      map = startTimed(map, id, left);
       saveTimed(map);
     },
     left: (id) => daysLeft(map, id),

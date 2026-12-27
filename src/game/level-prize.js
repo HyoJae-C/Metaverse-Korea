@@ -7,13 +7,13 @@
 // level_prize_pick), once per account on every device; a thing picked
 // before that this device doesn't have is put back quietly. Closing the
 // window leaves it for the next visit. Until 167 is run nothing shows.
-//   offerLevelPrizes({ wallet, bag, inventory, items, t, toast, lv, calm(), wear(id) })
+//   offerLevelPrizes({ wallet, bag, inventory, items, t, toast, lv, calm(), wear(id), timed(id, left) })
 // calm(): is it a good moment (on the street, no window open)? If not, the
 // next time the level is read (once a minute). wear(id): put it on if that
-// place is free.
+// place is free. timed(id, left): start the clock of a limited-time one.
 import * as THREE from 'three';
 import { fireworksCanvas } from '../core/picnic-mat.js';
-import { REWARD_PIECES, artReady, TOY_LOOKS, makeHiBand, nextPrize, prizesDue, prizesLost } from '../core/level-rewards.js';
+import { REWARD_PIECES, artReady, TOY_LOOKS, makeHiBand, nextPrize, prizesDue, prizesKept } from '../core/level-rewards.js';
 import { HIBAND_COLORS, accessory } from '../data/appearance.js';
 import { getLanguage, localName } from '../core/i18n.js';
 
@@ -36,7 +36,10 @@ export async function offerLevelPrizes(game) {
       const res = await call(c, 'level_prize_list');
       if (res?.error || !res?.data || typeof res.data !== 'object') return; // (not on the server yet, or offline: ask again later)
       picked = res.data;
-      inventory.add(...prizesLost(picked, (id) => inventory.has(id)));
+      for (const { id, left } of prizesKept(picked, game.items)) {
+        if (!inventory.has(id)) inventory.add(id);
+        if (left) game.timed?.(id, left); // (its clock runs from the pick, on every device)
+      }
     }
     const due = prizesDue(lv, picked);
     if (!due.some((p) => p.at > asked)) return;
@@ -58,15 +61,17 @@ const matEntry = (t, k, op) => ({ kind: 'gift', sips: 1, name: t('level.prize.ma
 
 // Ask the server for one reward and put it where it goes: 'ok', 'full' (the
 // mat needs room in the bag) or 'later' (no answer).
-async function take({ wallet, bag, inventory, t, wear }, p, choice) {
+async function take({ wallet, bag, inventory, items, t, wear, timed }, p, choice) {
   if (!p.item && bag.fullFor?.(matEntry(t, choice))) return 'full';
   const { data, error } = await call(wallet.client, 'level_prize_pick', { p_kind: p.kind, p_c: choice }) || {};
   if (error || !data) return 'later';
-  picked[p.kind] = { c: data.c, op: data.op };
+  picked[p.kind] = { c: data.c, op: data.op, age: data.age };
   if (p.item) {
-    const id = p.item(data.c);
-    inventory.add(id);
-    wear?.(id);
+    const kept = prizesKept({ [p.kind]: picked[p.kind] }, items)[0];
+    if (!kept) return 'ok'; // (taken on another device long ago, its days are up)
+    inventory.add(kept.id);
+    if (kept.left) timed?.(kept.id, kept.left);
+    wear?.(kept.id);
   } else if (!data.again) bag.add(matEntry(t, data.c, data.op));
   return 'ok';
 }
@@ -106,7 +111,8 @@ function show(game, due, shots) {
           };
           opts.append(b);
         }
-        row.append(head, el('small', 'lp-hint', t('level.prize.pick')), opts);
+        const secs = p.item && items[p.item(p.choices[0])].secs;
+        row.append(head, el('small', 'lp-hint', (secs ? t('level.prize.days', { d: secs / 86400 }) + ' · ' : '') + t('level.prize.pick')), opts);
       } else row.append(shots.get(p.item(0)), head);
       card.append(row);
     }

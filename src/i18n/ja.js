@@ -2013,6 +2013,7 @@ export const JA = {
   "level.gotTitle": "新しい等級: {title}",
   "level.prize.head": "レベル報酬",
   "level.prize.pick": "1つ選んでください。あとで変えられません。",
+  "level.prize.days": "⌛ 受け取ってから{d}日間",
   "level.prize.take": "受け取る",
   "level.prize.next": "次の報酬は Lv {n}",
   "level.prize.got": "受け取りました！クローゼット、バッグ、家の模様替えで見られます。",

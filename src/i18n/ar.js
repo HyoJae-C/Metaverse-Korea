@@ -2010,6 +2010,7 @@ export const AR = {
   "level.gotTitle": "رتبة جديدة: {title}",
   "level.prize.head": "مكافآت المستوى",
   "level.prize.pick": "اختر واحدًا. لا يمكن تغييره لاحقًا.",
+  "level.prize.days": "⌛ لك لمدة {d} أيام",
   "level.prize.take": "استلم المكافآت",
   "level.prize.next": "المكافأة التالية عند Lv {n}",
   "level.prize.got": "تم الاستلام! ستجدها في خزانتك وحقيبتك وتزيين بيتك.",

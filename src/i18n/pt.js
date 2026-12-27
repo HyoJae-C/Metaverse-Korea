@@ -2002,6 +2002,7 @@ export const PT = {
   "level.gotTitle": "Novo nível: {title}",
   "level.prize.head": "Prêmios de nível",
   "level.prize.pick": "Escolha um. Não dá para trocar depois.",
+  "level.prize.days": "⌛ Seu por {d} dias",
   "level.prize.take": "Receber",
   "level.prize.next": "Próximo prêmio no Lv {n}",
   "level.prize.got": "Recebido! Veja no guarda-roupa, na bolsa e na decoração da casa.",

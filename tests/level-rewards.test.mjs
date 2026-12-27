@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { LEVEL_PRIZES, REWARD_PIECES, TOY_LOOKS, fanning, makeHiBand, nextPrize, prizesDue, prizesLost } from '../src/core/level-rewards.js';
+import { LEVEL_PRIZES, REWARD_PIECES, TOY_LOOKS, fanning, makeHiBand, nextPrize, prizesDue, prizesKept } from '../src/core/level-rewards.js';
 import { ITEMS, canHaveMany, isWorn } from '../src/core/inventory.js';
 import { ACCESSORIES, DEFAULT_LOOK, accessory, sanitizeLook } from '../src/data/appearance.js';
 import { GIFT_LOOKS, makeHeld } from '../src/core/held.js';
@@ -39,8 +39,9 @@ test('what is due: everything reached and not taken, lowest first; lost things c
   assert.deepEqual(prizesDue(35, { lv1: { c: 0 }, lv20: { c: 0 } }).map((p) => p.kind), ['lv10', 'lv30']);
   assert.equal(nextPrize(35).at, 40);
   assert.equal(nextPrize(60), null);
-  const picked = { lv10: { c: 3 }, lv20: { c: 0 }, mat50: { c: 4 } };
-  assert.deepEqual(prizesLost(picked, (id) => id === 'toy-fan'), ['acc-hiband-sky']);
+  const DAY = 86400, picked = (age) => ({ lv10: { c: 3, age }, lv20: { c: 0, age }, mat50: { c: 4, age } });
+  assert.deepEqual(prizesKept(picked(2 * DAY), ITEMS), [{ id: 'acc-hiband-sky', left: 5 * DAY }, { id: 'toy-fan', left: null }]);
+  assert.deepEqual(prizesKept(picked(7 * DAY), ITEMS).map((k) => k.id), ['toy-fan'], 'the headband is not given back after its 7 days');
 });
 
 test('the models build: one or two draws in the hand, a few on the head', () => {
