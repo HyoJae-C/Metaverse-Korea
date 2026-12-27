@@ -3,10 +3,14 @@
 // it when let go close by, and shows how many times bigger or smaller you look
 // while held. It moves the same distance as the wheel and the pinch
 // (core/cam-zoom.js), so it follows those too.
+// It is set once and then left alone, so only a faint handle shows until it is
+// taken (Yozi 2026-12-27); the bar and its marks come up with it and fade a
+// moment after. Only the handle takes a touch while the bar is out of sight.
 // Loaded after the street is up, so none of it is in the first download.
 import '../ui/zoom-bar.css';
 import { barMarks, fromBar, toBar } from '../core/cam-zoom.js';
 
+const LINGER = 1500; // ms the bar stays after it is let go
 const SETTLE = 0.045; // share of the bar round 1x where the handle settles on it
 
 // How far to go for a finger this far down the bar (0 top, 1 bottom).
@@ -29,7 +33,7 @@ export function createZoomBar(game) {
   const knob = el.querySelector('.zoom-knob'), says = knob.firstChild;
   hud.append(el);
 
-  let range = game.range(), drawnRange = '', drawnDist = 0, held = null;
+  let range = game.range(), drawnRange = '', drawnDist = 0, held = null, grab = 0, fade = 0;
   const drawMarks = () => {
     marks.replaceChildren(...barMarks(range).map((m) => {
       const mark = document.createElement('i');
@@ -51,16 +55,25 @@ export function createZoomBar(game) {
 
   const slide = (e) => {
     const r = track.getBoundingClientRect();
-    go(distAt(Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1), range));
+    go(distAt(Math.min(Math.max((e.clientY - grab - r.top) / r.height, 0), 1), range));
   };
-  const letGo = () => { held = null; el.classList.remove('held'); };
+  const letGo = () => {
+    held = null;
+    el.classList.remove('held');
+    clearTimeout(fade);
+    fade = setTimeout(() => el.classList.remove('awake'), LINGER);
+  };
   el.addEventListener('pointerdown', (e) => {
     if (held !== null || e.button) return;
     e.preventDefault(); // (no text selection, no focus: the arrow keys keep walking)
     held = e.pointerId;
     try { el.setPointerCapture(held); } catch { /* pointer already gone */ }
-    el.classList.add('held');
-    slide(e);
+    clearTimeout(fade);
+    el.classList.add('held', 'awake');
+    // By the handle: it moves from where it is, so a tap on it changes nothing.
+    const k = knob.getBoundingClientRect(), byKnob = knob.contains(e.target);
+    grab = byKnob ? e.clientY - (k.top + k.height / 2) : 0;
+    if (!byKnob) slide(e);
   });
   el.addEventListener('pointermove', (e) => { if (e.pointerId === held) slide(e); });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, (e) => { if (e.pointerId === held) letGo(); });

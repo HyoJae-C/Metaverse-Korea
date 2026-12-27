@@ -10,6 +10,15 @@
 }
 .zoom-bar[hidden], html.ui-hidden .zoom-bar { display: none; }
 #hud.chat-open .zoom-bar, #hud:has(.sheet:not([hidden]), .game-panel:not([hidden]), .help:not([hidden])) .zoom-bar { visibility: hidden; }
+/* At rest: a faint handle and nothing else. Taken (or under the mouse): all of it. */
+#hud .zoom-bar, #hud .zoom-bar:not(.awake) * { pointer-events: none; } /* (a drag here looks around) */
+#hud .zoom-bar .zoom-knob.zoom-knob, #hud .zoom-bar.awake { pointer-events: auto; }
+.zoom-sign, .zoom-marks { opacity: 0; transition: opacity 0.3s; }
+.zoom-track { background: transparent; box-shadow: none; transition: background 0.3s, box-shadow 0.3s; }
+.zoom-knob { opacity: 0.35; transition: opacity 0.3s; }
+.zoom-knob::after { content: ''; position: absolute; inset: -13px; } /* (44 px for a thumb) */
+.zoom-bar:is(.awake, :hover, :focus-visible) :is(.zoom-sign, .zoom-marks, .zoom-knob) { opacity: 1; }
+.zoom-bar:is(.awake, :hover, :focus-visible) .zoom-track { background: rgba(255, 250, 240, 0.85); box-shadow: 0 0 0 1px rgba(74, 63, 53, 0.22); }
 .zoom-bar:focus { outline: none; }
 .zoom-bar:focus-visible { outline: 2px solid var(--ink); border-radius: 14px; }
 .zoom-sign {
@@ -18,7 +27,6 @@
 }
 .zoom-track {
   position: relative; flex: 1; width: 6px; border-radius: 3px;
-  background: rgba(255, 250, 240, 0.85); box-shadow: 0 0 0 1px rgba(74, 63, 53, 0.22);
 }
 .zoom-marks i {
   position: absolute; left: 10px; width: 8px; height: 2px; margin-top: -1px; border-radius: 1px;
