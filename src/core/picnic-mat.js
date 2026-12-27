@@ -13,6 +13,14 @@ export const MAT_SPOTS = 4;
 export const MAT_GAP = 0.15; // space kept between two mats
 // Blue-and-white, pink, yellow and green checks: the classic 한강 돗자리 look.
 export const MAT_COLORS = [['#3f7fd0', '#f4f8ff'], ['#e8708f', '#fff3f6'], ['#f2b33a', '#fffaf0'], ['#4fae6a', '#f2fbf3']];
+// Mats you can't buy: the Lv 50 reward is one of these two fireworks mats
+// (Yozi 2026-12-27, draft A and B; game/level-prize.js), colour index 4 and
+// 5 after the checks; only the one who has it spreads it.
+export const MAT_PRIZES = [
+  { bg: '#1d2a5c', edge: '#e8c25a', dots: ['#ffd76a', '#ff7fa8', '#8fe3ff', '#ffffff'] },
+  { bg: '#f4ead2', edge: '#d9423f', dots: ['#e8413a', '#2f6fd6', '#f0a020', '#2aa772'] },
+];
+export const MAT_KINDS = MAT_COLORS.length + MAT_PRIZES.length;
 
 // A mat lies one of four ways (d: quarter turns, 0 = head towards -z), the
 // way its owner was facing when they spread it (matDir). On a lawn laid at an
@@ -72,7 +80,7 @@ export function encodeMat(m) {
 export function parseMat(v, lawns) {
   if (typeof v !== 'string' || v.length > 24) return null;
   const [x, z, c, d = 0] = v.split(',').map(Number); // (no d: an older game, head to -z)
-  if (![x, z, c, d].every(Number.isFinite) || c < 0 || c >= MAT_COLORS.length || c % 1 || d < 0 || d > 3 || d % 1) return null;
+  if (![x, z, c, d].every(Number.isFinite) || c < 0 || c >= MAT_KINDS || c % 1 || d < 0 || d > 3 || d % 1) return null;
   const m = d ? { x, z, c, d } : { x, z, c };
   if (!lawns) return m;
   const a = lawnAngle(x, z, lawns); // (everyone has the same map: the same angle, nothing more to send)
@@ -159,8 +167,36 @@ export function matLost(mat, x, z, lastUsed, now) {
 // The mat's 3D model: a thin checked sheet (one canvas texture per colour)
 // with stitched edges.
 const texCache = {};
+// A fireworks mat: bursts in a three by three grid on its own colour, the
+// whole mat one picture (the same everywhere: no random).
+export function fireworksCanvas(c) {
+  const f = MAT_PRIZES[c - MAT_COLORS.length], W = 256, H = 197;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = f.bg; g.fillRect(0, 0, W, H);
+  let seed = 11;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 9; i++) {
+    const x = ((i % 3) + 0.5) * W / 3 + (r() - 0.5) * 24, y = (Math.floor(i / 3) + 0.5) * H / 3 + (r() - 0.5) * 18, rad = 14 + r() * 9, rays = 12 + Math.floor(r() * 6);
+    for (let k = 0; k < rays; k++) {
+      const a = (k / rays) * Math.PI * 2, col = f.dots[k % f.dots.length];
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x + Math.cos(a) * rad * 0.25, y + Math.sin(a) * rad * 0.25); g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); g.stroke();
+      g.beginPath(); g.arc(x + Math.cos(a) * (rad + 3), y + Math.sin(a) * (rad + 3), 1.6, 0, 7); g.fill();
+    }
+  }
+  g.strokeStyle = f.edge; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
+  return cv;
+}
+function fireworksTexture(c) {
+  const t = new THREE.CanvasTexture(fireworksCanvas(c));
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 function checkTexture(c) {
   if (texCache[c]) return texCache[c];
+  if (c >= MAT_COLORS.length) return (texCache[c] = fireworksTexture(c));
   const [a, b] = MAT_COLORS[c];
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
@@ -181,9 +217,10 @@ export function makeMat(c) {
   const sheet = new THREE.Mesh(new THREE.BoxGeometry(MAT.w, 0.02, MAT.d), matMats[c]);
   sheet.position.y = 0.02;
   g.add(sheet);
-  matMats.edge ||= new THREE.MeshLambertMaterial({ color: '#f6f1e6' });
+  const edge = c >= MAT_COLORS.length ? MAT_PRIZES[c - MAT_COLORS.length].edge : '#f6f1e6';
+  matMats['edge' + edge] ||= new THREE.MeshLambertMaterial({ color: edge });
   for (const s of [-1, 1]) { // stitched edges at the head and foot
-    const e = new THREE.Mesh(new THREE.BoxGeometry(MAT.w, 0.025, 0.06), matMats.edge);
+    const e = new THREE.Mesh(new THREE.BoxGeometry(MAT.w, 0.025, 0.06), matMats['edge' + edge]);
     e.position.set(0, 0.022, s * (MAT.d / 2 - 0.03));
     g.add(e);
   }

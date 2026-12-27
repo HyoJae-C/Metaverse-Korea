@@ -8,7 +8,7 @@
 // minute while the page is shown (fish and steps give XP without money).
 //
 // Downloaded after the wallet opens, only with a server wallet.
-//   createPlayerLevel({ wallet, t, toast, before (the wallet chip), name(), isOp(), onMark(0…6) }) → { refresh(), gained(xp), level() }
+//   createPlayerLevel({ wallet, t, toast, before (the wallet chip), name(), isOp(), onMark(0…6), onLevel(lv) }) → { refresh(), gained(xp), level() }
 import { OPERATOR_TITLE, bandOf, hopaeFont, hopaeOf, levelOf, markOf, nextTitle, readLevel, titleOf } from '../core/player-level.js';
 import '../ui/player-level.css';
 
@@ -62,6 +62,7 @@ export function createPlayerLevel(game) {
         const was = cur;
         cur = got;
         paint();
+        game.onLevel?.(got.lv); // (a level reward to pick: game/level-prize.js)
         if (was && got.lv > was.lv) burst(got.lv);
       }
     } catch { /* offline: try again later */ }

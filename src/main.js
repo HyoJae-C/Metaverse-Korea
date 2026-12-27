@@ -5108,7 +5108,8 @@ walletReady.then(() => {
   if (!wallet.server) return;
   import('./game/player-level.js').then((m) => {
     const lvl = m.createPlayerLevel({ wallet, t, toast: (s) => shop.toast(s), before: $('coin-btn'), name: () => nickname, isOp: () => onlineOp,
-      onMark: (mk) => { if (mk !== myMark) { myMark = mk; styleMyTag(currentLook); } } });
+      onMark: (mk) => { if (mk !== myMark) { myMark = mk; styleMyTag(currentLook); } },
+      onLevel: (lv) => { if (lv >= 50) import('./game/level-prize.js').then((p) => p.offerLevelPrize({ wallet, bag, t, toast: (s) => shop.toast(s), lv })).catch(() => {}); } });
     setXpPlay(wallet.client, (xp) => lvl.gained(xp)); // (games with no server record: core/xp-play.js)
   }).catch(() => {});
 });
@@ -5264,7 +5265,7 @@ const karaokeUi = lazyPanel(() => import('./ui/karaoke-ui.js').then(({ KaraokeUI
   wallet,
   onStart: () => { karaokeMusic = music.on; if (music.on) { music.setOn(false); applyMusicBtn(); } },
   onEnd: () => { if (karaokeMusic && !music.on) { music.setOn(true); applyMusicBtn(); } karaokeMusic = false; },
-  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing'); },
+  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing', null, { score: n }); },
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); me.play(medal ? 'cheer' : 'wave'); },
 })));
 let karaokeMusic = false;

@@ -328,9 +328,9 @@ export const payFor = (t1, t2) => Math.min(PEOPLE_PAY, PEOPLE_PAY_MIN + 5000 * (
 // How many times the task must happen (bring: once, when you come back).
 export const taskNeed = (task) => task?.n || 1;
 // A favour with a condition ({ if: { park, star, night, … } }) counts an
-// event only when what the game says about it fits: star is "at least",
+// event only when what the game says about it fits: star and score are "at least",
 // the rest must be the same (night: true = only at night).
-export const fits = (cond, info) => Object.entries(cond).every(([k, v]) => (k === 'star' ? (info?.star || 0) >= v : info?.[k] === v));
+export const fits = (cond, info) => Object.entries(cond).every(([k, v]) => (k === 'star' || k === 'score' ? (info?.[k] || 0) >= v : info?.[k] === v));
 
 // The player's own line of people, kept in this browser and the cloud
 // save (mk.people). Nobody is lost to the calendar:
@@ -399,8 +399,10 @@ export class TodayPeople {
     // (the same for "when it rains or snows" while it is dry: Lv 41 has two in a row)
     const notNow = (c) => !!c && ((day && c.night) || (dry && c.wet));
     const waits = (e) => !(e.st !== 3 && notNow(entryTask(e)?.if));
+    // (and not someone already standing there as a chapter's person: 윤가람 waits until her chapter part is done)
+    const here = (f) => s.open.some((e) => e.st !== 2 && fixedPeople().get(e.id)?.name === fixedPeople().get(f.id)?.name);
     let n = 0;
-    while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length) { this._letIn(FIRST[s.f++]); n++; }
+    while (open().filter(waits).length < FIRST_OPEN && open().length < FIRST_OPEN + FIRST_EXTRA && s.f < FIRST.length && !here(FIRST[s.f])) { this._letIn(FIRST[s.f++]); n++; }
     return n;
   }
   // The clock moved on (the game asks now and then): someone new may come in.
@@ -415,7 +417,9 @@ export class TodayPeople {
     let n = 0;
     for (const a of AGAIN) {
       if (s.open.filter((e) => storyOf(e.id)?.again && e.st !== 2).length >= AGAIN_OPEN) break;
-      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base)) continue;
+      const who = fixedPeople().get(a.id)?.name;
+      if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base || fixedPeople().get(e.id)?.name === who)) continue; // (one of each person at a time: 윤가람 is three of the line)
+      if (a.after && !s.ag.includes(a.after)) continue; // (a chapter: the one before first)
       if (FIRST.findIndex((f) => f.id === a.base) >= s.f) continue; // (not met yet)
       this._letIn(a); n++;
     }

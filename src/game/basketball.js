@@ -56,7 +56,7 @@ export function createBasketball(game) {
       root: $('basket-panel'),
       wallet,
       onShot: ({ shot, tier }) => startBasketShot(shot, tier),
-      onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); game.me.play(medal ? 'cheer' : 'wave'); did('hoop'); },
+      onMedal: (medal, coins, points) => { if (coins) shop.toast(t('grill.medalToast', { coins })); game.me.play(medal ? 'cheer' : 'wave'); did('hoop', null, { score: points }); },
       onClose: () => { game.action = STALE; },
     });
   });

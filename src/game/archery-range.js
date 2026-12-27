@@ -29,6 +29,7 @@ import { PEOPLE_K } from '../core/world-scale.js';
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
 import { xpPlay } from '../core/xp-play.js';
+import { did } from '../core/did.js';
 import { curvedRoof } from '../core/hanok.js';
 import { fly, pitchForCentre, shake, releaseKick, roundWind, roundResult, ARROWS, RANGE, SCALE, EYE, HOLD_EASY } from '../core/archery.js';
 import { TARGET_Z, FACE, PAVILION, BANK, FLAGS, LANES, SHOOT_R, laneX } from '../core/archery-site.js';
@@ -382,6 +383,7 @@ export function createArcheryRange(game) {
     const res = roundResult(r.hits);
     xpPlay('archery');
     report(res.hits);
+    did('archery', null, { score: res.hits }); // (Seoul Outing: a round of five, and how many hit)
     frame('🏹 ' + t('archery.result'));
     panel.append(el('div', 'arch-dots', r.hits.map((h) => (h ? '●' : '○')).join('')));
     panel.append(el('div', 'arch-score', t('archery.score', { n: ARROWS, h: res.hits })));

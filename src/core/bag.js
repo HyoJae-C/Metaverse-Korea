@@ -60,7 +60,7 @@ const roomFor = (n, e) => { const k = dishSlot(e), c = n.get(k) || 0; return c ?
 export function stackKey(e) {
   if (!e || isDish(e)) return null;
   if (e.kind === 'coffee' || e.kind === 'glass' || e.kind === 'food') return [e.kind, e.name, e.ramen ? 1 : 0, e.snack || ''].join('|'); // (sips left may differ)
-  if (e.kind === 'gift') return ['gift', e.name, e.icon, e.g || '', e.q ?? ''].join('|'); // (a frisbee's colour is its q)
+  if (e.kind === 'gift') return ['gift', e.name, e.icon, e.g || '', e.q ?? '', e.c ?? ''].join('|'); // (a frisbee's colour is its q)
   if (e.kind === 'bait') return 'bait|' + e.b;
   if (e.kind === 'letter') return 'letter';
   return null;
@@ -84,6 +84,10 @@ export function giftEntry(e) {
     if ((e.gz | 0) > 0) out.gz = Math.min(100, e.gz | 0);
     if (typeof e.u === 'string' && /^[0-9a-f-]{36}$/.test(e.u)) out.u = e.u;
     if (typeof e.by === 'string' && e.by) out.by = e.by.slice(0, 24);
+    // A mat you can't buy (core/picnic-mat.js MAT_PRIZES: colour 4 and up) and
+    // the server receipt it came with (level_prizes, supabase/165).
+    if (e.g === 'mat' && Number.isInteger(e.c) && e.c >= 4 && e.c < 8) out.c = e.c;
+    if (typeof e.op === 'string' && /^[0-9a-f-]{36}$/.test(e.op)) out.op = e.op;
   }
   return out;
 }
