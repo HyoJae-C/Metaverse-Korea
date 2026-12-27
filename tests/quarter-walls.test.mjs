@@ -40,11 +40,10 @@ test('the wall is 1/4 high, and the small gates 1/4 with the wall on to them', (
 
 test('the greenhouse is on its real spot, planes and stone walls are 1/4', () => {
   const g = lm('botanic'), planes = lm('gimpoairport'), len = planes.plane.len, off = map.meta.districts.find((d) => d.id === 'magok').offset;
-  const was = [g.x, g.z], bench = [g.x + g.benches[0][0], g.z + g.benches[0][1]];
-  const door = shrinkLandmarks(map);
+  const benches = g.benches.map(([x, z]) => [g.x + x, g.z + z]);
+  shrinkLandmarks(map);
   assert.deepEqual([g.x, g.z, g.r], [g.real[0] + off[0], g.real[1] + off[1], g.realR]);
-  assert.ok(Math.hypot(g.x + g.benches[0][0] - bench[0], g.z + g.benches[0][1] - bench[1]) < 1e-9, 'its garden stays');
-  assert.deepEqual(door(was).map((n) => Math.round(n * 100)), [g.x, g.z].map((n) => Math.round(n * 100)));
+  assert.ok(g.benches.length && g.benches.every(([x, z]) => benches.some((b) => Math.hypot(g.x + x - b[0], g.z + z - b[1]) < 1e-9)), 'what is outside the lid stays');
   assert.equal(planes.plane.len, len / 2);
   assert.ok(map.landmarks.filter((l) => l.type === 'wall' && l.sp).every((l) => l.h <= 2.5));
   assert.equal(map.landmarks.find((l) => l.type === 'palacegate' && l.sp).sc[0], 0.5);

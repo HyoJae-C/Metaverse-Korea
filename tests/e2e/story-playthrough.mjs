@@ -140,7 +140,6 @@ try {
     } else if (task.t === 'visit' && task.s) {
       await page.evaluate(([sid, pl]) => {
         window.__mk.leave();
-        if (sid === 'seoul-botanic-greenhouse') { const l = window.__mk.botanic.landmark; window.__mk.goto(l.x, l.z + 2); return; } // (walking in under the glass)
         if (sid === 'myeongdong-night-carts') { const s = window.__mk.nightCarts()[0]; window.__mk.goto(s.spots[0][0] + 1, s.spots[0][1] + 1); return; }
         if (pl) window.__mk.goto(pl.x + 1, pl.z + 1);
         try { window.__mk.enter(sid); } catch { /* not a room */ }

@@ -1,77 +1,77 @@
-// Seoul Botanic Park (서울식물원, Magok: scripts/build-magok.mjs, the map's
-// "botanic" landmark). The greenhouse is an open building on the street: no
-// door to a room, you walk in through its doorways. What it looks like, its
-// plants and the park's trees (game/botanic-site.js) are downloaded when you
-// come near; this small part is in the first download.
+// Seoul Botanic Park (서울식물원, Magok: the map's "botanic" landmark). From
+// the street it is closed glass and a lid of woods and flower hills
+// (game/botanic-site.js, downloaded when you come near). Its garden and its
+// greenhouse are rooms (core/botanic-rooms.js, on the first visit): the
+// garden has three gates, and a door on into the greenhouse, which has a
+// street door of its own too. Out in the garden the weather is the street's:
+// the same hour, clouds, rain and snow; under the glass only the light is
+// (Yozi 2026-12-27). This small part is in the first download.
 //
-// Its shop (stores.json "seoul-botanic-greenhouse", products of model
-// "furniture": core/house-plants.js) sells pot plants for your home from
-// stands inside, the way the night food carts sell from theirs: stand by a
-// pot and the button looks at it (the shop's usual buy sheet and receipt).
-//
-//   const botanic = createBotanicNear({ scene, landmarks, store, collision, seats, makeNpc, greet, look });
-//   botanic.update(p, dt)   every frame on the street
-//   botanic.actions(p)      the pots I'm standing at
-//   botanic.staffNear()     the gardeners in sight (their name tags)
+//   const botanic = createBotanicNear({ scene, landmarks, collision, seats, weather, coverScene, snow, darkness, fronts, store, t, get interior, enterInner, leaveBy, backTo });
+//   botanic.update(p)       every frame on the street
+//   botanic.sky(dt, p)      every frame: the weather, in a room of the park
+//   botanic.entry(item, built)  where you come in, by the gate you used (enterStore)
+//   botanic.action(p)       in its rooms: the gates and the doors
+//   botanic.underSky        in the garden, out in the weather
 //   botanic.group           what loaded (main.js FarCull), or null
-import { PEOPLE_K } from '../core/world-scale.js';
-
 export const BOTANIC_NEAR = 480; // m: past the fog, so it is there before you see it
-const STAFF_NEAR = 34; // m: the gardeners are drawn from this close
-const LOOK_NEAR = PEOPLE_K === 1 ? 1.5 : 0.9; // m: close enough to a pot stand to look at it
-// What a gardener says when you come by: [Korean, how it sounds, English].
-export const GARDENER_HI = [['어서 오세요!', 'eoseo oseyo!', 'Welcome!'], ['화분 구경하고 가세요!', 'hwabun gugyeonghago gaseyo!', 'Have a look at the pot plants!'], ['집에 놓기 좋은 식물이에요.', 'jibe noki joeun singmurieyo.', 'These are lovely at home.'], ['희귀 식물은 온실 안쪽에 있어요.', 'huigwi singmureun onsil anjjoge isseoyo.', 'The rare plants are deeper inside.']];
+const DOOR = 1.7; // m: close enough to a gate or a door
+const GATES = ['theme', 'station', 'lake']; // (core/botanic-lid.js GATES, core/theme-garden.js GARDEN_GATES)
+const DAY = [0.749, 0.89, 1]; // the day's sky, as drawn on the rooms' domes (weather.js SKY.day)
 
 export function createBotanicNear(game) {
   const l = (game.landmarks || []).find((q) => q.type === 'botanic');
-  let site = null, loading = false, npcs = [];
-  let wasIn = false;
-  const store = l ? game.store(l.store) : null;
-  const inside = (p) => !!l && Math.hypot(p.x - l.x, p.z - l.z) < l.r;
+  let site = null, loading = false;
+  const near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) < DOOR;
   return {
     landmark: l || null,
-    inside,
-    update(p, dt) {
-      if (!l || !game.scene) return;
-      const d = Math.hypot(p.x - l.x, p.z - l.z);
-      // Walking in under the glass is the visit (a daily "visit …" mission:
-      // there is no door to go through, so nothing else would count it).
-      if ((d < l.r) !== wasIn) { wasIn = d < l.r; if (wasIn && store) game.onVisit?.(store); }
-      if (!site) {
-        if (loading || d > BOTANIC_NEAR) return;
-        loading = true;
-        import('./botanic-site.js')
-          .then(({ buildBotanicSite }) => {
-            site = buildBotanicSite(l, store);
-            game.scene.add(site.group);
-            game.collision?.add(site.colliders.map((q) => ({ p: q, low: true }))); // (low: the camera sees through the glass)
-            game.seats?.push(...site.seats);
-            npcs = site.clerks.map((c) => {
-              const n = game.makeNpc('');
-              n.ch.root.position.set(c.x, 0, c.z);
-              n.ch.root.rotation.y = c.ry;
-              n.ch.root.visible = false;
-              n.tag.style.display = 'none';
-              game.scene.add(n.ch.root);
-              return n;
-            });
-          })
-          .catch((e) => { loading = false; console.warn('botanic', e); });
-        return;
-      }
-      const close = d < l.r + STAFF_NEAR;
-      for (const n of npcs) {
-        n.ch.root.visible = close;
-        if (close) n.ch.animate(dt, 0); else n.tag.style.display = 'none';
-      }
-      if (close) game.greet(npcs, p, GARDENER_HI);
+    get underSky() { return !!game.interior?.openSky?.night && !game.interior.openSky.glass; },
+    update(p) {
+      if (!l || !game.scene || site || loading || Math.hypot(p.x - l.x, p.z - l.z) > BOTANIC_NEAR) return;
+      loading = true;
+      import('./botanic-site.js').then(({ buildBotanicSite }) => {
+        site = buildBotanicSite(l);
+        game.scene.add(site.group);
+        game.collision?.add(site.colliders.map((q) => ({ p: q, low: true })));
+        game.seats?.push(...site.seats);
+      }).catch((e) => { loading = false; console.warn('botanic', e); });
     },
-    // The pot stands I'm at (nearest first).
-    actions(p) {
-      if (!site || !store || !inside(p)) return [];
-      return site.products.map((pr) => ({ pr, d: Math.hypot(p.x - pr.pos.x, p.z - pr.pos.z) })).filter((q) => q.d < LOOK_NEAR).sort((a, b) => a.d - b.d).slice(0, 2).map(({ pr }) => game.look(pr, store));
+    sky(dt, p) {
+      const w = game.weather, room = game.interior, S = room?.openSky;
+      if (S) {
+        w.update(dt, p.x, p.z);
+        const dark = game.darkness();
+        for (const k of ['hemi', 'sun', 'ambient']) { S[k].color.copy(w[k].color); S[k].intensity = w[k].intensity * (S.glass ? 0.9 : 1); }
+        S.hemi.groundColor.copy(w.hemi.groundColor);
+        S.sun.position.copy(w.sunset.offset);
+        S.dome.material.color.setRGB(Math.min(1, w.sky.r / DAY[0]), Math.min(1, w.sky.g / DAY[1]), Math.min(1, w.sky.b / DAY[2]));
+        room.scene.background.copy(w.sky);
+        if (room.scene.fog) { room.scene.fog.color.copy(w.sky); room.scene.fog.near = w.kind === 'fog' ? 12 : 60; room.scene.fog.far = w.kind === 'fog' ? 75 : 170; }
+        S.night?.(dark, !!w.particles);
+        if (S.glass) game.snow.value = 0;
+        else if (game.snow.value > 0 && !S.snowy) { S.snowy = true; game.coverScene(room.scene); }
+      }
+      // (one set of drops: it falls where you are)
+      const drops = w.particles, home = S && !S.glass ? room.scene : game.scene;
+      if (drops && drops.parent !== home) home.add(drops);
     },
-    staffNear: () => npcs.filter((n) => n.ch.root.visible),
+    entry(item, built) {
+      if (!built.gates) return null;
+      const g = built.gates[Math.max(0, game.fronts(item.store.id).indexOf(item))] || built.gates[0];
+      built.exit.x = g.x; built.exit.z = g.z; // (the way out is the way you came, for what looks for one)
+      return { x: g.x + Math.sin(g.ry) * 1.6, z: g.z + Math.cos(g.ry) * 1.6, ry: g.ry };
+    },
+    action(p) {
+      const room = game.interior;
+      if (room?.gates) {
+        const i = room.gates.findIndex((g) => near(p, g)), d = room.stations.greenhouseDoor;
+        if (i >= 0) return { key: 'garden-gate:' + i, label: '🚪 ' + game.t('shop.leave') + ' · ' + game.t('botanic.gate.' + GATES[i]), run: () => game.leaveBy(game.fronts(room.store.id)[i]) };
+        if (near(p, d)) return { key: 'garden-glass', label: '🌴 ' + game.t('botanic.glass'), run: () => game.enterInner(game.store(l.store)) };
+      } else if (room?.openSky?.glass && room.front?.parkFront && near(p, room.exit)) {
+        return { key: 'glass-garden', label: '🌷 ' + game.t('botanic.garden'), run: () => game.backTo(room.front.parkFront, (b) => ({ x: b.stations.greenhouseDoor.x, z: b.stations.greenhouseDoor.z + 0.6, ry: 0 })) };
+      }
+      return null;
+    },
     get group() { return site?.group || null; },
     get site() { return site; },
   };

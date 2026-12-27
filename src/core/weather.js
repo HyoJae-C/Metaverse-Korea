@@ -159,7 +159,7 @@ export class WeatherSystem {
   setKind(kind) {
     this.kind = kind;
     if (this.particles) {
-      this.scene.remove(this.particles);
+      this.particles.removeFromParent(); // (the street, or a garden with the street's weather: game/botanic-near.js)
       this.particles.geometry.dispose();
       this.particles.material.dispose(); // the shared flake texture stays
       this.particles = null;

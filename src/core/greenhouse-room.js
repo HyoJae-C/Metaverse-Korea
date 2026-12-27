@@ -21,8 +21,8 @@ const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { x: 0, z: GREENHOUSE_R - 1.2 }) {
   const R = GREENHOUSE_R, K = GREENHOUSE, lay = greenhouseLayout({ r: R, doors: GREENHOUSE_DOORS });
   const scene = new THREE.Scene();
-  skyDome(scene);
-  scene.add(new THREE.HemisphereLight('#f4fbff', '#8fae6a', 1.75));
+  const dome = skyDome(scene), hemi = new THREE.HemisphereLight('#f4fbff', '#8fae6a', 1.75), ambient = new THREE.AmbientLight('#ffffff', 0.2);
+  scene.add(hemi, ambient);
   const sun = new THREE.DirectionalLight('#ffe9c0', 1.7);
   sun.position.set(-14, 24, 10);
   scene.add(sun);
@@ -146,6 +146,6 @@ export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { x: 0
   const [c0, c1] = lay.clerks;
   return {
     scene, products, colliders, seats, clerk: { x: c0.x, z: c0.z, ry: c0.ry }, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: EXIT, noExit: false,
-    stations: { gardener: c1 }, animate, camBlocked: (x, z) => Math.hypot(x, z) > R - 0.4, plantStats: stats,
+    stations: { visitors: [c1, { x: 2.2, z: 11, ry: 2.4 }, { x: -6.5, z: 5.6, ry: -0.9 }, { x: 6.2, z: -5.4, ry: 2 }] }, openSky: { hemi, sun, ambient, dome, glass: true }, animate, camBlocked: (x, z) => Math.hypot(x, z) > R - 0.4, plantStats: stats,
   };
 }

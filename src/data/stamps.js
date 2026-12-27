@@ -245,8 +245,8 @@ export const STAMPS = [
     icon: '<circle cx="92" cy="104" r="30"/><path d="M72 82 q12 22 0 44 M112 82 q-12 22 0 44"/><path d="M118 70 l34 -34 l8 8 l-34 34 z M118 70 l-8 8"/>',
   },
   {
-    // outside the greenhouse's main door in Seoul Botanic Park, beside the walk in (scripts/build-magok.mjs STAMP_AT)
-    id: 'botanic', place: { at: [-4900.7, -687], ry: -1.195 }, color: '#2f8a4f', shape: 'circle',
+    // outside the greenhouse's street door in Seoul Botanic Park, beside the walk in (core/botanic-lid.js GLASS_DOOR)
+    id: 'botanic', place: { at: [-4861.5, -678.9], ry: 0.649 }, color: '#2f8a4f', shape: 'circle',
     name: { ko: '서울식물원', en: 'Seoul Botanic Park', ja: 'ソウル植物園', zh: '首尔植物园' },
     gu: { ko: '강서구', en: 'Gangseo-gu', ja: '江西区', zh: '江西区' },
     // the dish-roofed glass house with a palm inside

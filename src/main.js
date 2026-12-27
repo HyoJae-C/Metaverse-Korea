@@ -505,7 +505,7 @@ const fetchMapFile = (file) => {
   return get(3);
 };
 const mapPromise = QUARTER ? import('./game/quarter-map.js').then((q) => loadRegionMap(region, q.quarterFetch(fetchMapFile)).then((m) => q.loadQuarter(m, region, fetchMapFile))) // (the real blocks at 1/4)
-  : loadRegionMap(region, fetchMapFile);
+  : Promise.all([loadRegionMap(region, fetchMapFile), import('./game/quarter-landmarks.js')]).then(([m, q]) => { q.realGreenhouse(m); return m; }); // (the botanic park's lid is made for its real spot)
 // And the player's character model, so it is ready when they walk in.
 preloadModel(loadLook());
 
@@ -2721,7 +2721,7 @@ try {
 } catch { /* storage blocked */ }
 const umbrella = createUmbrella({
   bag, wet: () => WET.has(weather.kind),
-  can: () => outdoors() && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind), // (on a Han River park's lawn too)
+  can: () => (outdoors() || botanic.underSky) && !riding && !(seated && (seated.parasol || seated.lie || seated.bumper != null || seated.duck != null)) && WET.has(weather.kind), // (on a Han River park's lawn too)
 });
 const hasUmbrella = (product) => umbrella.has(product?.style);
 let umbrellaUp = null; // the open one's style (set once a frame by umbrella.update())
@@ -3342,6 +3342,12 @@ function enterStore(item, walkIn = null) {
     domeLoading = true;
     return import('./core/zoo-park.js').then((m) => { rooms.setZooBuilders(m); domeLoading = false; return enterStore(item, walkIn); }).catch((e) => { domeLoading = false; console.warn('zoo', e); });
   }
+  // Seoul Botanic Park: the garden and the greenhouse, too.
+  if (rooms.needsGarden(item.store)) {
+    if (domeLoading) return;
+    domeLoading = true;
+    return import('./core/botanic-rooms.js').then((m) => { rooms.setGardenBuilders(m); domeLoading = false; return enterStore(item, walkIn); }).catch((e) => { domeLoading = false; console.warn('garden', e); });
+  }
   // Modu Land: the park's models come on the first visit too.
   if (rooms.needsPark(item.store)) {
     if (domeLoading) return;
@@ -3371,7 +3377,8 @@ function enterStore(item, walkIn = null) {
   activeCollision = built.collision;
   if (walkIn) moveMeTo(built.scene, walkIn.x, walkIn.z, walkIn.ry, walkIn.yaw, walkIn.camVia);
   else {
-    if (built.entry) moveMeTo(built.scene, built.entry.x, built.entry.z, built.entry.ry); // (a room whose door isn't at its south side: the zoo)
+    const entry = botanic.entry(item, built) || built.entry;
+    if (entry) moveMeTo(built.scene, entry.x, entry.z, entry.ry); // (a room whose door isn't at its south side: the zoo)
     else moveMeTo(built.scene, built.exit.x, built.exit.z - 1.4, Math.PI);
   }
   if (built.zooPark) { zooVisit.showLabels(); if (!walkIn && !item.parkFront) zooVisit.welcome(); }
@@ -4170,7 +4177,6 @@ const snowman = lazyPanel(() => import('./game/snowman.js').then(({ createSnowma
   get mode() { return mode; }, get me() { return me; }, get others() { return others; }, get myId() { return myId; },
   get shop() { return shop; }, get scene() { return scene; },
   get depth() { return snowUniform.value; }, get snowing() { return weather.kind === 'snow'; },
-  get covered() { return botanic.inside(me.root.position); }, // (under glass: the greenhouse in Seoul Botanic Park. No snow to gather there)
   get onFoot() { return !riding && !seated; }, get look() { return myLook; },
   get heldKind() { return heldKind(); },
   groundY: (x, z) => streetY(x, z), // snowballs sit on the hills too (Namsan, Naksan, Bugaksan...)
@@ -6792,13 +6798,15 @@ const xmasMarket = createXmasMarket({
   toast: (m) => shop.toast(m), text: (k) => t(k), local: (names) => L(names), onVisit: (store) => { missionEvent('visit', store.id); },
   get me() { return me; }, get seated() { return seated; },
 });
-// Seoul Botanic Park's greenhouse (game/botanic-near.js): an open building on
-// the street, with pot plants for your home sold from stands inside.
+// Seoul Botanic Park (game/botanic-near.js): a lid and closed glass on the
+// street; the garden and the greenhouse are rooms, the garden out in the weather.
 const botanic = createBotanicNear({
-  scene, landmarks: map.landmarks, store: (id) => storeData.find((s) => s.id === id), collision, seats: streetSeats,
-  makeNpc: (name) => makeNpc($('labels'), name), greet: (list, p, lines) => greetAtStalls(p, list, lines),
-  look: (pr, store) => ({ ...lookAct(pr), run: () => { shop.store = store; shop.openProduct(pr.product); } }),
-  onVisit: (store) => { missionEvent('visit', store.id); }, // (as walking into a shop does)
+  scene, landmarks: map.landmarks, store: (id) => storeData.find((s) => s.id === id), collision, seats: streetSeats, weather, coverScene, snow: snowUniform, darkness: () => darkness(), t,
+  get interior() { return mode === 'store' ? interior : null; }, fronts: (id) => storefronts.items.filter((i) => i.store.id === id),
+  enterInner: (store) => { const front = interior.front; standUp(); enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  // Out by another gate than the one I came in by: the street seen the way I walk out.
+  leaveBy: (item) => { interior.front = item; if (doorCam) doorCam.yaw = undefined; leaveStore(); },
+  backTo: (front, at) => { standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore(front); const d = at(interior); moveMeTo(interior.scene, d.x, d.z, d.ry); hauntFade(); },
 });
 // Seonjeongneung's visitors (game/seonjeongneung-near.js): people at the tombs and on the paths.
 const royalTombs = createSeonjeongneungNear({ landmarks: map.landmarks, scene, makeNpc: (name) => makeNpc($('labels'), name) });
@@ -7681,7 +7689,6 @@ function moreActions(p, door) {
     if (!seated && escapeRoom.loaded && escapeRoom.streetAction(p)) out.push(escapeRoom.streetAction(p)); // an escape game out on the street (the Moon of Seoul's van)
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
     if (!seated) out.push(...(squareTree?.acts(p) || [])); // the square's tree everyone decorates
-    if (!seated) out.push(...botanic.actions(p)); // a pot stand in Seoul Botanic Park's greenhouse
     const bs = !seated && nearestSeat(p); if (bs) out.push(sitAct(bs));
     if (bs?.mat && !bs.cushion) out.push(matSitAct(bs));
     const pm = !seated && picnic.action(p); if (pm) out.push(pm);
@@ -7799,7 +7806,6 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
     else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
-    else if (!riding && !seated && botanic.actions(p).length) next = botanic.actions(p)[0]; // a pot stand in the greenhouse
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
     else if (!riding && nearestSeat(p)) next = sitAct(nearestSeat(p));
     else if (!riding && picnic.action(p)) next = picnic.action(p); // a picnic mat on the park lawn
@@ -7859,6 +7865,8 @@ function updateAction(p, tSec) {
           : { key: 'gate-in', label: `🎫 ${L(GATE_TEXT.in)} · 🪙 ${FARE}`, run: () => passGate(g, true) };
     } else if (!seated && (interior.arctic || interior.airDesk || interior.villageRoom) && arctic.action(p)) {
       next = arctic.action(p); // the North Pole special: the ticket, the gate, a fishing hole, the stall, the café, the way home (game/arctic.js)
+    } else if (!seated && interior.openSky && botanic.action(p)) {
+      next = botanic.action(p); // Seoul Botanic Park: a gate of the garden, the greenhouse's door
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
       next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
@@ -8363,7 +8371,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') bungeoTruck.update(dt, p); // the bungeoppang truck, in the snow
   if (mode === 'street' && escapeRoom.loaded) escapeRoom.streetUpdate(dt, p); // an escape game out on the street
   if (mode === 'street') xmasMarket.update(dt, p); // the Christmas markets, in December
-  if (mode === 'street') botanic.update(p, dt); // Seoul Botanic Park: the greenhouse and its gardeners
+  if (mode === 'street') botanic.update(p); // Seoul Botanic Park: its glass and its lid
   if (mode === 'street') royalTombs.update(p, dt); // Seonjeongneung: its visitors
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
   bumper.tick(dt);
@@ -8536,9 +8544,9 @@ renderer.setAnimationLoop((now) => {
   me.setUmbrella(umbrellaUp);
   if (!outdoors()) snowUniform.value = 0; // (no snow indoors, even on a material the street shares; a Han River park's lawn is outdoors)
   else if (snowUniform.value > 0 && tSec > snowCoverAt) { coverScene(scene); snowCoverAt = tSec + 10; }
+  botanic.sky(dt, p); // (Seoul Botanic Park's garden: the street's weather)
   if (mode === 'street') {
     weather.update(dt, p.x, p.z);
-    if (weather.particles) weather.particles.visible = !botanic.inside(p); // (no rain or snow falls inside the greenhouse)
     sun.position.copy(p).setY(0).add(weather.sunset.offset); // (low in the west at sunset: core/sunset-sky.js)
     sun.target.position.set(p.x, 0, p.z);
     const z = zones.update(camera, p.x, p.z, tSec);
@@ -8699,7 +8707,6 @@ renderer.setAnimationLoop((now) => {
   sizeVote?.update(dt, p, mode === 'street');
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
-  if (mode === 'street') for (const o of botanic.staffNear()) placeLabels(o, camera, w, h); // (the greenhouse's gardeners)
   if (seoulSanta) { seoulSanta.tick(mode === 'street' && !mapUp); if (seoulSanta.done()) seoulSanta = null; } // Santa over Seoul, Christmas night (game/seoul-santa.js)
   if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
@@ -9038,7 +9045,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     iceRink, // Mokdong Ice Rink (game/ice-rink.js), for tests
     arctic, // the North Pole special (game/arctic.js), for tests
     mokdong, // its outside (game/mokdong-near.js)
-    botanic, // Seoul Botanic Park's greenhouse (game/botanic-near.js)
+    botanic, // Seoul Botanic Park (game/botanic-near.js)
     royalTombs, // Seonjeongneung's visitors (game/seonjeongneung-near.js)
     bumperBoard: () => bumper.board(),
     duck: () => { const duckRide = duckBoats.ride; return duckRide && { x: +duckRide.x.toFixed(2), z: +duckRide.z.toFixed(2), ry: +duckRide.ry.toFixed(2), kx: +duckRide.knock.vx.toFixed(2), kz: +duckRide.knock.vz.toFixed(2) }; },

@@ -5,6 +5,7 @@
 // Pure data, changed in place before the city is built; loaded with
 // game/quarter-map.js, only with the switch on.
 
+import { putLid } from '../core/botanic-lid.js';
 import { PLACES, inPlace, placeNow, placeOf } from '../core/shrunk-places.js';
 import { PEOPLE_K } from '../core/world-scale.js';
 import { pointInPoly } from '../core/collision.js';
@@ -80,21 +81,17 @@ function pathsAndWalls(map) {
 // Seoul Botanic Park's greenhouse (50%, a little west of its real spot to
 // clear the road) goes back to its real spot and size. Its inside is laid out
 // at the old size and drawn at l.k (game/botanic-site.js); the garden round
-// it, given from the greenhouse's middle, stays where it is.
+// it, given from the greenhouse's middle, stays where it is, what isn't under
+// the garden's lid (core/botanic-lid.js).
 export function realGreenhouse(map) {
   const l = map.landmarks.find((o) => o.type === 'botanic'), offset = map.meta?.districts?.find((d) => d.id === 'magok')?.offset;
-  if (!l || !offset || l.k) return null;
-  const from = [l.x, l.z], r = l.r, k = l.realR / l.r, to = [l.real[0] + offset[0], l.real[1] + offset[1]], dx = from[0] - to[0], dz = from[1] - to[1];
+  if (!l || !offset || l.k) return;
+  const from = [l.x, l.z], k = l.realR / l.r, to = [l.real[0] + offset[0], l.real[1] + offset[1]], dx = from[0] - to[0], dz = from[1] - to[1];
   const spot = ([x, z, ...rest]) => [x + dx, z + dz, ...rest];
   for (const key of ['trees', 'beds', 'reeds', 'benches', 'deck']) if (l[key]) l[key] = l[key].map(spot);
   for (const key of ['fields', 'bridges']) if (l[key]) l[key] = l[key].map((p) => p.map(spot));
   Object.assign(l, { x: to[0], z: to[1], r: l.realR, k });
-  // (the walks to its doors go on to where they are now)
-  for (const d of l.doors) {
-    const c = Math.cos(d.a), s = Math.sin(d.a);
-    map.roads?.push({ k: 'walk', w: d.w * k, d: 'magok', p: [[from[0] + c * (r + 1.5), from[1] + s * (r + 1.5)], [to[0] + c * l.r, to[1] + s * l.r]] });
-  }
-  return (p) => (Math.hypot(p[0] - from[0], p[1] - from[1]) < r + 4 ? [to[0] + (p[0] - from[0]) * k, to[1] + (p[1] - from[1]) * k] : null);
+  putLid(map, l, offset);
 }
 
 // Gimpo's planes and runway widths (50%): the parked planes keep their noses
@@ -202,8 +199,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   const doors = [namsanDoor(map)];
   hugTower(map);
   pathsAndWalls(map);
-  const glass = realGreenhouse(map);
-  if (glass) doors.push(glass);
+  realGreenhouse(map);
   realPlanes(map);
   narrowBanpo(map);
   smallerGardens(map);

@@ -136,9 +136,7 @@ test('inside the greenhouse: every stand, bench and door can be walked to from t
 
 test('the shop: ten pot plants for the home, each one a piece of furniture with a price', () => {
   const s = stores.find((x) => x.id === 'seoul-botanic-greenhouse');
-  assert.ok(s && s.carts && s.district === 'magok', 'sold on the street, no shop front');
-  const main = gh.doors.find((d) => d.main);
-  assert.ok(Math.hypot(s.at[0] - ox - main.out[0], s.at[1] - oz - main.out[1]) < 0.2, 'the map takes you to the main door');
+  assert.ok(s && !s.carts && s.workshop === 'greenhouse' && s.district === 'magok', 'sold in its room (core/greenhouse-room.js)');
   assert.equal(PLANTS.length, 10);
   assert.equal(PLANTS.filter((p) => p[3]).length, 5);
   for (const [id, emoji, size, rare, name] of PLANTS) {

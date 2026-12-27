@@ -7,6 +7,7 @@
 // first download.
 import * as THREE from 'three';
 import { canvasTex } from './three-kit.js';
+import { addSnowCover } from './snow-cover.js';
 
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -111,15 +112,16 @@ const SHAPE = {
 // Leaves are lit the same from both sides, and a leaf's own colour is put only
 // on the pale parts of the drawing: a red tulip keeps its green stem.
 const oneSided = THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0');
-function leafMaterial(map) {
+function leafMaterial(map, snow) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', oneSided).replace('#include <color_fragment>', `
       float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-      diffuseColor.rgb *= mix(vColor.rgb, vec3(1.0), smoothstep(0.25, 0.5, (hi - lo) / max(hi, 0.001)));`);
+      diffuseColor.rgb *= mix(vec3(1.0), 1.0 / max(vColor.rgb, vec3(0.02)), smoothstep(0.25, 0.5, (hi - lo) / max(hi, 0.001)));
+      #include <color_fragment>`); // (undoes the colour the next line puts on; snow-cover.js hooks on it)
   };
   m.customProgramCacheKey = () => 'garden-leaf';
-  return m;
+  return addSnowCover(m, snow); // (a flower still shows its colour through the snow)
 }
 
 export function createPlanting() {
@@ -178,7 +180,7 @@ export function createPlanting() {
       for (const [kind, list] of lists) {
         const geo = SHAPE[kind](), drawn = DRAW[kind];
         const mat = drawn
-          ? leafMaterial(canvasTex(...SIZE[kind], (g, w, h) => drawn(g, w, h), { anisotropy: 4 }))
+          ? leafMaterial(canvasTex(...SIZE[kind], (g, w, h) => drawn(g, w, h), { anisotropy: 4 }), SHAPE[kind] === quad ? 0.85 : 0.6)
           : new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: kind === 'rock', ...(kind === 'box' ? { emissive: '#ffffff', emissiveIntensity: 0.12 } : {}) });
         const m = new THREE.InstancedMesh(geo, mat, list.length);
         list.forEach(([mm, hex], i) => { m.setMatrixAt(i, mm); m.setColorAt(i, c.setHex(hex)); });
@@ -203,6 +205,7 @@ export function skyDome(scene, { top = '#6fb7ee', low = '#eaf6fb', trees = '#a9c
   m.renderOrder = -2; m.matrixAutoUpdate = false;
   scene.add(m);
   scene.background = new THREE.Color(top);
+  return m;
 }
 
 // Butterflies going round and round over the beds.
