@@ -50,10 +50,11 @@ export const PACE_K = QUARTER ? (1.25 * (1 + PEOPLE_Q)) / 2 : 1;
 // On foot on the street, m/s: walking, the steady walk (a setting) and running;
 // and the basic bike. Walk 1, run 2, bike 4, as a real person's are, with the
 // walk half of what it was (Yozi 2026-12-27: running felt far too fast beside
-// the smaller city). Indoors has its own (main.js STORE_WALK).
-export const ON_FOOT = QUARTER ? { walk: 2.75, steady: 4, run: 5.5 } : { walk: 6.5, steady: 9, run: 12 };
+// the smaller city), then all three 18% lower, the same way round (the same
+// day, tried side by side). Indoors has its own (main.js STORE_WALK).
+export const ON_FOOT = QUARTER ? { walk: 2.25, steady: 3.3, run: 4.5 } : { walk: 6.5, steady: 9, run: 12 };
 export const BIKE_BASIC = 13.5; // (core/bike-garage.js: every bike, board and scooter against this one)
-export const BIKE_K = QUARTER ? 11 / (BIKE_BASIC * PACE_K) : 1;
+export const BIKE_K = QUARTER ? 9 / (BIKE_BASIC * PACE_K) : 1;
 // A storey and a window bay of the made walls (core/facades.js).
 export const STOREY_NOW = 3.2, BAY_NOW = 3;
 export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;
