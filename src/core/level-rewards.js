@@ -212,10 +212,9 @@ function postcard(g) {
     [slab(0.372, 0.264, 0.012), '#fffaf0', 0, 0.2, 0],
     [slab(0.3, 0.014, 0.06), '#a5713f', 0, 0.063, 0.012], ...[-0.12, 0.12].map((x) => [slab(0.014, 0.3, 0.014).rotateX(-0.12), '#a5713f', x, 0.15, -0.026]),
     [slab(0.014, 0.28, 0.014).rotateX(0.42), '#8a5a33', 0, 0.13, -0.085],
-  ]), new THREE.Mesh(made.postcardFace ||= new THREE.PlaneGeometry(0.346, 0.24).translate(0, 0.2, 0.0065), art(POSTCARD, 720, 500)));
+  ]), new THREE.Mesh(made.postcardFace ||= new THREE.PlaneGeometry(0.346, 0.24).translate(0, 0.2, 0.0065), art('postcard', 720, 500)));
   g.children[0].castShadow = true;
 }
-const POSTCARD = 'sunset';
 // Lv 40: a moon jar, the round white porcelain of Joseon, on a low wooden stand.
 function moonJar(g) {
   g.add(merged('moonjar', () => {

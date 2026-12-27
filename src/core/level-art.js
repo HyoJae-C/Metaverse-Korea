@@ -136,8 +136,9 @@ function stamp(c, x, y, s, bg, ink) {
   c.restore();
 }
 
-// A: sunset over the tiled roofs, big old travel-postcard letters.
-function sunset(c, w, h) {
+// Sunset over the tiled roofs, big old travel-postcard letters (Yozi picked
+// it over a moonlit night and a spring Han River, 2026-12-27).
+function postcard(c, w, h) {
   c.fillStyle = grad(c, 0, 0, 0, h, [[0, '#54407f'], [0.3, '#c85b7c'], [0.55, '#f7965a'], [0.75, '#ffd27a']]); c.fillRect(0, 0, w, h);
   c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(w * 0.3, h * 0.56, h * 0.17, 0, 7); c.fill();
   c.fillStyle = 'rgba(255,225,170,.4)'; for (const [x, y, l] of [[0.12, 0.5, 0.3], [0.5, 0.44, 0.24], [0.66, 0.53, 0.28]]) { c.beginPath(); c.ellipse(w * x, h * y, w * l / 2, 3.5, 0, 0, 7); c.fill(); }
@@ -148,41 +149,4 @@ function sunset(c, w, h) {
   bigWord(c, 'SEOUL', w * 0.49, h * 0.37, h * 0.3, '#fff3d2', '#8e2f4c', '#d9483b', 7);
   stamp(c, w * 0.925, h * 0.13, h * 0.13, '#e4573d', '#fff3d2');
 }
-// B: a blue night, the full moon, lanterns over a hanok lane.
-function night(c, w, h) {
-  c.fillStyle = grad(c, 0, 0, 0, h, [[0, '#101b46'], [0.6, '#2b4a8c'], [1, '#5c7fc0']]); c.fillRect(0, 0, w, h);
-  const r = dice(7); c.fillStyle = '#fff6d8'; for (let i = 0; i < 70; i++) { c.globalAlpha = 0.35 + r() * 0.6; c.beginPath(); c.arc(r() * w, r() * h * 0.5, 0.7 + r() * 1.3, 0, 7); c.fill(); } c.globalAlpha = 1;
-  const g = c.createRadialGradient(w * 0.24, h * 0.3, h * 0.1, w * 0.24, h * 0.3, h * 0.42); g.addColorStop(0, 'rgba(255,240,190,.55)'); g.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#fff2c4'; c.beginPath(); c.arc(w * 0.24, h * 0.3, h * 0.15, 0, 7); c.fill();
-  c.fillStyle = 'rgba(226,200,140,.5)'; for (const [x, y, s] of [[0.21, 0.26, 0.03], [0.265, 0.33, 0.042], [0.235, 0.37, 0.02]]) { c.beginPath(); c.arc(w * x, h * y, h * s, 0, 7); c.fill(); }
-  namsan(c, w * 0.72, h * 0.72, w * 0.62, h * 0.16, '#1d3468', '#dfe9ff');
-  city(c, w, h * 0.74, 23, '#17284f', '#ffd98a', 16, 54);
-  c.fillStyle = '#142143'; c.fillRect(0, h * 0.73, w, h);
-  for (const [x, y, s] of [[0.32, 0.78, 0.25], [0.7, 0.78, 0.26], [0.08, 0.84, 0.36], [0.92, 0.84, 0.36], [0.5, 0.88, 0.34]]) hanok(c, w * x, h * y, w * s, '#ffe08f');
-  // A string of silk lanterns across the top (청사초롱: red over blue).
-  c.strokeStyle = '#d8b777'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, h * 0.02); c.quadraticCurveTo(w / 2, h * 0.17, w, h * 0.02); c.stroke();
-  for (let i = 0; i < 7; i++) { const u = (i + 0.5) / 7, x = u * w, y = h * (0.02 + 0.3 * u * (1 - u)) + 5, s = h * 0.032; const gl = c.createRadialGradient(x, y + s * 1.6, 1, x, y + s * 1.6, s * 4); gl.addColorStop(0, 'rgba(255,190,110,.5)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = gl; c.fillRect(x - s * 4, y - s * 3, s * 8, s * 9); c.fillStyle = '#ef4f45'; c.fillRect(x - s, y, s * 2, s * 1.7); c.fillStyle = '#3f74d8'; c.fillRect(x - s, y + s * 1.7, s * 2, s * 1.3); }
-  c.save(); c.translate(w * 0.66, h * 0.4); c.rotate(-0.07); bigWord(c, 'Seoul', 0, 0, h * 0.23, '#fff6dc', '#0c1638', '#ef4f45', 4); c.restore();
-}
-// C: a spring day by the Han River, cherry blossom and a bridge.
-function spring(c, w, h) {
-  c.fillStyle = grad(c, 0, 0, 0, h * 0.7, [[0, '#6cc7ea'], [1, '#e6f7f3']]); c.fillRect(0, 0, w, h);
-  c.fillStyle = '#fffdf8'; for (const [x, y, s] of [[0.2, 0.42, 20], [0.5, 0.46, 18], [0.5, 0.08, 14]]) { c.beginPath(); for (const [dx, dy, k] of [[-1.2, 0.2, 0.7], [0, -0.2, 1], [1.2, 0.2, 0.75]]) { c.moveTo(w * x + dx * s, h * y); c.arc(w * x + dx * s, h * y + dy * s, s * k, 0, 7); } c.fill(); }
-  namsan(c, w * 0.8, h * 0.62, w * 0.6, h * 0.12, '#7cc089', '#5d7fa3');
-  city(c, w, h * 0.63, 5, '#b9cfe2', '#eef6fb', 14, 50);
-  c.fillStyle = '#8fce86'; c.fillRect(0, h * 0.615, w, h * 0.03);
-  c.fillStyle = grad(c, 0, h * 0.64, 0, h, [[0, '#4fb0dc'], [1, '#2c86c4']]); c.fillRect(0, h * 0.64, w, h * 0.36);
-  c.strokeStyle = '#ef6a4c'; c.lineWidth = 5; for (let i = 0; i < 4; i++) { const x = w * (i + 0.5) / 4; c.beginPath(); c.ellipse(x, h * 0.685, w / 8, h * 0.1, 0, Math.PI, 0); c.stroke(); c.lineWidth = 1.6; for (let j = -3; j < 4; j++) { const dx = j * w / 30; c.beginPath(); c.moveTo(x + dx, h * 0.685); c.lineTo(x + dx, h * (0.685 - 0.1 * Math.sqrt(Math.max(0, 1 - (dx / (w / 8)) ** 2)))); c.stroke(); } c.lineWidth = 5; }
-  c.fillStyle = '#f7f3ea'; c.fillRect(0, h * 0.68, w, 7); for (let i = 0; i <= 4; i++) c.fillRect(w * i / 4 - 5, h * 0.68, 10, h * 0.08);
-  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; const r = dice(3); for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (0.78 + r() * 0.2); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 12 + r() * 20, y); c.stroke(); }
-  c.fillStyle = '#ffd23f'; c.beginPath(); c.ellipse(w * 0.72, h * 0.875, 27, 12, 0, 0, 7); c.fill(); c.beginPath(); c.arc(w * 0.72 + 17, h * 0.845, 12, 0, 7); c.fill(); c.fillStyle = '#ef7f2f'; c.beginPath(); c.ellipse(w * 0.72 + 31, h * 0.85, 7, 3.5, 0, 0, 7); c.fill(); c.fillStyle = '#3b2f26'; c.beginPath(); c.arc(w * 0.72 + 21, h * 0.835, 1.9, 0, 7); c.fill(); // a duck boat
-  for (const s of [-1, 1]) { // blossom in both top corners
-    c.save(); if (s > 0) { c.translate(w, 0); c.scale(-1, 1); }
-    c.strokeStyle = '#7a4f3a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-6, h * 0.03); c.quadraticCurveTo(w * 0.1, h * 0.06, w * 0.2, h * 0.16); c.stroke(); c.lineWidth = 3.5; c.beginPath(); c.moveTo(w * 0.05, h * 0.05); c.quadraticCurveTo(w * 0.07, h * 0.16, w * 0.06, h * 0.27); c.stroke();
-    const q = dice(17 + s); for (let i = 0; i < 46; i++) { const u = q(), top = q() > 0.35, x = (top ? u * w * 0.23 : w * 0.06 + (q() - 0.5) * 26), y = (top ? h * (0.03 + u * 0.13) : h * (0.05 + u * 0.24)) + (q() - 0.5) * 26, k = 5 + q() * 4; c.fillStyle = q() > 0.5 ? '#ffc4d8' : '#ffdfe9'; for (let a = 0; a < 5; a++) { c.beginPath(); c.arc(x + Math.cos(a * 1.257) * k * 0.7, y + Math.sin(a * 1.257) * k * 0.7, k * 0.55, 0, 7); c.fill(); } c.fillStyle = '#f08aa9'; c.beginPath(); c.arc(x, y, k * 0.28, 0, 7); c.fill(); }
-    c.restore();
-  }
-  bigWord(c, 'SEOUL', w * 0.5, h * 0.36, h * 0.23, '#ffffff', '#2c6fa8', '#ff6f91', 5);
-}
-
-export const ART = { fan, sunset, night, spring };
+export const ART = { fan, postcard };
