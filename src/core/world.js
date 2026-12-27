@@ -590,7 +590,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex())) return;
+    if (kind !== PLAIN && drawShape({ wall, flat, face }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     flat(p, top, roofCol.getHex());
   });
