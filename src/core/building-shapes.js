@@ -10,6 +10,7 @@
 // storeys (core/world-scale.js STOREY_M), so they follow the city's size.
 import { BRICK, CONCRETE, TILE, STONE, STUCCO, GLASS, MIRROR, PLAIN, storeysOf } from './facades.js';
 import { STOREY_M as ST, BAY_M } from './world-scale.js';
+import { groundOf, HOUSE } from './ground-floors.js';
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 const OLD = new Set([BRICK, CONCRETE, TILE, STONE, STUCCO]); // (the walls of a house or a walk-up)
@@ -61,7 +62,10 @@ export function shapeOf(b, p, f, storeys, free = false) {
   }
   if (free && quad && !glass && storeys >= 2 && storeys <= 6 && short > 3 * ST && short < 16 * ST) {
     if (!s.step && storeys >= 3 && r(13) < 0.3) { const core = inset(p, 0.5 * ST), posts = inset(p, 0.1 * ST); if (core && posts) s.piloti = { core, posts }; }
-    if (r(14) < 0.4) { s.balcony = { deep: (0.2 + 0.1 * r(15)) * ST, from: s.piloti ? 2 : 1, to: storeys - (s.step ? s.step.up : 0) }; if (s.balcony.to <= s.balcony.from) delete s.balcony; }
+    // Balconies are a home's (Yozi 2026-12-28: none needed off the housing streets): a brick, tile
+    // or stucco walk-up whose ground floor is a house's door, not a shop or a shutter.
+    const home = (f.kind === BRICK || f.kind === TILE || f.kind === STUCCO) && groundOf({ bays: 3, r: ((f.pick * 37) % 64) / 64 }) === HOUSE;
+    if (home && r(14) < 0.6) { s.balcony = { deep: (0.2 + 0.1 * r(15)) * ST, from: s.piloti ? 2 : 1, to: storeys - (s.step ? s.step.up : 0) }; if (s.balcony.to <= s.balcony.from) delete s.balcony; }
   }
   return s.step || s.parapet || s.hut || s.tank || s.crown || s.piloti || s.balcony ? s : null;
 }
