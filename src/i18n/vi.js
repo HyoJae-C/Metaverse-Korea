@@ -436,6 +436,7 @@ export const VI = {
   'adLook.hint': 'Gần quảng cáo lớn, kéo màn hình lên để ngước nhìn.',
   'follow.off': 'Camera chỉ xoay khi bạn kéo.',
   'fp.on': 'Góc nhìn thứ nhất: bấm để dùng chuột, Esc để thả, V hoặc thu nhỏ để quay lại',
+  'zoom.bar': 'Khoảng cách camera',
   'fp.off': 'Đã về góc nhìn bình thường',
   'settings.signs': 'Dịch biển hiệu cửa hàng',
   'settings.done': 'Xong',

@@ -436,6 +436,7 @@ export const KO = {
   'adLook.hint': '큰 광고 앞에서는 화면을 위로 끌면 올려다볼 수 있어요.',
   'follow.off': '카메라는 드래그할 때만 돌아요.',
   'fp.on': '1인칭 시점: 화면을 누르면 마우스로 둘러보고, Esc로 해제, V나 줌 아웃으로 돌아가요',
+  'zoom.bar': '카메라 거리',
   'fp.off': '원래 시점으로 돌아왔어요',
   'settings.signs': '가게 간판 번역',
   'settings.done': '완료',

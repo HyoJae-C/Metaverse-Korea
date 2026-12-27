@@ -435,6 +435,7 @@ export const ES = {
   'adLook.hint': 'Cerca de un anuncio grande, arrastra la pantalla hacia arriba para mirarlo.',
   'follow.off': 'La cámara solo gira cuando la arrastras.',
   'fp.on': 'Vista en primera persona: haz clic para usar el ratón, Esc para soltarlo, V o aleja el zoom para volver',
+  'zoom.bar': 'Distancia de la cámara',
   'fp.off': 'Has vuelto a la vista normal',
   'settings.signs': 'Traducir letreros',
   'settings.done': 'Listo',

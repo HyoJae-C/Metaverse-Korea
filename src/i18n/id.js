@@ -436,6 +436,7 @@ export const ID = {
   'adLook.hint': 'Di dekat iklan besar, geser layar ke atas untuk melihat ke atas.',
   'follow.off': 'Kamera hanya berputar saat kamu menggesernya.',
   'fp.on': 'Tampilan orang pertama: klik untuk memakai mouse, Esc untuk melepas, V atau perkecil untuk kembali',
+  'zoom.bar': 'Jarak kamera',
   'fp.off': 'Kembali ke tampilan biasa',
   'settings.signs': 'Terjemahkan papan nama toko',
   'settings.done': 'Selesai',

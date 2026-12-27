@@ -1,0 +1,55 @@
+/* The zoom bar (game/zoom-bar.js): left edge, above the chat lines on a
+   computer, above the chat tab and the joystick on a phone. The touch area is
+   44 px wide; what shows is slimmer. */
+.zoom-bar {
+  position: absolute; z-index: 2; left: max(6px, env(safe-area-inset-left, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 284px);
+  width: 44px; height: clamp(120px, calc(100dvh - 480px), 220px);
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize;
+}
+.zoom-bar[hidden], html.ui-hidden .zoom-bar { display: none; }
+#hud.chat-open .zoom-bar, #hud:has(.sheet:not([hidden]), .game-panel:not([hidden]), .help:not([hidden])) .zoom-bar { visibility: hidden; }
+.zoom-bar:focus { outline: none; }
+.zoom-bar:focus-visible { outline: 2px solid var(--ink); border-radius: 14px; }
+.zoom-sign {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 250, 240, 0.85); color: var(--ink);
+  font: 800 15px/20px system-ui, sans-serif; text-align: center;
+}
+.zoom-track {
+  position: relative; flex: 1; width: 6px; border-radius: 3px;
+  background: rgba(255, 250, 240, 0.85); box-shadow: 0 0 0 1px rgba(74, 63, 53, 0.22);
+}
+.zoom-marks i {
+  position: absolute; left: 10px; width: 8px; height: 2px; margin-top: -1px; border-radius: 1px;
+  background: #fffaf0; box-shadow: 0 0 0 1px rgba(74, 63, 53, 0.55);
+}
+.zoom-marks i.base {
+  left: -4px; width: 22px; height: 3px; background: var(--coral, #ff6f5b);
+  font: 800 11px/3px system-ui, sans-serif; color: #fffaf0; text-indent: 26px; white-space: nowrap;
+  text-shadow: 0 0 3px rgba(74, 63, 53, 0.95), 0 0 2px rgba(74, 63, 53, 0.95);
+}
+.zoom-knob {
+  position: absolute; left: 50%; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--cream); border: 2px solid var(--ink); box-shadow: var(--shadow);
+}
+.zoom-knob span {
+  display: none; position: absolute; left: 30px; top: 50%; transform: translateY(-50%); padding: 4px 9px; border-radius: 999px;
+  background: var(--ink); color: var(--cream); font: 800 13px/1.2 system-ui, sans-serif; white-space: nowrap;
+}
+.zoom-bar.held .zoom-knob span { display: block; }
+.zoom-bar.held .zoom-marks i.base { color: transparent; text-shadow: none; }
+/* The chat lines (and, on a phone, an open notice) sit where the bar is: they start beside it. */
+#hud.zoom-on:not(.chat-open) .chat-log { left: calc(max(6px, env(safe-area-inset-left, 0px)) + 62px); }
+@media (pointer: coarse) {
+  .zoom-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 208px); height: clamp(120px, calc(100dvh - 430px), 200px); }
+  #hud.zoom-on #notice-pin:not(.folded) { left: calc(max(6px, env(safe-area-inset-left, 0px)) + 62px); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  html.android .zoom-bar { translate: 0 calc(-1 * var(--row)); }
+}
+/* A phone on its side: no room above the joystick, so to the right of it. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .zoom-bar { left: calc(env(safe-area-inset-left, 0px) + 152px); bottom: max(36px, calc(env(safe-area-inset-bottom, 0px) + 26px)); height: 136px; }
+  #hud.zoom-on:not(.chat-open) .chat-log { left: max(12px, env(safe-area-inset-left, 0px)); }
+}
