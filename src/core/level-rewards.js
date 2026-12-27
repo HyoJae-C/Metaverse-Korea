@@ -82,27 +82,57 @@ function brushLetter(which) {
     o.holes.push(new THREE.Path().absellipse(x + r * 0.05, y + r * 0.03, r * 0.72, r * 0.68, 0, Math.PI * 2, false, 0.5));
     return [o, stroke(x - r * 0.62, y + r * 1.32, x - r * 0.1, y + r * 1.3, x + r * 0.2, y + r * 0.95, x - r * 0.05, y + r * 0.78, x - r * 0.3, y + r * 0.86, x - r * 0.42, y + r * 1.1, x - r * 0.62, y + r * 1.32)];
   };
-  const shapes = which === 'ieung' ? ring(0, -0.008, 0.055) : which === 'bieup' ? [
+  // One sweep of the brush along points [x, y, how wide there], round at both ends.
+  const sweep = (...pts) => {
+    const line = new THREE.CatmullRomCurve3(pts.map(([x, y, w]) => new THREE.Vector3(x, y, w))), N = 22, left = [], right = [];
+    for (let i = 0; i <= N; i++) {
+      const p = line.getPoint(i / N), d = line.getTangent(i / N), l = Math.hypot(d.x, d.y) || 1, nx = -d.y / l * p.z / 2, ny = d.x / l * p.z / 2;
+      left.push(new THREE.Vector2(p.x + nx, p.y + ny));
+      right.unshift(new THREE.Vector2(p.x - nx, p.y - ny));
+      if (i === N) left.push(new THREE.Vector2(p.x + d.x / l * p.z * 0.4, p.y + d.y / l * p.z * 0.4));
+      if (i === 0) left.unshift(new THREE.Vector2(p.x - d.x / l * p.z * 0.4, p.y - d.y / l * p.z * 0.4));
+    }
+    return new THREE.Shape([...left, ...right]);
+  };
+  const g = (x) => [sweep([x - 0.026, 0.05, 0.02], [x - 0.004, 0.049, 0.012], [x + 0.022, 0.056, 0.018]), sweep([x + 0.022, 0.058, 0.02], [x + 0.021, 0.02, 0.018], [x + 0.007, -0.03, 0.013], [x - 0.02, -0.066, 0.005])];
+  const b = (x) => [sweep([x - 0.021, 0.062, 0.018], [x - 0.018, 0.02, 0.013], [x - 0.018, -0.056, 0.013]), sweep([x + 0.017, 0.07, 0.018], [x + 0.02, 0.02, 0.014], [x + 0.018, -0.066, 0.012]), sweep([x - 0.014, 0.008, 0.01], [x + 0.014, 0.014, 0.011]), sweep([x - 0.014, -0.044, 0.011], [x + 0.014, -0.038, 0.011])];
+  const shapes = {
+    ㅇ: () => ring(0, -0.008, 0.055),
+    ㅂ: () => [
     stroke(-0.066, 0.07, -0.05, 0.07, -0.034, 0.056, -0.034, 0.02, -0.036, -0.056, -0.042, -0.066, -0.054, -0.06, -0.05, 0, -0.052, 0.04, -0.054, 0.052, -0.066, 0.07), // the left post, pressed at its head
     stroke(0.03, 0.078, 0.048, 0.077, 0.06, 0.06, 0.057, 0.01, 0.054, -0.062, 0.049, -0.074, 0.036, -0.066, 0.041, 0, 0.041, 0.045, 0.041, 0.058, 0.03, 0.078), // the right one, a little taller
     stroke(-0.042, 0.008, 0, 0.013, 0.046, 0.022, 0.046, 0.012, 0.046, 0.007, 0, 0, -0.042, -0.006, -0.042, 0, -0.042, 0.008),
     stroke(-0.042, -0.041, 0, -0.037, 0.044, -0.03, 0.044, -0.04, 0.044, -0.048, 0, -0.053, -0.042, -0.057, -0.042, -0.05, -0.042, -0.041),
-  ] : [
+    ],
+    ㅎ: () => [
     stroke(-0.026, 0.092, 0.004, 0.092, 0.022, 0.071, 0.026, 0.06, 0.013, 0.059, -0.004, 0.066, -0.026, 0.092), // the dot on top, pressed down to the right
     stroke(-0.078, 0.046, -0.066, 0.043, -0.056, 0.036, 0, 0.041, 0.044, 0.049, 0.06, 0.053, 0.078, 0.036, 0.074, 0.026, 0.056, 0.027, 0, 0.022, -0.052, 0.016, -0.068, 0.018, -0.078, 0.046), // the long stroke: a slanted start, a thin waist, a pressed end
-    ...ring(0, -0.041, 0.037)];
+    ...ring(0, -0.041, 0.037)],
+    ㅅ: () => [sweep([0.002, 0.07, 0.026], [-0.006, 0.03, 0.02], [-0.03, -0.018, 0.016], [-0.07, -0.056, 0.005]), sweep([-0.008, 0.012, 0.007], [0.018, -0.018, 0.016], [0.046, -0.044, 0.026], [0.062, -0.053, 0.02])],
+    ㅈ: () => [sweep([-0.056, 0.05, 0.024], [-0.01, 0.051, 0.014], [0.04, 0.06, 0.022]), sweep([0.04, 0.06, 0.022], [0.018, 0.018, 0.018], [-0.02, -0.03, 0.014], [-0.07, -0.062, 0.005]), sweep([0.004, 0.0, 0.007], [0.026, -0.028, 0.016], [0.05, -0.051, 0.026], [0.064, -0.058, 0.02])],
+    ㅋ: () => [sweep([-0.054, 0.054, 0.024], [-0.008, 0.055, 0.014], [0.042, 0.063, 0.022]), sweep([0.042, 0.064, 0.024], [0.042, 0.02, 0.021], [0.024, -0.036, 0.015], [-0.016, -0.076, 0.005]), sweep([-0.05, 0.0, 0.018], [-0.006, 0.004, 0.012], [0.032, 0.011, 0.012])],
+    ㅠ: () => [sweep([-0.076, 0.036, 0.026], [-0.03, 0.036, 0.015], [0.03, 0.043, 0.016], [0.074, 0.038, 0.024]), sweep([-0.024, 0.03, 0.013], [-0.028, -0.02, 0.018], [-0.052, -0.066, 0.006]), sweep([0.026, 0.034, 0.013], [0.028, -0.02, 0.018], [0.027, -0.064, 0.018])],
+    ㄱ: () => [sweep([-0.052, 0.052, 0.024], [-0.008, 0.052, 0.014], [0.04, 0.06, 0.022]), sweep([0.04, 0.062, 0.025], [0.042, 0.02, 0.022], [0.026, -0.036, 0.016], [-0.014, -0.074, 0.005])],
+    ㄲ: () => [...g(-0.034), ...g(0.04)],
+    ㅃ: () => [...b(-0.036), ...b(0.036)],
+  }[which]();
   return new THREE.ExtrudeGeometry(shapes, { depth: 0.004, bevelEnabled: false, curveSegments: 14 });
 }
 
 // The band's two ends turn in under the hair, instead of grazing it in a thin spike.
 function tucked(geo) {
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - 0.4 * Math.max(0, 1 - p.getY(i) / 0.13) ** 1.3));
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    p.setXY(i, p.getX(i) * (1 - 0.4 * Math.max(0, 1 - y / 0.13) ** 1.3), Math.max(y, 0.105)); // (never down to the temples, where short hair leaves it showing)
+  }
   geo.computeVertexNormals();
   return geo;
 }
 
+// a.front, a.back: the two letters on each side, as you read them.
 export function makeHiBand(a) {
+  const [front, back] = [a.front || 'ㅎㅇ', a.back || 'ㅂㅇ'];
   const g = new THREE.Group();
   g.add(merged('hiArch' + a.id, () => [[tucked(bandGeometry()).rotateX(-0.18), a.color, 0, -0.025, 0.04]]));
   const tops = [-1, 1].map((s) => { // (-1: the wearer's right, on the left when you face them: ㅎ first, then ㅇ)
@@ -113,7 +143,7 @@ export function makeHiBand(a) {
         [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 80, 0.005, 4), '#f7f3ea'],
         [disc(0.105, 0.035), s < 0 ? a.left : a.right, 0, y],
         [new THREE.TorusGeometry(0.103, 0.011, 8, 36).scale(1, 1, 1.9), a.color, 0, y], // the rim, in the band's colour
-        ...[[0, s < 0 ? 'hieut' : 'ieung'], [Math.PI, s < 0 ? 'ieung' : 'bieup']].map(([ry, l]) => [brushLetter(l).translate(0, 0, 0.0185).rotateY(ry), INK, 0, y]), // ㅎㅇ (hi) as you come, ㅂㅇ (bye) as you go (Yozi 2026-12-27)
+        ...[[0, front[s < 0 ? 0 : 1]], [Math.PI, back[s < 0 ? 1 : 0]]].map(([ry, l]) => [brushLetter(l).translate(0, 0, 0.0185).rotateY(ry), INK, 0, y]), // ㅎㅇ (hi) as you come, ㅂㅇ (bye) as you go (Yozi 2026-12-27)
       ];
     });
     top.position.set(s * 0.12, 0.292, 0); // (close together, so they read as one ㅎㅇ, with a little air between)
