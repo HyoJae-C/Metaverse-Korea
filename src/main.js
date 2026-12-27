@@ -94,6 +94,7 @@ import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js'
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
+import { createCamZoom, ROOM_DIST, savedStreetDist, STREET_DIST, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
 import { BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
@@ -1388,9 +1389,9 @@ const rememberSpot = () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) rememberSpot(); });
 addEventListener('pagehide', rememberSpot);
 
-const cam = { yaw: me.root.rotation.y + Math.PI, pitch: 0.42, dist: 9 };
-if (onboard === 0 && welcomeNpc) cam.dist = 7.5; // first minute in Bukchon: the guide ahead, the village behind them
-else if (onboard === 0 && squareNpc) { cam.yaw += 0.75; cam.dist = 7; } // first minute: the guide in view, beside us
+const cam = { yaw: me.root.rotation.y + Math.PI, pitch: 0.42, dist: savedStreetDist() };
+if (onboard === 0 && !welcomeNpc && squareNpc) cam.yaw += 0.75; // first minute: the guide in view, beside us
+const camZoom = createCamZoom(cam);
 let camHoriz = 8; // current camera distance (shortened near walls)
 let camOutWait = 0; // seconds before the camera may move back out after a wall
 let manualCamT = 0; // seconds since the player last dragged the view, counted down (walking then goes by the new view)
@@ -3382,7 +3383,10 @@ function enterStore(item, walkIn = null) {
   const store = item.store;
   const built = roomFor(store);
   built.dartPins?.clearAll(); // darts from an earlier visit (those people may be gone)
-  if (mode === 'street') doorCam = { ...cam };
+  if (mode === 'street') {
+    doorCam = { ...cam };
+    if (!store.open) cam.dist = ROOM_DIST; // (an open-air park goes on from the street: the view stays as it is)
+  }
   interior = { ...built, store, front: item };
   mode = 'store';
   activeScene = built.scene;
@@ -6087,13 +6091,13 @@ function palaceAct(p) {
   } };
   return null;
 }
-const palaceView = createPalaceView({ cam, at: palaceAt, steering: () => manualCamT > 0 }); // (game/palace-view.js: look up at the roofs)
+const palaceView = createPalaceView({ cam, at: palaceAt, home: () => camZoom.street, steering: () => manualCamT > 0 }); // (game/palace-view.js: look up at the roofs)
 const cheongwadaeNote = createCheongwadaeNote({ landmarks: map.landmarks, toast: (m) => shop.toast(m), text: () => t('cheongwadae.note'), busy: () => spaceBusy() }); // (game/cheongwadae-note.js: a security facility, no way in)
 let anotherTower;
 const prayer = createPrayer({ me, get mode() { return mode; }, get interior() { return interior; }, landmarks: map.landmarks, bubble: (text) => showBubble(myLabel, $('labels'), text, 2500), onTribute: () => hyeonchungwon.tribute() }); // (game/prayer.js: at the temples' altars and the cathedral's)
 const holyWater = createHolyWater({ me, get mode() { return mode; }, get interior() { return interior; }, toast: (x) => shop.toast(x) }); // (game/holy-water.js: the cathedral's fonts by the door)
 const moktak = createMoktak({ sfx, landmarks: map.landmarks }); // (game/moktak.js: the wooden fish heard in Jogyesa and Bongeunsa)
-const buddhaView = createBuddhaView({ cam, landmarks: map.landmarks, steering: () => manualCamT > 0 }); // (game/buddha-view.js: the whole Maitreya Buddha from its terrace)
+const buddhaView = createBuddhaView({ cam, landmarks: map.landmarks, home: () => camZoom.street, steering: () => manualCamT > 0 }); // (game/buddha-view.js: the whole Maitreya Buddha from its terrace)
 const towerLooks = [...namsanWalk.lookUp, ...(hyeonchungwon.lookUp || []), HOME_LOOK, ...map.landmarks.filter((l) => l.type === 'tower63').map((l) => ({ x: l.x, z: l.z, ...TOWER63_LOOK }))]; // (Namsan's tower; the National Cemetery's gate and tower; the 63 tower)
 // Ads up high: wall screens, the square's billboard, booked posters and photo walls (game/ad-look.js).
 const adLooks = adLookSpots([...wallScreens.map((w) => ({ x: w.root.position.x, z: w.root.position.z, top: w.top })), ...(billboard ? [{ x: billboard.root.position.x, z: billboard.root.position.z, top: 8.7 }] : []), ...adPosters.looks]);
@@ -8278,7 +8282,7 @@ function guardPosition() {
   r.set(lastGood.x, 0, lastGood.z);
   cam.yaw = lastGood.yaw;
   if (!Number.isFinite(cam.pitch)) cam.pitch = 0.42;
-  if (!Number.isFinite(cam.dist)) cam.dist = 9;
+  if (!Number.isFinite(cam.dist)) cam.dist = STREET_DIST;
   if (!lastGood.ok && square) r.set(square.x, 0, square.z + 3);
 }
 // Snow settles on the street (core/snow-cover.js): everything built by now,
@@ -8312,6 +8316,13 @@ import('./game/screen-layout.js').then(({ createScreenLayout }) => {
 import('./game/screen-shot.js').then(({ createScreenShot }) => {
   createScreenShot({ hud: $('hud'), t, toast: (s) => shop.toast(s), isTouch: input.isTouch, grabFrame: (cb) => { frameReq = cb; } });
 }).catch(() => { /* no button */ });
+// The zoom bar on the left (game/zoom-bar.js), and how near and far the camera goes.
+// (the zoo's Sea Animals hall is a room too: the camera stays under its ceiling)
+const zoomRange = () => (mode === 'store' ? { near: 4, far: interior?.zooHall ? 6.5 : 9, base: interior?.zooHall ? 6.5 : interior?.store?.open ? STREET_DIST : ROOM_DIST } : { near: STREET_NEAR, far: STREET_FAR, base: STREET_DIST });
+let zoomBar = null, barZoomed = false; // (barZoomed: moved since the last frame)
+import('./game/zoom-bar.js').then(({ createZoomBar }) => {
+  zoomBar = createZoomBar({ hud: $('hud'), cam, t, range: zoomRange, onZoom: () => { barZoomed = true; } });
+}).catch(() => { /* the wheel and the pinch still zoom */ });
 // The camera eases round behind you as you walk (game/follow-cam.js).
 const followCam = createFollowCam({ cam, me, t, toast: (s) => shop.toast(s) });
 const screenCovered = createScreenCovered();
@@ -8327,13 +8338,17 @@ renderer.setAnimationLoop((now) => {
   input.update();
 
   const look = touchSteer.look(input.consumeLook()); // (phones, walking: drag tilts only)
-  if (look.dx || look.dy) manualCamT = 2;
+  if (look.dx || look.dy || barZoomed) manualCamT = 2;
   manualCamT -= dt;
   if (!firstPerson.look(look)) {
     cam.yaw -= look.dx * 0.006;
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + look.dy * 0.004, beauty.beautyCam ? 0.05 : (mode === 'street' && towerLook.min(me.root.position)) || (decorGame.decor ? HOME_ROOM_LOOK.minPitch : skyLook() ? -0.12 : 0.12), 1.25); // (at home: up to the ceiling)
-    cam.dist = THREE.MathUtils.clamp(cam.dist + look.zoom, beauty.beautyCam ? 0.8 : 4, interior?.zooHall ? 6.5 : mode === 'store' ? 9 : sky.busy || heli.busy ? 90 : 28); // (the zoo's Sea Animals hall is a room too: the camera stays under its ceiling)
+    cam.dist = THREE.MathUtils.clamp(cam.dist + look.zoom, beauty.beautyCam ? 0.8 : zoomRange().near, sky.busy || heli.busy ? 90 : zoomRange().far);
   }
+  const plainView = firstPerson.canHold() && !firstPerson.active() && !screenGolf.playing && !seoulDal.busy; // (the everyday view, behind you)
+  camZoom.update({ onStreet: mode === 'street', plain: plainView, zoomed: !!look.zoom || barZoomed });
+  barZoomed = false;
+  zoomBar?.update(plainView);
 
   // Movement relative to the camera. While the stick is held in one
   // direction we keep the camera angle from when it was pushed, so the

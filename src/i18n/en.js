@@ -435,6 +435,7 @@ export const EN = {
   'adLook.hint': 'Near a big ad, drag the screen up to look up at it.',
   'follow.off': 'The camera turns only when you drag it.',
   'fp.on': 'First-person view: click to grab the mouse, Esc to let go, V or zoom out to go back',
+  'zoom.bar': 'Camera distance',
   'fp.off': 'Back to the normal view',
   'settings.signs': 'Translate shop signs',
   'settings.done': 'Done',

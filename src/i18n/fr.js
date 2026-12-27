@@ -434,6 +434,7 @@ export const FR = {
   'adLook.hint': 'Près d\'une grande pub, faites glisser l\'écran vers le haut pour la regarder.',
   'follow.off': 'La caméra ne tourne que quand vous la faites glisser.',
   'fp.on': 'Vue à la première personne : cliquez pour prendre la souris, Échap pour la lâcher, V ou dézoomez pour revenir',
+  'zoom.bar': 'Distance de la caméra',
   'fp.off': 'Retour à la vue normale',
   'settings.signs': 'Traduire les enseignes',
   'settings.done': 'Terminé',

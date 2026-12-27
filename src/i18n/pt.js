@@ -436,6 +436,7 @@ export const PT = {
   "follow.off": "A câmera só gira quando você arrasta.",
   "adLook.hint": "Perto de um anúncio grande, arraste a tela para cima para olhar para ele.",
   "fp.on": "Primeira pessoa: clique para prender o mouse, Esc para soltar, V ou afaste o zoom para voltar",
+  'zoom.bar': 'Distância da câmera',
   "fp.off": "De volta à visão normal",
   "settings.signs": "Traduzir placas das lojas",
   "settings.done": "Pronto",

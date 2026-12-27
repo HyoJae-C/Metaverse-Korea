@@ -436,6 +436,7 @@ export const ZH = {
   'adLook.hint': '在大广告前，把画面往上拖就能抬头看。',
   'follow.off': '只有拖动时镜头才会转动。',
   'fp.on': '第一人称视角：点击画面用鼠标环顾，Esc 释放，按 V 或缩小返回',
+  'zoom.bar': '镜头距离',
   'fp.off': '已回到普通视角',
   'settings.signs': '翻译店铺招牌',
   'settings.done': '完成',
