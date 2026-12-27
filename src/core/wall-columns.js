@@ -12,7 +12,7 @@
 // and forth across the bay so the courses and joints stay whole.
 import * as THREE from 'three';
 import { FACADE_WIN } from './facades.js';
-import { layerOf } from './ground-floors.js';
+import { layerOf, GROUND_SHIFT, WINDOWS } from './ground-floors.js';
 
 // Where the plain bay's u turns, as [fraction of the bay, u] pairs. The strip
 // between two windows is 1 - win/64 of a bay wide, centred on a whole u; odd
@@ -28,6 +28,31 @@ export function plainBay(win) {
 
 // walls: world.js's wall mesh. doors: [{ x, z }] on a wall, each in the bay
 // to clear. Returns how many bays were cleared.
+// The walls shops' doors are on get show windows along their ground floor:
+// the made one could have a brown house door or a shutter right beside the
+// shop's own door, and its glass stuck out behind it (Yozi 2026-12-27).
+export function shopWalls(walls, doors) {
+  const a = walls?.geometry?.attributes, layer = a?.facade?.array, pos = a?.position.array;
+  if (!layer) return 0;
+  const near = new Map(), CELL = 16; // (doors by where they are: the walls are all of Seoul's)
+  for (const d of doors) { const k = Math.floor(d.x / CELL) + ',' + Math.floor(d.z / CELL); near.has(k) ? near.get(k).push(d) : near.set(k, [d]); }
+  let n = 0;
+  for (let q = 0; q < layer.length; q += 4) {
+    if (layer[q] < GROUND_SHIFT) continue; // (a plain wall, or one too short for a window)
+    const i = q * 3, x1 = pos[i], z1 = pos[i + 2], dx = pos[i + 3] - x1, dz = pos[i + 5] - z1, len = Math.hypot(dx, dz);
+    const on = (d) => { const t = ((d.x - x1) * dx + (d.z - z1) * dz) / len; return t >= 0 && t <= len && Math.abs((d.x - x1) * dz - (d.z - z1) * dx) / len < 0.03; };
+    let hit = false;
+    for (let cx = Math.floor((Math.min(x1, x1 + dx) - 0.1) / CELL); cx <= Math.floor((Math.max(x1, x1 + dx) + 0.1) / CELL) && !hit; cx++) {
+      for (let cz = Math.floor((Math.min(z1, z1 + dz) - 0.1) / CELL); cz <= Math.floor((Math.max(z1, z1 + dz) + 0.1) / CELL) && !hit; cz++) hit = !!near.get(cx + ',' + cz)?.some(on);
+    }
+    if (!hit) continue;
+    for (let c = 0; c < 4; c++) layer[q + c] = layerOf(layer[q + c]) + WINDOWS * GROUND_SHIFT;
+    n++;
+  }
+  if (n) a.facade.needsUpdate = true;
+  return n;
+}
+
 export function plainColumns(walls, doors) {
   const g = walls?.geometry;
   if (!g?.attributes?.facade || !doors.length) return 0;

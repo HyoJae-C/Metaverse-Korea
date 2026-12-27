@@ -280,11 +280,15 @@ const OWN_BUILD = {
     const x = cv.getContext('2d');
     x.fillStyle = '#1d1b22'; x.fillRect(0, 0, 1024, 192);
     x.fillStyle = '#ffd36e'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '900 78px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
-    x.fillText(l.title || '', 512, 70);
+    const line = (text, weight, size, y) => { // (as big as fits: "HONGDAE WALKING STREET" lost its two ends)
+      const font = (px) => `${weight} ${px}px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif`;
+      x.font = font(size);
+      x.font = font(Math.min(size, Math.floor((size * 960) / Math.max(1, x.measureText(text).width))));
+      x.fillText(text, 512, y);
+    };
+    line(l.title || '', 900, 78, 70);
     x.fillStyle = '#ffffff';
-    x.font = '700 46px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
-    x.fillText(l.sub || '', 512, 146);
+    line(l.sub || '', 700, 46, 146);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     farFree(tex);
