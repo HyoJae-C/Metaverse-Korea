@@ -77,7 +77,12 @@ function brushLetter(which) {
     o.holes.push(new THREE.Path().absellipse(x + r * 0.05, y + r * 0.03, r * 0.72, r * 0.68, 0, Math.PI * 2, false, 0.5));
     return [o, stroke(x - r * 0.62, y + r * 1.32, x - r * 0.1, y + r * 1.3, x + r * 0.2, y + r * 0.95, x - r * 0.05, y + r * 0.78, x - r * 0.3, y + r * 0.86, x - r * 0.42, y + r * 1.1, x - r * 0.62, y + r * 1.32)];
   };
-  const shapes = which === 'ieung' ? ring(0, -0.008, 0.055) : [
+  const shapes = which === 'ieung' ? ring(0, -0.008, 0.055) : which === 'bieup' ? [
+    stroke(-0.066, 0.07, -0.05, 0.07, -0.034, 0.056, -0.034, 0.02, -0.036, -0.056, -0.042, -0.066, -0.054, -0.06, -0.05, 0, -0.052, 0.04, -0.054, 0.052, -0.066, 0.07), // the left post, pressed at its head
+    stroke(0.03, 0.078, 0.048, 0.077, 0.06, 0.06, 0.057, 0.01, 0.054, -0.062, 0.049, -0.074, 0.036, -0.066, 0.041, 0, 0.041, 0.045, 0.041, 0.058, 0.03, 0.078), // the right one, a little taller
+    stroke(-0.042, 0.008, 0, 0.013, 0.046, 0.022, 0.046, 0.012, 0.046, 0.007, 0, 0, -0.042, -0.006, -0.042, 0, -0.042, 0.008),
+    stroke(-0.042, -0.041, 0, -0.037, 0.044, -0.03, 0.044, -0.04, 0.044, -0.048, 0, -0.053, -0.042, -0.057, -0.042, -0.05, -0.042, -0.041),
+  ] : [
     stroke(-0.026, 0.092, 0.004, 0.092, 0.022, 0.071, 0.026, 0.06, 0.013, 0.059, -0.004, 0.066, -0.026, 0.092), // the dot on top, pressed down to the right
     stroke(-0.078, 0.046, -0.066, 0.043, -0.056, 0.036, 0, 0.041, 0.044, 0.049, 0.06, 0.053, 0.078, 0.036, 0.074, 0.026, 0.056, 0.027, 0, 0.022, -0.052, 0.016, -0.068, 0.018, -0.078, 0.046), // the long stroke: a slanted start, a thin waist, a pressed end
     ...ring(0, -0.041, 0.037)];
@@ -97,12 +102,13 @@ export function makeHiBand(a) {
   g.add(merged('hiArch' + a.id, () => [[tucked(bandGeometry()).rotateX(-0.18), a.color, 0, -0.025, 0.04]]));
   const tops = [-1, 1].map((s) => { // (-1: the wearer's right, on the left when you face them: ㅎ first, then ㅇ)
     const top = merged('hiTop' + s + a.id, () => {
-      const coil = Array.from({ length: 41 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.785) * 0.016, i / 40 * 0.13, Math.sin(i * 0.785) * 0.016));
+      const coil = Array.from({ length: 41 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.785) * 0.016, i / 40 * 0.116, Math.sin(i * 0.785) * 0.016));
       const y = 0.225;
       return [
         [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 80, 0.005, 4), '#f7f3ea'],
         [disc(0.105, 0.035), s < 0 ? a.left : a.right, 0, y],
-        ...[0, Math.PI].map((ry) => [brushLetter(s < 0 ? 'hieut' : 'ieung').translate(0, 0, 0.0185).rotateY(ry), INK, 0, y]), // (on both faces)
+        [new THREE.TorusGeometry(0.103, 0.011, 8, 36).scale(1, 1, 1.9), a.color, 0, y], // the rim, in the band's colour
+        ...[[0, s < 0 ? 'hieut' : 'ieung'], [Math.PI, s < 0 ? 'ieung' : 'bieup']].map(([ry, l]) => [brushLetter(l).translate(0, 0, 0.0185).rotateY(ry), INK, 0, y]), // ㅎㅇ (hi) as you come, ㅂㅇ (bye) as you go (Yozi 2026-12-27)
       ];
     });
     top.position.set(s * 0.11, 0.292, 0); // (close together, so they read as one ㅎㅇ: Yozi 2026-12-27)
