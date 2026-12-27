@@ -21,6 +21,7 @@ import { CHANDELIERS, hangs } from './chandeliers.js';
 import { COVER_IDS, windowCovers } from './window-covers.js';
 import { EGG_HOOK, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-winter.js';
 import { XMAS_PIECES } from './xmas-decor.js';
+import { REWARD_PIECES } from './level-rewards.js';
 
 export { PLANT_IDS, BOARD_SET_IDS };
 export { hangs, hangY } from './chandeliers.js';
@@ -403,6 +404,7 @@ export const FURNITURE = [
   ...windowCovers(),
   // Christmas wreath, mini tree and neon signs from Seongsu's Pop-up C (core/xmas-decor.js): limited-time.
   ...XMAS_PIECES,
+  ...REWARD_PIECES, // (level rewards: never sold)
   // Fish tanks from the KONEXT Aquarium shop (core/fish-tank.js): only once
   // bought; any home takes any tank that fits the room (Yozi 2026-11-18).
   ...TANKS.map((t) => ({ id: t.id, emoji: t.emoji, item: t.id, size: t.size, name: t.name, tank: true, needsHomeLevel: t.needsHomeLevel, build(g) { buildTank(g, t); } })),
@@ -595,7 +597,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
 const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
-  'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave']);
+  'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave', ...REWARD_PIECES.map((p) => p.id)]);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id) || isDeskFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };

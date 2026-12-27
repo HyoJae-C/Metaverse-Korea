@@ -18,7 +18,7 @@ export function closetKind(it) {
   if ('shoes' in w) return 'shoes';
   if ('head' in w) return 'hat';
   if ('back' in w) return 'bag';
-  if ('face' in w || 'ear' in w || 'neck' in w || 'hand' in w) return 'acc';
+  if ('face' in w || 'ear' in w || 'neck' in w || 'hand' in w || 'toy' in w) return 'acc';
   return null;
 }
 
