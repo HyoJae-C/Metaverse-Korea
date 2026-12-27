@@ -18,7 +18,7 @@ const BOWL_IDS = Object.keys(BOWLS);
 // colour says who is who, in the order they came into the team (Yozi 2026-12-19).
 export const TEAM_LOOKS = ['team-yellow', 'team-green', 'team-pink', 'team-blue'].map((dye) => ({
   model: 'dress-teahouse', hairStyle: 'bob', dye, shoes: null,
-  skirt: null, tee: null, head: null, neck: null, back: null, hand: null, hatPatch: null,
+  skirt: null, tee: null, head: null, neck: null, back: null, hand: null, toy: null, hatPatch: null,
 }));
 // The change of size: the dark closes in a ring on me and opens again on a
 // place of another size. (A ring of shadow round a round hole.)

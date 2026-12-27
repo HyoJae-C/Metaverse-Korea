@@ -20,6 +20,7 @@ import { PALETTES, PATCHES, sanitizeLook, accessory, shapeOf } from '../data/app
 import { skirtById } from '../data/skirts.js';
 import { TEE_PRINTS, drawTeePrint } from './tee-prints.js';
 import { makeEars, makePaw } from './animal-wear.js';
+import { makeHiBand } from './level-rewards.js';
 import { makeXmas, makeMitten } from './xmas-wear.js';
 
 const geoCache = {};
@@ -205,6 +206,7 @@ export function createCharacter(rawLook) {
   };
   const attachHeld = () => {
     umbTop = -1; // (a balloon crown sits on the head)
+    model?.setHeldPose?.(held?.userData.pose || null);
     if (!held) return;
     if (held.userData.onHead) { // (a balloon crown: worn, not held)
       held.scale.setScalar(1);
@@ -807,6 +809,8 @@ function addHat(look, head) {
       }
     } else if (hat === 'ears') {
       head.add(makeEars(head1));
+    } else if (hat === 'hiband') {
+      head.add(makeHiBand(head1));
     } else if (hat === 'santa' || hat === 'antlers' || hat === 'elf') {
       head.add(makeXmas(hat, head1));
     } else if (hat === 'beanie') {
