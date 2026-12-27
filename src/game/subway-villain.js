@@ -54,7 +54,7 @@ export function createSubwayVillain({ kind, built, me, passengers = () => [], la
   // A bench seat with a free seat beside it (the spreader takes both).
   function benchPair() {
     for (let k = 0; k < seats.length; k++) {
-      const s = seats[k], n = seats.find((q) => q !== s && q.z === s.z && Math.abs(q.x - s.x - 1) < 0.01);
+      const s = seats[k], n = seats.find((q) => q !== s && q.z === s.z && q.x - s.x > 0.4 && q.x - s.x < 1.1);
       if (n) return [s, n];
     }
     return null;

@@ -1,11 +1,14 @@
 // Inside the subway: the station hall (concourse, ticket gates, platform,
-// screen doors, a passing train) and a train car. Rooms only, so this comes
+// screen doors, a passing train). (The train car: core/subway-car.js.) Rooms only, so this comes
 // with the room builder (core/interior.js) and not in the first download;
 // the street's stair exits and the shared numbers stay in core/subway.js.
 import * as THREE from 'three';
+import { mergeStatic } from './merge-static.js';
 import { mat, glass, signMesh, signTexture, nameBoardTexture, directionSignTexture, drawRouteMap, routeLayout, routeMapSize, hallStairs, trainPhase, STAIR, DOORS, DOOR_Z, GATE_LANES, GATE_X, TRACKS } from './subway.js';
 
 const PLAT_X = [-8.5, 25.5];
+const DOOR_PITCH = 4.25, DOOR_HALF = 1.0; // screen doors: one pair every 4.25 m, as wide as the train's doors
+const PSD_H = 2.5; // the screen doors' glass; the lit header is above it
 const ROUTE_PILLAR_X = -1.6; // the route map pillar on the platform, between two benches
 
 // ---------- The station hall ----------
@@ -36,15 +39,45 @@ export function buildStation(store, ROOM) {
   const name = sub.name || {};
   const lineName = sub.line?.name || {};
 
-  // Floor; yellow tactile strips along both platform edges.
+  // Floor, with yellow tactile paving: dots along both platform edges and at
+  // the gates and stairs, bars leading from the stairs through the gates.
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tileTexture(w, d) })));
   const platL = PLAT_X[1] - PLAT_X[0], platC = (PLAT_X[0] + PLAT_X[1]) / 2;
-  for (const s of [-1, 1]) box(platL, 0.02, 0.5, platC, 0.01, s * (DOOR_Z - 0.6), '#f2c230');
+  const paving = { dots: tactileTexture(true), bars: tactileTexture(false) };
+  // (bars run along x; `turn` lays them along z)
+  const tactile = (kind, sx, sz, x, z, turn = false) => {
+    const t = paving[kind].clone(); // (shares the picture)
+    t.repeat.set((turn ? sz : sx) / 0.5, (turn ? sx : sz) / 0.5);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(turn ? sz : sx, turn ? sx : sz).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t }));
+    if (turn) m.rotation.y = Math.PI / 2;
+    m.position.set(x, 0.012, z);
+    scene.add(m);
+  };
+  for (const s of [-1, 1]) tactile('dots', platL, 0.5, platC, s * (DOOR_Z - 0.7));
+  {
+    const feet = hallStairs(sub.exits.length).map((st) => ({ x: st.foot + 0.6, z: st.z, w: st.w }));
+    const spine = -14.25, zs = feet.map((f) => f.z).concat(0), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    for (const f of feet) { tactile('dots', 0.5, f.w, f.x, f.z); tactile('bars', spine - 0.25 - (f.x + 0.25), 0.5, (spine + f.x) / 2, f.z); }
+    tactile('bars', 0.5, z1 - z0 + 0.5, spine, (z0 + z1) / 2, true);
+    tactile('bars', GATE_X - 1.6 - (spine + 0.25), 0.5, (GATE_X - 1.6 + spine + 0.25) / 2, 0);
+    for (const e of [-1, 1]) tactile('dots', 0.5, 1.0, GATE_X + e * 1.35, 0);
+  }
+  // Ceiling: white panels with rows of long lights. It faces down, so a
+  // camera above it still sees in.
+  {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ map: ceilingTexture(w, d) }));
+    m.position.y = h;
+    scene.add(m);
+    const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const row = (x0, x1, z) => { for (let x = x0 + 1.5; x < x1; x += 3) { const l = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.22).rotateX(Math.PI / 2), lamp); l.position.set(x, h - 0.02, z); scene.add(l); } };
+    for (const z of [-5, -2, 2, 5]) row(PLAT_X[0], PLAT_X[1], z);
+    for (const z of [-6, -2, 2, 6]) row(-w / 2, GATE_X, z);
+  }
   // Walls (inward-facing, so the camera can look in from outside), with a
   // stripe in the line colour.
-  const wallM = new THREE.MeshLambertMaterial({ color: '#e6e8ec' });
+  const wallTex = wallTexture();
   const wall = (len, x, z, ry, color) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h + 1), color ? mat(color) : wallM);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h + 1), color ? mat(color) : new THREE.MeshLambertMaterial({ map: wallTex(len, h + 1) }));
     m.position.set(x, (h - 1) / 2, z); m.rotation.y = ry; scene.add(m);
     if (color) return;
     const s = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.35), mat(line));
@@ -57,6 +90,7 @@ export function buildStation(store, ROOM) {
   wall(platL + 0.5, platC, -d / 2, 0, '#3a3d44'); // tunnel walls behind the tracks
   wall(platL + 0.5, platC, d / 2, Math.PI, '#3a3d44');
   wall(d, w / 2, 0, -Math.PI / 2, '#3a3d44');
+  wall(DOOR_Z * 2, w / 2 - 0.05, 0, -Math.PI / 2); // the end of the platform
 
   // Tracks: a sunken bed with rails, walled off from the concourse.
   for (const tr of TRACKS) {
@@ -68,24 +102,59 @@ export function buildStation(store, ROOM) {
     box(0.3, h, Math.abs(z1 - z0), GATE_X - 0.15, h / 2, (z0 + z1) / 2, '#d9dde3');
   }
 
-  // Screen doors along both platform edges: glass on a frame; each pair slides
-  // open while a train stands there.
+  // Screen doors along both platform edges: a steel frame, a pair of glass
+  // doors in front of each train door, a fixed pane between pairs, and a lit
+  // header with the station's name and where the track goes. The name is also
+  // on every door and pane, to be read from the train (as in Seoul since 2023).
+  const towards = store.towards || {};
   const doors = [[], []];
-  const pitch = 4.25;
+  const paneM = glass(0.22), steelM = mat('#aab1bb'), darkM = mat('#2b3038');
+  const doorNote = doorNameTexture(name, sub.code, line);
+  const doorNo = Array.from({ length: Math.round(platL / DOOR_PITCH) }, (_, k) => doorNumberTexture(`${Math.floor(k / 4) + 1}-${(k % 4) + 1}`)); // (car-door)
   for (let t = 0; t < 2; t++) {
-    const z = TRACKS[t].doorZ;
-    for (let x = PLAT_X[0] + pitch / 2; x < PLAT_X[1]; x += pitch) {
-      box(0.18, 2.5, 0.18, x - pitch / 2 + 0.09, 1.25, z, '#8a919c');
-      for (const s of [-1, 1]) doors[t].push({ pane: box(1.0, 2.1, 0.05, x + s * 0.5, 1.05, z, glass(0.4)), x0: x + s * 0.5, s });
-      box(pitch - 0.2, 0.3, 0.2, x, 2.45, z, '#30343b');
+    const z = TRACKS[t].doorZ, s = Math.sign(z), face = s > 0 ? Math.PI : 0;
+    const to = t === 0 ? towards.up : towards.down;
+    const header = headerTexture(name, sub.code, line, to, t === 0 ? ['상행', 'Up'] : ['하행', 'Down']);
+    const fixedW = DOOR_PITCH - DOOR_HALF * 2 - 0.24;
+    const panes = []; // the fixed glass, all in one draw call
+    for (let k = 0, x = PLAT_X[0] + DOOR_PITCH / 2; x < PLAT_X[1]; x += DOOR_PITCH, k++) {
+      for (const e of [-1, 1]) {
+        box(0.12, PSD_H, 0.2, x + e * (DOOR_HALF + 0.06), PSD_H / 2, z, steelM); // jambs
+        // Half of the fixed pane on each side of the doors.
+        const fx = x + e * (DOOR_HALF + 0.12 + fixedW / 4);
+        box(fixedW / 2, 0.5, 0.08, fx, 0.25, z, steelM);
+        panes.push(fx);
+        const leaf = new THREE.Group();
+        leaf.position.set(x + e * DOOR_HALF / 2, 0, z);
+        scene.add(leaf);
+        box(DOOR_HALF, PSD_H - 0.02, 0.04, 0, PSD_H / 2, 0, paneM, leaf);
+        box(DOOR_HALF, 0.14, 0.06, 0, 0.07, 0, steelM, leaf);
+        for (const q of [-1, 1]) box(0.05, PSD_H - 0.02, 0.06, q * (DOOR_HALF / 2 - 0.025), PSD_H / 2, 0, steelM, leaf);
+        mergeStatic(leaf);
+        const note = signMesh(doorNote, 0.62, 0.31);
+        note.position.set(0, 1.5, -s * 0.035); note.rotation.y = face;
+        leaf.add(note);
+        doors[t].push({ pane: leaf, x0: leaf.position.x, s: e });
+      }
+      box(DOOR_PITCH, 0.62, 0.3, x, PSD_H + 0.31, z, darkM);
+      sign(header, DOOR_PITCH - 0.1, 0.5, x, PSD_H + 0.31, z - s * 0.16, face);
+      sign(doorNo[k], 0.44, 0.3, x - s * 1.72, PSD_H + 0.36, z - s * 0.165, face);
     }
+    const glassy = new THREE.InstancedMesh(new THREE.BoxGeometry(fixedW / 2, PSD_H - 0.5, 0.04), paneM, panes.length), at = new THREE.Matrix4();
+    panes.forEach((fx, k) => glassy.setMatrixAt(k, at.makeTranslation(fx, 0.5 + (PSD_H - 0.5) / 2, z)));
+    scene.add(glassy);
+    // Closed off above the header, up to the ceiling (facing the platform).
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(platL, h - PSD_H - 0.62), mat('#dfe2e7'));
+    top.position.set(platC, (h + PSD_H + 0.62) / 2, z); top.rotation.y = face;
+    scene.add(top);
   }
 
   // Concourse: ticket machines and the station sign on the west wall.
+  const kiosk = kioskTexture();
   for (let k = 0; k < 3; k++) {
     const z = -2.2 + k * 2.2;
-    box(0.6, 1.7, 1.6, -w / 2 + 0.35, 0.85, z, '#3c6fb4');
-    box(0.04, 0.6, 1.1, -w / 2 + 0.67, 1.25, z, '#d8ecff');
+    box(0.6, 2.0, 1.5, -w / 2 + 0.35, 1.0, z, '#3f4754');
+    sign(kiosk, 1.4, 1.87, -w / 2 + 0.66, 1.0, z, Math.PI / 2);
   }
   block(-w / 2, -3.4, -w / 2 + 0.75, 3.4);
   // Two drink vending machines against the north wall of the concourse.
@@ -115,14 +184,22 @@ export function buildStation(store, ROOM) {
   for (const lz of [...GATE_LANES, DOOR_Z + 0.45]) {
     const z0 = prev, z1 = lz - 0.45;
     if (z1 > z0) {
-      box(0.8, 1.0, z1 - z0, GATE_X, 0.5, (z0 + z1) / 2, '#c9ced6');
-      box(0.8, 0.04, z1 - z0, GATE_X, 1.02, (z0 + z1) / 2, '#30343b');
-      block(GATE_X - 0.4, z0, GATE_X + 0.4, z1);
+      const lane = z1 - z0 < 1, gl = lane ? 1.5 : 0.12; // a gate's cabinet, or the fence to the wall
+      box(gl, lane ? 0.92 : 1.0, z1 - z0, GATE_X, lane ? 0.46 : 0.5, (z0 + z1) / 2, lane ? '#c9ced6' : steelM);
+      box(gl, 0.05, z1 - z0, GATE_X, lane ? 0.945 : 1.02, (z0 + z1) / 2, '#30343b');
+      if (lane) for (const e of [-1, 1]) {
+        box(0.34, 0.03, 0.26, GATE_X + e * 0.5, 0.985, (z0 + z1) / 2, new THREE.MeshBasicMaterial({ color: '#2f7fe0' })); // card reader
+        box(0.2, 0.012, 0.14, GATE_X + e * 0.5, 1.005, (z0 + z1) / 2, new THREE.MeshBasicMaterial({ color: '#eaf4ff' }));
+        box(0.02, 0.62, z1 - z0 - 0.12, GATE_X + e * 0.76, 0.5, (z0 + z1) / 2, '#4a515c');
+      }
+      block(GATE_X - gl / 2 - 0.05, z0, GATE_X + gl / 2 + 0.05, z1);
     }
     prev = lz + 0.45;
   }
+  const gateArrow = gateArrowTexture();
   for (const lz of GATE_LANES) {
-    box(0.05, 0.12, 0.3, GATE_X - 0.38, 1.12, lz, '#3ad17a'); // green arrows
+    sign(gateArrow, 0.3, 0.3, GATE_X - 0.775, 0.62, lz + 0.75, -Math.PI / 2); // (on the cabinet to your right)
+    sign(gateArrow, 0.3, 0.3, GATE_X + 0.775, 0.62, lz - 0.75, Math.PI / 2);
     for (const s of [-1, 1]) box(0.06, 0.5, 0.32, GATE_X, 0.75, lz + s * 0.27, '#d0453a'); // flaps
     block(GATE_X - 0.1, lz - 0.45, GATE_X + 0.1, lz + 0.45);
   }
@@ -160,9 +237,12 @@ export function buildStation(store, ROOM) {
   // pillars, the station name and which way each track goes.
   const seats = [];
   for (const x of [ROUTE_PILLAR_X - 3.6, ROUTE_PILLAR_X + 3.6, 11, 21]) {
-    box(2.4, 0.08, 1.0, x, 0.4, 0, '#c08a52');
-    box(2.4, 0.5, 0.08, x, 0.7, 0, '#c08a52');
-    for (const s of [-1, 1]) box(0.08, 0.4, 0.95, x + s * 1.1, 0.2, 0, '#5d6470');
+    for (const s of [-1, 1]) {
+      for (const k of [0, 1, 2]) box(2.4, 0.05, 0.14, x, 0.415, s * (0.13 + k * 0.16), '#b98350'); // slats
+      box(0.08, 0.39, 0.95, x + s * 1.0, 0.195, 0, '#5d6470');
+    }
+    for (const y of [0.62, 0.8]) box(2.4, 0.13, 0.05, x, y, 0, '#b98350');
+    for (const s of [-1, 1]) box(0.05, 0.45, 0.06, x + s * 1.0, 0.65, 0, '#5d6470');
     block(x - 1.2, -0.5, x + 1.2, 0.5);
     for (const sx of [-0.6, 0.6]) {
       seats.push({ x: x + sx, z: 0.3, ry: 0, stand: [x + sx, 1.3] });
@@ -170,10 +250,11 @@ export function buildStation(store, ROOM) {
     }
   }
   for (const x of [5, 16]) {
-    box(0.7, h, 0.7, x, h / 2, 0, '#d9dde3');
+    box(0.7, h, 0.7, x, h / 2, 0, '#e3e6ea');
+    box(0.74, 0.25, 0.74, x, 0.125, 0, '#5d6470'); // plinth
+    box(0.72, 0.16, 0.72, x, 2.1, 0, line);
     block(x - 0.35, -0.35, x + 0.35, 0.35);
   }
-  const towards = store.towards || {};
   for (const [t, tr] of TRACKS.entries()) {
     const s = Math.sign(tr.z);
     // Station name boards on the pillars, facing each track.
@@ -182,11 +263,6 @@ export function buildStation(store, ROOM) {
     const next = t === 0 ? towards.up : towards.down, prev = t === 0 ? towards.down : towards.up;
     const board = nameBoardTexture({ ko: name.ko || '', en: lineName.en ? `${name.en || ''} · ${lineName.en}` : name.en || '', code: sub.code, line, next, prev });
     for (const x of [5, 16]) sign(board, 3.6, 1.01, x, 2.75, s * 0.37, s > 0 ? 0 : Math.PI);
-    // Over the screen doors: which way this track goes.
-    const to = t === 0 ? towards.up : towards.down;
-    const label = t === 0 ? ['상행', 'Up'] : ['하행', 'Down'];
-    const txt = to ? [`${label[0]} · ${to.ko} 방면`, `${label[1]} · for ${to.en}`] : [`${label[0]}`, 'Not in service'];
-    for (const x of [platC - 8, platC + 8]) sign(signTexture(txt[0], txt[1], { bg: '#2f3540', fg: '#ffffff', line, w: 640, h: 128 }), 3.5, 0.7, x, 3.2, s * (DOOR_Z - 0.4), s > 0 ? Math.PI : 0);
   }
 
   // Hanging sign where you step onto the platform: which side goes where.
@@ -245,6 +321,45 @@ export function buildStation(store, ROOM) {
     routeMap = { x: px, z: 0, canvas: mapC, here: routeLayout(loop.stops)[loop.index] };
   }
 
+  // Hanging screens over the platform: this train and the next, each side.
+  const boards = TRACKS.map((tr, t) => {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 176;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const z = Math.sign(tr.z) * 4.4;
+    for (const x of [0.5, 13]) {
+      box(0.12, 0.72, 2.0, x, 3.35, z, '#22262c');
+      for (const q of [-0.7, 0.7]) box(0.04, h - 3.7, 0.04, x, (h + 3.7) / 2, z + q, '#9aa1ab');
+      for (const e of [-1, 1]) sign(tex, 1.9, 0.65, x + e * 0.065, 3.35, z, e * Math.PI / 2);
+    }
+    const to = t === 0 ? towards.up : towards.down;
+    let last = '';
+    return (ph) => {
+      const s = Math.ceil(ph.left), here = ph.phase === 'open';
+      const txt = here ? ['도착', 'Boarding'] : ph.phase === 'in' ? ['진입 중', 'Arriving'] : [`${s}초 후`, `in ${s} s`];
+      const key = txt[0];
+      if (key === last) return;
+      last = key;
+      const g = c.getContext('2d');
+      g.fillStyle = '#12161c'; g.fillRect(0, 0, 512, 176);
+      g.fillStyle = line; g.fillRect(0, 0, 512, 40);
+      g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.fillStyle = '#ffffff'; g.font = '800 24px system-ui, sans-serif';
+      g.fillText(t === 0 ? '상행 Up' : '하행 Down', 18, 21);
+      g.font = '800 42px system-ui, sans-serif';
+      g.fillText(to ? `${to.ko} 방면` : '운행 없음', 18, 86, 300);
+      g.fillStyle = '#b9c2ce'; g.font = '600 25px system-ui, sans-serif';
+      g.fillText(to ? `for ${to.en}` : 'Not in service', 18, 138, 300);
+      g.textAlign = 'right';
+      g.fillStyle = here ? '#5be08a' : '#ffb21e'; g.font = '800 38px system-ui, sans-serif';
+      g.fillText(txt[0], 494, 86, 165);
+      g.font = '600 24px system-ui, sans-serif';
+      g.fillText(txt[1], 494, 138, 165);
+      tex.needsUpdate = true;
+    };
+  });
+
   // LED board over the gates, facing the concourse.
   const ledC = document.createElement('canvas');
   ledC.width = 512; ledC.height = 64;
@@ -265,20 +380,41 @@ export function buildStation(store, ROOM) {
   // Trains: silver cars with a stripe in the line colour, clipped to the
   // platform so they appear out of the tunnel.
   const clip = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -(GATE_X)), new THREE.Plane(new THREE.Vector3(-1, 0, 0), w / 2)];
-  const cm = (c) => new THREE.MeshLambertMaterial({ color: c, clippingPlanes: clip });
-  const carL = 10, cars = 3, gap = 0.5, trainLen = cars * carL + (cars - 1) * gap;
-  const body = cm('#d6dae0'), stripe = cm(line), win = cm('#33404f'), doorM = cm('#aeb4bd');
+  const cm = (c, o) => new THREE.MeshLambertMaterial({ color: c, clippingPlanes: clip, ...o });
+  // Two cars, four doors a side each, set out like the screen doors so they
+  // meet when the train stands at the platform.
+  const cars = 2, gap = 0.4, carL = DOOR_PITCH * 4 - gap, trainLen = cars * carL + (cars - 1) * gap;
+  const body = cm('#ccd1d8'), stripe = cm(line), win = cm('#26323d'), doorM = cm('#aeb5bf'), dark = cm('#23282f'), under = cm('#4a5059');
+  const lampM = new THREE.MeshBasicMaterial({ color: '#fff4d0', clippingPlanes: clip }), destM = new THREE.MeshBasicMaterial({ color: '#ffb21e', clippingPlanes: clip });
   const trains = TRACKS.map((tr) => {
     const g = new THREE.Group();
     for (let k = 0; k < cars; k++) {
       const cx = -k * (carL + gap);
-      box(carL, 2.6, 2.7, cx, 0.6, 0, body, g);
-      box(carL + 0.02, 0.25, 2.72, cx, 0.1, 0, stripe, g);
-      for (const j of [-3, 0, 3]) box(1.6, 0.8, 2.74, cx + j, 1.15, 0, win, g);
-      for (const j of [-1.5, 1.5]) box(1.3, 2.0, 2.76, cx + j, 0.5, 0, doorM, g);
+      box(carL, 2.6, 2.7, cx, 1.7, 0, body, g);
+      box(carL - 0.6, 0.3, 2.3, cx, 2.95 + 0.2, 0, under, g); // roof gear
+      box(carL - 0.4, 0.5, 2.3, cx, 0.2, 0, dark, g); // underframe
+      box(carL + 0.01, 0.2, 2.72, cx, 2.72, 0, stripe, g);
+      box(carL + 0.01, 0.12, 2.72, cx, 1.12, 0, stripe, g);
+      for (const j of [-1, 0, 1]) box(DOOR_PITCH - 2.0, 0.85, 2.73, cx + j * DOOR_PITCH, 1.85, 0, win, g);
+      for (const e of [-1, 1]) box(0.7, 0.85, 2.73, cx + e * (carL / 2 - 0.55), 1.85, 0, win, g);
+      for (const j of [-1.5, -0.5, 0.5, 1.5]) {
+        const dx = cx + j * DOOR_PITCH;
+        box(1.5, 2.1, 2.74, dx, 1.45, 0, doorM, g);
+        for (const e of [-1, 1]) box(0.46, 0.95, 2.75, dx + e * 0.36, 1.85, 0, win, g);
+        box(0.03, 2.1, 2.755, dx, 1.45, 0, dark, g);
+      }
+      if (k < cars - 1) box(gap, 2.2, 2.0, cx - carL / 2 - gap / 2, 1.6, 0, dark, g);
     }
+    // The cabs at both ends: a black windscreen, the line's band and lamps.
+    for (const [ex, e] of [[carL / 2, 1], [carL / 2 - trainLen, -1]]) {
+      box(0.06, 1.15, 2.4, ex + e * 0.02, 2.05, 0, dark, g);
+      box(0.05, 0.3, 2.7, ex + e * 0.02, 1.15, 0, stripe, g);
+      box(0.04, 0.2, 1.1, ex + e * 0.05, 2.45, 0, destM, g);
+      for (const q of [-0.95, 0.95]) box(0.05, 0.16, 0.36, ex + e * 0.04, 0.8, q, lampM, g);
+    }
+    mergeStatic(g);
     g.rotation.y = tr.dir > 0 ? 0 : Math.PI; // the front leads the way
-    g.position.set(0, -0.4, tr.z);
+    g.position.set(0, -0.45, tr.z);
     g.visible = false;
     scene.add(g);
     // Where the front car stands so the train is centred on the platform.
@@ -303,6 +439,7 @@ export function buildStation(store, ROOM) {
       const { g, tr, stopX, runIn } = trains[t];
       const ph = trainPhase(now, tr.offset);
       status[t] = ph;
+      boards[t](ph);
       const was = heard[t];
       const key = ph.phase === 'open' && ph.left <= CLOSE_WARN ? 'closing' : ph.phase;
       heard[t] = key;
@@ -319,6 +456,7 @@ export function buildStation(store, ROOM) {
     drawLed(led);
   }
   animate();
+  mergeStatic(scene, [...trains.map((x) => x.g), ...doors.flat().map((x) => x.pane)]);
 
   return {
     scene, products: [], colliders, seats, clerk: null, turntable: null, stations: {}, room: ROOM,
@@ -336,102 +474,114 @@ export function buildStation(store, ROOM) {
 }
 
 
-// ---------- Inside a train car ----------
+// ---------- Pictures ----------
 
-export const CAR = { w: 18, d: 3.4, h: 3 };
-export function buildTrainCar(store, ROOM) {
-  const line = store.line || '#00a84d';
-  const { w, d, h } = ROOM;
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#15171b');
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa1ab, 2.2));
-  const colliders = [];
-  const block = (x0, z0, x1, z1) => colliders.push({ p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] });
-  const box = (sx, sy, sz, x, y, z, c, parent = scene) => {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), typeof c === 'string' ? mat(c) : c);
-    o.position.set(x, y, z);
-    parent.add(o);
-    return o;
-  };
-  box(w, 0.05, d, 0, -0.025, 0, '#8d939c'); // floor
-  // Long bench seats along both sides, under the windows; doors between.
-  const seats = [];
-  for (const s of [-1, 1]) {
-    for (const x0 of [-6.5, 0, 6.5]) {
-      box(4.2, 0.4, 0.5, x0, 0.2, s * (d / 2 - 0.25), line);
-      box(4.2, 0.6, 0.1, x0, 0.7, s * (d / 2 - 0.05), line);
-      block(x0 - 2.1, s > 0 ? d / 2 - 0.5 : -d / 2, x0 + 2.1, s > 0 ? d / 2 : -d / 2 + 0.5);
-      for (const k of [-1.5, -0.5, 0.5, 1.5]) seats.push({ x: x0 + k, z: s * (d / 2 - 0.3), ry: s > 0 ? Math.PI : 0, stand: [x0 + k, s * (d / 2 - 1.1)] });
-      // Wall with windows onto the tunnel.
-      box(4.2, 0.6, 0.06, x0, 1.0, s * (d / 2), '#d6dae0');
-      box(4.2, 0.6, 0.06, x0, 2.5, s * (d / 2), '#d6dae0');
-      box(4.2, 0.9, 0.04, x0, 1.75, s * (d / 2), '#202a36');
-    }
-    for (const x0 of [-3.25, 3.25]) box(1.6, 2.4, 0.06, x0, 1.2, s * (d / 2), '#aeb4bd'); // doors
-    for (const x0 of [-3.25, 3.25]) box(0.05, 2.3, 0.05, x0, 1.15, s * 0.6, '#c9ced6'); // poles
-  }
-  for (const s of [-1, 1]) box(0.08, h, d, s * w / 2, h / 2, 0, '#d6dae0'); // car ends
-  // A few passengers already riding (Yozi 2026-12-01): some sitting on the
-  // benches, two standing by the poles (one with headphones on). main.js
-  // puts people on stations.patrons; their seats come off the list.
-  const patrons = [];
-  for (const k of [1, 6, 10, 15, 21]) {
-    const [st] = seats.splice(k - patrons.length, 1);
-    patrons.push({ x: st.x, z: st.z, ry: st.ry, sit: true });
-  }
-  for (const [x, z, ry, act] of [[-3.55, 0.35, -Math.PI / 2, null], [3.55, -0.35, Math.PI / 2, 'listen']]) {
-    patrons.push({ x, z, ry, act });
-    block(x - 0.25, z - 0.25, x + 0.25, z + 0.25);
-  }
-  // Tunnel lights streaming past the windows while the train moves.
-  const lights = [];
-  for (let k = 0; k < 8; k++) for (const s of [-1, 1]) {
-    lights.push(box(0.6, 0.12, 0.05, -w / 2 + k * (w / 8), 1.9, s * (d / 2 + 0.6), new THREE.MeshBasicMaterial({ color: '#ffd28a' })));
-  }
-  // The LED strip at both car ends: next stop.
-  const ledC = document.createElement('canvas');
-  ledC.width = 768; ledC.height = 64;
-  const ledTex = new THREE.CanvasTexture(ledC);
-  for (const s of [-1, 1]) {
-    const m = signMesh(ledTex, 3, 0.25);
-    m.position.set(s * (w / 2 - 0.05), 2.4, 0);
-    m.rotation.y = -s * Math.PI / 2;
-    scene.add(m);
-  }
-  const setLed = (txt) => {
-    const g = ledC.getContext('2d');
-    g.fillStyle = '#111'; g.fillRect(0, 0, 768, 64);
-    g.fillStyle = '#ff5a3c'; g.font = '700 28px system-ui, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(txt, 384, 33, 752);
-    ledTex.needsUpdate = true;
-  };
-  setLed('');
-  let moving = false;
-  function animate(dt) {
-    if (!moving) return;
-    for (const l of lights) {
-      l.position.x -= dt * 22;
-      if (l.position.x < -w / 2) l.position.x += w;
-    }
-  }
-  return {
-    scene, products: [], colliders, seats, clerk: null, turntable: null, stations: { patrons }, room: ROOM,
-    exit: { x: 1e4, z: 1e4 }, animate,
-    train: { setLed, setMoving: (m) => { moving = m; } },
-  };
-}
-
-function tileTexture(w, d) {
+function canvas(w, h) {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#cfd3d9'; g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = 'rgba(80,90,100,0.18)'; g.lineWidth = 2;
-  for (let v = 0; v <= 128; v += 64) { g.beginPath(); g.moveTo(0, v); g.lineTo(128, v); g.stroke(); g.beginPath(); g.moveTo(v, 0); g.lineTo(v, 128); g.stroke(); }
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+function texture(c, repeat = null) {
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(w / 2, d / 2);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
   return t;
+}
+const seeded = (r) => () => (r = (r * 16807) % 2147483647) / 2147483647;
+
+// Speckled stone floor tiles, 1 m, each a slightly different grey.
+function tileTexture(w, d) {
+  const [c, g] = canvas(256, 256), rnd = seeded(11);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const v = 196 + Math.floor(rnd() * 12);
+    g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(i * 64, j * 64, 64, 64);
+  }
+  for (let i = 0; i < 700; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.4)' : 'rgba(90,92,98,0.28)'; g.fillRect(rnd() * 255, rnd() * 255, 1.5, 1.5); }
+  g.strokeStyle = 'rgba(80,84,92,0.35)'; g.lineWidth = 1.5;
+  for (let v = 0; v <= 256; v += 64) { g.beginPath(); g.moveTo(0, v); g.lineTo(256, v); g.moveTo(v, 0); g.lineTo(v, 256); g.stroke(); }
+  return texture(c, [w / 4, d / 4]);
+}
+// Yellow tactile paving, 0.5 m: dots (stop) or bars (this way).
+function tactileTexture(dots) {
+  const [c, g] = canvas(64, 64);
+  g.fillStyle = '#efbd2b'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#d09a12';
+  if (dots) for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(6.4 + i * 12.8, 6.4 + j * 12.8, 3.8, 0, Math.PI * 2); g.fill(); }
+  else for (let j = 0; j < 4; j++) g.fillRect(3, 5 + j * 16, 58, 6);
+  g.strokeStyle = 'rgba(120,85,0,0.45)'; g.strokeRect(0, 0, 64, 64);
+  return texture(c, [1, 1]);
+}
+// White wall panels, 1.5 × 1 m, with thin joints.
+function wallTexture() {
+  const [c, g] = canvas(192, 128);
+  g.fillStyle = '#eef0f2'; g.fillRect(0, 0, 192, 128);
+  g.strokeStyle = 'rgba(110,118,130,0.4)'; g.lineWidth = 2; g.strokeRect(0, 0, 192, 128);
+  return (len, high) => texture(c, [len / 1.5, high]);
+}
+function ceilingTexture(w, d) {
+  const [c, g] = canvas(128, 128);
+  g.fillStyle = '#f1f2f4'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(120,126,136,0.45)'; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128);
+  return texture(c, [w / 1.5, d / 1.5]);
+}
+// The name on each screen door: number in the line's colour, Korean, English.
+function doorNameTexture(name, code, line) {
+  const [c, g] = canvas(256, 128);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = line; g.fillRect(0, 0, 256, 34);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.font = '800 24px system-ui, sans-serif'; g.fillText(String(code || ''), 128, 18);
+  g.fillStyle = '#1d232b'; g.font = '900 44px system-ui, sans-serif'; g.fillText(name.ko || '', 128, 68, 240);
+  g.fillStyle = '#4a515c'; g.font = '600 20px system-ui, sans-serif'; g.fillText(name.en || '', 128, 108, 240);
+  return texture(c);
+}
+// The lit header over a pair of screen doors: this station, where the track
+// goes (the door's number is a sign of its own, at the right end).
+function headerTexture(name, code, line, to, way) {
+  const [c, g] = canvas(1062, 128);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1062, 128);
+  g.fillStyle = line; g.fillRect(0, 100, 1062, 28);
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.beginPath(); g.arc(58, 50, 38, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(58, 50, 30, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1d232b'; g.textAlign = 'center'; g.font = '800 27px system-ui, sans-serif'; g.fillText(String(code || ''), 58, 52, 54);
+  g.textAlign = 'left'; g.font = '900 50px system-ui, sans-serif'; g.fillText(name.ko || '', 112, 36, 300);
+  g.fillStyle = '#4a515c'; g.font = '600 24px system-ui, sans-serif'; g.fillText(name.en || '', 114, 80, 300);
+  g.textAlign = 'right';
+  g.fillStyle = '#1d232b'; g.font = '800 38px system-ui, sans-serif'; g.fillText(to ? `${way[0]} · ${to.ko} 방면` : way[0], 900, 36, 450);
+  g.fillStyle = '#4a515c'; g.font = '600 24px system-ui, sans-serif'; g.fillText(to ? `${way[1]} · for ${to.en}` : 'Not in service', 900, 80, 450);
+  return texture(c);
+}
+function doorNumberTexture(txt) {
+  const [c, g] = canvas(112, 76);
+  g.fillStyle = '#2b3038'; g.fillRect(0, 0, 112, 76);
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 40px system-ui, sans-serif'; g.fillText(txt, 56, 40);
+  return texture(c);
+}
+// A ticket and card machine's front (no real operator's marks).
+function kioskTexture() {
+  const [c, g] = canvas(384, 512);
+  g.fillStyle = '#e9ecf0'; g.fillRect(0, 0, 384, 512);
+  g.fillStyle = '#1f5fae'; g.fillRect(0, 0, 384, 92);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.font = '800 34px system-ui, sans-serif'; g.fillText('승차권 · 카드 충전', 192, 36, 360);
+  g.font = '600 24px system-ui, sans-serif'; g.fillText('Tickets · Card top-up', 192, 70, 360);
+  g.fillStyle = '#23303f'; g.fillRect(28, 112, 240, 190);
+  g.fillStyle = '#dff0ff'; g.fillRect(38, 122, 220, 170);
+  for (const [k, col] of ['#2f7fe0', '#27a35a', '#f0932b', '#8a5fd0'].entries()) { g.fillStyle = col; g.beginPath(); g.roundRect(50 + (k % 2) * 102, 134 + (k >> 1) * 76, 92, 66, 8); g.fill(); }
+  g.fillStyle = '#2b3038'; g.fillRect(288, 122, 70, 14); g.fillRect(288, 170, 70, 40);
+  g.fillStyle = '#5be08a'; g.fillRect(288, 146, 70, 6);
+  g.fillStyle = '#2f7fe0'; g.beginPath(); g.roundRect(284, 232, 78, 64, 10); g.fill();
+  g.fillStyle = '#c3c8cf'; g.fillRect(0, 330, 384, 182);
+  g.fillStyle = '#2b3038'; g.beginPath(); g.roundRect(110, 360, 164, 70, 10); g.fill();
+  return texture(c);
+}
+function gateArrowTexture() {
+  const [c, g] = canvas(64, 64);
+  g.fillStyle = '#10241a'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#4be08a';
+  g.beginPath(); for (const [x, y] of [[32, 8], [54, 32], [40, 32], [40, 56], [24, 56], [24, 32], [10, 32]]) g.lineTo(x, y); g.closePath(); g.fill();
+  return texture(c);
 }

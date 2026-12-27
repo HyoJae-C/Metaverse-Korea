@@ -40,7 +40,7 @@ export function createSubway(stations, game) {
     st.loop = { stops: stations.map((x) => ({ name: x.name || {}, at: stationAt(x) })), index: i };
   }
   const TRAIN_STORE = {
-    id: 'subway-train', category: 'train', size: 'train', products: [], line: '#5d6470',
+    id: 'subway-train', category: 'train', size: 'train', products: [], line: '#5d6470', stops: stations.map((x) => ({ name: x.name || {} })),
     name: { en: 'Subway train', ko: '지하철', ja: '地下鉄', zh: '地铁' },
     tagline: { en: 'Choose where to get off', ko: '내릴 역을 고르세요', ja: '降りる駅を選んでください', zh: '请选择下车站' },
     colors: { sign: '#5d6470', accent: '#d6dae0', awning: '#5d6470' },
@@ -161,6 +161,7 @@ export function createSubway(stations, game) {
     metro.ghost = ghostTrain(from, t, cycle);
     const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
     game.enterStore({ ...front, store });
+    game.interior.train?.setLine?.(stations[from].line?.color); // (poles, door edges and the map over the doors)
     game.interior.front = front; // the map shows you at the station you left
     if (!company) game.goSolo(game.interior.scene); // just you in the car
     // Step in somewhere along the aisle, so two riders don't stand inside each other.
