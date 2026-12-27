@@ -64,7 +64,7 @@ export function createShopAd(campaign, { base = '/', lang = () => 'en', shops = 
   };
   return function draw(g, t) {
     if (!im) { im = new Image(); im.src = base + sheet; }
-    const { width: W, height: H } = g.canvas, tall = H > W * 0.75, long = W > H * 3, u = (tall ? W : H) / 100;
+    const { width: W, height: H } = g.canvas, tall = H > W * 0.75, long = W > H * 3, u = (tall ? Math.min(W, H * 0.8) : H) / 100; // (nearly square: smaller words, so the clothes still show)
     const { i, k } = slideAt(t + from, slides.length), s = slides[i], it = ITEMS[s.item], l = adLang(lang());
     loadFont(base, l); loadFont(base, 'price');
     const ease = 1 - (1 - k) ** 3;
