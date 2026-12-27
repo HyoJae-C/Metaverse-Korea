@@ -230,6 +230,28 @@ export const FIRST = [
   step('n-slugger', '강봉구', 'Kang Bonggu', 45, 'm', 80, { at: 'A-6', by: 'homerun-batting' }, { model: 'jacket-indigo', head: 'cap-black' }, { t: 'did', e: 'bat', n: 10, if: { hr: true }, s: 'homerun-batting', key: 'did.bat.hr' }),
 ];
 
+// The places' own people (Yozi 2026-12-27: "장소가 새로 만든게 많으니까
+// 그곳을 열면서 미션을 새로"): light favours only that place has. They are not
+// in the line's order (a save keeps a number of FIRST, so nobody can be put in
+// its middle): from their level on anyone meets them, one of each place at a
+// time, whoever is past that level too. Near Seongsu Square first, the far
+// places from Lv 10, once the subway and the taxi are known ("3부터 너무 먼
+// 미션이야"), and nothing against the clock ("트랙은 어려워").
+// Only ever add at the end of a place's people.
+//   place: the place (its name: people.place.<place>); pt: where they stand;
+//   pt2: where they wait once the favour is done (they went ahead).
+const POND = [-300, 99], ROSES = [-278, 126], PAVILION = [-569.2, -90.3], PITCH = [375.5, 800];
+const local = (place, pt, pt2, ...who) => ({ ...step(...who), again: true, place, pt, pt2 });
+export const PLACES = [
+  local('forest', null, [-293, 106], 'p-pond', '지우담', 'Ji Udam', 10, 'm', 3, { at: 'A-1' }, { model: 'hoodie-orange' }, { ...go({ pt: POND }, null, 'pond'), r: 18 }),
+  local('forest', [-289, 110], [-278, 107], 'p-roses', '장미라', 'Jang Mira', 52, 'f', 6, { at: 'A-7' }, { model: 'coat-camel' }, { ...go({ pt: ROSES }, null, 'roses'), r: 22 }),
+  local('eungbong', [-561, -138], [-573, -85], 'p-climb', '마루한', 'Ma Ruhan', 34, 'm', 10, { at: 'A-7' }, { model: 'jacket-olive', head: 'cap-black' }, { ...go({ pt: PAVILION }, null, 'eungbong'), r: 8 }),
+  local('eungbong', [-579, -79], null, 'p-view', '반달희', 'Ban Dalhui', 28, 'f', 13, { at: 'A-7' }, { model: 'jacket-cocoa' }, { ...go({ pt: PAVILION }, { night: true }, 'eungbongnight'), r: 8 }),
+  local('stadium', [337, 800], [372, 796], 'p-pitch', '구장현', 'Gu Janghyeon', 60, 'm', 15, { at: 'J-1' }, { model: 'vest-padded' }, { ...go({ pt: PITCH }, null, 'pitch'), r: 8 }),
+  local('stadium', [381, 806], null, 'p-goal', '한세리', 'Han Seri', 24, 'f', 17, { at: 'J-1' }, { model: 'track-blue' }, { t: 'emote', n: 3, to: { pt: PITCH }, r: 18, key: 'emote.pitch' }),
+  local('stadium', [368, 802], null, 'p-lap', '주한빛', 'Ju Hanbit', 41, 'm', 20, { at: 'J-1' }, { model: 'jacket-indigo' }, { ...did('lap'), to: { pt: PITCH }, key: 'did.lap' }),
+];
+
 // Back with one more ask (「다시 만나면」): someone of the line above, once you
 // have finished with them and your level is `lv`. One favour, their own
 // pay ('<base>-2'), the same person and place.

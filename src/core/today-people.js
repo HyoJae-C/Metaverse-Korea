@@ -10,7 +10,7 @@
 // missions). No wrong answers. No DOM, so it can be unit-tested; the words
 // are in i18n/people/<lang>.js, the street side is game/today-people.js.
 import { seededRandom } from './geom.js';
-import { AGAIN, FIRST } from './first-steps.js';
+import { AGAIN, FIRST, PLACES } from './first-steps.js';
 export { FIRST };
 
 // Three a day, each a bit of work (Yozi 2026-12-15: "a little harder, three
@@ -267,7 +267,7 @@ export function fixedPeople() {
   if (fixed) return fixed;
   fixed = new Map();
   const full = new Set(), given = new Set();
-  for (const s of [...FIRST, ...STORIES]) {
+  for (const s of [...FIRST, ...STORIES, ...PLACES]) { // (PLACES last: everyone before keeps their name)
     const r = seededRandom('person-' + s.id);
     const band = s.who[0], g = s.who[1] || (r() < 0.5 ? 'm' : 'f');
     let nm = s.name ? { ko: s.name[0], roman: s.name[1] } : null; // (the story line's people have their own names)
@@ -312,7 +312,7 @@ export const FIRST_EXTRA = 2; // more of them let in while those waiting ask for
 const entryTask = (e) => { const p = { story: e.id }, s = storyOf(e.id); return e.st < 1 ? s?.tasks?.[0] || null : e.k != null ? s?.more?.[e.k] || null : e.b != null ? task2Of(p, e.a, e.b) : taskOf(p, e.a); };
 export const CLAIMS_PER_DAY = 6; // pays the guide hands over a day (the server's 'mission' rule)
 
-export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id) || AGAIN.find((s) => s.id === id);
+export const storyOf = (id) => STORIES.find((s) => s.id === id) || FIRST.find((s) => s.id === id) || AGAIN.find((s) => s.id === id) || PLACES.find((s) => s.id === id);
 export const AGAIN_OPEN = 3; // of the story line's people back with one more ask, at a time
 export const taskOf = (p, answer) => storyOf(p.story)?.tasks[answer] || null;
 // The second favour: the first answer a decides the second question, and
@@ -414,14 +414,25 @@ export class TodayPeople {
     const lv = this.level?.(), s = this.s;
     if (lv == null) return 0;
     s.ag ||= [];
-    let n = 0;
+    let n = this._places(lv);
     for (const a of AGAIN) {
-      if (s.open.filter((e) => storyOf(e.id)?.again && e.st !== 2).length >= AGAIN_OPEN) break;
+      if (s.open.filter((e) => storyOf(e.id)?.again && !storyOf(e.id).place && e.st !== 2).length >= AGAIN_OPEN) break;
       const who = fixedPeople().get(a.id)?.name;
       if (a.lv > lv || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id || e.id === a.base || fixedPeople().get(e.id)?.name === who)) continue; // (one of each person at a time: 윤가람 is three of the line)
       if (a.after && !s.ag.includes(a.after)) continue; // (a chapter: the one before first)
       if (FIRST.findIndex((f) => f.id === a.base) >= s.f) continue; // (not met yet)
       this._letIn(a); n++;
+    }
+    return n;
+  }
+  // The places' own people (PLACES): from their level on, one of each place
+  // at a time, in the order they are listed there.
+  _places(lv) {
+    const s = this.s, busy = new Set(s.open.filter((e) => e.st !== 2).map((e) => storyOf(e.id)?.place).filter(Boolean));
+    let n = 0;
+    for (const a of PLACES) {
+      if (a.lv > lv || busy.has(a.place) || s.ag.includes(a.id) || s.open.some((e) => e.id === a.id)) continue;
+      this._letIn(a); busy.add(a.place); n++;
     }
     return n;
   }
@@ -686,7 +697,9 @@ export class TodayPeople {
     const p = this.people[i], s = storyOf(p?.story), e = this.s.open[i];
     if (!p || !e) return null;
     // (gone ahead as soon as the first favour is done: you meet them there)
-    if (s?.at2 && (e.b != null || e.st === 2 || (e.st === 1 && e.n >= taskNeed(s.tasks[0])))) return { zone: s.at2, off: p.off };
+    const ahead = e.b != null || e.st === 2 || (e.st === 1 && e.n >= taskNeed(s?.tasks[0]));
+    if (s?.at2 && ahead) return { zone: s.at2, off: p.off };
+    if (s?.place && ((ahead && s.pt2) || s.pt)) return { zone: p.zone, off: p.off, pt: (ahead && s.pt2) || s.pt, place: s.place };
     return { zone: p.zone, off: p.off, in: s?.in || null, near: s?.near || null, by: s?.by || null };
   }
   // Some of the story line's people you finished with stand at their places

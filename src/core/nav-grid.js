@@ -7,7 +7,7 @@
 // The grid is built once from the collision map. A route is planned once per
 // destination and re-planned only when the player wanders off it.
 
-import { distSqToSeg } from './collision.js';
+import { distSqToSeg, pointInPoly } from './collision.js';
 
 const SQ2 = Math.SQRT2;
 const ROAD_COST = 1, OPEN_COST = 1.7;
@@ -26,6 +26,7 @@ export class NavGrid {
     const N = this.w * this.h;
     this.cost = new Float32Array(N).fill(OPEN_COST); // 0 = blocked
     this.r = r;
+    this.at = new Map(); // (cells of a hill's ways: where the way itself is)
     this.walls(polys);
     const xs = [], gz1 = this.z0 + this.h * cell;
     for (const p of decks) {
@@ -105,6 +106,45 @@ export class NavGrid {
     }
   }
 
+  // Hills you walk up (game/nanji-walk.js): their level tops and their ways up
+  // are open though the hill is a wall. The ways are narrower than a cell, so
+  // the cells their middle line runs through are opened, side by side with no
+  // corner step (a corner step needs both its neighbours open), and a route
+  // goes by the line itself there, not by the cells' middles (this.at: the
+  // middle may be off the way, in the slope). free(x, z):
+  // nobody's wall there (a house on a top, the slope between two turns of a way).
+  hills(tops, ways, free) {
+    this.free = free;
+    const { cell } = this, gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
+    const open = (i, j, on) => {
+      const id = j * this.w + i;
+      if (i < 0 || j < 0 || i >= this.w || j >= this.h || this.cost[id]) return;
+      this.cost[id] = OPEN_COST;
+      if (on) this.at.set(id, on);
+    };
+    for (const p of tops) {
+      const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+      for (let j = Math.max(0, this._j(Math.min(...zs))); j <= Math.min(this.h - 1, this._j(Math.max(...zs))); j++) {
+        for (let i = Math.max(0, this._i(Math.min(...xs))); i <= Math.min(this.w - 1, this._i(Math.max(...xs))); i++) {
+          const x = this.x0 + (i + 0.5) * cell, z = this.z0 + (j + 0.5) * cell;
+          if (pointInPoly(x, z, p) && free(x, z)) open(i, j);
+        }
+      }
+    }
+    for (const p of ways) for (let k = 1; k < p.length; k++) {
+      const [x1, z1] = p[k - 1], [x2, z2] = p[k];
+      if (Math.max(x1, x2) < this.x0 || Math.min(x1, x2) > gx1 || Math.max(z1, z2) < this.z0 || Math.min(z1, z2) > gz1) continue;
+      const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.1));
+      let li = null, lj = null;
+      for (let s = 0; s <= n; s++) {
+        const x = x1 + ((x2 - x1) * s) / n, z = z1 + ((z2 - z1) * s) / n, i = this._i(x), j = this._j(z);
+        if ((i === li && j === lj) || !free(x, z)) continue;
+        if (li != null && i !== li && j !== lj) open(li, j, [x, z]);
+        open(i, j, [x, z]); li = i; lj = j;
+      }
+    }
+  }
+
   // Cells on a street cost less.
   roads(roads) {
     const { cell } = this, gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
@@ -130,8 +170,8 @@ export class NavGrid {
 
   _i(x) { return Math.floor((x - this.x0) / this.cell); }
   _j(z) { return Math.floor((z - this.z0) / this.cell); }
-  _x(id) { return this.x0 + ((id % this.w) + 0.5) * this.cell; }
-  _z(id) { return this.z0 + (Math.floor(id / this.w) + 0.5) * this.cell; }
+  _x(id) { return this.at.get(id)?.[0] ?? this.x0 + ((id % this.w) + 0.5) * this.cell; }
+  _z(id) { return this.at.get(id)?.[1] ?? this.z0 + (Math.floor(id / this.w) + 0.5) * this.cell; }
   // Is (x, z) on the grid at all? (A window grid, core/nav-window.js, covers
   // only part of the map.)
   inside(x, z) {
@@ -174,9 +214,9 @@ export class NavGrid {
     if (this.miss && this.miss.e === e && this.miss.until > now) return null;
     const ids = this._search(s, e, limit);
     if (!ids) { this.miss = { e, until: now + 10000 }; return null; }
-    const pts = this._pull(ids).map((id) => [this._x(id), this._z(id)]);
+    const cells = this._pull(ids), pts = cells.map((id) => [this._x(id), this._z(id)]);
     pts[0] = [ax, az];
-    const out = this._simplify(pts);
+    const out = this._simplify(pts, cells.map((id) => this.at.has(id)));
     // End at the real destination when it's a step away (a door in a wall).
     const last = out[out.length - 1];
     if (Math.hypot(bx - last[0], bz - last[1]) < 3) out.push([bx, bz]);
@@ -184,7 +224,7 @@ export class NavGrid {
   }
 
   _search(s, e, limit) {
-    const { w, cost, g, from, stamp, closed } = this;
+    const { w, cost, g, from, stamp, closed, at } = this;
     const run = ++this.run;
     const ex = e % w, ez = Math.floor(e / w);
     const h = (id) => {
@@ -210,6 +250,7 @@ export class NavGrid {
         if (!cost[nb]) continue;
         // No cutting a corner between two walls.
         if (di && dj && (!cost[cj * w + i] || !cost[j * w + ci])) continue;
+        if ((at.has(cur) || at.has(nb)) && !this._joined(cur, nb)) continue;
         const ng = g[cur] + (di && dj ? SQ2 : 1) * (cost[cur] + cost[nb]) / 2;
         if (stamp[nb] !== run || ng < g[nb]) {
           stamp[nb] = run; g[nb] = ng; from[nb] = cur;
@@ -221,6 +262,14 @@ export class NavGrid {
     const path = [e];
     while (path[path.length - 1] !== s) path.push(from[path[path.length - 1]]);
     return path.reverse();
+  }
+
+  // Can you step from one cell to the next where one is a hill's way? (Two
+  // turns of a way can lie in cells side by side, with the slope between.)
+  _joined(a, b) {
+    const x = this._x(a), z = this._z(a), dx = this._x(b) - x, dz = this._z(b) - z, n = Math.ceil(Math.hypot(dx, dz) / 0.25);
+    for (let k = 1; k < n; k++) if (!this.free(x + (dx * k) / n, z + (dz * k) / n)) return false;
+    return true;
   }
 
   // True when the straight line a-b crosses only open cells.
@@ -244,6 +293,7 @@ export class NavGrid {
     while (a < ids.length - 1) {
       let best = a + 1, top = this.cost[ids[a]];
       for (let b = a + 1; b < ids.length && b - a <= reach; b++) {
+        if (b > a + 1 && this.at.has(ids[b - 1])) break; // (a hill's way is followed, not cut short)
         top = Math.max(top, this.cost[ids[b]]);
         if (!this._lineUnder(ids[a], ids[b], top)) break;
         best = b;
@@ -269,8 +319,9 @@ export class NavGrid {
   }
 
   // Fewer points, same walk: drop points that lie close to a straight,
-  // clear line between their neighbours (Douglas-Peucker, 0.8 m).
-  _simplify(pts) {
+  // clear line between their neighbours (Douglas-Peucker, 0.8 m; `narrow`
+  // points, on a hill's way: 0.2 m).
+  _simplify(pts, narrow = []) {
     const keep = new Uint8Array(pts.length);
     keep[0] = keep[pts.length - 1] = 1;
     const stack = [[0, pts.length - 1]];
@@ -282,7 +333,7 @@ export class NavGrid {
       let worst = -1, wd = 0;
       for (let k = a + 1; k < b; k++) {
         const d = Math.abs((pts[k][0] - x1) * dz - (pts[k][1] - z1) * dx) / L;
-        if (d > wd) { wd = d; worst = k; }
+        if (narrow[k] ? d * 4 > wd : d > wd) { wd = narrow[k] ? d * 4 : d; worst = k; }
       }
       if (wd > 0.8 || !this.clear(x1, z1, x2, z2)) {
         // (Points dead in line, yet the line not clear, a start a hair inside

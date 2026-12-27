@@ -66,6 +66,13 @@ export const LANDMARK_SEARCH = [
   { type: 'recurve', icon: '🎯', go: [-2.5, -0.4],
     name: { en: 'Modu Archery Field (Ttukseom)', ko: '모두 양궁장 (뚝섬)', ja: 'モドゥアーチェリー場（トゥクソム）', zh: '模度射箭场（纛岛）' },
     also: ['Archery', 'Olympic archery', 'Recurve', '양궁', '양궁장', '활쏘기', 'アーチェリー', '射箭'] },
+  // Places made on real ground (game/quarter-places-east.js).
+  { type: 'placehill', id: 'eungbong', icon: '⛰️', go: [17, -56], // the foot of its way up
+    name: { en: 'Eungbongsan', ko: '응봉산', ja: '鷹峰山', zh: '鹰峰山' },
+    also: ['Eungbong Mountain', '응봉산 팔각정', '팔각정', '응봉'] },
+  { type: 'olympicstadium', icon: '🏟️', go: [-38, 4], // by its west gate
+    name: { en: 'Olympic Stadium (Jamsil Sports Complex)', ko: '올림픽주경기장 (잠실종합운동장)', ja: 'オリンピック主競技場（蚕室総合運動場）', zh: '奥林匹克主竞技场（蚕室综合运动场）' },
+    also: ['Jamsil Stadium', '주경기장', '잠실 주경기장', '종합운동장'] },
 ];
 
 const norm = (v) => String(v ?? '').normalize('NFKC').toLocaleLowerCase().replace(/[\s\-_'·.()（）]+/g, '');
@@ -75,9 +82,9 @@ const norm = (v) => String(v ?? '').normalize('NFKC').toLocaleLowerCase().replac
 export function landmarkPlaces(landmarks = []) {
   const out = [];
   for (const e of LANDMARK_SEARCH) {
-    const l = landmarks.find((m) => m.type === e.type && (!e.kind || m.kind === e.kind) && Number.isFinite(m.x));
+    const l = landmarks.find((m) => m.type === e.type && (!e.kind || m.kind === e.kind) && (!e.id || m.id === e.id) && Number.isFinite(m.x));
     if (!l) continue; // that landmark isn't on this map
-    out.push({ key: e.kind ? `${e.type}:${e.kind}` : e.type, icon: e.icon, name: e.name, also: e.also || [], x: l.x + (l.go?.[0] ?? e.go[0] * (l.shrunk || 1)), z: l.z + (l.go?.[1] ?? e.go[1] * (l.shrunk || 1)) }); // (l.go: its own spot, quarter/ddp.json)
+    out.push({ key: e.kind || e.id ? `${e.type}:${e.kind || e.id}` : e.type, icon: e.icon, name: e.name, also: e.also || [], x: l.x + (l.go?.[0] ?? e.go[0] * (l.shrunk || 1)), z: l.z + (l.go?.[1] ?? e.go[1] * (l.shrunk || 1)) }); // (l.go: its own spot, quarter/ddp.json)
   }
   return out;
 }

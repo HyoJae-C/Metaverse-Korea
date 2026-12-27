@@ -94,7 +94,7 @@ export const AREA = {
     name: { en: 'Gimpo Airport', ko: '김포공항', ja: '金浦空港', zh: '金浦机场', es: 'Aeropuerto de Gimpo', id: 'Bandara Gimpo', vi: 'Sân bay Gimpo', fr: 'Aéroport de Gimpo', pt: "Aeroporto de Gimpo", th: 'สนามบินกิมโป', ar: 'مطار غيمبو' } },
   mokdong: { icon: '⛸️', to: { store: 'mokdong-ice-rink' },
     name: { en: 'Mokdong', ko: '목동', ja: '木洞', zh: '木洞', es: 'Mokdong', id: 'Mokdong', vi: 'Mokdong', fr: 'Mokdong', pt: "Mokdong", th: 'มกดง', ar: 'موكدونغ' } },
-  magok: { icon: '🌿', to: { store: 'seoul-botanic-greenhouse' },
+  magok: { icon: '🌿', to: { store: 'seoul-botanic-garden' },
     name: { en: 'Magok', ko: '마곡', ja: '麻谷', zh: '麻谷', es: 'Magok', id: 'Magok', vi: 'Magok', fr: 'Magok', pt: "Magok", th: 'มาก๊ก', ar: 'ماغوك' } },
   gangnam: { icon: '🌃', to: { store: 'info-gangnam' },
     name: { en: 'Gangnam Station', ko: '강남역', ja: '江南駅', zh: '江南站', es: 'Estación de Gangnam', id: 'Stasiun Gangnam', vi: 'Ga Gangnam', fr: 'Gare de Gangnam', pt: "Estação Gangnam", th: 'สถานีคังนัม', ar: 'محطة غانغنام' } },
