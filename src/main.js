@@ -941,6 +941,7 @@ const zooGame = {
 };
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
+if (!QUARTER) storeData.splice(0, storeData.length, ...storeData.filter((s) => !s.quarter)); // (doors only the new map has)
 if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
@@ -1946,6 +1947,7 @@ async function joinRoom(room, roomScene, area = null) {
         return;
       }
       if (typeof e === 'string' && e.startsWith('bp:')) { ballparkCams.onMsg(id, e); return; } // (game/ballpark-cams.js)
+      if (typeof e === 'string' && e.startsWith('gc:')) { gocheok.onMsg(id, e); return; } // (game/gocheok-concert.js)
       if (typeof e === 'string' && e.startsWith('ll:')) { // a love lock for two (ui/love-lock-ui.js): only from a friend, only while I'm at the heart
         const m = parsePair(e), name = others.nameOf(id);
         if (!m || m.to !== myId || !name || safety.isBlocked(id, name)) return;
@@ -3336,6 +3338,11 @@ function enterStore(item, walkIn = null) {
     domeLoading = true;
     return Promise.all([import('./core/dome.js'), ballparkCams.ready()]).then(([m]) => { rooms.setDomeBuilder(m.buildDome); domeLoading = false; return enterStore(item); }).catch((e) => { domeLoading = false; console.warn('dome', e); });
   }
+  if (rooms.needsGocheok(item.store)) { // Gocheok Sky Dome: the hall, the show and its sound
+    if (domeLoading) return;
+    domeLoading = true;
+    return Promise.all([import('./core/gocheok-hall.js'), gocheok.ready()]).then(([m]) => { rooms.setGocheokBuilder(m.buildGocheokHall); domeLoading = false; return enterStore(item); }).catch((e) => { domeLoading = false; console.warn('gocheok', e); });
+  }
   // The zoo: its grounds and animals come on the first visit too.
   if (rooms.needsZoo(item.store)) {
     if (domeLoading) return;
@@ -3589,7 +3596,8 @@ function enterStore(item, walkIn = null) {
   if (built.massNpcs) { enterMusicCafe('organ'); shop.toast(L(roomKit().CATHEDRAL_TEXT.welcome)); } // the cathedral: its organ, softly
   if (built.stageShow) { enterMusicCafe('concert'); built.stageShow.enter(); document.body.classList.add('in-show'); } // the Opera Theater: only the orchestra plays
   if (store.genre) enterClub(store.genre);
-  if (store.music || store.kpop || store.category === 'bar' || built.massNpcs || built.stageShow || store.genre) musicOffNote(store.id, () => interior?.store === store);
+  if (built.gocheok) gocheok.enter(built);
+  if (store.music || store.kpop || store.category === 'bar' || built.massNpcs || built.stageShow || built.gocheok || store.genre) musicOffNote(store.id, () => interior?.store === store);
   if (store.workshop === 'dance') danceAcademy.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'golf') screenGolf.ready();
@@ -3844,6 +3852,7 @@ function leaveStore(walkOut = false) {
   leaveMusicCafe();
   leaveKpopCafe();
   leaveClub();
+  gocheok.leave();
   if (danceAcademy.loaded) danceAcademy.leave();
   if (escapeRoom.loaded) escapeRoom.leave();
   if (screenGolf.loaded) screenGolf.leave();
@@ -7540,6 +7549,12 @@ const ballparkCams = lazyPanel(() => import('./game/ballpark-cams.js').then(({ c
   bubble: (text) => showBubble(myLabel, $('labels'), text), npcBubble: (o, text) => showBubble(o, $('labels'), text),
   clearAction: () => { action = STALE; },
 })), { tick: () => {}, action: () => null, standingAction: () => null, more: () => [], onMsg: () => {}, scoreAct: () => null, teamHit: () => {} });
+// The concert in Gocheok Sky Dome (game/gocheok-concert.js, downloaded with the hall).
+const gocheok = lazyPanel(() => import('./game/gocheok-concert.js').then(({ createGocheokConcert }) => createGocheokConcert({
+  get interior() { return interior; }, get me() { return me; }, get others() { return others; }, get myId() { return myId; }, get sfx() { return sfx; }, music, applyMusicBtn, renderer, cam, hud: $('hud'), button: $('action-btn'), onButton: () => !!action?.key?.startsWith?.('gc-'),
+  send: (m) => net.sendEmote(m), toast: (m, ms) => shop.toast(m, ms), blocked: (id) => safety.isBlocked(id, others.nameOf(id)), myName: () => nickname, moveTo: (...a) => moveMeTo(...a), holdOwn: () => me.setHeld(heldKind()), clearAction: () => { action = STALE; },
+})), { tick: () => {}, action: () => null, busy: () => false, onMsg: () => {}, leave: () => {}, here: () => false });
+roomSounds.push({ here: () => gocheok.here(), on: () => gocheok.soundOn(), set: (on) => gocheok.setSound(on) });
 // Café seats. Sitting snaps you onto the chair facing the table; moving or
 // tapping Stand puts you back beside it. Others see it through the "sit" flag.
 let seated = null;
@@ -7695,6 +7710,7 @@ function moreActions(p, door) {
     const n = todayPeople?.nearest(p.x, p.z) || npcs.nearest(p.x, p.z) || hanbokNpcs?.nearest(p.x, p.z) || gyeongnidan.nearest(p.x, p.z) || naksan.nearest(p.x, p.z) || neonAlley.nearest(p.x, p.z) || cityHall.nearest(p.x, p.z); if (n) out.push(npcAct(n, p));
     return out;
   }
+  if (gocheok.busy()) return out; // (the light stick is tapped on the beat: nothing beside it)
   if (seated?.dome) return ballparkCams.more(); // ("no thanks" next to the Kiss Cam's kiss, 📊 Scoreboard)
   if (!interior || seated || beauty.surgery || ride || decorGame.decor?.editing || decorGame.decor?.carry) return out;
   if (interior.pool) { out.push(...poolGame.poolMore(p)); if (poolGame.pool.mode) return out; } // (racing or diving: only the pool's buttons)
@@ -7944,6 +7960,8 @@ function updateAction(p, tSec) {
       next = tarotNext;
     } else if (interior.pool && !seated && poolGame.poolAction(p)) {
       next = poolGame.poolAction(p);
+    } else if (gocheok.busy()) { // Gocheok Sky Dome: the light stick, the encore, up on stage
+      next = gocheok.action();
     } else if (seated?.dome && ballparkCams.action()) { // Modu Ballpark: kiss, dance, the wave
       next = ballparkCams.action();
     } else if (interior.dome && !seated && ballparkCams.standingAction()) { // a foul ball coming down by you
@@ -8574,6 +8592,7 @@ renderer.setAnimationLoop((now) => {
   frisbee.tick(dt); // playing fetch on the lawn
   snowman.tick(dt); // snowballs and snowmen
   ballparkCams.tick(dt); // Modu Ballpark's big screen
+  gocheok.tick(dt);
   if (mode === 'store') interior?.see?.(p.x, p.z, camera.position.x, camera.position.z); // walk-in rooms turn see-through
   if (mode === 'store' && interior?.store.workshop === 'tarot') tarot.tarotTick();
   updateAction(p, tSec);
@@ -8908,7 +8927,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     speed01: () => speed01, // 0 idle, about 0.5 walking, over 0.55 the run animation
     rooms: () => interiorCache.size, // rooms kept in memory (game/room-cache.js)
     gpuSweep: () => gpuJanitor.sweepNow(), // free textures not drawn for a minute (game/gpu-janitor.js)
-    gpu: () => ({ ...renderer.info.memory }),
+    gpu: () => ({ ...renderer.info.memory, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     fountain: () => ({ mix: +(weather.nightMix || 0).toFixed(3), jets: !!rainbowFountain.jets, visible: !!rainbowFountain.jets?.group.visible }),
     fireworks: () => ({ mix: +(weather.nightMix || 0).toFixed(3), sky: !!fireworks.sky, visible: !!fireworks.sky?.points.visible, look: fireworks.look }),
     droneShow: () => { const sh = dronePark()?.show; return { night: +(sh?.night || 0).toFixed(3), drones: !!sh?.sky, lit: sh?.sky?.lit() || 0, sky: +(weather.nightMix || 0).toFixed(3), stamp: !!stampStands.items.find((i) => i.stamp.id === 'drone-show')?.up, pitch: +cam.pitch.toFixed(2) }; },
@@ -9145,7 +9164,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     hold: (kind) => setHeld(kind ? { kind, sips: 3, name: 'Test' } : null), // (a coffee or a snack in hand: story-playthrough)
     storeProducts: () => (interior?.store.products || []).map((x) => ({ id: x.id, ingredient: x.ingredient || null })),
     buy: (id) => { const p = interior?.store.products?.find((x) => x.id === id); return !!p && shop.onBuy(p, coinsFor(p.price)); }, // (a stall's thing, as its buy button does: story-playthrough)
-    arcade: () => arcade, brawl: () => arcadeGame.brawl(), strike: () => arcadeGame.strike(), watching: () => arcadeGame.watching(), brawlTv: () => arcadeGame.brawlTv()?.state ?? null, ballpark: () => (ballparkCams.loaded ? ballparkCams.state() : null), ballparkHit: (team) => ballparkCams.teamHit(team), ballparkSnap: () => (ballparkCams.loaded ? ballparkCams.snap() : null),
+    arcade: () => arcade, brawl: () => arcadeGame.brawl(), strike: () => arcadeGame.strike(), watching: () => arcadeGame.watching(), brawlTv: () => arcadeGame.brawlTv()?.state ?? null, ballpark: () => (ballparkCams.loaded ? ballparkCams.state() : null), gocheok: () => (gocheok.loaded ? { ...gocheok.state(), at: me.root.position.toArray(), tap: gocheok.tap } : null), ballparkHit: (team) => ballparkCams.teamHit(team), ballparkSnap: () => (ballparkCams.loaded ? ballparkCams.snap() : null),
     loveLock: (view) => loveLockUi.show(view),
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
   };

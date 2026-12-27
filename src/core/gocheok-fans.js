@@ -34,12 +34,13 @@ export const FOCUS = [0, -8]; // where everyone looks (x, z): between the two st
 // aKind: which look, 1 sitting / 0 standing, 0–1 when they come in (uFill).
 const PLACE = `
   attribute vec4 aSeat; attribute vec3 aKind;
-  uniform float uTime, uBeat, uHop, uFill; uniform vec3 uMe;
+  uniform float uTime, uBeat, uHop, uFill; uniform vec3 uMe; uniform vec2 uOthers[6];
   vec3 at, side, look; float hop; bool gone;
+  bool near() { for (int i = 0; i < 6; i++) if (distance(at.xz, uOthers[i]) < .8) return true; return false; } // (room for the other players)
   void place() {
     at = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
     vec3 cm = uMe - cameraPosition; float cu = clamp(dot(at - cameraPosition, cm) / dot(cm, cm), 0., 1.);
-    gone = aKind.z > uFill || distance(at.xz, uMe.xz) < 1.1 || (distance(at.xz, (cameraPosition + cm * cu).xz) < .8 && distance(at, uMe) < 9.) || distance(at, cameraPosition) < 1.6;
+    gone = aKind.z > uFill || near() || distance(at.xz, uMe.xz) < 1.1 || (distance(at.xz, (cameraPosition + cm * cu).xz) < .8 && distance(at, uMe) < 9.) || distance(at, cameraPosition) < 1.6;
     vec3 c = cameraPosition - at; c.y = 0.; c = normalize(c);
     side = vec3(c.z, 0., -c.x);
     look = normalize(vec3(${FOCUS[0].toFixed(1)} - at.x, 0., ${FOCUS[1].toFixed(1)} - at.z));

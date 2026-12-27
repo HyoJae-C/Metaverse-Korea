@@ -43,10 +43,12 @@ export function build({ scene, data, groundY, lowSpec = false }) {
   for (let k = 0; k < 9; k++) band(at(k / 9), high(k / 9), at((k + 1) / 9), high((k + 1) / 9), (i) => [0xb6bdc2, 0xb1b9be, 0xbbc2c6][(i + k * 2) % 3]);
   for (let k = 0; k < 5; k++) { const s = 1 - k / 5, e = 1 - (k + 1) / 5, y = (q) => edge + (H - edge) * (1 - q * q); band(roof.map((r) => r * s), y(s), roof.map((r) => r * e), y(e), (i) => (i % 6 ? 0xf3f4f1 : 0xd9dddd)); }
   for (const [x, z] of data.lamps) up.push(painted(box(0.06, 1.5, 0.06, x, 0, z), 0x4c5257), painted(new THREE.SphereGeometry(0.13, 7, 5).translate(x, 1.55, z), 0xfff3cf));
+  // The way in to the concert (stores.json gocheok-sky-dome), on the side facing the crossroads.
+  const [rx, rz] = data.roads[0].p[Math.floor(data.roads[0].p.length / 2)], a = Math.atan2(rz - cz, rx - cx), i = Math.round((a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) * N) % N;
+  for (const [sx, sy, sz, y, out, c] of [[4.6, 1.5, 0.5, 0.75, 0.1, 0x2b3346], [1.9, 1.2, 0.06, 0.62, 0.38, 0xffe6b0], [5.2, 0.14, 1.3, 1.55, 0.55, 0xf3f4f1]]) for (const x of sx === 1.9 ? [-1.05, 1.05] : [0]) up.push(painted(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, out).rotateY(Math.PI / 2 - a).translate(cx + Math.cos(a) * wall[i], 0, cz + Math.sin(a) * wall[i]), c));
   const own = meshes('gocheok', [], up, lowSpec);
 
-  // Its name, a little out from the shell, facing the crossroads.
-  const [rx, rz] = data.roads[0].p[Math.floor(data.roads[0].p.length / 2)], a = Math.atan2(rz - cz, rx - cx), i = Math.round((a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2) * N) % N;
+  // Its name over the doors, a little out from the shell.
   const tex = canvasTex(1024, 160, (g) => {
     g.fillStyle = '#23303a'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '800 84px sans-serif'; g.fillText('고척스카이돔', 330, 84); g.font = '700 50px sans-serif'; g.fillText('GOCHEOK SKYDOME', 780, 86);

@@ -659,3 +659,8 @@
 .xtree-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .xtree-item { padding: 8px 12px; border-radius: 14px; background: #fff; font-weight: 800; border: 2px solid transparent; }
 .xtree-item.on { border-color: #c8102e; background: #fff1f1; }
+
+/* Gocheok Sky Dome's concert (game/gocheok-concert.js) */
+#gocheok-seats { position: absolute; left: 12px; background: var(--panel); box-shadow: var(--shadow); }
+#gocheok-panel { display: grid; gap: 8px; }
+#gocheok-panel .chip { min-height: 46px; justify-content: flex-start; font-size: 15px; padding: 8px 14px; text-align: start; white-space: normal; }

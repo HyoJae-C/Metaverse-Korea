@@ -1,5 +1,5 @@
-// Gocheok Sky Dome inside, set up for a concert (draft, not wired to the
-// game yet). The bowl keeps the real dome's oval (37 x 54 at 1/4, so 0.69)
+// Gocheok Sky Dome inside, set up for a concert (game/gocheok-concert.js runs
+// it, on core/gocheok-show.js's clock). The bowl keeps the real dome's oval (37 x 54 at 1/4, so 0.69)
 // at the size rooms use; the stage stands at the outfield end, a runway goes
 // out to a small second stage, and you come in at the other end, on the
 // concourse between the lower and the upper stands. What the real inside
@@ -13,24 +13,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from './character.js';
 import { canvasTex } from './three-kit.js';
 import { fanMeshes, FAN_LOOKS } from './gocheok-fans.js';
+import { HALF, FLOOR_Y, STAGE, RUNWAY, B_STAGE, LOW, CONC, UP, BACK, AISLE, STAGE_Y, FRONT, ROOM_GOCHEOK, MEMBERS, groundAt, outBy } from './gocheok-show.js';
 
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif';
-export const FLOOR_Y = -5.2;
-export const STAGE = { z: -31, w: 40, d: 13, h: 1.7 }; // its front edge is at z + d / 2
-export const RUNWAY = { w: 3.2, to: 1 };
-export const B_STAGE = { z: 4, r: 4.6 };
-const A = 27, B = 41; // the floor's half width and half length
-const LOW = { rows: 10, d0: 1, depth: 1.15, y0: -4.7, rise: 0.47 };
-const CONC = { d0: 12.5, d1: 17.5 };
-const UP = { rows: 17, d0: 16.2, depth: 1.1, y0: 4.4, rise: 0.72 };
-export const ROOM_GOCHEOK = { w: 2 * (A + 37), d: 2 * (B + 37), h: 36 };
-const BACK = 0.78; // |angle| from the stage's middle with no seats (behind the stage)
+const A = HALF.a, B = HALF.b, TAU = Math.PI * 2, WALL = CONC.d1 + 0.9; // WALL: the concourse's back wall
 
 // The point `d` metres out from the floor's edge, a = 0 towards the door.
 export const oval = (d, a) => [(A + d) * Math.sin(a), (B + d) * Math.cos(a)];
 const offStage = (a) => Math.PI - Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
 
-function ring(d0, y0, d1, y1, from = 0, to = Math.PI * 2, n = 96) {
+function ring(d0, y0, d1, y1, from = 0, to = TAU, n = 96) {
   const pos = [], uv = [], idx = [];
   for (let i = 0; i <= n; i++) {
     const a = from + (to - from) * i / n, p = oval(d0, a), q = oval(d1, a);
@@ -75,7 +67,7 @@ function seating() {
     for (let r = 0; r < S.rows; r++) {
       const d = S.d0 + (r + 0.5) * S.depth, y = S.y0 + r * S.rise, cols = Math.round((A + B + 2 * d) * Math.PI / 0.95);
       for (let c = 0; c < cols; c++) {
-        const a = c / cols * Math.PI * 2 - Math.PI, sec = (a + Math.PI) / (Math.PI * 2) * 40;
+        const a = c / cols * TAU - Math.PI, sec = (a + Math.PI) / (TAU) * 40;
         if (offStage(a) < BACK || Math.abs(sec - Math.round(sec)) < (words && Math.abs(oval(d, a)[0]) < 31 && Math.cos(a) > 0 ? 0 : 0.055)) continue; // behind the stage; the stairs
         const [x, z] = oval(d, a);
         if (!words && Math.abs(x) < 2.4 && z > 0) continue; // the way down from the door
@@ -102,13 +94,13 @@ function seating() {
 }
 
 // ---- The hall --------------------------------------------------------------------
-export function buildGocheokHall() {
+export function buildGocheokHall(store) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#090b16');
   scene.fog = new THREE.Fog('#141433', 60, 190);
-  scene.add(new THREE.HemisphereLight(0x8d9bd8, 0x2a2440, 1.15));
+  const hemi = new THREE.HemisphereLight(0x8d9bd8, 0x2a2440, 1.15); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff2e0, 2.1); key.position.set(6, 22, 26); scene.add(key); // (on the people near you and on stage)
-  const u = { uTime: { value: 0 }, uBeat: { value: 0 }, uFill: { value: 1 }, uHouse: { value: 0 }, uOn: { value: 1 }, uFlash: { value: 0 }, uRip: { value: new THREE.Vector4(0, 0, 0, 0) }, uRipC: { value: new THREE.Color('#ffe27a') }, uHop: { value: 1 }, uWave: { value: 1 }, uWords: { value: 0 }, uMe: { value: new THREE.Vector3(0, -99, 0) }, uA: { value: new THREE.Color('#ff4fa3') }, uB: { value: new THREE.Color('#4f8dff') } };
+  const u = { uTime: { value: 0 }, uBeat: { value: 0 }, uFill: { value: 1 }, uHouse: { value: 0 }, uOn: { value: 1 }, uFlash: { value: 0 }, uRip: { value: new THREE.Vector4(0, 0, 0, 0) }, uRipC: { value: new THREE.Color('#ffe27a') }, uHop: { value: 1 }, uWave: { value: 1 }, uWords: { value: 0 }, uMe: { value: new THREE.Vector3(0, -99, 0) }, uOthers: { value: Array.from({ length: 6 }, () => new THREE.Vector2(999, 999)) }, uA: { value: new THREE.Color('#ff4fa3') }, uB: { value: new THREE.Color('#4f8dff') } };
 
   // Still parts, one mesh: floor, stands, concourse, roof trusses, stage.
   const still = [], add = (g, c) => still.push(tint(g, c));
@@ -116,24 +108,29 @@ export function buildGocheokHall() {
   add(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(A, 1, B).translate(0, FLOOR_Y + 0.01, 0), '#2b2e3c');
   const steps = (S) => { for (let r = 0; r < S.rows; r++) { const d = S.d0 + r * S.depth, y = S.y0 + r * S.rise; add(ring(d, y, d + S.depth, y), r % 2 ? '#3a4160' : '#343a57'); add(ring(d, y - S.rise, d, y), '#23273c'); } };
   steps(LOW); steps(UP);
-  add(ring(0, FLOOR_Y, 0, -4.3), '#6b2036');
-  add(ring(CONC.d0, 0, CONC.d1 + 2, 0), '#5b6072');
+  const gap = Math.asin((AISLE + 0.1) / A);
+  add(ring(0, FLOOR_Y, 0, -4.3, gap, TAU - gap), '#6b2036'); // the wall round the floor, open at the way down
+  const ramp = [[B - 0.4, FLOOR_Y], [B + CONC.d0 + 0.2, 0.02]], slope = Math.atan2(ramp[1][1] - ramp[0][1], ramp[1][0] - ramp[0][0]), rampL = Math.hypot(ramp[1][1] - ramp[0][1], ramp[1][0] - ramp[0][0]);
+  add(new THREE.BoxGeometry(AISLE * 2, 0.1, rampL).rotateX(-slope).translate(0, (ramp[0][1] + ramp[1][1]) / 2 + 0.05, (ramp[0][0] + ramp[1][0]) / 2), '#4a5070');
+  for (let k = 1; k < 24; k++) { const f = k / 24; add(box(AISLE * 2, 0.03, 0.1, 0, FLOOR_Y + f * -FLOOR_Y + 0.115, ramp[0][0] + f * (ramp[1][0] - ramp[0][0])), '#6a7196'); }
+  for (const x of [-1, 1]) add(new THREE.BoxGeometry(0.12, 0.75, rampL).rotateX(-slope).translate(x * (AISLE + 0.06), (ramp[0][1] + ramp[1][1]) / 2 + 0.35, (ramp[0][0] + ramp[1][0]) / 2), '#6b2036');
+  add(ring(CONC.d0, 0, WALL, 0), '#5b6072');
   add(ring(UP.d0 - 0.1, 3.2, UP.d0, 4.9), '#6b2036'); // the upper stand's front
-  add(ring(CONC.d1 + 2, 0, CONC.d1 + 2, 5.6), '#3b3f52');
+  add(ring(WALL, 0, WALL, 5.1), '#3b3f52');
   const wallD = UP.d0 + UP.rows * UP.depth;
   add(ring(wallD, UP.y0 + UP.rows * UP.rise - 1, wallD, 21.5), '#454b63');
-  for (let i = 0; i < 28; i++) { const a = (i + 0.5) / 28 * Math.PI * 2, p = oval(CONC.d1 + 1.4, a); add(box(0.7, 5, 0.7, p[0], 2.4, p[1], a), '#4a4f63'); }
+  for (let i = 0; i < 28; i++) { const a = (i + 0.5) / 28 * TAU, p = oval(WALL - 0.2, a); add(box(0.7, 5, 0.5, p[0], 2.4, p[1], a), '#4a4f63'); }
   // The white roof, with its trusses: ribs from the wall to a ring, and three rings.
   const R = (k, a, drop = 0) => { const p = oval(wallD, a); return [p[0] * k, roofY(k) - drop, p[1] * k]; };
   const truss = [];
   for (let i = 0; i < 24; i++) {
-    const a = i / 24 * Math.PI * 2;
+    const a = i / 24 * TAU;
     for (let k = 0; k < 5; k++) { const s = 1 - k * 0.17, e = 1 - (k + 1) * 0.17; truss.push(rod(R(s, a, 2.2), R(e, a, 2.2)), rod(R(s, a, 0.3), R(e, a, 2.2), 0.09)); }
     for (const k of [0.83, 0.49, 0.15]) truss.push(rod(R(k, a, 2.2), R(k, a + Math.PI / 12, 2.2), 0.12));
   }
   scene.add(new THREE.Mesh(mergeGeometries(truss), new THREE.MeshBasicMaterial({ color: '#7d84b8', fog: false })));
   // The stage, runway, second stage and the towers that hold the screens.
-  const sy = FLOOR_Y + STAGE.h, front = STAGE.z + STAGE.d / 2;
+  const sy = STAGE_Y, front = FRONT;
   add(box(STAGE.w, STAGE.h, STAGE.d, 0, FLOOR_Y + STAGE.h / 2, STAGE.z), '#12131f');
   add(box(RUNWAY.w, STAGE.h, RUNWAY.to - front + 0.4, 0, FLOOR_Y + STAGE.h / 2, (RUNWAY.to + front) / 2), '#12131f');
   add(new THREE.CylinderGeometry(B_STAGE.r, B_STAGE.r, STAGE.h, 40).translate(0, FLOOR_Y + STAGE.h / 2, B_STAGE.z), '#12131f');
@@ -145,7 +142,7 @@ export function buildGocheokHall() {
   for (const s of [-1, 1]) for (let k = 0; k < 7; k++) add(box(1.7, 0.95, 1, s * 24, FLOOR_Y + 17.5 - k, front - 1 + Math.abs(k - 1) * -0.12, 0), '#0a0b12'); // speakers
   scene.add(new THREE.Mesh(mergeGeometries(still), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   const roofG = []; // the membrane, dimly lit by the show
-  for (let k = 0; k < 6; k++) { const s = 1 - k / 6, e = 1 - (k + 1) / 6, g = ring(0, 0, 0, 0, 0, Math.PI * 2, 48), p = g.attributes.position; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; p.setXYZ(i * 2, ...R(s, a)); p.setXYZ(i * 2 + 1, ...R(Math.max(e, 0.001), a)); } roofG.push(g); }
+  for (let k = 0; k < 6; k++) { const s = 1 - k / 6, e = 1 - (k + 1) / 6, g = ring(0, 0, 0, 0, 0, TAU, 48), p = g.attributes.position; for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU; p.setXYZ(i * 2, ...R(s, a)); p.setXYZ(i * 2 + 1, ...R(Math.max(e, 0.001), a)); } roofG.push(g); }
   const roofM = new THREE.MeshBasicMaterial({ color: '#262a55', side: THREE.DoubleSide, fog: false });
   scene.add(new THREE.Mesh(mergeGeometries(roofG), roofM));
 
@@ -162,13 +159,37 @@ export function buildGocheokHall() {
     g.fillStyle = '#fff'; g.font = `800 23px ${FONT}`; g.textBaseline = 'middle'; for (let x = 40; x < w; x += 512) { g.save(); g.translate(x + 200, 0); g.scale(-1, 1); g.fillText('HANBIT  ★  한빛', 0, 17); g.restore(); }
   }) })));
 
-  // The big screen: the show's picture in the middle, the camera on each side.
-  const art = canvasTex(1024, 512, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, w, h); s.addColorStop(0, '#2a0f63'); s.addColorStop(0.5, '#d42c86'); s.addColorStop(1, '#ff9a4d'); g.fillStyle = s; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,240,200,.95)'; g.beginPath(); g.arc(w / 2, 235, 175, 0, 7); g.fill();
-    g.fillStyle = '#3a1168'; for (let i = 0; i < 26; i++) { const bw = 40, bh = 60 + 90 * Math.abs(Math.sin(i * 2.3)) + (i === 13 ? 90 : 0); g.fillRect(i * bw, h - bh, bw - 3, bh); }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d42c86'; g.font = `900 150px ${FONT}`; g.fillText('한빛', w / 2, 215); g.font = `800 40px ${FONT}`; g.fillText('H A N B I T', w / 2, 320);
+  // The way out, behind you as you come in.
+  const doorZ = B + WALL - 0.06, doors = canvasTex(512, 384, (g, w, h) => {
+    g.fillStyle = '#20243a'; g.fillRect(0, 0, w, h); g.fillStyle = '#2fbf71'; g.fillRect(0, 0, w, 84); g.fillStyle = '#fff'; g.font = `800 50px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('나가는 곳  EXIT', w / 2, 44);
+    for (const x of [14, w / 2 + 4]) { g.fillStyle = '#9fb6d6'; g.fillRect(x, 100, w / 2 - 18, h - 110); g.fillStyle = '#c9d8ec'; g.fillRect(x + 12, 112, w / 2 - 42, h - 180); }
   });
+  const doorM = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.3).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: doors })); doorM.position.set(0, 1.65, doorZ); scene.add(doorM);
+
+  // The big screen: the show's picture in the middle, the camera on each side.
+  // draw(kind, …): what is on it now; drawn again only when it changes.
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 512;
+  const art = new THREE.CanvasTexture(canvas); art.colorSpace = THREE.SRGBColorSpace;
+  let drawn = '';
+  const draw = (kind, a = '', b = '', c1 = '#d42c86', c2 = '#ff9a4d', fill = 0) => {
+    const key = [kind, a, b, c1, fill].join('|');
+    if (key === drawn) return;
+    drawn = key;
+    const g = canvas.getContext('2d'), w = 1024, h = 512, s = g.createLinearGradient(0, 0, w, h);
+    s.addColorStop(0, '#1d0b4a'); s.addColorStop(0.55, c1); s.addColorStop(1, c2); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(20,6,50,.55)'; for (let i = 0; i < 26; i++) { const bh = 40 + 70 * Math.abs(Math.sin(i * 2.3)) + (i === 13 ? 70 : 0); g.fillRect(i * 40, h - bh, 37, bh); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (kind === 'logo') {
+      g.fillStyle = 'rgba(255,240,200,.95)'; g.beginPath(); g.arc(w / 2, 235, 175, 0, 7); g.fill();
+      g.fillStyle = c1; g.font = `900 150px ${FONT}`; g.fillText('한빛', w / 2, 215); g.font = `800 40px ${FONT}`; g.fillText('H A N B I T', w / 2, 320);
+    } else {
+      g.fillStyle = '#fff'; g.font = `900 ${kind === 'time' ? 190 : 140}px ${FONT}`; g.fillText(a, w / 2, 215, 960);
+      g.font = `800 62px ${FONT}`; g.fillStyle = 'rgba(255,245,215,.95)'; g.fillText(b, w / 2, 350, 940);
+    }
+    if (kind === 'call') { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(112, 420, 800, 44); g.fillStyle = '#ffe27a'; g.fillRect(116, 424, 792 * fill, 36); }
+    art.needsUpdate = true;
+  };
+  draw('logo');
   const screen = (w, h, x, y, z, ry, map) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, fog: false })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
   screen(20, 10, 0, sy + 7.4, STAGE.z - 6, 0, art);
   const rt = new THREE.WebGLRenderTarget(320, 400); rt.texture.colorSpace = THREE.SRGBColorSpace;
@@ -185,42 +206,75 @@ export function buildGocheokHall() {
   for (let i = 0; i < 8; i++) beams.push({ m: beam((i - 3.5) * 5.2, FLOOR_Y + 18.3, front + 2, 20, 1.5, i % 2 ? '#ffd9a0' : '#c8a2ff', 0.4), i });
 
   // Seats, crowd and sticks.
-  const seats = seating(), { people: crowd, lights: light, ready } = fanMeshes(seats, u);
-  scene.add(crowd, light);
+  const seats = seating(), { people: crowd, lights: sticks, ready } = fanMeshes(seats, u);
+  scene.add(crowd, sticks);
 
   // The seven on stage, a boy group made up for the game, like their name. The middle one leads.
   const looks = [{ model: 'jacket-black', pants: 'black', dye: 'brown', hairStyle: 'side' }, { model: 'suit-navy', pants: 'black', dye: 'silver', hairStyle: 'comma' }, { model: 'varsity-black', pants: 'black', dye: 'pink', hairStyle: 'layered' }, { model: 'jacket-black', pants: 'cream', dye: 'blonde', hairStyle: 'wolf' }, { model: 'shirt-white', pants: 'black', dye: 'black', hairStyle: 'center' }, { model: 'suit-charcoal', pants: 'black', dye: 'blue', hairStyle: 'side' }, { model: 'shirt-white', pants: 'black', dye: 'red', hairStyle: 'layered' }];
-  const members = looks.map((l) => { const c = createCharacter({ model: 'basic', skin: 'fair', ...l }); scene.add(c.root); return c; });
-  const place = (where = 'main') => members.forEach((c, i) => {
-    const o = i - 3;
-    if (where === 'b') c.root.position.set(o * 1.15, sy, B_STAGE.z + 1.9 - Math.abs(o) * 0.85); else c.root.position.set(o * 2.4, sy, front - 2.6 - Math.abs(o) * 0.8);
+  const members = looks.slice(0, MEMBERS).map((l) => { const c = createCharacter({ model: 'basic', skin: 'fair', ...l }); c.pose = null; c.setMoves(() => c.pose); scene.add(c.root); return c; });
+  // group: core/gocheok-show.js groupAt(), or null while nobody is on stage.
+  const show = (group, dt) => members.forEach((c, i) => {
+    const m = group?.[i];
+    c.root.visible = !!m;
+    if (!m) return;
+    c.root.position.set(m.x, sy, m.z);
+    const turn = Math.atan2(Math.sin(m.ry - c.root.rotation.y), Math.cos(m.ry - c.root.rotation.y));
+    c.root.rotation.y += turn * Math.min(1, dt * 9);
+    c.pose = m.pose;
+    c.animate(dt, m.walk);
   });
-  place();
 
   // Confetti.
   const N = 700, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.24), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false }), N), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
   const CC = ['#ffd65a', '#ff7ac0', '#ffffff', '#7ab8ff'].map((c) => new THREE.Color(c));
   for (let i = 0; i < N; i++) conf.setColorAt(i, CC[i % 4]);
-  conf.frustumCulled = false; scene.add(conf);
+  conf.frustumCulled = false; conf.visible = false; scene.add(conf);
 
   const stageCam = new THREE.PerspectiveCamera(24, 0.8, 0.5, 60);
   let t = 0;
+  // house 0-1: the hall's own lights (a rehearsal); beamK 0-1: the show's.
+  const light = (house, beamK, edgeC) => {
+    u.uHouse.value = house;
+    hemi.intensity = 0.55 + 0.6 * beamK + 1.1 * house; key.intensity = 0.25 + 1.85 * Math.max(beamK, house * 0.7);
+    roofM.color.set('#14162c').lerp(_c.set('#262a55'), beamK).lerp(_c.set('#6f7aa6'), house);
+    edge.color.set('#2a2036').lerp(_c.set(edgeC), Math.max(0.12, beamK));
+    for (const b of beams) { b.m.visible = beamK > 0.05; b.m.material.opacity = (b.up ? 0.34 : 0.4) * beamK; }
+  };
+  const _c = new THREE.Color();
+
+  // Where you can't walk: the stages, the wall round the floor (but for the
+  // way down), the seats behind the stage, the wall between the concourse and
+  // the upper stand, and past its last row.
+  const colliders = [], slab = (x0, x1, z0, z1) => colliders.push({ p: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] });
+  slab(-STAGE.w / 2, STAGE.w / 2, STAGE.z - STAGE.d / 2 - 1, FRONT); slab(-RUNWAY.w / 2, RUNWAY.w / 2, FRONT, RUNWAY.to);
+  colliders.push({ p: Array.from({ length: 24 }, (_, i) => [Math.sin(i / 24 * TAU) * B_STAGE.r, B_STAGE.z + Math.cos(i / 24 * TAU) * B_STAGE.r]) });
+  const arc = (d0, d1, from, to, low, n = Math.ceil((to - from) / TAU * 80)) => { for (let i = 0; i < n; i++) { const p = from + (to - from) * i / n, q = from + (to - from) * (i + 1) / n; colliders.push({ p: [oval(d0, p), oval(d0, q), oval(d1, q), oval(d1, p)], low }); } };
+  arc(-0.1, 0.1, gap, TAU - gap, true);
+  for (const s of [-1, 1]) slab(s * AISLE + (s < 0 ? -0.15 : 0), s * AISLE + (s < 0 ? 0 : 0.15), B - 0.2, B + CONC.d0 - 0.3);
+  arc(CONC.d1, CONC.d1 + 0.5, 0, TAU); arc(wallD - 0.6, wallD + 1, 0, TAU);
+  for (const s of [-1, 1]) { const a = Math.PI + s * (BACK - 0.02); colliders.push({ p: [oval(0, a), oval(wallD, a), oval(wallD, a + s * -0.02), oval(0, a + s * -0.02)] }); }
+  const camBlocked = (x, z) => outBy(x, z) > (groundAt(u.uMe.value.x, u.uMe.value.z) > 3 ? wallD - 0.6 : WALL - 0.4);
+
   return {
-    scene, u, ready, members, place, conf, seats: seats.length,
+    scene, products: [], colliders, seats: [], clerk: null, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM_GOCHEOK, noExit: false, stations: {},
+    exit: { x: 0, z: B + CONC.d1 - 0.9 }, entry: { x: 0, z: B + CONC.d0 - 0.2, ry: Math.PI }, // (you come in at the top of the way down, clear of the door)
+    floorAt: groundAt, camBlocked, store,
+    // Everything the show (game/gocheok-concert.js) moves.
+    gocheok: { u, ready, members, conf, light, draw, show, fans: seats.length, film },
     animate(dt) {
-      t += dt; u.uTime.value = t; u.uBeat.value = t * 2;
-      members.forEach((c) => c.animate(dt, 0));
-      for (const { m, i, up } of beams) { const s = Math.sin(t * 0.8 + i * 0.7); m.rotation.set(up ? -1.15 - 0.22 * Math.sin(t * 0.5 + i) : -0.12, 0, up ? (i - 4.5) * 0.13 + s * 0.16 : s * 0.3); }
+      t += dt; u.uTime.value = t;
+      if (beams[0].m.visible) for (const { m, i, up } of beams) { const s = Math.sin(t * 0.8 + i * 0.7); m.rotation.set(up ? -1.15 - 0.22 * Math.sin(t * 0.5 + i) : -0.12, 0, up ? (i - 4.5) * 0.13 + s * 0.16 : s * 0.3); }
+      if (!conf.visible) return;
       for (let i = 0; i < N; i++) { const f = (i * 0.618 + t * 0.05) % 1; V.set(Math.sin(i * 12.9) * 21 + Math.sin(t + i) * 0.5, FLOOR_Y + 17 - f * 17, -26 + (i * 7.31 % 34)); M.compose(V, Q.setFromEuler(E.set(t * 2 + i, i, t + i * 2)), ONE); conf.setMatrixAt(i, M); }
       conf.instanceMatrix.needsUpdate = true;
     },
-    // The camera on the singer, for the side screens (a few times a second).
-    film(renderer, who = 3) {
-      const p = members[who].root.position, hide = [crowd, light, ...sides];
-      hide.forEach((m) => { m.visible = false; });
-      stageCam.position.set(p.x + 0.6, p.y + 1.3, p.z + 5.6); stageCam.lookAt(p.x, p.y + 0.85, p.z);
-      renderer.setRenderTarget(rt); renderer.render(scene, stageCam); renderer.setRenderTarget(null);
-      hide.forEach((m) => { m.visible = true; });
-    },
   };
+  // The camera on the singer, for the side screens (a few times a second).
+  function film(renderer, who = 3) {
+    const p = members[who].root.position, r = members[who].root.rotation.y, hide = [crowd, sticks, ...sides], was = renderer.getRenderTarget();
+    hide.forEach((m) => { m.visible = false; });
+    stageCam.position.set(p.x + 0.6 + Math.sin(r) * 5.6, p.y + 1.3, p.z + Math.cos(r) * 5.6); stageCam.lookAt(p.x, p.y + 0.85, p.z);
+    renderer.setRenderTarget(rt); renderer.render(scene, stageCam); renderer.setRenderTarget(was);
+    hide.forEach((m) => { m.visible = true; });
+  }
 }
