@@ -26,7 +26,7 @@ export const HELP = {
     { icon: '🛍️', title: 'Compras y estilo', lines: [
       'Entra en una tienda para mirar, probarte cosas y comprar. Lo que compras va a tu 🎒 Bolsa.',
       'Cámbiate de ropa desde la Bolsa. Peluquerías, una clínica de belleza y el taller de etiquetas de nombre cambian lo demás.',
-      '⚙️ Ajustes → Traducir letreros muestra todos los letreros en tu idioma.',
+      '❓ Ajustes → Traducir letreros muestra todos los letreros en tu idioma.',
     ] },
     { icon: '🏠', title: 'Tu casa', lines: [
       'Tu apartamento está en Modumodu Foret, las torres gemelas junto a la estación Seoul Forest.',
@@ -58,7 +58,7 @@ export const HELP = {
     ] },
     { icon: '💾', title: 'Guardar tu progreso', lines: [
       'Como invitado, puedes perder tu progreso si borras los datos del navegador o cambias de dispositivo.',
-      '⚙️ Ajustes → Vincular cuenta de Google guarda tu dinero, tus objetos y tu casa, y te deja jugar en cualquier dispositivo.',
+      '❓ Ajustes → Vincular cuenta de Google guarda tu dinero, tus objetos y tu casa, y te deja jugar en cualquier dispositivo.',
     ] },
   ],
 };

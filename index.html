@@ -72,19 +72,20 @@
         <span class="online coin-chip rent-chip contest-chip" id="contest-chip" hidden></span>
         <button class="online coin-chip daily-chip" id="daily-btn" aria-label="Daily"><i class="ico ico-daily" aria-hidden="true"></i><b class="dot" id="daily-dot" hidden></b></button>
         <button class="online coin-chip" id="coin-btn"><b id="coin-count">₩0</b></button>
-        <button class="chip icon-chip settings-chip" id="settings-btn" aria-label="Settings"><i class="ico ico-settings" aria-hidden="true"></i><b class="dot news-bang" id="settings-dot" hidden>!</b></button>
+        <button class="chip icon-chip settings-chip" id="settings-btn" aria-label="Help and settings"><i class="ico ico-help" aria-hidden="true"></i><b class="dot news-bang" id="settings-dot" hidden>!</b></button>
       </div>
       <div class="tools">
         <button class="tool" id="map-btn"><span class="ico ico-map"></span><small data-i18n="hud.map"></small></button>
-        <button class="tool" id="bike-btn"><span class="ico ico-ride"></span><small id="bike-label" data-i18n="hud.bike"></small></button>
         <button class="tool" id="chat-btn"><span class="ico ico-chat"></span><small data-i18n="hud.chat"></small><b class="badge" id="chat-unread" hidden>0</b></button>
         <button class="tool" id="drink-btn" hidden><span>☕</span><small data-i18n="coffee.drink"></small></button>
         <button class="tool" id="umb-btn" hidden><span class="ico ico-umbrella"></span><small></small></button>
         <button class="tool" id="stow-btn" hidden><span class="ico ico-stow"></span><small></small></button>
         <button class="tool" id="bag-btn"><span class="ico ico-bag"></span><small></small></button>
         <button class="tool" id="notes-btn"><span class="ico ico-notes"></span><small data-i18n="hud.notes"></small></button>
+        <button class="tool" id="notices-btn"><span class="ico ico-news"></span><small></small><b class="badge" id="notices-count" hidden></b></button>
         <button class="tool" id="cart-btn" hidden><span class="ico ico-cart"></span><small data-i18n="hud.cart"></small><b class="badge" id="cart-count" hidden>0</b></button>
       </div>
+      <button class="tool ride-btn" id="bike-btn"><span class="ico ico-ride"></span><small id="bike-label" data-i18n="hud.bike"></small></button>
       <div class="guide" id="guide" hidden>
         <svg class="guide-arrow" id="guide-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2 L20 20 L12 15 L4 20 Z" fill="currentColor"/></svg>
         <span id="guide-text"></span>
@@ -226,11 +227,6 @@
         <div class="train-tabs" id="train-tabs" role="toolbar"></div>
         <div class="ride-options train-grid" id="train-options"></div>
         <button class="chip" id="train-off" hidden></button>
-      </div>
-      <div class="sheet ride-panel" id="ride-panel" hidden>
-        <button class="sheet-x" id="ride-close" aria-label="Close">✕</button>
-        <strong class="wallet-title" data-i18n="ride.title"></strong>
-        <div class="ride-options" id="ride-options"></div>
       </div>
       <div class="sheet daily-panel" id="daily-panel" hidden>
         <button class="sheet-x" id="daily-close" aria-label="Close">✕</button>
@@ -379,7 +375,7 @@
       <button class="honk-btn boost-btn" id="boost-btn" aria-label="Boost" hidden>🚀</button>
       <div class="emote-wheel" id="emote-wheel">
         <div class="emote-petals" id="emotes" hidden></div>
-        <button class="emote-main" id="emote-main" aria-label="Emotes">😊</button>
+        <button class="emote-main" id="emote-main" aria-label="Emotes"><i class="ico ico-smile"></i></button>
       </div>
       <!-- Operator notices, pinned until an operator deletes them (game/chat.js). -->
       <div class="notice-pin" id="notice-pin" role="status" hidden></div>

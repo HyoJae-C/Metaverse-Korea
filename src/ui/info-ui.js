@@ -23,7 +23,7 @@ export const GAME_TOPICS = [
     text: { en: 'Tap 📅 at the top for the daily check-in and three missions a day. The ❗ Square guide at Seongsu Square hands out errands too.', ko: '위쪽 📅을 누르면 출석 체크와 하루 세 가지 미션이 있어요. 성수 광장의 ❗ 광장 안내원도 심부름을 줘요.', ja: '上の📅で出席チェックと1日3つのミッション。聖水広場の❗広場案内係もおつかいをくれます。', zh: '点上方📅签到，每天有三个任务。圣水广场上的❗广场向导也会派差事。' } },
   { icon: '🔤', to: null,
     title: { en: 'Korean signs', ko: '한글 간판', ja: 'ハングルの看板', zh: '韩文招牌' },
-    text: { en: 'Shop signs are in Korean, like in Seoul. Turn on "Translate shop signs" in ⚙️ Settings to read them in your language.', ko: '간판은 서울처럼 한글이에요. ⚙️ 설정에서 "가게 간판 번역"을 켜면 내 언어로 보여요.', ja: '看板はソウルと同じくハングルです。⚙️設定で「店の看板を翻訳」をオンにすると自分の言語で表示されます。', zh: '招牌和首尔一样是韩文。在⚙️设置里打开“翻译店铺招牌”就能用你的语言显示。' } },
+    text: { en: 'Shop signs are in Korean, like in Seoul. Turn on "Translate shop signs" in ❓ Settings to read them in your language.', ko: '간판은 서울처럼 한글이에요. ❓ 설정에서 "가게 간판 번역"을 켜면 내 언어로 보여요.', ja: '看板はソウルと同じくハングルです。❓設定で「店の看板を翻訳」をオンにすると自分の言語で表示されます。', zh: '招牌和首尔一样是韩文。在❓设置里打开“翻译店铺招牌”就能用你的语言显示。' } },
   { icon: 'ℹ️', to: null,
     title: { en: 'Information Centers', ko: '안내센터', ja: 'インフォメーションセンター', zh: '信息中心' },
     text: { en: 'Every neighbourhood has one, with two guides: the game guide (that is me) and the area guide next to me, who knows every place around here.', ko: '동네마다 하나씩 있고 안내원이 두 명이에요. 게임 안내(저)와, 옆에서 이 동네 장소를 다 아는 지역 안내원이 있어요.', ja: '各エリアに1つあり、案内係は2人。ゲーム案内（私）と、隣でこの辺りの場所を全部知っているエリア案内です。', zh: '每个街区都有一个，有两位向导：游戏向导（就是我）和旁边熟悉这一带的地区向导。' } },

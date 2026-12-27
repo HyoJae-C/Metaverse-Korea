@@ -26,7 +26,7 @@ export const HELP = {
     { icon: '🛍️', title: 'Mua sắm và phong cách', lines: [
       'Vào cửa hàng để xem, thử đồ và mua. Đồ đã mua nằm trong 🎒 Túi.',
       'Thay đồ trong Túi. Tiệm tóc, phòng khám thẩm mỹ và xưởng bảng tên thay đổi phần còn lại.',
-      '⚙️ Cài đặt → Dịch biển hiệu cửa hàng sẽ hiện mọi biển hiệu bằng ngôn ngữ của bạn.',
+      '❓ Cài đặt → Dịch biển hiệu cửa hàng sẽ hiện mọi biển hiệu bằng ngôn ngữ của bạn.',
     ] },
     { icon: '🏠', title: 'Nhà của bạn', lines: [
       'Căn hộ của bạn ở Modumodu Foret, tòa tháp đôi cạnh ga Seoul Forest.',
@@ -58,7 +58,7 @@ export const HELP = {
     ] },
     { icon: '💾', title: 'Lưu tiến trình', lines: [
       'Chơi bằng tài khoản khách, tiến trình có thể mất khi xóa dữ liệu trình duyệt hoặc đổi thiết bị.',
-      '⚙️ Cài đặt → Liên kết tài khoản Google giữ an toàn tiền, vật phẩm và nhà, chơi tiếp trên mọi thiết bị.',
+      '❓ Cài đặt → Liên kết tài khoản Google giữ an toàn tiền, vật phẩm và nhà, chơi tiếp trên mọi thiết bị.',
     ] },
   ],
 };

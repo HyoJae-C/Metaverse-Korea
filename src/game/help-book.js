@@ -1,5 +1,4 @@
-// The game guide (⚙️ Settings › 📖 Game guide; the ❓ by the ⚙️ moved in
-// there, Yozi 2026-12-10): how to move, earn money,
+// The game guide (the first row behind the top ❓, over the settings): how to move, earn money,
 // get around, fish, decorate your home… Only the button is in the first
 // download. The panel and the text in the player's language (src/help/<lang>.js,
 // one file per language) come the first time it is tapped; a language

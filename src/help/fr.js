@@ -26,7 +26,7 @@ export const HELP = {
     { icon: '🛍️', title: 'Shopping et style', lines: [
       'Entre dans une boutique pour regarder, essayer et acheter. Tes achats vont dans ton 🎒 Sac.',
       'Change de tenue depuis ton Sac. Coiffeurs, clinique de beauté et atelier de badges changent le reste.',
-      '⚙️ Réglages → Traduire les enseignes affiche toutes les enseignes dans ta langue.',
+      '❓ Réglages → Traduire les enseignes affiche toutes les enseignes dans ta langue.',
     ] },
     { icon: '🏠', title: 'Ta maison', lines: [
       'Ton appartement est à Modumodu Foret, les tours jumelles près de la station Seoul Forest.',
@@ -58,7 +58,7 @@ export const HELP = {
     ] },
     { icon: '💾', title: 'Sauvegarder ta progression', lines: [
       'En invité, ta progression peut être perdue si tu effaces ce navigateur ou changes d\'appareil.',
-      '⚙️ Réglages → Lier un compte Google garde ton argent, tes objets et ta maison, sur n\'importe quel appareil.',
+      '❓ Réglages → Lier un compte Google garde ton argent, tes objets et ta maison, sur n\'importe quel appareil.',
     ] },
   ],
 };

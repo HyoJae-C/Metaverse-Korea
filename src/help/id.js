@@ -26,7 +26,7 @@ export const HELP = {
     { icon: '🛍️', title: 'Belanja dan gaya', lines: [
       'Masuk ke toko untuk melihat, mencoba, dan membeli. Barang yang dibeli masuk ke 🎒 Tas.',
       'Ganti baju dari Tas. Salon rambut, klinik kecantikan, dan bengkel papan nama mengubah sisanya.',
-      '⚙️ Pengaturan → Terjemahkan papan nama toko menampilkan semua papan nama dalam bahasamu.',
+      '❓ Pengaturan → Terjemahkan papan nama toko menampilkan semua papan nama dalam bahasamu.',
     ] },
     { icon: '🏠', title: 'Rumahmu', lines: [
       'Apartemenmu ada di Modumodu Foret, menara kembar di dekat Stasiun Seoul Forest.',
@@ -58,7 +58,7 @@ export const HELP = {
     ] },
     { icon: '💾', title: 'Menyimpan progres', lines: [
       'Sebagai tamu, progresmu bisa hilang jika data browser dihapus atau kamu ganti perangkat.',
-      '⚙️ Pengaturan → Tautkan akun Google menyimpan uang, barang, dan rumahmu, dan bisa dimainkan di perangkat mana pun.',
+      '❓ Pengaturan → Tautkan akun Google menyimpan uang, barang, dan rumahmu, dan bisa dimainkan di perangkat mana pun.',
     ] },
   ],
 };

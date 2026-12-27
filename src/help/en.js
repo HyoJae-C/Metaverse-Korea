@@ -29,7 +29,7 @@ export const HELP = {
     { icon: '🛍️', title: 'Shopping and your look', lines: [
       'Walk into a shop to look around, try things on and buy. What you buy goes in your 🎒 Bag.',
       'Change clothes from your Bag. Hair salons, a beauty clinic and the name tag workshop change the rest.',
-      '⚙️ Settings → Translate shop signs shows every sign in your language.',
+      '❓ Settings → Translate shop signs shows every sign in your language.',
     ] },
     { icon: '🏠', title: 'Your home', lines: [
       'Your apartment is at Modumodu Foret, the twin towers by Seoul Forest Station.',
@@ -61,7 +61,7 @@ export const HELP = {
     ] },
     { icon: '💾', title: 'Saving your progress', lines: [
       'As a guest, your progress can be lost if you clear this browser or change devices.',
-      '⚙️ Settings → Link Google account keeps your money, items and home safe, and lets you play on any device.',
+      '❓ Settings → Link Google account keeps your money, items and home safe, and lets you play on any device.',
     ] },
   ],
 };

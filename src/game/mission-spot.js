@@ -65,6 +65,11 @@ export function createMissionSpot() {
   // Phones: the notices folded right of the chat tab; open (above it, CSS),
 // the chat lines go above them.
   function dockPin() {
+    if (upright.matches) { // (held upright they are behind the 📢 of the tab row: game/chat.js)
+      pin.style.left = '';
+      if (lastLift) { lastLift = 0; root.style.setProperty('--pin-lift', '0px'); }
+      return;
+    }
     const fold = $('chat-fold');
     const f = shownRect(fold);
     const folded = pin.classList.contains('folded');

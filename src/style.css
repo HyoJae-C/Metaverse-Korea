@@ -231,7 +231,7 @@ html[lang='ar'] :is(.panel, .overlay p, .overlay h2, .overlay h3, .toast, [id$='
 .joy-place-bar .primary { margin: 0; }
 /* Hide buttons (game/screen-layout.js): a clean view; walking, the action
    button and anything open stay. The eye brings them back. */
-html.ui-hidden #hud :is(.street-card, .top-right, .corner-stats, .tools > :not(#map-btn), .emote-wheel, .minimap, .keys-panel,
+html.ui-hidden #hud :is(.ride-btn, .street-card, .top-right, .corner-stats, .tools > :not(#map-btn), .emote-wheel, .minimap, .keys-panel,
   .quest-bar, .quest-chip, .chat-log, .chat-fold, .notice-pin, .install-nudge, .poop-chip, .help, .info-hint) { display: none !important; }
 @media (max-width: 700px) and (orientation: portrait) { html.ui-hidden #hud .tools { display: none !important; } } /* (the tab bar; the map button is beside the eye) */
 /* The eye: top left, where the minimap sits only while you are guided
@@ -398,6 +398,7 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .ico { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; background: center / contain no-repeat; }
 .tool span.ico, .tool#drink-btn.cup span { display: block; width: 28px; height: 28px; font-size: 0; background-position: center; background-size: contain; background-repeat: no-repeat; }
 .ico-ride { background-image: url("/assets/icons/ride.webp"); }
+.ico-news { background-image: url("/assets/icons/news.webp"); }
 .ico-chat { background-image: url("/assets/icons/chat.webp"); }
 .ico-bag { background-image: url("/assets/icons/bag.webp"); }
 .ico-notes { background-image: url("/assets/icons/notes.webp"); }
@@ -406,7 +407,8 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
 .ico-stow { background-image: url("/assets/icons/stow.webp"); }
 .ico-cart { background-image: url("/assets/icons/cart.webp"); }
 .ico-daily { background-image: url("/assets/icons/daily.webp"); }
-.ico-settings { background-image: url("/assets/icons/settings.webp"); }
+.ico-help { background-image: url("/assets/icons/help.webp"); }
+.ico-smile { background-image: url("/assets/icons/smile.webp"); }
 .tool#drink-btn.cup span { background-image: url("/assets/icons/drink.webp"); }
 .tool[aria-pressed='true'] { background: var(--mint); }
 .badge {
@@ -687,6 +689,10 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   width: 60px; height: 60px; border-radius: 50%; font-size: 30px;
   background: var(--panel); box-shadow: var(--shadow); touch-action: none; position: relative; z-index: 2;
 }
+.emote-main .ico { display: block; width: 50px; height: 50px; margin: auto; }
+/* The two buttons at the thumb have no disc, only their picture (Yozi 2026-12-28); a thin white edge keeps it clear on dark ground. The disc comes back while the wheel is open or you ride. */
+.emote-main:not(.emote-wheel.open *), .ride-btn:not(.on) { background: none; box-shadow: none; }
+:is(.emote-main, .ride-btn) .ico { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
 .emote-wheel.open .emote-main { background: var(--mint); }
 .emote-petals > button {
   position: absolute; left: 5px; top: 5px; width: 50px; height: 50px; border-radius: 50%;
@@ -1060,7 +1066,17 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
   .hat-opt { flex: 0 0 auto; }
 }
 .tool.on { background: var(--accent); color: #fff; }
-.in-store #bike-btn { display: none; }
+#notices-btn { display: none; } /* (phones held upright only: elsewhere the notices have their own box) */
+/* The ride button: right above the emotes, where the thumb is (Yozi 2026-12-28). */
+.ride-btn {
+  position: absolute; right: 17px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 70px);
+  width: 54px; height: 54px; padding: 0; border-radius: 50%; place-items: center;
+}
+.ride-btn.on { background: var(--mint); }
+.ride-btn span.ico { width: 50px; height: 50px; }
+.ride-btn.on span.ico { width: 40px; height: 40px; }
+.ride-btn small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.in-store .ride-btn, #hud:has(.emote-wheel.open, .game-panel:not([hidden])) .ride-btn { display: none; }
 /* Phones in the game: no credit line over the street (it is in Settings:
    privacy, terms, about and the KayKit credit). It stays on the start screen. */
 @media (pointer: coarse) {
@@ -1284,13 +1300,9 @@ button.fr-row { all: unset; box-sizing: border-box; display: flex; align-items: 
 .items-list { display: grid; gap: 6px; margin-top: 6px; }
 .item-row { display: grid; gap: 2px; background: #fff; border-radius: 12px; padding: 8px 12px; }
 .item-row small { color: var(--ink-soft); }
-.ride-panel { display: grid; gap: 10px; }
-.ride-panel .primary { margin: 0; }
 .cloud-row { cursor: default; }
 .cloud-row .setting-label { font-size: 14px; }
 a.setting-row { text-decoration: none; color: inherit; }
-.ride-options { display: grid; gap: 10px; }
-.ride-options .primary { margin: 0; }
 .train-panel { display: flex; flex-direction: column; max-height: min(62vh, 520px); max-height: min(62dvh, 520px); }
 .train-panel #train-options { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; gap: 8px; }
 .train-panel .chip { background: #fff; padding: 10px 14px; font-weight: 700; }
@@ -1919,7 +1931,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 /* Update board */
 .settings-chip { position: relative; }
 .settings-chip .dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #e0604d; box-shadow: 0 0 0 2px #fff; }
-/* A big sparkling "!" on ⚙️ while there is an unread notice (gone once read). */
+/* A big sparkling "!" on ❓ while there is an unread notice (gone once read). */
 .settings-chip .dot.news-bang { top: -6px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; font: 900 17px/1 system-ui, sans-serif; color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a7a, #e8432c 60%, #c42a18); box-shadow: 0 0 0 2.5px #fff, 0 0 12px 3px rgba(255, 200, 60, .85); text-shadow: 0 1px 0 rgba(0, 0, 0, .25); z-index: 2; pointer-events: none; }
 .settings-chip .dot.news-bang[hidden] { display: none; }
 .settings-chip .dot.news-bang::before, .settings-chip .dot.news-bang::after { content: '✦'; position: absolute; color: #ffd84a; font-size: 12px; text-shadow: 0 0 6px #fff6c0; animation: news-twinkle 1.2s ease-in-out infinite; }
@@ -1928,7 +1940,7 @@ body:has(#gym-panel:not([hidden])) :is(#notice-pin, #action-btn, #action-menu) {
 @keyframes news-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
 .settings-chip.has-news .dot.news-bang { animation: news-bang 1.1s ease-in-out infinite; }
 @keyframes news-bang { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 2.5px #fff, 0 0 10px 2px rgba(255, 200, 60, .7); } 50% { transform: scale(1.22); box-shadow: 0 0 0 2.5px #fff, 0 0 20px 7px rgba(255, 220, 90, 1); } }
-#news-btn { position: relative; }
+#notices-btn { position: relative; }
 .news-new { display: inline-block; flex: none; margin: 0 6px; padding: 1px 7px; border-radius: 8px; background: #e0604d; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .3px; vertical-align: 1px; }
 .news-new[hidden] { display: none; }
 .news-new.pulse, .settings-chip.has-news .dot { animation: news-pulse 1.4s ease-in-out infinite; }
@@ -2495,7 +2507,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
 
 /* Phones held upright, iPhone and Android alike (Yozi 2026-12-20: "위쪽에
    불투명 탭을 두고 사각으로 나눠", then "한줄 8개"): one solid row of eight
-   cells at the top: 👁️ hide, 🗺️ map, 📅 to do, ride, chat, bag, notes, ⚙️
+   cells at the top: 👁️ hide, 🗺️ map, 📅 to do, chat, bag, notes, 📢 notices, ❓
    (Lv sits in the 📅 window, the money in the 📒 notes). What you hold or shop for (☕ drink, ☂️
    umbrella, 📥 stow, 🛍️ cart) shows only then, in a small bar at the bottom right above the
    emote button (.held-bar, screen-layout.js moves them there). Nothing is
@@ -2540,7 +2552,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
     border-radius: 0; background: transparent; box-shadow: none; border-left: 1px solid var(--cell-line);
   }
   html:not(.ui-hidden) .ui-eye[aria-pressed='true'] { background: var(--mint); }
-  /* 📅 third, ⚙️ last; the four tools between them. The Lv chip moved into the 📅 window
+  /* 📅 third, ❓ last; the four tools between them. The Lv chip moved into the 📅 window
      and the money into the 📒 notes window (screen-layout.js); a rental or
      contest chip hangs under the panel on the right. */
   html:not(.ui-hidden) :is(.top-right, body:not(.in-store) .top-right) {
@@ -2578,12 +2590,18 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   :is(.tools, .held-bar) .badge { top: 2px; right: calc(50% - 24px); }
   /* What you hold: a small bar above the emote button, only while there is something in it. */
   .held-bar {
-    position: fixed; z-index: 4; right: 12px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 70px);
+    position: fixed; z-index: 4; right: 12px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 134px); /* (over the ride button) */
     display: flex; overflow: hidden; border-radius: 16px; background: #fffaf0; box-shadow: var(--shadow);
   }
+  .in-store .held-bar { bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 70px); }
   .held-bar:not(:has(.tool:not([hidden]))), html.ui-hidden .held-bar, #hud:has(.game-panel:not([hidden]), .emote-wheel.open) .held-bar { display: none; }
   .held-bar .tool { width: 58px; height: 52px; gap: 2px; border-radius: 0; background: transparent; box-shadow: none; }
   .held-bar .tool:not([hidden]) ~ .tool:not([hidden]) { border-left: 1px solid var(--cell-line); }
+  /* The notices: a tap on 📢 opens them under the row, over what is there (Yozi 2026-12-28; they were a chip by the chat tab). */
+  .tools #notices-btn { display: grid; }
+  #notices-count { background: #ffdf8a; color: #6b4a08; }
+  #hud #notice-pin.folded { display: none; }
+  #hud #notice-pin:not(.folded) { top: var(--under-tabs); bottom: auto; left: 12px; right: 12px; width: auto; max-width: none; translate: none; z-index: 5; }
   /* What sat at the top-left or top-middle starts under the bar. */
   body .minimap { top: var(--under-tabs); }
   body.in-store.in-show .ui-shot { top: var(--under-tabs); }
@@ -2620,7 +2638,7 @@ html:is(:lang(ja), :lang(zh)) :is(h1, h2, .wallet-title, .primary, .daily-sub st
   }
   html.android .top-panel { top: var(--panel-top); height: var(--tool-bar); border-bottom: 0; border-top: 1px solid var(--cell-line); box-shadow: 0 -2px 6px rgba(74, 63, 53, 0.12); }
   html.android:not(.ui-hidden) #hud > .top-right > .rent-chip:not([hidden]) { top: auto; bottom: calc(100% + 8px); }
-  html.android :is(.joystick, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
+  html.android :is(.joystick, .ride-btn, .emote-wheel, .emotes, .action, .action-menu, .help, .revert, .honk-btn, .boost-btn,
     .stamina, .chat-log, .chat-fold, .kpop-tv, .decor-bar, .person-menu, .held-bar, .corner-stats, #notice-pin) {
     translate: 0 calc(-1 * var(--row));
   }
