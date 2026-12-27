@@ -67,7 +67,7 @@ export function makeHiBand(a) {
           : [[new THREE.TorusGeometry(0.052, 0.011, 6, 24), INK, 0, y, z]])),
       ];
     });
-    top.position.set(s * 0.165, 0.27, 0.0);
+    top.position.set(s * 0.11, 0.292, 0); // (close together, so they read as one ㅎㅇ: Yozi 2026-12-27)
     g.add(top);
     return top;
   });
@@ -81,7 +81,7 @@ export function makeHiBand(a) {
     wobble += (Math.min(1, here.distanceTo(last) / dt / 2) - wobble) * Math.min(1, dt * 4);
     last.copy(here);
     tops.forEach((o, i) => {
-      o.rotation.z = (i ? -0.22 : 0.22) + Math.sin(now * 6 + i * 1.7) * (0.03 + wobble * 0.14);
+      o.rotation.z = (i ? -0.12 : 0.12) + Math.sin(now * 6 + i * 0.6) * (0.03 + wobble * 0.14);
       o.rotation.x = Math.sin(now * 8 + i) * (0.02 + wobble * 0.16);
     });
   };
@@ -118,7 +118,7 @@ function fanLook(g) {
   const lift = () => fanning(performance.now() / 1000 - t0);
   g.userData.pose = (speed) => {
     const k = speed > 0.55 ? 0 : lift(), w = Math.sin((performance.now() / 1000) * 11) * k; // (not while running)
-    fan.rotation.set(-0.1 * k + w * 0.3, 0.55 * k, 0); // (turned to the face)
+    fan.rotation.set(0.26 * k + w * 0.24, 0.35 * k, 0); // (turned to the face; it only tips away from the head, never into the hair)
     return speed > 0.55 ? null : { armR: CARRY.armR.map((v, i) => v + (FAN_UP.armR[i] - v) * k), foreR: CARRY.foreR.map((v, i) => v + (FAN_UP.foreR[i] - v) * k + (i ? 0 : w * 0.14)) };
   };
 }
