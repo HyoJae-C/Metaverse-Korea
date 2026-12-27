@@ -14,11 +14,14 @@ import { createPlanting, skyDome, butterflies, paving, grass, rnd } from './gard
 
 export const GREENHOUSE_R = 22.8;
 export const ROOM_GREENHOUSE = { w: GREENHOUSE_R * 2, d: GREENHOUSE_R * 2, h: 14 };
-export const GREENHOUSE_DOORS = [{ a: Math.PI / 2, w: 4.4, main: true }, { a: 0.06, w: 3.2 }]; // (the second one is only a walk in here)
+export const GREENHOUSE_DOORS = [{ a: Math.PI / 2, w: 4.4, main: true }, { a: 0.06, w: 3.2 }];
+// Where its two doors are, whichever way you came in: on into the garden, and out to the street.
+const doorAt = (d) => ({ x: Math.cos(d.a) * (GREENHOUSE_R - 1.2), z: Math.sin(d.a) * (GREENHOUSE_R - 1.2), ry: Math.atan2(-Math.cos(d.a), -Math.sin(d.a)) });
+export const GARDEN_DOOR = doorAt(GREENHOUSE_DOORS[0]), STREET_DOOR = doorAt(GREENHOUSE_DOORS[1]);
 const POND = 3.6;
 const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
 
-export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { x: 0, z: GREENHOUSE_R - 1.2 }) {
+export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { ...GARDEN_DOOR }) {
   const R = GREENHOUSE_R, K = GREENHOUSE, lay = greenhouseLayout({ r: R, doors: GREENHOUSE_DOORS });
   const scene = new THREE.Scene();
   const dome = skyDome(scene), hemi = new THREE.HemisphereLight('#f4fbff', '#8fae6a', 1.75), ambient = new THREE.AmbientLight('#ffffff', 0.2);
@@ -134,6 +137,29 @@ export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { x: 0
   const deg = Math.PI / 180, A = Math.PI / 2;
   board('화분 가게', 'POT PLANTS', A - 22 * deg, '#2f8a4f'); board('화분 가게', 'POT PLANTS', A + 27 * deg, '#2f8a4f'); board('희귀 식물', 'RARE PLANTS', -A - 20 * deg, '#b8862a'); board('희귀 식물', 'RARE PLANTS', -A + 25 * deg, '#b8862a');
 
+  // --- The two doors: a white frame, what is beyond it, and its name over it ---------
+  const beyond = (garden, name) => canvasTex(512, 560, (g) => {
+    const sky = g.createLinearGradient(0, 130, 0, 400); sky.addColorStop(0, '#8fd3ff'); sky.addColorStop(1, '#eefaff'); g.fillStyle = sky; g.fillRect(0, 130, 512, 430);
+    if (garden) {
+      g.fillStyle = '#7cc46a'; g.beginPath(); g.ellipse(120, 420, 260, 110, 0, 0, 7); g.ellipse(430, 430, 240, 130, 0, 0, 7); g.fill();
+      g.fillStyle = '#94d47c'; g.fillRect(0, 420, 512, 140);
+      for (let i = 0; i < 150; i++) { const y = 410 + (i / 150) * 140, x = (i * 97) % 512; if (Math.abs(x - 256) < 40 + (y - 410) * 0.7) continue; g.fillStyle = ['#ff6fae', '#ffffff', '#ffc53d', '#b38af5'][i % 4]; g.beginPath(); g.arc(x, y, 5 + (y - 410) / 18, 0, 7); g.fill(); }
+    } else { g.fillStyle = '#c9d3dc'; for (let i = 0; i < 6; i++) g.fillRect(i * 90 - 10, 300 - (i * 53) % 90, 70, 200); g.fillStyle = '#8b939b'; g.fillRect(0, 430, 512, 130); }
+    g.fillStyle = '#f3ead6'; g.beginPath(); g.moveTo(226, 420); g.lineTo(286, 420); g.lineTo(400, 560); g.lineTo(112, 560); g.fill();
+    g.fillStyle = garden ? '#e0568f' : '#3a6ea8'; g.fillRect(0, 0, 512, 130); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 66px ${FONT}`; g.fillText(name[0], 256, 48); g.font = '700 34px system-ui, sans-serif'; g.fillText(name[1], 256, 102);
+  });
+  for (const [d, garden, name] of [[GARDEN_DOOR, true, ['정원으로', 'TO THE GARDEN']], [STREET_DOOR, false, ['거리로', 'TO THE STREET']]]) {
+    const c = Math.cos(d.ry), s = Math.sin(d.ry), at = (u, y, v) => [d.x + u * c + v * s, y, d.z - u * s + v * c];
+    const m = mesh(new THREE.PlaneGeometry(3.2, 3.5), new THREE.MeshBasicMaterial({ map: beyond(garden, name) })); m.position.set(...at(0, 1.8, -0.8)); m.rotation.y = d.ry;
+    for (const u of [-1.7, 1.7]) bar('#ffffff', at(u, 0, -0.75), at(u, 3.65, -0.75), 0.2);
+    bar('#ffffff', at(-1.8, 3.65, -0.75), at(1.8, 3.65, -0.75), 0.2);
+  }
+  // By the street door: the garden is round to the left.
+  { const t = canvasTex(512, 160, (g) => { g.fillStyle = '#e0568f'; g.beginPath(); g.roundRect(0, 0, 512, 160, 26); g.fill(); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 66px ${FONT}`; g.fillText('← 정원', 256, 60); g.font = '700 34px system-ui, sans-serif'; g.fillText('GARDEN', 256, 122); });
+    const x = K.inner[1] - 0.5, z = 2.9, m = mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({ map: t })); m.position.set(x, 1.7, z); m.rotation.y = Math.PI / 2;
+    for (const u of [-0.9, 0.9]) bar('#ffffff', [x - 0.06, 0, z + u], [x - 0.06, 2.05, z + u], 0.08); }
+
   const stats = plants.build(scene), fly = butterflies(scene, 14, [4.5, 15]);
   const animate = (dt) => { fly(dt); fall.offset.y = (fall.offset.y + dt * 0.75) % 1; pool.rotation.y += dt * 0.02; mist.material.opacity = 0.75 + Math.sin(performance.now() / 260) * 0.15; };
 
@@ -146,6 +172,6 @@ export function buildGreenhouseRoom(store, ROOM = ROOM_GREENHOUSE, EXIT = { x: 0
   const [c0, c1] = lay.clerks;
   return {
     scene, products, colliders, seats, clerk: { x: c0.x, z: c0.z, ry: c0.ry }, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: EXIT, noExit: false,
-    stations: { visitors: [c1, { x: 2.2, z: 11, ry: 2.4 }, { x: -6.5, z: 5.6, ry: -0.9 }, { x: 6.2, z: -5.4, ry: 2 }] }, openSky: { hemi, sun, ambient, dome, glass: true }, animate, camBlocked: (x, z) => Math.hypot(x, z) > R - 0.4, plantStats: stats,
+    stations: { gardenDoor: GARDEN_DOOR, streetDoor: STREET_DOOR, visitors: [c1, { x: 2.2, z: 11, ry: 2.4 }, { x: -6.5, z: 5.6, ry: -0.9 }, { x: 6.2, z: -5.4, ry: 2 }] }, openSky: { hemi, sun, ambient, dome, glass: true }, animate, camBlocked: (x, z) => Math.hypot(x, z) > R - 0.4, plantStats: stats,
   };
 }
