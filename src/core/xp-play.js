@@ -16,3 +16,8 @@ export function xpPlay(kind) {
       .catch(() => {});
   } catch { /* no server: nothing to give */ }
 }
+
+// For other XP the server hands out on a tap (game/regular-errands.js): the
+// same signed-in client, and the same "+N XP" under the Lv chip.
+export function xpServer() { return client; }
+export function xpGained(xp, kind) { if (xp > 0) onGain?.(xp, kind); }
