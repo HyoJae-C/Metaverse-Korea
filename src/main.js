@@ -4332,10 +4332,10 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     };
   })),
   getPlayers: () => {
-    const op = openParkHere(); // (an open-air park: where I am on its lawn, in the street's metres)
-    const pos = mode === 'street' ? me.root.position : op ? myPlace() : interior.front.door;
+    const op = openParkHere(), here = mode === 'street' || !!interior?.forest; // (an open-air park: where I am on its lawn, in the street's metres; Seoul Forest's room lies where the map has it)
+    const pos = here ? me.root.position : op ? myPlace() : interior.front.door;
     return {
-      me: { x: pos.x, z: pos.z, ry: mode === 'street' ? me.root.rotation.y : op ? me.root.rotation.y + op.ry : interior.front.group.rotation.y },
+      me: { x: pos.x, z: pos.z, ry: here ? me.root.rotation.y : op ? me.root.rotation.y + op.ry : interior.front.group.rotation.y },
       // Only friends get a dot (by name, like gifts); everyone is still seen on the street.
       others: outdoors() ? others.list().filter((o) => !friendsOnlyMap || !!streetFriend?.(String(o.name ?? '').trim())) : [],
     };
@@ -4387,7 +4387,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
   if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { arctic.showMap(); return; } // (Rovaniemi's own map: game/arctic-map.js)
-  const pos = myPlace();
+  const pos = interior?.forest ? me.root.position : myPlace();
   mapView.show(pos.x, pos.z);
 };
 // Bukchon Hanok Village's information centre (a step of the new player's trip, below), and
@@ -8585,6 +8585,7 @@ renderer.setAnimationLoop((now) => {
   if (wishUi.open && (mode !== 'street' || !(wishUi.view === 'wish' ? wishSpot(p) : muralSpot(p)))) wishUi.close(); // walked away
   if (bukchonUi.open && (bukchonUi.view === 'jm' ? mode !== 'street' : bukchonUi.view === 'bosingak' ? mode !== 'street' || bellDistance(p) > 25 : bukchonUi.view === 'welcome' ? mode !== 'street' || !bukchonIn(p.x, p.z) : bukchonUi.view?.startsWith('craft:') ? mode !== 'store' : mode !== 'street' || !bukchonAct(p))) bukchonUi.close();
   if (interior?.turntable && music.on) interior.turntable.platter.rotation.y -= dt * 3.5; // 33⅓ rpm
+  if (interior?.forest) interior.forest.mirror.me = me.root; // (the Mirror Pond)
   if (mode === 'store' && interior?.animate) interior.animate(dt, clubPulse()); // club lights, candles, the subway train
   if (mode === 'store') interior?.dartPins?.update(); // old darts come out of the wall boards
   basketTick(dt, p); // a basketball move places you

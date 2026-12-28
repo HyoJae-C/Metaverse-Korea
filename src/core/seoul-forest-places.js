@@ -10,6 +10,8 @@ import { canvasTex } from './three-kit.js';
 import { rnd } from './garden-kit.js';
 import { PEOPLE_K } from './world-scale.js';
 import { edgeDist, inPoly } from './seoul-forest-lid.js';
+import { EXHIBITIONS, COMING_SOON } from '../data/exhibitions.js';
+import { PHOTO_SHOWS } from '../data/photo-show.js';
 
 const N = (ko, en, ja, zh) => ({ ko, en, ja, zh });
 export const SIGNS = {
@@ -64,17 +66,20 @@ export const SIGNS = {
 };
 const GALLERY = N('숲속 전시관', 'Forest Gallery', '森のギャラリー', '林中展馆');
 const EDGE_OF = (g, k) => [g.x + Math.sin(g.ry) * k, g.z + Math.cos(g.ry) * k];
-// The galleries: x, z, the way the door faces. (Where they are: guide map A, B; C and D by the Gallery Garden.)
+// The galleries: x, z, the way the door faces, on the spots of real buildings (OpenStreetMap and the satellite picture,
+// Yozi 2026-12-29: "원래 건물이나 전시관 있는 곳"): A the visitors' centre, B the community centre by the lake, C and D the
+// two side by side south of the insect greenhouse (what those are is not known; a little further apart than they are).
+// way: where the paving from its door meets the walk.
 export const GALLERIES = [
   { id: 'seoul-forest-culture', n: 'A', x: -306, z: 44, ry: 3.46, c: '#2f6b3f' },
-  { id: 'forest-gallery-1', n: 'B', x: -394, z: -5.6, ry: 2.3, c: '#7a5a8c' },
-  { id: 'forest-gallery-2', n: 'C', x: -345, z: 78, ry: 0.2, c: '#3d6f9c' },
-  { id: 'forest-gallery-3', n: 'D', x: -326, z: 74, ry: 4.4, c: '#b0643a' },
-].map((g) => ({ ...g, w: g.n === 'B' ? 5 : 7.4, d: g.n === 'B' ? 4 : 5.4 })).map((g) => { const [dx, dz] = EDGE_OF(g, g.d / 2 + 1.1); return { ...g, dx, dz }; });
+  { id: 'forest-gallery-1', n: 'B', x: -392.8, z: -4.6, ry: 5.56, c: '#7a5a8c', w: 5, d: 4, way: [-394.9, -2.2] },
+  { id: 'forest-gallery-2', n: 'C', x: -353.7, z: 102, ry: 2.674, c: '#3d6f9c', w: 5.6, d: 5, way: [-350.6, 95.9] },
+  { id: 'forest-gallery-3', n: 'D', x: -345.6, z: 105.8, ry: 2.674, c: '#b0643a', w: 5.6, d: 5, way: [-345.1, 95] },
+].map((g) => ({ w: 7.4, d: 5.4, ...g })).map((g) => { const [dx, dz] = EDGE_OF(g, g.d / 2 + 1.1); return { ...g, dx, dz }; });
 export const DEER = { x: -481, z: 34, a: 8.4, b: 7 };
 export const HILL = { type: 'hill', x: -462, z: 26, r: 6.9, h: 2.4, top: 3.6, deck: 2.6, ry: 1.75 };
-export const HOUSE = { type: 'greenhouse', x: -379, z: 83, w: 14, d: 10, door: 2.6, ry: 0.14 };
-export const FOUNTAIN = { type: 'pond', mark: 'forestpond', x: -361.5, z: 88, r: 3.6, statue: true };
+export const HOUSE = { type: 'greenhouse', x: -361, z: 88.4, w: 12.6, d: 9, door: 2.6, ry: -0.467 }; // (the real insect greenhouse's outline)
+export const FOUNTAIN = { type: 'pond', mark: 'forestpond', x: -345.5, z: 77, r: 3.6, statue: true };
 export const BOOTH = { x: -299.6, z: 39.4, ry: 3.46 }; // the tandem bikes (game/tandem-rental.js)
 export const STAMP = { at: [-323.6, -21], ry: 2.9 }; // (data/stamps.js: at the avenue's far end)
 export const ROSES = { x: -329, z: 36 };
@@ -88,14 +93,15 @@ export const ITEMS = [
   ice('soft-serve', HILL.x, HILL.z, HILL.ry, { y: HILL.h + 0.12, s: 1.3 }),
   ice('mint-chocolate', FOUNTAIN.x, FOUNTAIN.z, 3.1, { y: 1.3, reach: 5 }),
   ice('strawberry', ROSES.x, ROSES.z, 1.2, { mark: 'forestroses' }), ice('chocolate', -328, -20.4, 2.9),
-  S('Soft Cone Hill', -453.4, 28.4, 1.4), S('Metasequoia Avenue', -325, -32.8, 0.35), S('Butterfly Greenhouse', -374.4, 76.4, 3.3), S('Deer Meadow', -481.5, 43, 0),
+  S('Soft Cone Hill', -453.4, 28.4, 1.4), S('Metasequoia Avenue', -325, -32.8, 0.35), S('Butterfly Greenhouse', -351.6, 88.6, 2.1), S('Deer Meadow', -481.5, 43, 0),
   S('Family Lawn', -347.6, 5.4, 0.6), S('Tulip Garden', -308.2, -4.6, 2.8), S('Sunflower Garden', -297.6, -1.4, 2.8), S('Lavender Garden', -319.6, 18.6, -0.3), S('Hydrangea Garden', -308.8, 22.2, -0.3),
   S('Mirror Pond', -334.4, 2.2, 2.8), S('Ginkgo Wood', -399.6, -29, 1.4), S('Wetland', -353.6, -115, 2.6),
 ];
 // Where no tree may stand: [x, z, r].
 export const CLEAR = [
-  [DEER.x, DEER.z, 11], [HILL.x, HILL.z, 9], [HOUSE.x, HOUSE.z, 10.5], [FOUNTAIN.x, FOUNTAIN.z, 6.5], [ROSES.x, ROSES.z, 7], [BOOTH.x, BOOTH.z, 6], [STAMP.at[0], STAMP.at[1], 3],
-  [-350, -56, 6], [-337, -52, 6], [-323, -48, 6], ...GALLERIES.map((g) => [g.x, g.z, g.w * 0.62 + 2.4]), ...GALLERIES.map((g) => [g.dx, g.dz, 3]), ...ITEMS.filter((l) => l.type === 'sign' || l.type === 'icecream').map((l) => [l.x, l.z, 2.8]),
+  [DEER.x, DEER.z, 11], [HILL.x, HILL.z, 9], [HOUSE.x, HOUSE.z, 9.5], [FOUNTAIN.x, FOUNTAIN.z, 6.5], [ROSES.x, ROSES.z, 7], [BOOTH.x, BOOTH.z, 6], [STAMP.at[0], STAMP.at[1], 3],
+  [-390.7, -6.9, 3.2], // (between gallery B and the lake: the water shows)
+  [-350, -56, 6], [-337, -52, 6], [-323, -48, 6], ...GALLERIES.map((g) => [g.x, g.z, g.w * 0.62 + 2.4]), ...GALLERIES.map((g) => [g.dx, g.dz, 3]), ...GALLERIES.flatMap((g) => (g.way ? [[...g.way, 2.4], [(g.way[0] + g.dx) / 2, (g.way[1] + g.dz) / 2, 2.4]] : [])), ...ITEMS.filter((l) => l.type === 'sign' || l.type === 'icecream').map((l) => [l.x, l.z, 2.8]),
 ];
 // The Bridge Walk: wooden, along the line of the real footbridge from the lake to the river.
 export const DECKS = [[[-444, 27], [-452, 32.6], [-468, 39.6], [-482, 46.4], [-517, 63.4]], [[-430, 18.4], [-410, 10], [-400.5, 6]], [[-349, -118], [-346.5, -131], [-338.4, -141.5], [-333, -149]]];
@@ -112,6 +118,28 @@ export const deckRails = (ponds) => DECKS.flatMap((p) => p.slice(1).flatMap((b, 
 }));
 
 // The still things that core/landmarks.js has no builder for, in one mesh.
+// A gallery's name board, and what shows that a show is on (bare glass looked like an empty building, Yozi
+// 2026-12-29): the lit room behind the windows with its frames (plain colours,
+// not the works), and a stand by the door with the show's name and the artist's.
+// One picture and one draw for all three.
+function dress(g, scene) {
+  const show = EXHIBITIONS[g.id] || PHOTO_SHOWS[g.id], title = (show || COMING_SOON).title, { w, d } = g;
+  const tex = canvasTex(512, 640, (c) => {
+    c.fillStyle = g.c; c.fillRect(0, 0, 512, 128); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 54px Pretendard, "Noto Sans KR", sans-serif'; c.fillText(`${GALLERY.ko} ${g.n}`, 256, 62); c.font = '600 30px sans-serif'; c.fillText(`${GALLERY.en} ${g.n}`, 256, 104);
+    c.translate(0, 128); c.textBaseline = 'alphabetic';
+    const wall = c.createLinearGradient(0, 0, 0, 230); wall.addColorStop(0, '#fff6e2'); wall.addColorStop(1, '#f3e3c6'); c.fillStyle = wall; c.fillRect(0, 0, 512, 230); c.fillStyle = '#c79a6a'; c.fillRect(0, 212, 512, 44);
+    for (let i = 0; i < 4; i++) { const x = 22 + i * 124, tall = i % 2, W = tall ? 72 : 92, H = tall ? 104 : 72, y = 62 + (tall ? 0 : 18); const lamp = c.createRadialGradient(x + W / 2, 40, 4, x + W / 2, 70, 90); lamp.addColorStop(0, 'rgba(255,255,255,0.95)'); lamp.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = lamp; c.fillRect(x - 20, 0, W + 40, 190); c.fillStyle = '#4a3a30'; c.fillRect(x, y, W, H); c.fillStyle = '#fffdf7'; c.fillRect(x + 5, y + 5, W - 10, H - 10); const p = c.createLinearGradient(x, y, x + W, y + H); p.addColorStop(0, g.c); p.addColorStop(1, ['#f2c14e', '#e8846b', '#7fb7d6', '#a7c77f'][i]); c.fillStyle = p; c.fillRect(x + 14, y + 14, W - 28, H - 28); }
+    // the stand: the left half's lower part of the picture
+    c.fillStyle = g.c; c.fillRect(0, 256, 256, 256); c.fillStyle = '#ffffff'; c.fillRect(12, 316, 232, 184); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const fit = (t, y, px, bold) => { let s = px; do c.font = `${bold} ${s}px Pretendard, "Noto Sans KR", sans-serif`; while (c.measureText(t).width > 216 && --s > 10); c.fillText(t, 128, y); };
+    fit(show ? '전시 중 · NOW ON' : 'COMING SOON', 287, 27, 800); c.fillStyle = '#2b2622'; fit(title.ko, 362, 42, 800); if (title.en !== title.ko) fit(title.en, 404, 24, 600); c.fillStyle = g.c; if (show) fit([...new Set([show.artist.ko, show.artist.en])].join(' · '), 456, 32, 700);
+  });
+  const pane = (W, H, u, y, v, box) => { const q = new THREE.PlaneGeometry(W, H), uv = q.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, box[0] + uv.getX(i) * box[2], box[1] + uv.getY(i) * box[3]); const [x, z] = turned(g, u, v); return q.rotateY(g.ry).translate(x, y, z); };
+  const W = w * 0.86 * 0.5 - 0.95;
+  const m = new THREE.Mesh(mergeGeometries([-1, 1].map((s) => pane(W, 2.1, s * (0.9 + W / 2), 1.4, d / 2 + 0.07, s < 0 ? [0, 0.4, 0.5, 0.4] : [0.5, 0.4, 0.5, 0.4])).concat(pane(0.92, 0.92, w / 2 - 0.1, 1.08, d / 2 + 1.76, [0, 0, 0.5, 0.4]), pane(2.8, 0.7, 0, 2.98, d / 2 + 1.42, [0, 0.8, 1, 0.2]))), new THREE.MeshBasicMaterial({ map: tex }));
+  m.name = 'gallery-show'; scene.add(m);
+}
+
 // ctx: { scene, P (the planting), colliders, seats }.
 export function buildForestPlaces({ scene, P, colliders, ponds }) {
   const parts = [], put = (o, w, h, d, u, y, v, c) => { const [x, z] = turned(o, u, v); parts.push(box(w, h, d, x, y, z, c, o.ry)); };
@@ -124,9 +152,10 @@ export function buildForestPlaces({ scene, P, colliders, ponds }) {
     for (const u of [-1, 1]) put(g, 0.08, 1.5, d * 0.62, u * (w / 2 + 0.02), 1.8, 0, '#a9ccd6'); for (const u of [-0.27, 0.27]) put(g, w * 0.36, 1.1, 0.08, u * w, 2, -d / 2 - 0.02, '#a9ccd6');
     put(g, w + 1.6, 0.22, d + 2.2, 0, 3.22, 0.3, '#9a6f48'); put(g, w + 1.7, 0.1, d + 2.3, 0, 3.38, 0.3, '#5f7d52');
     for (const u of [-1, 1]) put(g, 0.16, 3.1, 0.16, u * (w / 2 + 0.5), 1.6, d / 2 + 1.15, '#8a6446');
-    const tex = canvasTex(512, 128, (c) => { c.fillStyle = g.c; c.fillRect(0, 0, 512, 128); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 54px Pretendard, "Noto Sans KR", sans-serif'; c.fillText(`${GALLERY.ko} ${g.n}`, 256, 62); c.font = '600 30px sans-serif'; c.fillText(`${GALLERY.en} ${g.n}`, 256, 104); });
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.7), new THREE.MeshBasicMaterial({ map: tex })), [sx, sz] = turned(g, 0, d / 2 + 1.42); s.position.set(sx, 2.98, sz); s.rotation.y = g.ry; scene.add(s);
-    colliders.push({ p: boxOf(g, w, d) });
+    dress(g, scene);
+    put(g, 1.04, 1.04, 0.1, w / 2 - 0.1, 1.08, d / 2 + 1.7, '#6f5038'); for (const u of [-0.42, 0.42]) put(g, 0.08, 0.6, 0.08, w / 2 - 0.1 + u, 0.3, d / 2 + 1.7, '#6f5038');
+    if (g.way) { const a = EDGE_OF(g, d / 2), [x, z] = g.way; put({ x: (a[0] + x) / 2, z: (a[1] + z) / 2, ry: Math.atan2(x - a[0], z - a[1]) }, 1.8, 0.05, Math.hypot(x - a[0], z - a[1]), 0, 0.05, 0, '#efe4cf'); }
+    const [bx, bz] = turned(g, w / 2 - 0.1, d / 2 + 1.7); colliders.push({ p: boxOf(g, w, d) }, { p: boxOf({ x: bx, z: bz, ry: g.ry }, 1.1, 0.3), low: true });
   }
   // The sports ground: a court each with its lines and a net or hoops.
   [[-350, -56, '#5f93b8'], [-337, -52, '#c98a56'], [-323, -48, '#6aa56a']].forEach(([x, z, c], i) => {

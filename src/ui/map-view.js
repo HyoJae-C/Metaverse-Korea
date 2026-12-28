@@ -10,6 +10,7 @@ import { loadFavs, saveFavs, hasFav, toggleFav, addSpot, removeFav } from './map
 import { tripTimes, tripClock } from '../core/trip-times.js';
 import { isGameNight } from '../core/show-clock.js';
 import { PEOPLE_K, QUARTER } from '../core/world-scale.js';
+import { drawRoomParks } from './map-room-parks.js';
 
 export { CATEGORY_ICON, DISTRICT_NAME };
 
@@ -567,6 +568,7 @@ export class MapView {
       poly(a.p); g.fill();
     }
     g.lineCap = g.lineJoin = 'round';
+    if (!far) drawRoomParks(g, { box: [vx0, vz0, vx1, vz1], scale: this.view.scale, poly, again: this._again ||= () => this.draw() });
     for (const r of this.map.roads) {
       if (!seen(r, r.w || 0)) continue;
       poly(r.p);

@@ -68,7 +68,7 @@ test('in the room: its walks join every gate, and the things to see stand clear 
   for (const g of GATES) assert.ok(near(g.x, g.z) < 1.5, `${g.id} on a walk (${near(g.x, g.z).toFixed(1)})`);
   const wet = (x, z) => [LAKE, WETLAND, ECO_POND].some((p) => inPoly(x, z, p));
   for (const [n, x, z] of [['deer', DEER.x, DEER.z], ['hill', HILL.x, HILL.z], ['greenhouse', HOUSE.x, HOUSE.z], ['booth', BOOTH.x, BOOTH.z], ['stamp', ...STAMP.at], ...GALLERIES.flatMap((g) => [[g.id, g.x, g.z], [g.id + ' door', g.dx, g.dz]]), ...ITEMS.filter((l) => l.type === 'sign').map((l) => [l.title.en, l.x, l.z])]) assert.ok(inLand(x, z) && !wet(x, z), `${n} ${x},${z}`);
-  GALLERIES.forEach((g, i) => { for (const h of GALLERIES.slice(i + 1)) assert.ok(Math.hypot(g.x - h.x, g.z - h.z) > 9, `${g.n}${h.n}`); const s = stores.find((q) => q.id === g.id); assert.ok(s.inside === FOREST_ID && Math.hypot(s.at[0] - g.x, s.at[1] - g.z) < 0.1 && Math.hypot(s.go[0] - park.at[0], s.go[1] - park.at[1]) < 0.1, g.id); });
+  GALLERIES.forEach((g, i) => { for (const h of GALLERIES.slice(i + 1)) assert.ok(Math.hypot(g.x - h.x, g.z - h.z) > 8, `${g.n}${h.n}`); const s = stores.find((q) => q.id === g.id); assert.ok(s.inside === FOREST_ID && Math.hypot(s.at[0] - g.x, s.at[1] - g.z) < 0.1 && Math.hypot(s.go[0] - park.at[0], s.go[1] - park.at[1]) < 0.1, g.id); });
   assert.ok(CLEAR.length > 20);
   assert.deepEqual(STAMPS.find((s) => s.id === 'seoul-forest').place.at, STAMP.at);
   const has = new Set(ITEMS.map((l) => l.mark || l.type).concat('tandemrental'));
