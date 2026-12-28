@@ -70,12 +70,16 @@ export function addSnowCover(material, strength = 0.95) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (uSnow > 0.001) {
           float up = smoothstep(0.45, 0.85, gl_FrontFacing ? vSnowUp : -vSnowUp);
-          float n = 0.65 * snowNoise(vSnowXZ * 0.18) + 0.35 * snowNoise(vSnowXZ * 0.9);
-          float fine = snowNoise(vSnowXZ * 2.5);
-          // even fully covered, a hint of what's underneath shows through in places
-          float cover = smoothstep(0.0, 0.22, uSnow * 1.3 - n) * up * ${s} * (0.82 + 0.18 * fine);
-          vec3 snowCol = vec3(0.8, 0.84, 0.9) * (0.95 + 0.05 * fine);
-          diffuseColor.rgb = mix(diffuseColor.rgb, snowCol, cover);
+          // Only what shows is worked out: a wall takes no snow, and once the
+          // patches have all joined up (0.94 deep) their edges are nowhere.
+          if (up > 0.0) {
+            float fine = snowNoise(vSnowXZ * 2.5);
+            float n = uSnow < 0.94 ? 0.65 * snowNoise(vSnowXZ * 0.18) + 0.35 * snowNoise(vSnowXZ * 0.9) : 0.0;
+            // even fully covered, a hint of what's underneath shows through in places
+            float cover = smoothstep(0.0, 0.22, uSnow * 1.3 - n) * up * ${s} * (0.82 + 0.18 * fine);
+            vec3 snowCol = vec3(0.8, 0.84, 0.9) * (0.95 + 0.05 * fine);
+            diffuseColor.rgb = mix(diffuseColor.rgb, snowCol, cover);
+          }
         }`);
   };
   material.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|snow' + s;
