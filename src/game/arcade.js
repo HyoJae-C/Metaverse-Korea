@@ -25,7 +25,7 @@ const ASK_BTN = 'border:0;border-radius:12px;padding:10px 14px;font:600 15px sys
 export function createArcade(game) {
   const { $, myId, safety, sfx, shop } = game;
   const arcade = {}; // kind → its UI, once loaded
-  const arcadePanel = (kind) => ({ get open() { return !!arcade[kind]?.open; }, close() { arcade[kind]?.close(); } });
+  const arcadePanel = (kind) => ({ get ui() { return arcade[kind]; }, get open() { return !!arcade[kind]?.open; }, close() { arcade[kind]?.close(); } });
   const bowlingUi = arcadePanel('bowling'), climbUi = arcadePanel('climbing'), aimUi = arcadePanel('aim');
   const battingUi = arcadePanel('batting'), galleryUi = arcadePanel('gallery'), hauntUi = arcadePanel('hauntGallery'), dartsUi = arcadePanel('darts');
   const arcadeLoading = {}; // kind → its panel's import, while it loads
@@ -258,9 +258,9 @@ export function createArcade(game) {
       if (kind === 'batting') {
         const { BattingUI } = await import('../ui/batting-ui.js');
         ui = new BattingUI({
-          root: $('batting-panel'), store: localStorage,
+          root: document.body.appendChild(document.createElement('div')), store: localStorage, look: () => game.look, sfx, lowSpec: game.lowSpec,
           onResult: (r) => {
-            if (r === 'homerun' || r === 'hit') { sfx.tock(1, r === 'homerun' ? 1200 : 900); did('bat', null, { hr: r === 'homerun' }); }
+            if (r === 'homerun' || r === 'hit') did('bat', null, { hr: r === 'homerun' });
             if (r === 'homerun') game.me.play('cheer');
           },
         });

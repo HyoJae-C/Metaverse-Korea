@@ -1,0 +1,45 @@
+/* The batting cage in 3D (ui/batting-ui.js): full screen. */
+.bat3d { --ink: #14213d; --sun: #ffd21f; position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #cfe0f5; color: #fff; font: 700 16px/1.45 "Nunito", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.bat3d[hidden], .bat3d [hidden] { display: none; }
+.bat3d-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.bat3d button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+.bat3d button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.bat3d .bat3d-x { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 50%; background: #f0333f; color: #fff; font-size: 18px; }
+.bat3d-pips { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: flex; gap: 4px; padding: 9px 10px; border-radius: 12px; background: rgba(20, 33, 61, .82); pointer-events: none; }
+.bat3d-pips i { width: 15px; height: 15px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.bat3d-pips .now { box-shadow: 0 0 0 2px #fff; }
+.bat3d-pips .homerun { background: var(--sun); } .bat3d-pips .hit { background: #3ddc6a; } .bat3d-pips .weak, .bat3d-pips .foul { background: #9fb0cc; } .bat3d-pips .strike { background: #f0333f; }
+.bat3d-call, .bat3d-far { position: absolute; left: 8px; right: 8px; text-align: center; font-family: var(--font-display); paint-order: stroke fill; pointer-events: none; }
+.bat3d-call { top: 15%; font-size: clamp(44px, 12vmin, 104px); line-height: 1; -webkit-text-stroke: .14em var(--ink); opacity: 0; }
+.bat3d-far { top: calc(15% + clamp(52px, 14.5vmin, 124px)); font-size: clamp(30px, 7vmin, 60px); line-height: 1.1; -webkit-text-stroke: .16em var(--ink); font-variant-numeric: tabular-nums; }
+.bat3d-call.go { animation: bat3d-pop .42s cubic-bezier(.2, 1.7, .4, 1) forwards; }
+.bat3d-call.homerun { color: var(--sun); } .bat3d-call.hit { color: #6dff93; } .bat3d-call.strike { color: #ff6670; }
+.bat3d.hr .bat3d-call { top: 62%; } .bat3d.hr .bat3d-far { top: calc(62% + clamp(52px, 14.5vmin, 124px)); }
+@keyframes bat3d-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+.bat3d-why { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 9px 14px; border-radius: 14px; background: rgba(20, 33, 61, .86); text-align: center; font-size: 15px; pointer-events: none; }
+.bat3d-gauge { position: relative; width: 200px; height: 10px; margin: 7px auto 3px; border-radius: 5px; direction: ltr; background: linear-gradient(90deg, #f0333f 0 21%, #ffd21f 21% 37%, #3ddc6a 37% 63%, #ffd21f 63% 79%, #f0333f 79%); }
+.bat3d-gauge b { position: absolute; top: -4px; width: 5px; height: 18px; margin-left: -2px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
+.bat3d-ends { display: flex; justify-content: space-between; width: 200px; margin: auto; direction: ltr; font-size: 13px; }
+.bat3d-card { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); box-sizing: border-box; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 18px; border-radius: 22px; background: #fff; color: var(--ink); box-shadow: 0 10px 0 rgba(20, 33, 61, .28); touch-action: pan-y; }
+.bat3d-card h3 { margin: 0 0 6px; font: 600 27px/1.15 var(--font-display); }
+.bat3d-card p { margin: 0 0 12px; font-weight: 600; }
+.bat3d-card .bat3d-best { margin: 0 0 10px; text-align: center; font-size: 15px; }
+.bat3d-speeds, .bat3d-two, .bat3d-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.bat3d-speeds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bat3d-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+.bat3d .bat3d-pick { min-height: 46px; padding: 4px; border-radius: 13px; background: #dfe8f8; color: var(--ink); font-size: 15px; line-height: 1.2; }
+.bat3d .bat3d-pick[aria-pressed="true"] { background: #1467d8; color: #fff; }
+.bat3d .bat3d-go { width: 100%; min-height: 54px; border-radius: 13px; background: #d81f2c; color: #fff; font-size: 19px; font-weight: 900; }
+.bat3d .bat3d-two .bat3d-go { min-height: 46px; font-size: 17px; }
+.bat3d .bat3d-go:disabled { opacity: .6; cursor: default; }
+.bat3d-sum div { padding: 8px 4px; border-radius: 13px; background: #eef4ff; text-align: center; font-size: 14px; }
+.bat3d-sum strong { display: block; font: 600 28px/1.15 var(--font-display); }
+.bat3d-end { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 12px; }
+.bat3d-end p { margin: 0; }
+.bat3d-map { width: 128px; height: 112px; }
+@media (max-height: 480px) {
+  .bat3d-card { padding: 12px 16px; bottom: 8px; } .bat3d-card h3 { font-size: 21px; } .bat3d-card p { font-size: 14px; margin-bottom: 8px; } .bat3d .bat3d-pick { min-height: 44px; } .bat3d .bat3d-go { min-height: 46px; }
+  .bat3d-why { bottom: 8px; } .bat3d-call { top: 12%; } .bat3d-far { top: calc(12% + 58px); }
+  .bat3d.hr .bat3d-call { top: 58%; } .bat3d.hr .bat3d-far { top: calc(58% + 54px); } .bat3d.hr .bat3d-gauge, .bat3d.hr .bat3d-ends { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bat3d-call.go { animation: none; opacity: 1; } }

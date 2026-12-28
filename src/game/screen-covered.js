@@ -18,7 +18,7 @@
 // has been downloaded: the street was drawn at full speed behind every round
 // (a player's "알바 게임 할 때 렉이 심하다", 2026-12-26).
 // (.cw: the claw and ten-second machines, ui/claw3d-ui.js)
-export const COVERS = '#book-panel.book-full:not([hidden]), .gallery-fps, .m3-full, .cw:not([hidden])';
+export const COVERS = '#book-panel.book-full:not([hidden]), .gallery-fps, .m3-full, .cw:not([hidden]), .bat3d:not([hidden])';
 // The notebook's books fill the screen too (Yozi 2026-12-16).
 export const BOOKS = ['fishbook', 'stamp', 'dex', 'recipe', 'farmlog', 'escbook'].map((id) => `#${id}-panel:not([hidden])`).join(', ');
 export const SHEETS = '#bag-panel:not([hidden]), #style-panel:not([hidden]), #friends-panel.phone-look:not([hidden]), ' + BOOKS;

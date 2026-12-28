@@ -6,27 +6,12 @@
 
 // ── Batting cage ─────────────────────────────────────────────────────────
 // The machine is 18.44 m away (pitcher's mound to home plate). Pick a speed;
-// swing when the ball reaches the plate. Timing decides the hit.
+// hit the ball as it reaches the plate (the swing: core/batting3d.js).
 export const PITCH_SPEEDS = [80, 100, 120, 140]; // km/h
 export const PITCHES = 10; // pitches per round
 export const MOUND = 18.44; // metres
 export const flightTime = (kmh) => MOUND / (kmh / 3.6); // seconds
 
-// How a swing went: err = swing time − ball-at-plate time (seconds).
-// Negative = early (pulled foul), positive = late.
-export function judgeSwing(err) {
-  const a = Math.abs(err);
-  if (a <= 0.035) return 'homerun';
-  if (a <= 0.075) return 'hit';
-  if (a <= 0.13) return 'foul';
-  return 'strike';
-}
-// How far a hit flies (metres): a home run clears the 100 m fence.
-export function hitDistance(kind, err, rand = Math.random) {
-  if (kind === 'homerun') return Math.round(100 + (1 - Math.abs(err) / 0.035) * 25 + rand() * 10);
-  if (kind === 'hit') return Math.round(40 + (1 - (Math.abs(err) - 0.035) / 0.04) * 45 + rand() * 10);
-  return 0;
-}
 // A round's tally from its results.
 export function battingTally(results) {
   const hr = results.filter((r) => r === 'homerun').length;
