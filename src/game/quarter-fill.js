@@ -96,9 +96,11 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
   const stats = { cells: 0, buildings: 0 };
 
   // The cell's buildings, each with its type: the streets of the neighbourhood it is in.
+  const raise = (c) => { c.lifted = c.list.map((b) => lift(b, groundY)); };
   function typed(c) {
-    if (c.lifted) return c.lifted;
-    c.lifted = c.list.map((b) => lift(b, groundY));
+    if (c.cast) return c.lifted;
+    if (!c.lifted) raise(c);
+    c.cast = true;
     for (const b of c.lifted) b.mood = moodAt(b.p[0][0], b.p[0][1]);
     castTypes(c.lifted, { roads: c.lanes, near: true });
     return c.lifted;
@@ -211,9 +213,10 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
       else if (!c.meshes && d < near) { near = d; best = c; }
       else if (!c.meshes && !c.far && d < off) { off = d; faint = c; }
     }
-    // (its types one look, its walls the next: together they were a frame of 8 ms)
+    // (its ground heights one look, its types the next, then its walls: together they were a long frame)
     const next = best || faint;
-    if (next && !next.lifted) typed(next);
+    if (next && !next.lifted) raise(next);
+    else if (next && !next.cast) typed(next);
     else if (best) build(best);
     else if (faint) sketch(faint);
   }
