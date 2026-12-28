@@ -77,7 +77,7 @@ export class CountUI extends Claw3dUI {
     if (this.phase === 'idle') {
       if (now - (this.stopAt || -1e9) < 500 || !this.pay(this.cost)) return; // (a double tap on STOP must not start again)
       this.played = true; this.won = [];
-      this.phase = 'run'; this.from = now; this.beat = 0;
+      this.phase = 'run'; this.from = now;
       this.pressAt = now;
       this.sound.coin(); this.tell(say(COUNT_TEXT, 'hint'));
       this._mode();
@@ -102,7 +102,7 @@ export class CountUI extends Claw3dUI {
     if (this.phase === 'run') {
       const t = (performance.now() - this.from) / 1000;
       this.machine.clock(clockText(t), t > 9 ? '#ffe100' : '#19e6ff');
-      if (Math.floor(t) > this.beat && t < 10) { this.beat = Math.floor(t); this.sound.tick(); this._bump(2.4); } // (a tick each second, to count along)
+      // (no tick or wobble each second: following the beat made it easy, Yozi 2026-12-28)
       if (t >= LIMIT) this._stop(LIMIT);
     } else if (!this.played) this.machine.clock('10.00', '#ffe100');
     const dt = Math.min(0.05, (now - this.last) / 1000);
