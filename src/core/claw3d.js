@@ -10,6 +10,9 @@
 
 export const PIT = { w: 7, d: 6, h: 6.6 }; // inside of the glass, centre at x = z = 0, floor y = 0
 export const CHUTE = { x: -1.2, z: 0.8, h: 1.7 }; // the hole: x < CHUTE.x and z > CHUTE.z, behind walls h tall
+// Slick slopes along the glass, this wide and as high: a plushie at the edge
+// slides back to where the claw can get it.
+export const SLOPE = 0.7;
 export const HOME = { x: -2.35, z: 1.9 };
 export const REACH = { x: 2.35, z: 1.9 }; // how far the carriage goes from the middle
 export const AIM_SECONDS = 20;
@@ -26,8 +29,8 @@ const LOW = 1.92; // the hub's lowest: the tips just clear the floor
 const SHAPE = 0.16; // how hard a plushie springs back to its shape, each substep
 const MU_PLUSH = 0.45, MU_FLOOR = 0.6, MU_WALL = 0.15, MU_FINGER = 0.6; // (the rubber inside a finger; its back and edges are slick)
 // The motor: hard while shutting, weak on the way across. By a bot
-// (2026-12-29), 240 rounds each: over a free one's centre of mass 22% caught
-// and 32% dropped on the way; 6 cm off it 9% and 25%. (lift 36, carry 10 was
+// (2026-12-29), 240 rounds each: over a free one's centre of mass 24% caught
+// and 47% dropped on the way; 6 cm off it 8% and 20%. (lift 36, carry 10 was
 // 42% and 12%: Yozi asked for twice as hard.)
 export const GRIP = { shut: 75, lift: 32, carry: 3, w: 0.5 };
 
@@ -94,7 +97,13 @@ export class ClawSim {
   step(dt, stick = { x: 0, z: 0 }) {
     this.left = Math.min(this.left + dt, 0.05);
     while (this.left >= SUB) { this.left -= SUB; this._sub(SUB, stick); }
+    // One wedged across the chute's walls slips through after a moment.
+    if (this.chute) for (const b of this.bodies) {
+      b.hung = this._over(b) && Math.hypot(b.v[0], b.v[1], b.v[2]) < 0.6 ? (b.hung || 0) + dt : 0;
+      if (b.hung > 0.8) b.slip = true;
+    }
   }
+  _over(b) { return b.c[0] < CHUTE.x && b.c[2] > CHUTE.z; }
 
   _sub(h, stick) {
     this.t += h;
@@ -159,7 +168,8 @@ export class ClawSim {
         if (go(HOME.x, HOME.z, 2.3) < 0.04 && this.phaseT > 0.5 && Math.hypot(c.sx, c.sz) < 0.12) this.to('open');
         break;
       case 'open':
-        if (this.phaseT > 1.7) { this.to('idle'); this.events.push({ type: 'done', caught: this.caught, lifted: this.bodies.some((b) => b.lifted) }); }
+        // (one still on its way down the chute is waited for: it is won)
+        if (this.phaseT > 1.7 && !(this.chute && this.phaseT < 5 && this.bodies.some((b) => this._over(b)))) { this.to('idle'); this.events.push({ type: 'done', caught: this.caught, lifted: this.bodies.some((b) => b.lifted) }); }
         break;
       default: go(HOME.x, HOME.z, 2);
     }
@@ -326,6 +336,14 @@ export class ClawSim {
       const flat = (a, at, sign, mu) => { const pen = (at - p[I + a]) * sign + r; if (pen <= 0) return; p[I + a] += pen * sign; rub(I + ((a + 1) % 3), I + ((a + 2) % 3), mu, pen); };
       flat(0, -W, 1, MU_WALL); flat(0, W, -1, MU_WALL);
       flat(2, -D, 1, MU_WALL); flat(2, D, -1, MU_WALL);
+      if (b.slip) continue;
+      if (this.chute) {
+        // (45°, towards the middle; not over the chute)
+        const lean = (a, at, sign) => { const pen = r - ((p[I + a] - at) * sign + p[I + 1]) * Math.SQRT1_2; if (pen > 0) { p[I + a] += pen * sign * Math.SQRT1_2; p[I + 1] += pen * Math.SQRT1_2; } };
+        lean(0, W - SLOPE, -1); lean(2, -D + SLOPE, 1);
+        if (p[I + 2] < CHUTE.z) lean(0, -W + SLOPE, 1);
+        if (p[I] > CHUTE.x) lean(2, D - SLOPE, -1);
+      }
       const x = p[I], y = p[I + 1], z = p[I + 2], inX = x < CHUTE.x, inZ = z > CHUTE.z;
       if (!this.trap && !(this.chute && inX && inZ)) flat(1, 0, 1, MU_FLOOR);
       // the chute's two thin walls (round tops): each a slab standing on the floor

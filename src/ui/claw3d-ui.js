@@ -23,7 +23,6 @@ export const CLAW_TEXT = {
   drag: { en: "Drag to look around", ko: "화면을 끌면 돌려 볼 수 있어요", ja: "ドラッグで見回せます", zh: "拖动画面可以转着看", es: "Arrastra para mirar", fr: "Glisse pour regarder", pt: "Arraste para olhar", id: "Geser untuk melihat", th: "ลากเพื่อหมุนดู", vi: "Kéo để nhìn quanh", ar: "اسحب لتنظر حولك" },
   front: { en: "Front view", ko: "앞에서 보기", ja: "正面から見る", zh: "从正面看", es: "De frente", fr: "De face", pt: "De frente", id: "Dari depan", th: "ดูด้านหน้า", vi: "Nhìn trước", ar: "من الأمام" },
   shelf: { en: "My plushies", ko: "뽑은 인형", ja: "取ったぬいぐるみ", zh: "抓到的玩偶", es: "Mis peluches", fr: "Mes peluches", pt: "Minhas pelúcias", id: "Boneka saya", th: "ตุ๊กตาของฉัน", vi: "Thú bông của tôi", ar: "دُماي" },
-  mix: { en: "Mix up", ko: "섞기", ja: "まぜる", zh: "打乱", es: "Mezclar", fr: "Mélanger", pt: "Misturar", id: "Aduk", th: "คละใหม่", vi: "Xáo trộn", ar: "اخلط" },
   empty: { en: "New ones\nin {n}", ko: "{n} 뒤에\n채워요", ja: "{n}後に\n補充", zh: "{n}后\n补货", es: "Más en\n{n}", fr: "Retour\ndans {n}", pt: "Mais em\n{n}", id: "Isi lagi\n{n}", th: "เติมใน\n{n}", vi: "Thêm sau\n{n}", ar: "بعد\n{n}" },
   gone: { en: "All gone! New plushies come every hour.", ko: "다 뽑았어요! 1시간마다 새 인형이 와요.", ja: "全部取った！1時間ごとに補充されます。", zh: "全抓完啦！每小时补货一次。", es: "¡No queda nada! Llegan más cada hora.", fr: "Tout est parti ! De nouvelles arrivent chaque heure.", pt: "Acabou! Chegam novas a cada hora.", id: "Habis! Boneka baru datang tiap jam.", th: "หมดแล้ว! ตุ๊กตาใหม่มาทุกชั่วโมง", vi: "Hết rồi! Mỗi giờ có thú bông mới.", ar: "نفدت! تصل دمى جديدة كل ساعة." },
   hint: { en: "Move with the stick, then press DROP.", ko: "스틱으로 맞추고 내리기를 눌러요.", ja: "スティックで合わせて「落とす」を押してください。", zh: "用摇杆对准，再按“放下”。", es: "Mueve la palanca y pulsa BAJAR.", fr: "Vise avec le stick, puis appuie sur LÂCHER.", pt: "Mire com o controle e toque em DESCER.", id: "Arahkan dengan stik, lalu tekan TURUN.", th: "เล็งด้วยจอยแล้วกดปล่อยลง", vi: "Canh bằng cần rồi bấm THẢ.", ar: "حرّك العصا ثم اضغط أنزل." },
@@ -122,9 +121,8 @@ export class Claw3dUI {
     x.hidden = !this.onClose;
     this.sideBtn = el('button', 'cw-chip cw-side'); this.sideBtn.onclick = () => this.turn();
     this.shelfBtn = el('button', 'cw-chip'); this.shelfBtn.onclick = () => this.shelf();
-    const mix = this.mixBtn = el('button', 'cw-chip', tt('mix')); mix.onclick = () => this._put();
     const swap = this.swapBtn = el('button', 'cw-chip cw-swap', this.swap?.label); swap.hidden = !this.swap; swap.onclick = () => this.swap.run();
-    const top = el('div', 'cw-top'); top.append(this.shelfBtn, swap, mix, x);
+    const top = el('div', 'cw-top'); top.append(this.shelfBtn, swap, x);
     this.pad = el('div', 'cw-pad'); this.knob = el('i'); this.pad.append(this.knob);
     this.big = el('button', 'cw-big');
     // Timing presses count the moment the finger lands. Paying waits for the
@@ -184,7 +182,7 @@ export class Claw3dUI {
     this.big.disabled = !['idle', 'aim', 'down'].includes(p);
     this.time.hidden = p !== 'aim';
     if (this._idle() && !this._left()) this._empty();
-    this.mixBtn.hidden = p !== 'idle'; this.swapBtn.hidden = p !== 'idle' || !this.swap;
+    this.swapBtn.hidden = p !== 'idle' || !this.swap;
     this.shelfBtn.textContent = tt('shelf') + ' ' + Object.values(this.have?.() || {}).reduce((a, b) => a + b, 0);
     this._sideText();
   }
