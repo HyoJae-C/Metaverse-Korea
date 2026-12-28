@@ -1527,7 +1527,7 @@ button, .sheet, .order-panel { touch-action: manipulation; }
 .pocha-bowl { margin: 0; font-size: 34px; text-align: center; }
 .pocha-result.ok { color: #2f8f5b; font-weight: 800; }
 .pocha-result.bad { color: #c8463c; font-weight: 800; }
-.karaoke-lane, .duck-lane, .claw-pit { width: 100%; height: auto; border-radius: 14px; display: block; }
+.karaoke-lane, .duck-lane { width: 100%; height: auto; border-radius: 14px; display: block; }
 /* The runway panel while the show is on: low, so you can watch yourself walk. */
 /* Duck boat clock while out on the river (ui/duck-ui.js) */
 .duck-hud {
@@ -1543,7 +1543,6 @@ button, .sheet, .order-panel { touch-action: manipulation; }
 .duck-clock.low { color: #ffb36e; }
 .duck-note { font-size: 13px; font-weight: 700; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .duck-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #ffd36e; transition: width 0.3s linear; }
-.claw-note { font-weight: 800; }
 /* Batting cage, shooting gallery, darts (ui/batting-ui.js and friends) */
 /* Darts and bowling in the world (game/darts-view.js, game/bowling-view.js):
    the board or lane is the real one in the room, so the panel keeps only the

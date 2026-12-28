@@ -130,6 +130,7 @@ export const KO = {
   "game.photo1": "사진 한 장 크게 찍기",
   "game.photobw": "흑백 사진 찍기",
   "game.claw": "인형뽑기 하기",
+  "game.claw10": "10초 뽑기 하기",
   "game.pocha": "포장마차 일하기",
   "delivery.start": "{name}까지 {s}초 안에 배달해요! 자전거를 타면 빨라요.",
   "delivery.done": "배달 성공! 🪙 +{n}",
