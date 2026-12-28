@@ -111,19 +111,63 @@ function edgeDist(x, z, p) {
   return d;
 }
 
+// Where the herd is and goes. All distances are a deer's own (times k, how big
+// it is drawn): with the paddock at a quarter they were still a street's
+// metres, no spot in it was far enough from the fence, and every deer stood
+// on one spare spot outside it (Yozi 2026-12-29). pen: its corners (no hollow
+// in it), the hay rack at 0, 0. Returns { herd, step(dt) }.
+export const APART = 1.7, OFF_FENCE = 1.1, OFF_RACK = 2.1; // m between two deer, a deer and the fence, a deer and the rack
+export function createHerd(pen, n, k = PEOPLE_K, start = 7) {
+  const xs = pen.map((q) => q[0]), zs = pen.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  let seed = start;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const herd = [];
+  // How near the way from a to b comes to (0, 0).
+  const passes = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(a[0] + dx * t, a[1] + dz * t); };
+  // A free spot for deer d (null: none found this time, it stays).
+  const spot = (d) => {
+    for (let i = 0; i < 60; i++) {
+      const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
+      if (!inside(x, z, pen) || edgeDist(x, z, pen) < OFF_FENCE * k || Math.hypot(x, z) < OFF_RACK * k) continue;
+      if (d && passes([d.x, d.z], [x, z]) < OFF_RACK * 0.8 * k) continue;
+      if (herd.every((o) => o === d || (Math.hypot(o.x - x, o.z - z) >= APART * k && (!o.to || Math.hypot(o.to[0] - x, o.to[1] - z) >= APART * k)))) return [x, z];
+    }
+    return null;
+  };
+  for (let i = 0; i < n; i++) {
+    const at = spot(null);
+    if (!at) break; // (a small paddock: fewer deer)
+    herd.push({ x: at[0], z: at[1], ry: rnd() * Math.PI * 2, s: (i === n - 1 && n > 2 ? 0.68 : 0.95 + rnd() * 0.12) * k, // the last one a fawn
+      to: null, wait: rnd() * 4, graze: 0, phase: rnd() * 10, look: 0, moving: false });
+  }
+  const rest = (d, s) => { d.to = null; d.wait = s; };
+  const step = (dt) => {
+    for (const d of herd) {
+      d.moving = false;
+      if (d.to) {
+        const dx = d.to[0] - d.x, dz = d.to[1] - d.z, dist = Math.hypot(dx, dz);
+        const turn = ((Math.atan2(dx, dz) - d.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        d.ry += Math.max(-dt * 2.5, Math.min(dt * 2.5, turn));
+        if (Math.abs(turn) < 0.05 || dist < 0.2 * k) {
+          const go = Math.min(dist, dt * 0.7 * d.s), x = d.x + (dx / (dist || 1)) * go, z = d.z + (dz / (dist || 1)) * go;
+          // (someone in the way: stop, and go elsewhere)
+          if (herd.some((o) => { const now = Math.hypot(o.x - d.x, o.z - d.z), then = Math.hypot(o.x - x, o.z - z); return o !== d && then < APART * k && then < now; })) rest(d, 0.5 + rnd() * 1.5);
+          else { d.x = x; d.z = z; d.moving = true; }
+        }
+        if (d.to && dist < 0.05 * k) { rest(d, 3 + rnd() * 6); d.graze = rnd() < 0.7 ? 1 : 0; }
+      } else if ((d.wait -= dt) <= 0) {
+        d.to = spot(d);
+        if (d.to) d.graze = 0; else d.wait = 1 + rnd() * 2;
+      }
+    }
+  };
+  return { herd, step };
+}
+
 // Adds n deer to group g (the paddock's group; pen: its corners in g's
 // space). Returns a tick(t) to call every frame.
-export function addDeer(g, pen, n = 4) {
-  const xs = pen.map((q) => q[0]), zs = pen.map((q) => q[1]);
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const spot = () => {
-    for (let k = 0; k < 40; k++) {
-      const x = Math.min(...xs) + rnd() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rnd() * (Math.max(...zs) - Math.min(...zs));
-      if (inside(x, z, pen) && edgeDist(x, z, pen) > 1.5 && Math.hypot(x, z) > 2.2) return [x, z]; // (off the fence and the hay rack)
-    }
-    return [0, 3];
-  };
+export function addDeer(g, pen, want = 4) {
+  const { herd, step } = createHerd(pen, want), n = herd.length;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   const bodies = new THREE.InstancedMesh(bodyGeo(), material, n);
   const heads = new THREE.InstancedMesh(headGeo(), material, n);
@@ -134,34 +178,15 @@ export function addDeer(g, pen, n = 4) {
     m.userData.noSplit = true;
     g.add(m);
   }
-  const herd = Array.from({ length: n }, (_, i) => {
-    const [x, z] = spot();
-    return { x, z, ry: rnd() * Math.PI * 2, s: (i === n - 1 && n > 2 ? 0.68 : 0.95 + rnd() * 0.12) * PEOPLE_K, // the last one a fawn
-      to: null, wait: rnd() * 4, graze: 0, phase: rnd() * 10, look: 0 };
-  });
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), part = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sc = new THREE.Vector3();
   const e = new THREE.Euler();
   let last = null;
   return (t) => {
     const dt = last == null ? 0 : Math.min(0.1, t - last);
     last = t;
+    step(dt);
     herd.forEach((d, i) => {
-      let moving = false;
-      if (d.to) {
-        const dx = d.to[0] - d.x, dz = d.to[1] - d.z, dist = Math.hypot(dx, dz);
-        const want = Math.atan2(dx, dz);
-        let turn = ((want - d.ry + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-        d.ry += Math.max(-dt * 2.5, Math.min(dt * 2.5, turn));
-        if (Math.abs(turn) < 0.6) {
-          const step = Math.min(dist, dt * 0.7 * d.s);
-          d.x += Math.sin(d.ry) * step; d.z += Math.cos(d.ry) * step;
-          moving = true;
-        }
-        if (dist < 0.2) { d.to = null; d.wait = 3 + rnd() * 6; d.graze = rnd() < 0.7 ? 1 : 0; }
-      } else if ((d.wait -= dt) <= 0) {
-        d.to = spot();
-        d.graze = 0;
-      }
+      const { moving } = d;
       d.look += ((d.graze ? 1 : 0) - d.look) * Math.min(1, dt * 2); // eases the head down to graze and up again
       const ph = t * 7 * (moving ? 1 : 0) + d.phase;
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.025 : 0;
