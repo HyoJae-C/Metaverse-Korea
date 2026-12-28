@@ -79,11 +79,11 @@ test('the view follows the game day', () => {
   const at = (min) => skyAt(min * 60e3 + cycleStart(10));
   assert.equal(at(5).phase, 'morning');
   assert.equal(at(50).phase, 'day');
-  assert.equal(at(170).phase, 'sunset');
+  assert.equal(at(190).phase, 'sunset');
   assert.equal(at(210).phase, 'night');
   assert.ok(at(210).lights > 0.9 && at(50).lights === 0, 'windows lit at night only');
   assert.ok(at(210).city.r < 0.3 && at(50).city.r > 0.95, 'dark city at night, bright by day');
-  assert.ok(at(172).hor.r > at(172).hor.b, 'a warm horizon at sunset');
+  assert.ok(at(192).hor.r > at(192).hor.b, 'a warm horizon at sunset');
 });
 
 test('the shows show at the real shows\' times, in their real directions', () => {

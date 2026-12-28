@@ -47,7 +47,7 @@ try {
       if (!task) return { id, k, err: 'no favour' };
       // night: the clock moved into the middle of the game's night (day otherwise: it must not count then either)
       if (!window.__realNow) { window.__realNow = Date.now; Date.now = () => window.__realNow() + (window.__favourShift || 0); }
-      const now = window.__realNow(), toNight = (NIGHT_FROM + 30 * 60e3 - cycleMs(now) + CYCLE_MS) % CYCLE_MS;
+      const now = window.__realNow(), toNight = (NIGHT_FROM + 20 * 60e3 - cycleMs(now) + CYCLE_MS) % CYCLE_MS;
       window.__favourShift = task.if?.night || task.s === 'myeongdong-night-carts' ? toNight : 0;
       window.__mk.weatherSet(task.if?.wet ? { fixed: 'rain' } : {}); // (rain when it asks for rain)
       const place = tp.placeFor(task);
