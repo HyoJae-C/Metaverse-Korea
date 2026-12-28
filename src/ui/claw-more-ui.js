@@ -164,6 +164,8 @@ export class CutUI extends MoreUI {
   }
   _note() { this.stock.note(this.sim.threads.filter((r) => r.body).map(({ kind, at }) => ({ kind, at }))); }
   _page() { super._page(); this.root.classList.add('cw-one'); this.pad.hidden = this.sideBtn.hidden = true; this.tip?.remove(); this.tip = null; }
+  // (a frame is several threads wide at this speed: go by when the finger landed)
+  push(at) { this._since = at ? Math.max(-0.05, Math.min(0.05, (at - this.last) / 1000)) : 0; super.push(); }
   turn() { /* nothing to see from the side */ }
   _near() { return this.cam.aspect < 0.85 ? { zoom: 0.86, y: 2.9 } : { zoom: 0.8, y: 3.4 }; }
   close() { this.root.classList.remove('cw-one'); super.close(); }

@@ -198,7 +198,7 @@ export class Claw3dUI {
       s.start(); this.played = true; this.won = [];
       this.sound.coin(); this.tell(tt('hint'));
     } else {
-      const d = s.press();
+      const d = s.press(this._since);
       if (d === 'down') { this.sound.drop(); this.tell(tt('early')); }
       if (d) this.pressAt = performance.now();
     }

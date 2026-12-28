@@ -4,15 +4,16 @@
 import { ClawSim, PIT, AIM_SECONDS } from './claw3d.js';
 import { pushOut } from './ledge-sim.js';
 
-export const THREAD = { w: 0.045, y: 6.1, cut: 5.05, len: 1.7 }; // how thick; where it is tied, where it is cut
-export const BLADE = 0.02; // how thin
+export const THREAD = { w: 0.03, y: 6.1, cut: 5.05, len: 1.7 }; // how thick; where it is tied, where it is cut
+export const BLADE = 0.015; // how thin
 export const HIT = (THREAD.w + BLADE) / 2; // they touch
 export const NEAR = 0.15; // brushed past it: the plushie swings
 export const HANGERS = [-2.1, 0, 2.1];
-export const RUN = { reach: 3, speed: 3 };
+// Fast, and never at one pace for long: at a steady 3 it was too easy (Yozi 2026-12-29).
+export const RUN = { reach: 3, slow: 4, fast: 7.5, hold: [0.3, 0.8] };
 
 export class ThreadSim extends ClawSim {
-  constructor(opts) { super({ ...opts, chute: false }); this.trap = true; this.threads = []; this.x = -RUN.reach; this.way = 1; this.stab = 0; }
+  constructor(opts) { super({ ...opts, chute: false }); this.trap = true; this.threads = []; this.x = -RUN.reach; this.way = 1; this.stab = 0; this.v = this.goal = RUN.slow; this.keep = 0; }
   hang(kind, at) {
     const top = Math.max(...this.kinds[kind].balls.map((b) => b[1] + b[3]));
     const b = this.add(kind, at, 0, 0, [0, 0, 0, 1]);
@@ -27,14 +28,18 @@ export class ThreadSim extends ClawSim {
     return r;
   }
   start() { if (this.phase !== 'idle') return false; this.to('aim'); this.caught = 0; return true; }
-  press() {
+  // since: seconds from the last picture to the finger, which the blade has moved on by.
+  press(since = 0) {
     if (this.phase !== 'aim' || this.phaseT < 0.25) return null;
+    this.x = Math.max(-RUN.reach, Math.min(RUN.reach, this.x + this.way * this.v * since));
     this.to('shut'); return 'shut';
   }
   _claw(h) {
     this.phaseT += h;
     if (this.phase === 'aim') {
-      this.x += this.way * RUN.speed * h;
+      if ((this.keep -= h) <= 0) { this.goal = RUN.slow + this.rand() * (RUN.fast - RUN.slow); this.keep = RUN.hold[0] + this.rand() * (RUN.hold[1] - RUN.hold[0]); }
+      this.v += (this.goal - this.v) * 10 * h;
+      this.x += this.way * this.v * h;
       if (this.phaseT >= AIM_SECONDS) this.press();
       if (Math.abs(this.x) > RUN.reach) { this.x = Math.sign(this.x) * RUN.reach; this.way = -Math.sign(this.x); }
     } else if (this.phase === 'shut' && this.phaseT > 0.45) { this._cut(); this.to('open'); } else if (this.phase === 'open' && this.phaseT > (this.fell ? 3 : 1)) { this.to('idle'); this.events.push({ type: 'done', caught: this.caught, near: this.near }); }
