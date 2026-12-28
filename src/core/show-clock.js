@@ -2,8 +2,8 @@
 // rainbow-fountain.js) and the game's day (weather.js). Pure, no DOM.
 //
 // The game's day is four hours long, the same for everyone (worked out
-// from the clock, like the weather): 22.5 minutes of morning, 135 of day,
-// 22.5 of sunset and 60 of night. Most nights are quiet now (the night
+// from the clock, like the weather): 22.5 minutes of morning, 155 of day,
+// 22.5 of sunset and 40 of night. Most nights are quiet now (the night
 // market, the sunset): a show is rare, so it feels special (Yozi
 // 2026-11-13: a show every night, eight a day, and people lost interest).
 // Two nights a day have one, at Japan's, China's and Taiwan's evening:
@@ -15,27 +15,30 @@
 // night: night 33% → 25%, the day 75 → 135 minutes, six nights a day.
 // Nights four hours apart can't land on both 20:10 and 23:10, so the
 // lantern parade moved to 19:10 and the fireworks / drones kept 23:10.)
+// (2026-12-28, Yozi: a longer day still. 155 minutes of day, 40 of night.
+// Cycles start 20 minutes earlier, so nights and shows begin when they did;
+// the longest show, landing included, is over 7 minutes before the morning.)
 
 // 0 → 1 with soft ends (smoothstep), clamped.
 export const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 
 const MIN = 60e3;
-export const CYCLE = { morning: 22.5, day: 135, sunset: 22.5, night: 60 }; // minutes, in this order
+export const CYCLE = { morning: 22.5, day: 155, sunset: 22.5, night: 40 }; // minutes, in this order
 export const CYCLE_MS = (CYCLE.morning + CYCLE.day + CYCLE.sunset + CYCLE.night) * MIN;
 export const NIGHT_FROM = (CYCLE.morning + CYCLE.day + CYCLE.sunset) * MIN; // into the cycle
 export const SHOW_FROM = NIGHT_FROM + 10 * MIN; // a show starts 10 minutes into the night (its notice comes at nightfall)
 export const FIREWORKS = 0, DRONES = 1, LANTERNS = 2; // which show a cycle has (showOf)
 
-// Cycles start at 7:00 UTC (16:00 KST) and every four hours after, so
+// Cycles start at 6:40 UTC (15:40 KST) and every four hours after, so
 // their nights start at 19:00 and 23:00 KST (then 3:00, 7:00, 11:00, 15:00).
-export const CYCLE_FROM = 7 * 60 * MIN;
+export const CYCLE_FROM = (6 * 60 + 40) * MIN;
 export const cycleNumber = (t) => Math.floor((t - CYCLE_FROM) / CYCLE_MS);
 export const cycleStart = (n) => n * CYCLE_MS + CYCLE_FROM; // when cycle n starts (ms)
 export const cycleMs = (t) => (((t - CYCLE_FROM) % CYCLE_MS) + CYCLE_MS) % CYCLE_MS; // how far into its cycle
 export const DAY_CYCLES = (24 * 60 * MIN) / CYCLE_MS; // 6
 export const NONE = -1; // a quiet night
 // Which night of a day has which show, for PLAN_DAYS days in turn (days of
-// cycles from 16:00 KST; its show nights are on the same KST and UTC day as
+// cycles from 15:40 KST; its show nights are on the same KST and UTC day as
 // before, so fireworks and drones keep taking turns in the same order).
 // Night k of a day starts its show at 19:10 + 4k hours KST: 0 → 19:10,
 // 1 → 23:10.

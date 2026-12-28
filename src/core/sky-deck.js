@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch } from './cathedral-hall.js';
 import * as droneShow from './drone-show.js';
-import { FIREWORKS, DRONES, CYCLE, cycleMs, showStarts, smooth } from './show-clock.js';
+import { FIREWORKS, DRONES, CYCLE, NIGHT_FROM, cycleMs, showStarts, smooth } from './show-clock.js';
 
 const SEAT_H = 0.38; // the same seat height as every chair in the game
 const A = 12; // the octagon's apothem: the centre to the middle of a wall
@@ -72,8 +72,8 @@ export const SKYDECK_LAYOUT = {
 };
 
 // ---- The time of day ------------------------------------------------------
-// Colours through a game day (minutes into the 180-minute cycle: morning
-// 0–22.5, day –97.5, sunset –120, night –180). sky: top and horizon; city:
+// Colours through a game day (minutes into the cycle: morning, day, sunset,
+// night, core/show-clock.js). sky: top and horizon; city:
 // the painting's tint; lights: how lit the windows are; room: the room's
 // own light.
 const D = CYCLE.day - 75; // (the keys were drawn for a 75-minute day; the evening moves with a longer one)
@@ -85,7 +85,7 @@ const KEYS = [
   [107 + D, { top: '#41548f', hor: '#ff9b5c', city: '#d9a088', lights: 0.15, room: 1.0 }],
   [118 + D, { top: '#24295a', hor: '#e2665a', city: '#7a5d6e', lights: 0.6, room: 0.8 }],
   [128 + D, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
-  [180 + D, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
+  [NIGHT_FROM / 60e3 + CYCLE.night, { top: '#070b1f', hor: '#1d2747', city: '#1e2340', lights: 1, room: 0.6 }],
 ];
 const _a = new THREE.Color(), _b = new THREE.Color();
 const mixHex = (h1, h2, k, out) => out.copy(_a.set(h1)).lerp(_b.set(h2), k);

@@ -47,9 +47,9 @@ try {
   const sleep = (ms) => page.waitForTimeout(ms);
   // Set the clock: night (true) or day (false).
   const clock = (night) => page.evaluate(async (night) => {
-    const NIGHT_FROM = (22.5 + 135 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 7 * 3600e3; // (core/show-clock.js)
+    const NIGHT_FROM = (22.5 + 155 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 400 * 60e3; // (core/show-clock.js)
     const into = (((window.__real() - FROM) % CYCLE) + CYCLE) % CYCLE;
-    const want = night ? NIGHT_FROM + 30 * 60e3 : 90 * 60e3;
+    const want = night ? NIGHT_FROM + 20 * 60e3 : 90 * 60e3;
     // Always on the Korean day the run began: a jump past midnight is a new
     // day, when everyone stands somewhere new, and the bot was left waiting
     // beside the old spot (탁만수, 2026-12-26 21:30 KST).

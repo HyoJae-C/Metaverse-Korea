@@ -18,10 +18,10 @@ const l = hc.landmarks.find((q) => q.type === 'hyeonchung');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
 await useFakeRealtime(ctx, 'hyeonchungwon');
-// DAY=1: the middle of a game day (cycles of 4 h from 7:00 UTC: core/show-clock.js).
-// DAY=150: that minute of the cycle instead (150: night).
+// DAY=1: the middle of a game day (cycles of 4 h from 6:40 UTC: core/show-clock.js).
+// DAY=220: that minute of the cycle instead (night).
 if (process.env.DAY) await ctx.addInitScript((min) => {
-  const CYC = 240 * 60000, O = 7 * 3600000, RD = Date, off = Math.floor((RD.now() - O) / CYC) * CYC + O + min * 60000 - RD.now();
+  const CYC = 240 * 60000, O = 400 * 60000, RD = Date, off = Math.floor((RD.now() - O) / CYC) * CYC + O + min * 60000 - RD.now();
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 }, +process.env.DAY > 1 ? +process.env.DAY : 115);

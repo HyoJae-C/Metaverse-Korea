@@ -19,7 +19,7 @@ const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, de
 await useFakeRealtime(ctx, 'gangnam');
 // The 4-hour day: 115 min in is midday, 210 min in is night.
 await ctx.addInitScript((min) => {
-  const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + min * 60000 - now, RD = Date;
+  const CYC = 240 * 60000, O = 400 * 60000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + min * 60000 - now, RD = Date;
   class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } }
   window.Date = FD;
 }, process.env.NIGHT ? 210 : 115);
