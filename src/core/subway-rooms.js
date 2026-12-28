@@ -59,8 +59,7 @@ export function buildStation(store, ROOM) {
     const spine = -14.25, zs = feet.map((f) => f.z).concat(0), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (const f of feet) { tactile('dots', 0.5, f.w, f.x, f.z); tactile('bars', spine - 0.25 - (f.x + 0.25), 0.5, (spine + f.x) / 2, f.z); }
     tactile('bars', 0.5, z1 - z0 + 0.5, spine, (z0 + z1) / 2, true);
-    tactile('bars', GATE_X - 1.6 - (spine + 0.25), 0.5, (GATE_X - 1.6 + spine + 0.25) / 2, 0);
-    for (const e of [-1, 1]) tactile('dots', 0.5, 1.0, GATE_X + e * 1.35, 0);
+    tactile('bars', GATE_X - 1.55 - (spine + 0.25), 0.5, (GATE_X - 1.55 + spine + 0.25) / 2, 0);
   }
   // Ceiling: white panels with rows of long lights. It faces down, so a
   // camera above it still sees in.
@@ -178,30 +177,54 @@ export function buildStation(store, ROOM) {
   const sep = (a, b) => (b ? `${a} · ${b}` : a); // (a station may have no line name)
   sign(signTexture(sep(`${name.ko || ''}역`, lineName.ko), sep(`${name.en || ''} Station`, lineName.en), { line, w: 768, h: 128 }), 6, 1, -w / 2 + 0.02, 2.9, 0, Math.PI / 2);
 
-  // Gates: waist-high cabinets across the hall; each lane has red flaps. You
-  // pay at the gate (an action) and are walked through.
-  let prev = -DOOR_Z;
-  for (const lz of [...GATE_LANES, DOOR_Z + 0.45]) {
-    const z0 = prev, z1 = lz - 0.45;
-    if (z1 > z0) {
-      const lane = z1 - z0 < 1, gl = lane ? 1.5 : 0.12; // a gate's cabinet, or the fence to the wall
-      box(gl, lane ? 0.92 : 1.0, z1 - z0, GATE_X, lane ? 0.46 : 0.5, (z0 + z1) / 2, lane ? '#c9ced6' : steelM);
-      box(gl, 0.05, z1 - z0, GATE_X, lane ? 0.945 : 1.02, (z0 + z1) / 2, '#30343b');
-      if (lane) for (const e of [-1, 1]) {
-        box(0.34, 0.03, 0.26, GATE_X + e * 0.5, 0.985, (z0 + z1) / 2, new THREE.MeshBasicMaterial({ color: '#2f7fe0' })); // card reader
-        box(0.2, 0.012, 0.14, GATE_X + e * 0.5, 1.005, (z0 + z1) / 2, new THREE.MeshBasicMaterial({ color: '#eaf4ff' }));
-        box(0.02, 0.62, z1 - z0 - 0.12, GATE_X + e * 0.76, 0.5, (z0 + z1) / 2, '#4a515c');
+  // Gates (after a photo from Yozi, 2026-12-28): steel cabinets with sloped
+  // ends, a dark card reader on top, a black screen with a green arrow to the
+  // lane and an ad under it on the front, and a turnstile's bars across each
+  // lane. You pay at the gate (an action) and are walked through.
+  {
+    const CAB = 0.6, half = CAB / 2, steelC = mat('#c9c6c2');
+    const prof = new THREE.Shape([[-0.78, 0], [0.78, 0], [0.78, 0.84], [0.72, 0.88], [0.5, 1.0], [-0.5, 1.0], [-0.72, 0.88], [-0.78, 0.84]].map(([u, v]) => new THREE.Vector2(u, v)));
+    const cabGeo = new THREE.ExtrudeGeometry(prof, { depth: CAB, bevelEnabled: false }).translate(0, 0, -half);
+    const front = gateFrontTexture(), off = gateFrontTexture(false);
+    // One cabinet on each side of every lane.
+    const cabs = [GATE_LANES[0] - 0.75, ...GATE_LANES.map((lz) => lz + 0.75)];
+    cabs.forEach((cz, k) => {
+      const o = new THREE.Mesh(cabGeo, steelC);
+      o.position.set(GATE_X, 0, cz);
+      scene.add(o);
+      box(1.0, 0.012, CAB - 0.06, GATE_X, 1.005, cz, '#d8d5d1');
+      for (const e of [-1, 1]) {
+        box(0.36, 0.05, 0.36, GATE_X + e * 0.27, 1.03, cz, '#4b4e55'); // card reader
+        box(0.24, 0.012, 0.24, GATE_X + e * 0.27, 1.06, cz, '#6d727b');
+        // The screen belongs to the lane on your left as you come up to it
+        // (the reader is at your right hand); the one past the last lane is dark.
+        const lane = e < 0 ? k > 0 : k < cabs.length - 1;
+        sign(lane ? front : off, 0.36, 0.72, GATE_X + e * 0.785, 0.45, cz, e * Math.PI / 2);
       }
-      block(GATE_X - gl / 2 - 0.05, z0, GATE_X + gl / 2 + 0.05, z1);
+      block(GATE_X - 0.83, cz - half, GATE_X + 0.83, cz + half);
+    });
+    // Steel fences from the outer cabinets to the walls by the tracks.
+    for (const e of [-1, 1]) {
+      const z0 = (e < 0 ? cabs[0] : cabs[cabs.length - 1]) + e * half, len = DOOR_Z - Math.abs(z0), mid = z0 + e * len / 2;
+      for (const y of [0.12, 1.0]) box(0.05, 0.05, len, GATE_X, y, mid, '#9aa1ab');
+      for (let q = 0; q <= 4; q++) box(0.05, 1.0, 0.05, GATE_X, 0.5, z0 + e * (len * q) / 4, '#9aa1ab');
+      box(0.02, 0.8, len, GATE_X, 0.56, mid, glass(0.3));
+      block(GATE_X - 0.1, Math.min(z0, z0 + e * len), GATE_X + 0.1, Math.max(z0, z0 + e * len));
     }
-    prev = lz + 0.45;
-  }
-  const gateArrow = gateArrowTexture();
-  for (const lz of GATE_LANES) {
-    sign(gateArrow, 0.3, 0.3, GATE_X - 0.775, 0.62, lz + 0.75, -Math.PI / 2); // (on the cabinet to your right)
-    sign(gateArrow, 0.3, 0.3, GATE_X + 0.775, 0.62, lz - 0.75, Math.PI / 2);
-    for (const s of [-1, 1]) box(0.06, 0.5, 0.32, GATE_X, 0.75, lz + s * 0.27, '#d0453a'); // flaps
-    block(GATE_X - 0.1, lz - 0.45, GATE_X + 0.1, lz + 0.45);
+    for (const lz of GATE_LANES) {
+      // The turnstile on the right-hand cabinet: one bar across, two hanging back.
+      const hub = lz + 0.45;
+      box(0.2, 0.2, 0.06, GATE_X, 0.74, hub - 0.03, '#8b8f96');
+      for (const [ang, tilt] of [[0, 0], [2.2, 0.5], [-2.2, 0.5]]) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, ang ? 0.42 : 0.74, 8).translate(0, ang ? -0.21 : -0.37, 0), mat('#d5d8dc'));
+        arm.rotation.order = 'ZXY';
+        arm.rotation.set(ang ? tilt : Math.PI / 2, 0, ang ? ang * 0.35 : 0);
+        arm.position.set(GATE_X, 0.76, hub - 0.05);
+        scene.add(arm);
+      }
+      for (const e of [-1, 1]) tactile('dots', 0.5, 0.5, GATE_X + e * 1.3, lz);
+      block(GATE_X - 0.1, lz - 0.45, GATE_X + 0.1, lz + 0.45);
+    }
   }
 
   // Up-stairs to the street along the concourse walls, with daylight at the top.
@@ -578,10 +601,23 @@ function kioskTexture() {
   g.fillStyle = '#2b3038'; g.beginPath(); g.roundRect(110, 360, 164, 70, 10); g.fill();
   return texture(c);
 }
-function gateArrowTexture() {
-  const [c, g] = canvas(64, 64);
-  g.fillStyle = '#10241a'; g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#4be08a';
-  g.beginPath(); for (const [x, y] of [[32, 8], [54, 32], [40, 32], [40, 56], [24, 56], [24, 32], [10, 32]]) g.lineTo(x, y); g.closePath(); g.fill();
+// The front of a gate: a black LED screen (a green arrow to the lane, or
+// dark) and an ad for the game under it.
+function gateFrontTexture(on = true) {
+  const [c, g] = canvas(180, 360);
+  g.fillStyle = '#0d1210'; g.fillRect(0, 0, 180, 360);
+  if (on) {
+    // Pointing down and to the left, in dots.
+    const seg = (x0, y0, x1, y1) => { for (let k = 0; k <= 12; k++) for (const q of [-5, 5]) { g.beginPath(); g.arc(x0 + (x1 - x0) * k / 12 + q, y0 + (y1 - y0) * k / 12, 4.4, 0, Math.PI * 2); g.fill(); } };
+    g.fillStyle = '#4dff74'; g.shadowColor = '#22ff55'; g.shadowBlur = 14;
+    seg(134, 46, 50, 122); seg(50, 122, 50, 66); seg(50, 122, 112, 122);
+    g.shadowBlur = 0;
+  }
+  g.fillStyle = '#16181d'; g.fillRect(8, 176, 164, 176);
+  g.fillStyle = '#ffd52e'; g.fillRect(8, 176, 164, 38); g.fillRect(8, 318, 164, 34);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#16181d'; g.font = '900 25px system-ui, sans-serif'; g.fillText('모두서울', 90, 196, 150);
+  g.font = '800 17px system-ui, sans-serif'; g.fillText('MODU SEOUL', 90, 336, 150);
+  g.fillStyle = '#ffd52e'; g.font = '900 42px system-ui, sans-serif'; g.fillText('서울', 90, 246, 150); g.fillText('여행', 90, 291, 150);
   return texture(c);
 }
