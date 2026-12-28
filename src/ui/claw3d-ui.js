@@ -122,7 +122,7 @@ export class Claw3dUI {
     // Timing presses count the moment the finger lands. Paying waits for the
     // click: the game asks "spend it?" first and then plays that click again.
     let done = false;
-    this.big.onpointerdown = (e) => { e.preventDefault(); done = !this._paying(); if (done) this.push(); };
+    this.big.onpointerdown = (e) => { e.preventDefault(); done = !this._paying(); if (done) this.push(e.timeStamp); };
     this.big.onclick = (e) => { if (e.isTrusted && e.detail && done) { done = false; return; } this.push(); };
     const bar = el('div', 'cw-bar'); bar.append(this.pad, this.sideBtn, this.big);
     this.card = el('div', 'cw-card'); this.card.hidden = true;
@@ -158,7 +158,7 @@ export class Claw3dUI {
     if (KEYS[e.code]) { if (down) this.keys.add(e.code); else this.keys.delete(e.code); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.code !== 'Tab') e.stopImmediatePropagation();
     if (!down || e.repeat) return;
-    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); this.push(); }
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); this.push(e.timeStamp); }
     if (e.code === 'KeyV') this.turn();
     if (e.code === 'Escape') { if (!this.card.hidden) this._shut(); else if (this.onClose) this.close(); }
   };
