@@ -967,12 +967,12 @@ const nav = createNavWindow((b) => {
 }, bounds);
 const routePlanner = createRoutePlanner(nav, roadGraph);
 function planRoute(ax, az, bx, bz) {
-  const poly = routePlanner.plan(ax, az, bx, bz);
+  const poly = interior?.forest ? interior.forest.route(ax, az, bx, bz) : routePlanner.plan(ax, az, bx, bz);
   if (poly.length < 2) poly.push([bx, bz]);
   return poly;
 }
 const routeLine = new RouteLine(scene);
-routeLine.groundY = (x, z) => yardY(map.landmarks, x, z);
+routeLine.groundY = (x, z) => (interior?.forest ? interior.floorAt(x, z) + 0.16 : yardY(map.landmarks, x, z)); // (in Seoul Forest: over its boardwalks)
 // Itaewon's Gyeongnidan-gil is on a hill (district meta "hill"): how high the
 // ground is there (core/hill-ground.js). Its slope, streets and neighbours
 // load when you first come near (game/gyeongnidan-near.js).
@@ -3352,6 +3352,7 @@ function enterStore(item, walkIn = null) {
   shop.enterStore(store);
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
+  { const goal = built.forest && todayPeople?.roomGoal(); if (goal) setGuide(goal); } // (a favour in Seoul Forest: the way goes on from the gate)
   if (built.clerk && !built.clerkNpc) {
     built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
@@ -3863,7 +3864,7 @@ function leaveStore(walkOut = false) {
   document.body.classList.remove('in-store', 'in-show');
   shop.leaveStore();
   interior = null;
-  if (guide) $('guide').hidden = false;
+  if (guide?.room) clearGuide(); else if (guide) $('guide').hidden = false;
   if (!openPark || !onStreetRoom()) joinRoom(roomId, scene, { x: me.root.position.x, z: me.root.position.z }); // (out of an open park: already there)
 }
 
@@ -4299,9 +4300,11 @@ function setGuide(g) {
   afterSubway = g?.next || null;
   if (onboard >= 2) $('info-hint').hidden = true; // a way is chosen: the info centre card would cover the guide bar
   routePoly = null; // plan a new route
-  $('guide').hidden = mode !== 'street';
+  $('guide').hidden = !guideHere();
   routeTimer = 0; // draw the route on the next frame (the camera stays as it is: the line shows the way)
 }
+// (a guide with `room` leads to something inside Seoul Forest's room, any other along the streets)
+const guideHere = () => !!guide && (guide.room ? !!interior?.forest : mode === 'street');
 function clearGuide() {
   guide = null;
   routePoly = null;
@@ -4337,7 +4340,8 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     };
   },
   onGuide: (g) => {
-    if (mode === 'store') leaveStore();
+    if (interior?.forest?.items.some((l) => l.x === g.x && l.z === g.z)) g = { ...g, room: true }; // (it is in here)
+    else if (mode === 'store') leaveStore();
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
@@ -7449,7 +7453,7 @@ function askStoryLevel() {
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a person who can't be finished: the operator's error list)
-  landmark: (type) => (mode === 'store' && interior?.forest?.items.find((l) => (l.mark || l.type) === type)) || map.landmarks.find((l) => l.inside?.includes(type)) || map.landmarks.find((l) => l.type === type), placeData: (id) => map.quarterPlaces?.find((p) => p.id === id)?.data, groundY: (x, z) => streetY(x, z), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
+  landmark: (type) => (mode === 'store' && interior?.forest?.items.find((l) => (l.mark || l.type) === type)) || map.landmarks.find((l) => l.inside?.includes(type)) || map.landmarks.find((l) => l.type === type), roomHas: (l) => !!interior?.forest?.items.includes(l), roomStamp: (id) => (interior?.forest?.stamp.id === id ? interior.forest.stamp : null), placeData: (id) => map.quarterPlaces?.find((p) => p.id === id)?.data, groundY: (x, z) => streetY(x, z), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
@@ -8170,7 +8174,8 @@ function updateAction(p, tSec) {
 onLanguageChange(() => { action = STALE; });
 
 function updateGuide(p, dt) {
-  if (!guide || mode !== 'street') return;
+  if (!guideHere()) return;
+  if (routeLine.mesh.parent !== activeScene) activeScene.add(routeLine.mesh);
   // A person walks around: follow where they are now, and when we get
   // close they stop and wait for us.
   if (guide.kind === 'npc') {
@@ -8198,7 +8203,7 @@ function updateGuide(p, dt) {
     for (let i = 1; i < poly.length; i++) routeLen += Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]);
   }
   // Arrived: close by, and not just on the other side of a wall.
-  if (dist < (guide.kind === 'npc' ? 2.5 : 6) && routeLen < 10) {
+  if (dist < (guide.kind === 'npc' ? 2.5 : guide.room ? 12 : 6) && routeLen < (guide.room ? 15 : 10)) { // (in the room: beside it, a pen or a pond can't be walked into)
     shop.toast(t('guide.arrived', { label: guide.label }));
     clearGuide();
     return;
@@ -8438,17 +8443,17 @@ renderer.setAnimationLoop((now) => {
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw), rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw);
     boatTaxi.walk((fx * my + rx * mx) * speed * dt, (fz * my + rz * mx) * speed * dt);
     speed01 = THREE.MathUtils.lerp(speed01, Math.min(1, speed / STORE_RUN), Math.min(1, dt * 10));
-  } else if (autoWalk && routePoly?.length > 1 && mode === 'street' && !seated && !seoulDal.busy && !boatTaxi.busy && riding !== 3) {
+  } else if (autoWalk && routePoly?.length > 1 && guideHere() && !seated && !seoulDal.busy && !boatTaxi.busy && riding !== 3) {
     // Head for the route point about 2.5 m ahead (pure pursuit), on foot or by bike.
     const [tx, tz] = pointAhead(routePoly, p.x, p.z, 2.5);
     const ddx = tx - p.x, ddz = tz - p.z, dl = Math.hypot(ddx, ddz) || 1;
     const running = updateStamina(dt, input.run && !riding && !steadyWalk && !quiet, true);
-    const speed = (riding ? rideSpeed() : (running ? RUN : steady ? STEADY : WALK) * gymLog.boost) * wxSpeed() * snowman.speed * bukhan.pace(p);
+    const speed = (riding ? rideSpeed() : (interior ? (running ? STORE_RUN : STORE_WALK) : running ? RUN : steady ? STEADY : WALK) * gymLog.boost) * wxSpeed() * snowman.speed * (interior ? 1 : bukhan.pace(p)), k = interior ? 1 : PACE_K;
     // Stuck on a wall corner? Side-step for a moment, then try again.
     let ux = ddx / dl, uz = ddz / dl;
     if (autoSide.t > 0) { autoSide.t -= dt; [ux, uz] = [ux * 0.3 - uz * autoSide.dir, uz * 0.3 + ux * autoSide.dir]; }
-    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * PACE_K * dt, uz * speed * PACE_K * dt, myR());
-    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * PACE_K * dt * 0.3;
+    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * k * dt, uz * speed * k * dt, myR());
+    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * k * dt * 0.3;
     autoSide.stuck = progressed ? 0 : autoSide.stuck + dt;
     if (autoSide.stuck > 0.5) { autoSide.stuck = 0; autoSide.t = 0.7; autoSide.dir = -autoSide.dir || 1; routePoly = null; routeTimer = 0; }
     p.x = nx; p.z = nz;
@@ -8549,7 +8554,7 @@ renderer.setAnimationLoop((now) => {
     }
     updateGuide(p, dt);
     net.update?.(p.x, p.z); // switch area cells as we walk
-  }
+  } else if (interior?.forest) updateGuide(p, dt);
   routeLine.update(dt);
   updateCarry();
   decorGame.tick(dt); // (fish in a tank at home)

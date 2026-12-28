@@ -1532,6 +1532,12 @@ night are the street's.
   rental (`src/core/tandem-rental.js`, `src/game/tandem-rental.js`): 3,000
   won for the first minutes, then by the minute; the bike goes back when you
   get off or leave the park.
+- **The guide goes on inside**: a favour that asks to see something in the
+  park (`to: { mark }`, or its stamp) leads to the main gate on the street, and
+  once you are in, on to the thing itself, auto-walk too (`roomGoal` in
+  `game/today-people.js`, a guide with `room` in main.js, the room's own
+  walking grid). It counts only inside, never from the gate.
+  `ONLY=p-pond,p-roses node tests/e2e/place-people.mjs` plays two of them.
 - `tests/seoul-forest-lid.test.mjs` checks the wood, the gates and the room;
   `tests/e2e/seoul-forest.mjs` goes in and out by every gate, visits the
   galleries, rents the tandem and checks how heavy it all is (`PART=gates`,

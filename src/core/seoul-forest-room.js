@@ -12,11 +12,12 @@ import { canvasTex } from './three-kit.js';
 import { createPlanting, skyDome, paving, grass, rnd } from './garden-kit.js';
 import { buildLandmarks } from './landmarks.js';
 import { hillY } from './park-art.js';
+import { NavGrid } from './nav-grid.js';
 import { makeBooth } from './tandem-booth.js';
 import { RACERS, STRIP, makeRacers } from './seoul-forest-racers.js';
 import { WALKS as REAL, LAND, LAKE, WETLAND, ECO_POND } from '../data/seoul-forest-plan.js';
 import { GATES, inPoly as inside, segDist as segD, edgeDist as edgeD } from './seoul-forest-lid.js';
-import { BOOTH, CLEAR, DECKS, GALLERIES, HILL, ITEMS, buildForestPlaces, deckRails } from './seoul-forest-places.js';
+import { BOOTH, CLEAR, DECKS, GALLERIES, HILL, ITEMS, STAMP, buildForestPlaces, deckRails } from './seoul-forest-places.js';
 
 // The plaza's axis: from the Mirror Pond's middle (t = 0) out to the main gate
 // (t = 36); v is across it, to the south.
@@ -199,9 +200,12 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
 
   const night = (k) => { glow.emissiveIntensity = k * 1.6; pool.visible = k > 0.05; pool.material.opacity = k; };
   const people = [[17, -3.6, 0.4], [9.4, 3, -1.2], [-9.6, 1.8, 1.9]].map(([t, v, ry]) => { const [x, z] = at(t, v); return { x, z, ry }; }).concat([[-356, 2, 2.6], [-340, -14, -1.5], [-389.6, 9.4, 0.6], [-471, 41.6, -2.4], [-333.6, 33, 1.1], [-371, 73, 2.9], [-360.4, -47.4, 1.3]].map(([x, z, ry]) => ({ x, z, ry })));
+  // The way from one place to another in here, along the walks where it can (the guide's line, main.js).
+  let grid = null;
+  const route = (ax, az, bx, bz) => (grid ||= new NavGrid(colliders.map((q) => q.p), WALKS.map(([w, ...c]) => ({ w, p: c.flatMap((v, i) => (i % 2 ? [] : [[v, c[i + 1]]])) })), { minX: -552, minZ: -184, maxX: -258, maxZ: 182 }, { r: 0.5 })).route(ax, az, bx, bz) || [[ax, az], [bx, bz]];
   return {
     scene, products: [], colliders, seats, clerk: null, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: { ...GATES[0] }, noExit: false,
-    gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH }, tandem: true,
+    gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH, stamp: { id: 'seoul-forest', x: STAMP.at[0], z: STAMP.at[1] }, route }, tandem: true,
     lawns: [{ x0: -369, x1: -346.5, z0: -20, z1: 3 }], floorAt: (x, z) => hillY([HILL], x, z),
     openSky: { hemi, sun, ambient, dome, night, near: 45, far: FAR + 30, at: (p) => cull(p.x, p.z) },
     animate: (dt) => { animate(dt); art.userData.tick(T); }, plantStats: { ...stats, woods: woods.length, edge: edge.length, metas: trunks.length - woods.length },
