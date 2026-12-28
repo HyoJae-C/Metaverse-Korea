@@ -126,6 +126,7 @@ export const PT = {
   "sauna.towelBack": "🐑 Passou um dia, então o jjimjilbang pegou de volta a toalha de ovelha.",
   "emblem.open": "Decorar meu crachá",
   "game.karaoke": "Cantar (jogo de ritmo)",
+  "game.sing": "Cantar (com meu microfone)",
   "game.photo": "Tirar fotos de quatro poses",
   "game.photo1": "Tirar um retrato grande",
   "game.photobw": "Tirar fotos em preto e branco",

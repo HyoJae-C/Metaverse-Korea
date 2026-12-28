@@ -126,6 +126,7 @@ export const ZH = {
   "sauna.towelBack": "🐑 过了一天，羊角毛巾已被汗蒸房收回。",
   "emblem.open": "装饰名牌",
   "game.karaoke": "唱歌（节奏游戏）",
+  "game.sing": "唱歌（用我的麦克风）",
   "game.photo": "拍四格照",
   "game.photo1": "拍一张大照片",
   "game.photobw": "拍黑白照",

@@ -122,6 +122,7 @@ export const ES = {
   'sauna.ice': 'Entrar a la sala de hielo',
   'emblem.open': 'Decorar mi etiqueta de nombre',
   'game.karaoke': 'Cantar (juego de ritmo)',
+  "game.sing": "Cantar (con mi micro)",
   'game.photo': 'Hacer fotos de cuatro',
   'game.photo1': 'Hacer un retrato grande',
   'game.photobw': 'Hacer fotos en blanco y negro',

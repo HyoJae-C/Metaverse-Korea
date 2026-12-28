@@ -3446,7 +3446,7 @@ function enterStore(item, walkIn = null) {
   // DDP Hall: visitors already standing round, looking at the design pieces.
   if (built.stations?.visitors && !built.visitorNpcs) {
     built.visitorNpcs = built.stations.visitors.map((s) => {
-      const o = makeNpc($('labels'), '');
+      const o = makeNpc($('labels'), '', s.look && { ...randomLook(), ...s.look });
       o.tag.style.visibility = 'hidden';
       o.ch.root.position.set(s.x, 0, s.z);
       o.ch.root.rotation.y = s.ry;
@@ -3461,7 +3461,7 @@ function enterStore(item, walkIn = null) {
   if (built.stations?.patrons && !built.patronNpcs) {
     built.scene.updateMatrixWorld();
     built.patronNpcs = built.stations.patrons.map((s) => {
-      const o = makeNpc($('labels'), '', s.glow ? { ...randomLook(), glow: Date.now() + 3 * 864e5 } : undefined); // (glow: the skin clinic's customer, core/glow.js)
+      const o = makeNpc($('labels'), '', s.glow ? { ...randomLook(), glow: Date.now() + 3 * 864e5 } : s.look && { ...randomLook(), ...s.look }); // (glow: the skin clinic's customer, core/glow.js)
       o.tag.style.visibility = 'hidden'; // (speech bubbles still show)
       const f = s.sit ? seatFit(built.scene, s) : null;
       o.ch.root.position.set(f?.x ?? s.x, f?.y ?? (s.y || 0), f?.z ?? s.z); // (y: up in the stands at Modu Ballpark)
@@ -3814,7 +3814,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui, cameraKit.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui, cameraKit.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -4721,7 +4721,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, sizeVote, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, sizeVote, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -5250,6 +5250,13 @@ const karaokeUi = lazyPanel(() => import('./ui/karaoke-ui.js').then(({ KaraokeUI
   onMedal: (medal, coins) => { if (coins) shop.toast(t('grill.medalToast', { coins })); me.play(medal ? 'cheer' : 'wave'); },
 })));
 let karaokeMusic = false;
+// Star Coin Noraebang: singing with a microphone. (game/noraebang.js)
+const noraebang = lazyPanel(() => import('./game/noraebang.js').then(({ createNoraebang }) => createNoraebang({
+  room: () => interior, me, others: () => others.players.values(), lowSpec, noMic: () => karaokeUi.show(),
+  onStart: () => { karaokeMusic = music.on; if (music.on) { music.setOn(false); applyMusicBtn(); } },
+  onEnd: () => { if (karaokeMusic && !music.on) { music.setOn(true); applyMusicBtn(); } karaokeMusic = false; },
+  onScore: (n) => { net.sendEmote(karaokeMsg(n)); missionEvent('sing', null, { score: n }); me.play('cheer'); },
+})));
 // Curve Runway (DDP, ui/runway-ui.js): while the show is on, the movement
 // loop walks the character down the runway and back (runwayStep), the
 // camera watching from the photographers' end; the poses play here.
@@ -7950,7 +7957,8 @@ function updateAction(p, tSec) {
     } else if (liveStage.action(p)) {
       next = liveStage.action(p);
     } else if (nearStation(p, 'karaoke')) {
-      next = { key: 'karaoke', label: '🎤 ' + t('game.karaoke'), run: () => karaokeUi.show() };
+      const { booth } = interior.stations.karaoke.reduce((a, b) => (Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(p.x - a.x, p.z - a.z) ? b : a));
+      next = booth == null ? { key: 'karaoke', label: '🎤 ' + t('game.karaoke'), run: () => karaokeUi.show() } : { key: 'noraebang', label: '🎤 ' + t('game.sing'), run: () => noraebang.show(booth) };
     } else if (nearStation(p, 'photo', 2.2)) {
       const kind = interior.store.workshop;
       next = { key: 'photo', label: '📸 ' + t(kind === 'photo1' ? 'game.photo1' : kind === 'photobw' ? 'game.photobw' : 'game.photo'), run: () => photoUi.show(kind) };
@@ -8522,6 +8530,7 @@ renderer.setAnimationLoop((now) => {
 
   cameraKit.update(); // (a viewfinder's zoom)
   firstPerson.update(p, !!seated); // (in your eyes, when on)
+  if (noraebang.open) noraebang.camera(camera);
   seoulDal.camera(camera); // (in Seoul Dal's gondola, in the air: the view out)
   boardGames.camera(dt); // (a card game at a café table: in your eyes at your chair)
   grillTable.camera(dt); // (grilling: looking down over the table)
@@ -8989,7 +8998,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     choices: () => action?.opts?.map((o) => o.label) || null,
     clerkAt: () => { const c = parkClerk(); return c ? [c.ch.root.position.x, c.ch.root.position.z] : null; },
     productsAt: () => (hanPark() || interior)?.products?.map((pr) => [pr.pos.x, pr.pos.z]) ?? null,
-    act: () => action?.run(), clawSpots: () => interior?.stations?.claw,
+    act: () => action?.run(), clawSpots: () => interior?.stations?.claw, noraebang: () => noraebang,
     pick: (i) => (action?.opts ? action.opts[i] : action)?.run(),
     room: () => ({ mode, id: interior?.store?.id ?? null, front: interior?.front?.store?.id ?? null }),
     tags: () => [...others.players.values()].map((q) => q.tag?.style.display !== 'none'), // (other players' name tags on screen)
