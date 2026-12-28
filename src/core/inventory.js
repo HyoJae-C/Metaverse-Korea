@@ -2,6 +2,7 @@
 // Later items will come from the shop or an account service; for testing,
 // the developer master code (typed in chat) adds every item.
 
+import { PLUSHIES } from './plushies.js';
 import { WEARABLES } from '../data/wearables.js';
 import { LAMP_IDS, SHOP_FURNITURE_IDS, TANK_IDS, PLANT_IDS, BOARD_SET_IDS } from './furniture.js';
 import { FINISHES } from './home-finish.js';
@@ -54,6 +55,13 @@ const PLUSH_DESC = {
   ko: '인형뽑기 경품이에요. 내 집에서 "꾸미기"를 누르고 골라서 놓을 수 있어요.',
   ja: 'クレーンゲームの景品。家の「模様替え」で置けます。',
   zh: '抓娃娃机的奖品。在家里点“装饰”就能摆放。',
+  es: 'Un premio de la máquina de gancho. Ponlo en tu casa: Decorar y elígelo.',
+  fr: 'Un prix de la machine à pince. Place-le chez toi avec Décorer.',
+  pt: 'Um prêmio da máquina de garra. Coloque em casa: Decorar e escolha.',
+  id: 'Hadiah dari mesin capit. Pajang di rumah: Dekorasi, lalu pilih.',
+  th: 'รางวัลจากตู้คีบตุ๊กตา นำไปวางที่บ้านได้ด้วยการตกแต่ง',
+  vi: 'Quà từ máy gắp thú. Đặt ở nhà: Trang trí rồi chọn nó.',
+  ar: 'جائزة من آلة المخلب. ضعها في منزلك: التزيين ثم اخترها.',
 };
 const LAMP_DESC = {
   en: 'A lamp from the lighting shops on Cheonggyecheon-ro. Put it in your home: Decorate at home, then pick it.',
@@ -130,11 +138,7 @@ const XMAS_DESC = {
   },
 };
 const xmasDecor = () => Object.fromEntries(XMAS_ITEMS.map(([id, emoji, name, piece]) => [id, { emoji, name, desc: XMAS_DESC[piece ? 'piece' : 'deco'], secs: XMAS_SECS, xmas: true, ...(piece ? { furniture: true } : { treeDeco: true }) }]));
-function plushies(defs) {
-  const out = {};
-  for (const [id, [emoji, name]] of Object.entries(defs)) out[id] = { emoji, name, desc: PLUSH_DESC, plush: true };
-  return out;
-}
+const plushies = () => Object.fromEntries(Object.entries(PLUSHIES).map(([id, p]) => [id, { emoji: p.emoji, name: p.name, desc: PLUSH_DESC, plush: true }]));
 
 const LEVEL_HOME_DESC = {
   en: 'A level reward: only levelling up gives it. Put it in your home: Decorate, then pick it. It can\'t be sold or given.',
@@ -334,13 +338,8 @@ export const ITEMS = {
   // Level rewards for your home (core/level-rewards.js): given by the server's
   // record of the pick (supabase/167), never sold.
   ...Object.fromEntries(REWARD_PIECES.map((p) => [p.id, { emoji: p.emoji, furniture: true, reward: true, name: p.name, desc: LEVEL_HOME_DESC }])),
-  // Claw machine prizes (core/claw-game.js).
-  ...plushies({
-    'plush-simurugi': ['😑', { en: 'Simurugi plush', ko: '시무룩이 인형', ja: 'シムルギのぬいぐるみ', zh: '闷闷鬼玩偶' }],
-    'plush-mongle': ['☁️', { en: 'Mongle plush', ko: '몽글이 인형', ja: 'モングルのぬいぐるみ', zh: '云朵羊玩偶' }],
-    'plush-bear': ['🧸', { en: 'Teddy bear', ko: '곰돌이 인형', ja: 'くまのぬいぐるみ', zh: '泰迪熊' }],
-    'plush-mandu': ['🥟', { en: 'Mandu plush', ko: '만두 인형', ja: 'マンドゥのぬいぐるみ', zh: '饺子玩偶' }],
-  }),
+  // Claw and ten-second machine prizes (core/plushies.js).
+  ...plushies(),
   // The balloon booth's gold medal prize (core/arcade.js GALLERY_GOLD_PRIZE).
   'plush-bear-small': {
     emoji: '🧸', plush: true,
@@ -412,7 +411,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
 const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
-export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp) && !ONE_ONLY.has(id);
+export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp || PLUSHIES[id]) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 
 export class Inventory {

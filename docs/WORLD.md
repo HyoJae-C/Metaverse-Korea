@@ -1550,6 +1550,8 @@ night are the street's.
   once you are in, on to the thing itself, auto-walk too (`roomGoal` in
   `game/today-people.js`, a guide with `room` in main.js, the room's own
   walking grid). It counts only inside, never from the gate.
+  Whoever asked waits in there too, beside it, and pays there (`room` in
+  `core/first-steps.js` PLACES, `spotIn` in `core/today-people.js`).
   `ONLY=p-pond,p-roses node tests/e2e/place-people.mjs` plays two of them.
 - `tests/seoul-forest-lid.test.mjs` checks the wood, the gates and the room;
   `tests/e2e/seoul-forest.mjs` goes in and out by every gate, visits the

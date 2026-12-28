@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeBuildings, makeFlatPolys, makeRibbons, pineCrown, COLORS } from '../core/world.js';
 import { pointInPoly } from '../core/collision.js';
-import { bareCrown } from '../core/bare-tree.js';
+import { bareTree } from '../core/bare-tree.js';
 import { BARE, leafHash } from '../core/season.js';
 import { STOREY_M, TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
@@ -70,10 +70,11 @@ export function treeKinds() {
     for (let i = 0; i < n; i++) c.toArray(a, i * 3);
     return g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   };
+  const barkOn = (g) => paint(g, 0x8a705a);
   const trunk = (h) => paint(new THREE.CylinderGeometry(0.15 * TRUNK_K, 0.21 * TRUNK_K, h, 5, 1, true).translate(0, h / 2, 0), 0xa47a55);
   return [
     mergeGeometries([trunk(1.2), paint(pineCrown(), 0x5f9e5a)]).scale(0.42, 0.42, 0.42),
-    mergeGeometries([trunk(1.6), paint(BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), BARE ? 0x9a7a5e : 0x8fcf7a)]).scale(0.54, 0.54, 0.54),
+    BARE ? barkOn(bareTree('round', true)).scale(0.54, 0.54, 0.54) : mergeGeometries([trunk(1.6), paint(new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), 0x8fcf7a)]).scale(0.54, 0.54, 0.54),
   ];
 }
 
