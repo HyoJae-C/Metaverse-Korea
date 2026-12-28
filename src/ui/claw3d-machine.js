@@ -67,8 +67,10 @@ export function buildMachine(scene, low, { count = false } = {}) {
   add([boxAt(bw - cw - 0.45, 3.1, bd, cw / 2 + 0.225, -1.65, 0), boxAt(cw + 0.45, 3.1, bd - cd - 0.45, -bw / 2 + (cw + 0.45) / 2, -1.65, -(cd + 0.45) / 2), boxAt(bw, 2.4, bd, 0, -4.4, 0),
     boxAt(cw + 0.45, 0.75, 0.4, -bw / 2 + (cw + 0.45) / 2, -0.475, bd / 2 - 0.2), boxAt(0.4, 3.1, cd + 0.45, -bw / 2 + 0.2, -1.65, bd / 2 - (cd + 0.45) / 2)], pink);
   add([-1, 1].flatMap((x) => [-1, 1].map((z) => boxAt(0.4, H + 0.7, 0.4, x * (W / 2 + 0.24), H / 2, z * (D / 2 + 0.24)))), yellow, true);
-  add([boxAt(bw + 0.2, 0.5, bd + 0.2, 0, H + 0.6, 0)], pink);
-  add(boxAt(bw + 0.24, 0.16, bd + 0.24, 0, H + 0.3, 0), yellow);
+  // (the roof and the sign fade away when you look in from above)
+  const lid = [], over = (geo, m) => { const o = add(geo, Object.assign(m.clone(), { transparent: true })); o.renderOrder = 6; lid.push(o); };
+  over(boxAt(bw + 0.2, 0.5, bd + 0.2, 0, H + 0.6, 0), pink);
+  over(boxAt(bw + 0.24, 0.16, bd + 0.24, 0, H + 0.3, 0), yellow);
   add([boxAt(bw + 0.1, 0.12, 0.1, 0, 0, bd / 2), boxAt(0.1, 0.12, bd, bw / 2, 0, 0), boxAt(0.1, 0.12, bd, -bw / 2, 0, 0)], yellow);
   const name = count ? '10초 뽑기' : '인형뽑기';
   const sign = paint(1024, 300, (c, w, h) => {
@@ -80,8 +82,8 @@ export function buildMachine(scene, low, { count = false } = {}) {
     c.lineWidth = 16; c.strokeStyle = '#ffffff'; c.strokeText(name, w / 2, h / 2 + 8);
     c.fillStyle = '#ffd900'; c.fillText(name, w / 2, h / 2 + 8);
   });
-  add(boxAt(bw + 0.2, 2.2, 1, 0, H + 1.95, D / 2), pink);
-  add(new THREE.PlaneGeometry(bw - 0.35, 1.8).translate(0, H + 1.95, D / 2 + 0.51), new THREE.MeshBasicMaterial({ map: sign }));
+  over(boxAt(bw + 0.2, 2.2, 1, 0, H + 1.95, D / 2), pink);
+  over(new THREE.PlaneGeometry(bw - 0.35, 1.8).translate(0, H + 1.95, D / 2 + 0.51), new THREE.MeshBasicMaterial({ map: sign }));
 
   // Running bulbs round the sign and up the front posts.
   const at = [];
@@ -202,8 +204,11 @@ export function buildMachine(scene, low, { count = false } = {}) {
   return {
     lamp, clock,
     drop: (k) => doors.forEach((d, i) => { d.rotation.z = (i ? 1 : -1) * 1.5 * k; }),
-    draw(c, now, { stick: s, down, party, yaw }) {
-      for (const o of others) o.visible = Math.abs(yaw) < 0.3 || Math.sign(o.position.x) !== Math.sign(yaw); // (not between you and the glass)
+    draw(c, now, { stick: s, down, party, yaw, pitch }) {
+      const seen = Math.max(0, Math.min(1, (0.44 - pitch) / 0.1));
+      for (const o of lid) { o.visible = seen > 0; o.material.opacity = seen; o.material.depthWrite = seen === 1; }
+      if (bulbs.userData.top !== seen > 0.5) { bulbs.userData.top = seen > 0.5; at.forEach((p, i) => { if (p[1] > H + 0.5) bulbs.setMatrixAt(i, seen > 0.5 ? M.makeTranslation(...p) : M.makeScale(0, 0, 0)); }); bulbs.instanceMatrix.needsUpdate = true; }
+      for (const o of others) o.visible = Math.abs(yaw) < 0.45 || Math.sign(o.position.x) !== Math.sign(yaw); // (not between you and the glass)
       beam.position.z = c.cz; cart.position.set(c.cx, 0, c.cz);
       dir.set(c.cx - c.x, H - 0.1 - c.y - 0.6, c.cz - c.z);
       cable.position.set(c.x, c.y + 0.6, c.z);

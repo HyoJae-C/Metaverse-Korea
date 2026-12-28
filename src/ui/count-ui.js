@@ -40,6 +40,7 @@ export class CountUI extends Claw3dUI {
     super._page();
     this.root.classList.add('cw-count');
     this.pad.hidden = this.sideBtn.hidden = true;
+    this.tip?.remove(); this.tip = null; // (nothing to line up here)
     const arrows = this.arrows = document.createElement('div');
     arrows.className = 'cw-pick';
     for (const [d, t, k] of [[-1, '◀', 'before'], [1, '▶', 'next']]) {
@@ -52,6 +53,7 @@ export class CountUI extends Claw3dUI {
   }
   choose(d) { if (this.phase !== 'idle') return; this.pick = (this.pick + d + KINDS.length) % KINDS.length; this._put(); this.sound.drop(); }
   close() { this.root.classList.remove('cw-count'); super.close(); }
+  _view() { return [0, 0.2]; }
   turn() {}
   refill() {}
   shelf() { if (this.phase === 'idle') { const p = this.sim.phase; this.sim.phase = 'idle'; super.shelf(); this.sim.phase = p; } }

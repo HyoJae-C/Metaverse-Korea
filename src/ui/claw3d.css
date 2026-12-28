@@ -4,6 +4,9 @@
 .cw button { font: inherit; border: 0; cursor: pointer; color: inherit; touch-action: manipulation; }
 .cw button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .cw-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.cw-drag { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; padding: 10px 20px 14px; border-radius: 22px; background: rgba(42, 0, 112, .82); white-space: nowrap; }
+.cw-drag i { display: block; font-style: normal; font-size: 44px; line-height: 1.2; animation: cw-drag 1.8s ease-in-out infinite; }
+@keyframes cw-drag { 0%, 100% { transform: translateX(-46px) rotate(-10deg); } 50% { transform: translateX(46px) rotate(10deg); } }
 .cw-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; }
 .cw .cw-chip { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #6a11ff; box-shadow: 0 4px 0 #3a0a9c; }
 .cw .cw-x { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: #ff1f7a; box-shadow: 0 4px 0 #a30b4a; }
@@ -14,7 +17,7 @@
 .cw-say.pop { animation: cw-pop .3s ease-out; }
 @keyframes cw-pop { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } }
 .cw-bar { position: absolute; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; max-width: 760px; margin: 0 auto; pointer-events: none; }
-.cw-hold .cw-bar, .cw-hold .cw-top, .cw-hold .cw-say, .cw-hold .cw-time { visibility: hidden; }
+.cw-hold .cw-drag, .cw-hold .cw-bar, .cw-hold .cw-top, .cw-hold .cw-say, .cw-hold .cw-time { visibility: hidden; }
 .cw-bar > * { pointer-events: auto; }
 .cw-pad { flex: none; width: 138px; height: 138px; border-radius: 50%; background: rgba(106, 17, 255, .72); border: 5px solid #19e6ff; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .cw-pad i { width: 60px; height: 60px; border-radius: 50%; background: #ffe100; box-shadow: 0 5px 0 #c99a00; pointer-events: none; }
@@ -45,4 +48,4 @@
 @media (min-width: 700px) { .cw-count .cw-say { bottom: 40px; } }
 @media (max-width: 480px) { .cw .cw-chip { padding: 0 12px; font-size: 15px; } .cw-grid { gap: 6px; font-size: 13px; } .cw-pad, .cw .cw-big { width: 122px; height: 122px; } .cw .cw-side { position: absolute; right: 0; bottom: 140px; } .cw-say { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); } .cw .cw-big { font-size: 22px; } .cw .cw-big.pay { font-size: 19px; } }
 @media (max-height: 480px) { .cw-say { bottom: 24px; } .cw-time { top: 12px; } .cw-pad, .cw .cw-big { width: 112px; height: 112px; } .cw .cw-side { order: 3; position: absolute; right: 0; bottom: 126px; } .cw-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; } .cw-card.win { padding-top: 14px; } .cw-card.win b { font-size: 44px; } }
-@media (prefers-reduced-motion: reduce) { .cw-say.pop, .cw-card.win b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cw-drag i { animation: none; } .cw-say.pop, .cw-card.win b { animation: none; } }
