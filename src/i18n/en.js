@@ -125,6 +125,7 @@ export const EN = {
   "sauna.towelBack": "🐑 A day has passed, so the jjimjilbang took back its sheep towel.",
   "emblem.open": "Decorate my name tag",
   "game.karaoke": "Sing (rhythm game)",
+  "game.sing": "Sing (use my mic)",
   "game.photo": "Take four-cut photos",
   "game.photo1": "Take a big portrait",
   "game.photobw": "Take black & white photos",
