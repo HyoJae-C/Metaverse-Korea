@@ -57,8 +57,13 @@
 .m3-full.mg-screen .mg-game > :not(.mg-box) { position: relative; z-index: 1; }
 .m3-full.mg-screen::before { z-index: 1; }
 .m3-full.mg-screen .mg-box.mg-3d .m3-toast, .m3-full.mg-screen .mg-box.mg-3d .m3-praise { top: 55%; }
+/* The notice (later an ad) sits at the bottom of the screen (Yozi 2026-12-28:
+   "아래에 띄우는 건 어때?"); the table ends above it (merge3d-ui.js). While it is
+   only words, a finger aiming there goes through to the table. */
+.m3-full.mg-screen:has(.mg-3d) .mg-game > .m3-ad { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(320px, calc(100vw - 24px)); margin: 0; translate: -50% 0; pointer-events: none; }
 @media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
   .m3-full .mg-game:has(.mg-3d) { grid-template-columns: minmax(200px, 320px); justify-content: start; }
+  .m3-full.mg-screen:has(.mg-3d) .mg-game > .m3-ad { left: max(16px, env(safe-area-inset-left)); translate: none; }
   .m3-full.mg-screen:has(.mg-3d) .m3-brand i { display: none; }
   .m3-full.mg-screen:has(.mg-3d) .m3-brand b { font-size: 30px; }
   .sheet.order-panel.m3-full.mg-screen:has(.mg-3d), .m3-full.mg-screen:has(.mg-3d) { padding-left: max(16px, env(safe-area-inset-left)); padding-right: 16px; }

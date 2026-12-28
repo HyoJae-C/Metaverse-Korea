@@ -146,6 +146,9 @@ export class Merge3dRound extends MergeRound {
       const words = this.wrapEl.querySelector('.m3-top')?.getBoundingClientRect();
       const side = !behind && words && words.right < box.left + box.width * 0.6 ? words.right + 16 - box.left : 0;
       const wide = 0.98 * (1 - side / box.width);
+      // (the notice along the bottom of an upright phone: the table's near end stays above it)
+      const ad = this.wrapEl.querySelector('.m3-ad')?.getBoundingClientRect();
+      const low = behind && ad?.height && ad.top > box.top + box.height * 0.6 ? -1 + 2 * ((box.bottom - ad.top + 6) / box.height) : -0.97;
       this.cam.clearViewOffset();
       const P = (x, y, z) => new THREE.Vector3(x, y, z).project(this.cam);
       let best = null;
@@ -155,7 +158,7 @@ export class Merge3dRound extends MergeRound {
         this.cam.lookAt(0, 0, -BOX_H * look);
         this.cam.updateMatrixWorld();
         const near = P(BOX_W / 2 + 0.45, 0, 0), front = P(0, 0, 0.9), far = P(BOX_W / 2 + 0.45, RAIL + 0.9, -BOX_H - 0.3);
-        if (Math.abs(near.x) > wide || Math.abs(far.x) > wide || front.y < -0.97 || far.y > top) continue;
+        if (Math.abs(near.x) > wide || Math.abs(far.x) > wide || front.y < low || far.y > top) continue;
         const score = (far.y - front.y) + near.x * 0.5; // tall on the screen first, then wide
         if (!best || score > best.score) best = { score, y, z, look };
       }
