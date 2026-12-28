@@ -6,7 +6,7 @@
 .dg button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .dg button:disabled { opacity: .45; cursor: default; }
 .dg p { margin: 0; }
-.dg-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: none; }
+.dg-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .dg-top { position: absolute; top: 0; left: 0; right: 0; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 12px; pointer-events: none; }
 .dg-name { font-size: 22px; font-weight: 900; text-shadow: 0 2px 0 #00372d; }
 .dg-left { padding: 5px 12px; border-radius: 14px; background: #ffc400; color: #3a1a00; font-size: 15px; }
