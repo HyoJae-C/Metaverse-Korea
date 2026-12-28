@@ -28,8 +28,7 @@ export const PLACES = [
   { name: 'Yeonmujang-gil', at: [4.7, 67.4], r: 60 }, // (its stamp, among the shops)
   { name: 'Modumodu Foret', lm: 'moduforet', r: 25 }, // (the home towers by Seoul Forest Station)
   { name: 'Seoul Forest', box: [-614, -200, -243, 190] },
-  { name: 'Seoul Forest', lm: 'rosegarden', r: 30 }, { name: 'Seoul Forest', lm: 'greenhouse', r: 30 }, { name: 'Seoul Forest', lm: 'hill', r: 30 }, { name: 'Seoul Forest', lm: 'pond', r: 20 }, { name: 'Seoul Forest', lm: 'deerpen', r: 30 }, { name: 'Seoul Forest', lm: 'lawn', r: 50 }, { name: 'Seoul Forest', lm: 'tandemrental', r: 20 },
-  { name: 'Seoul Forest', lm: 'avenue', r: 0 }, // (no spot of its own: inside the box above)
+  { name: 'Seoul Forest', lm: 'forestlid', r: 60 }, // (its main gate; the forest is a room)
   { name: 'Ttukseom Climbing Wall', lm: 'climbwall', r: 25 },
   { name: 'Modu Archery Range', lm: 'archery', r: 50 }, // (Inwangsan, by Sajik-ro: scripts/build-archery.mjs)
   { name: 'Modu Archery Field', lm: 'recurve', r: 20 }, // (Ttukseom Han River Park: scripts/build-seongsu.mjs)

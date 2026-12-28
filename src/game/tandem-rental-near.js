@@ -1,17 +1,14 @@
-// Waits for you to come near Seoul Forest, then loads its tandem bike rental
-// (game/tandem-rental.js: the booth, renting, the meter, the park's edge).
+// Waits for you to go into Seoul Forest, then loads its tandem bike rental
+// (game/tandem-rental.js: renting and the meter; the booth is the room's).
 // A rental left behind when the page closed is settled here at the start,
 // wherever you are: what the meter showed when you were last seen riding.
 // Small on purpose: this is in the first download, the rental is not.
 import { t } from '../core/i18n.js';
 import { won } from '../core/money.js';
-import { FOREST_BOX, leftOwed, loadRent, saveRent } from '../core/tandem-rental.js';
-
-const NEAR = 60; // m round Seoul Forest's box: load the booth
+import { leftOwed, loadRent, saveRent } from '../core/tandem-rental.js';
 
 // game: what createTandemRental needs (see game/tandem-rental.js), with
-// `spot` the booth's { x, z, ry } and `ready` a promise that resolves once
-// the wallet has asked the server.
+// `ready` a promise that resolves once the wallet has asked the server.
 export function createTandemRentalNear(game) {
   let rental = null, loading = null;
   const load = () => (loading ||= import('./tandem-rental.js')
@@ -26,14 +23,12 @@ export function createTandemRentalNear(game) {
     game.refreshWallet();
     game.toast(t('tandemRent.settled', { n: won(k) }));
   }).catch(() => {});
-  const [x0, z0, x1, z1] = FOREST_BOX;
   return {
-    // Every frame (indoors too: the bike goes back when you leave the street).
+    // Every frame (on the street too: the bike goes back when you leave).
     update(p, dt) {
-      if (rental) { rental.update(p, dt); return; }
-      if (game.spot && !loading && game.mode() === 'street' && p.x > x0 - NEAR && p.x < x1 + NEAR && p.z > z0 - NEAR && p.z < z1 + NEAR) load();
+      if (rental) rental.update(p, dt);
+      else if (!loading && game.booth()) load();
     },
-    fence: (p, px0, pz0) => rental?.fence(p, px0, pz0),
     act: (p) => rental?.act(p) || null,
   };
 }

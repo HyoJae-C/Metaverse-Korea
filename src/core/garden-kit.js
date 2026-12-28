@@ -43,6 +43,14 @@ const DRAW = {
   clump(g, w, h) { // a handful of small leaves: what tree crowns and bushes are made of
     for (let i = 0; i < 74; i++) { const a = rnd(i, 1) * 6.28, r = Math.sqrt(rnd(i, 2)) * w * 0.36, v = 175 + Math.floor(rnd(i, 3) * 80); petal(g, w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, a + 1.57 + (rnd(i, 4) - 0.5), w * 0.17, w * 0.085, `rgb(${v},${v},${v})`); }
   },
+  feather(g, w, h) { // sprigs of fine needles: a metasequoia's
+    for (let i = 0; i < 15; i++) {
+      const a = rnd(i, 1) * 6.28, q = Math.sqrt(rnd(i, 2)) * w * 0.24, v = 170 + Math.floor(rnd(i, 3) * 85), l = w * 0.27;
+      g.save(); g.translate(w / 2 + Math.cos(a) * q, h / 2 + Math.sin(a) * q); g.rotate(a + 1.57 + (rnd(i, 4) - 0.5));
+      for (let k = 0; k < 11; k++) for (const s of [-1, 1]) petal(g, 0, -l * k / 11, s * 1.05, w * 0.085 * (1 - k / 14), w * 0.018, `rgb(${v},${v},${v})`);
+      line(g, 0, 0, 0, -l, w * 0.008, '#b9b0a0'); g.restore();
+    }
+  },
   blossoms(g, w, h) { // the same, all small flowers (bougainvillea, roses, hydrangea)
     for (let i = 0; i < 34; i++) { const a = rnd(i, 1) * 6.28, r = Math.sqrt(rnd(i, 2)) * w * 0.39, v = 195 + Math.floor(rnd(i, 3) * 60); bloom(g, w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, w * 0.095, 5, `rgb(${v},${v},${v})`, '#fff3b8'); }
   },
@@ -66,7 +74,7 @@ const DRAW = {
   },
   pad(g, w, h) { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(w / 2, h / 2); g.arc(w / 2, h / 2, w * 0.48, 0.18, Math.PI * 2 - 0.18); g.fill(); for (let i = 1; i < 14; i++) line(g, w / 2, h / 2, w / 2 + Math.cos(i * 0.45) * w * 0.44, h / 2 + Math.sin(i * 0.45) * w * 0.44, 2, '#d5e0d0'); },
 };
-const SIZE = { frond: [128, 256], fern: [128, 256], banana: [128, 256], monstera: [160, 192], strap: [32, 128], clump: [128, 128], blossoms: [160, 160], daisies: [160, 160], tulips: [160, 160], spikes: [160, 160], plumes: [160, 200], wisteria: [128, 256], pad: [96, 96] };
+const SIZE = { frond: [128, 256], fern: [128, 256], banana: [128, 256], monstera: [160, 192], strap: [32, 128], clump: [128, 128], feather: [192, 192], blossoms: [160, 160], daisies: [160, 160], tulips: [160, 160], spikes: [160, 160], plumes: [160, 200], wisteria: [128, 256], pad: [96, 96] };
 
 // A card along +z from the origin, 1 long and 1 wide, rising then drooping
 // (droop: how far the tip falls), folded a little along its rib.
@@ -103,7 +111,7 @@ function tuftGeo(n = 2) {
 const quad = () => new THREE.PlaneGeometry(1, 1);
 const SHAPE = {
   frond: () => leafGeo(4, 0.55, 0.95, 0.05), fern: () => leafGeo(3, 0.75, 0.85, 0.03), banana: () => leafGeo(4, 0.9, 0.8, 0.06), monstera: () => leafGeo(2, 0.35, 0.4, 0.04), strap: () => leafGeo(2, 0.2, 0.12, 0.1),
-  clump: quad, blossoms: quad, daisies: () => tuftGeo(2), tulips: () => tuftGeo(2), spikes: () => tuftGeo(2), plumes: () => tuftGeo(3), wisteria: () => tuftGeo(2).translate(0, -1, 0), pad: () => quad().rotateX(-Math.PI / 2),
+  clump: quad, feather: quad, blossoms: quad, daisies: () => tuftGeo(2), tulips: () => tuftGeo(2), spikes: () => tuftGeo(2), plumes: () => tuftGeo(3), wisteria: () => tuftGeo(2).translate(0, -1, 0), pad: () => quad().rotateX(-Math.PI / 2),
   // solids
   trunk: () => new THREE.CylinderGeometry(0.72, 1, 1, 7, 1, true).translate(0, 0.5, 0), stem: () => new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0),
   ball: () => new THREE.IcosahedronGeometry(1, 1), rock: () => new THREE.DodecahedronGeometry(1, 0), box: () => new THREE.BoxGeometry(1, 1, 1), disc: () => new THREE.CylinderGeometry(1, 1, 1, 24).translate(0, 0.5, 0), cone: () => new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0),
@@ -174,19 +182,25 @@ export function createPlanting() {
   };
   return {
     add, bar, crown, ring, r, G, ...P,
-    // Everything put so far, one InstancedMesh a kind.
-    build(scene) {
+    // Everything put so far, one InstancedMesh a kind. cell: a big garden's
+    // side of a square in metres, one mesh a kind and square, so that what is
+    // behind you or far off isn't drawn.
+    build(scene, { cell = 0 } = {}) {
       const c = new THREE.Color(); let tris = 0;
-      for (const [kind, list] of lists) {
+      for (const [kind, all] of lists) {
         const geo = SHAPE[kind](), drawn = DRAW[kind];
         const mat = drawn
           ? leafMaterial(canvasTex(...SIZE[kind], (g, w, h) => drawn(g, w, h), { anisotropy: 4 }), SHAPE[kind] === quad ? 0.85 : 0.6)
           : new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: kind === 'rock', ...(kind === 'box' ? { emissive: '#ffffff', emissiveIntensity: 0.12 } : {}) });
-        const m = new THREE.InstancedMesh(geo, mat, list.length);
-        list.forEach(([mm, hex], i) => { m.setMatrixAt(i, mm); m.setColorAt(i, c.setHex(hex)); });
-        m.name = 'plants:' + kind; m.matrixAutoUpdate = false; m.computeBoundingSphere();
-        scene.add(m);
-        tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * list.length;
+        const parts = new Map();
+        for (const it of all) { const e = it[0].elements, k = cell ? `${Math.floor(e[12] / cell)},${Math.floor(e[14] / cell)}` : ''; if (!parts.has(k)) parts.set(k, []); parts.get(k).push(it); }
+        for (const list of parts.values()) {
+          const m = new THREE.InstancedMesh(geo, mat, list.length);
+          list.forEach(([mm, hex], i) => { m.setMatrixAt(i, mm); m.setColorAt(i, c.setHex(hex)); });
+          m.name = 'plants:' + kind; m.matrixAutoUpdate = false; m.computeBoundingSphere();
+          scene.add(m);
+        }
+        tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * all.length;
       }
       return { kinds: lists.size, tris: Math.round(tris) };
     },

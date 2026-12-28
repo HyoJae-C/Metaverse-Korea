@@ -147,25 +147,9 @@ function namsanDoor(map) {
   return (p) => (l && Math.hypot(p[0] - x, p[1] - z) < 14 ? [x + ((p[0] - x) * 2) / 3, z + ((p[1] - z) * 2) / 3] : null);
 }
 
-// Seoul Forest's flower gardens were laid out for the bigger person (roses
-// up to the chest, paths of 2 m): a garden goes down with the people, its
-// benches and sign with it, and the walk that ended at its hedge goes on to
-// the new one. A patch of wildflowers keeps most of its ground: smaller
-// flowers, more of them.
-export function smallerGardens(map, k = PEOPLE_K) {
-  for (const g of map.landmarks.filter((l) => l.type === 'rosegarden' || l.type === 'flowergarden')) {
-    const near = (x, z) => Math.hypot(x - g.x, z - g.z) < g.r + 3, at = ([x, z]) => [g.x + (x - g.x) * k, g.z + (z - g.z) * k];
-    map.blockers = map.blockers.map((b) => { // (moved only: they shrink with what they belong to, quarterProps)
-      const c = middle(b.p);
-      if (!near(...c)) return b;
-      const [x, z] = at(c);
-      return { ...b, p: b.p.map((q) => [q[0] - c[0] + x, q[1] - c[1] + z]) };
-    });
-    for (const o of map.landmarks) if (o !== g && ['bench', 'sign'].includes(o.type) && near(o.x, o.z)) [o.x, o.z] = at([o.x, o.z]);
-    for (const r of [...map.roads]) for (const end of r.k === 'walk' ? [r.p[0], r.p.at(-1)] : []) if (near(...end)) map.roads.push({ k: 'walk', w: r.w, d: r.d, p: [end, at(end)] });
-    g.sc = [k, k];
-    g.clear *= k;
-  }
+// A patch of wildflowers keeps most of its ground: smaller flowers, more of
+// them, as the people are smaller.
+export function smallerMeadows(map, k = PEOPLE_K) {
   for (const l of map.landmarks) if (l.type === 'meadow') { l.r *= 0.6 / k; l.sc = [k, k]; }
 }
 
@@ -178,11 +162,6 @@ export function smallerGardens(map, k = PEOPLE_K) {
 export function walkIns(map, k = PEOPLE_K) {
   for (const l of map.landmarks) {
     if (l.type === 'openhouse') l.sc = [l.sc[0], l.sc[0]];
-    else if (l.type === 'greenhouse') { // (Seoul Forest's butterflies: its door is in the -z wall)
-      const z0 = l.z - l.d / 2, at = ([x, z]) => [l.x + (x - l.x) * k, z0 + (z - z0) * k];
-      map.blockers = map.blockers.map((b) => (b.p.every(([x, z]) => Math.abs(x - l.x) < l.w / 2 + 0.5 && z > z0 - 0.5 && z < z0 + l.d + 0.5) ? { ...b, p: b.p.map(at) } : b));
-      l.z = at([l.x, l.z])[1]; l.sc = [k, k];
-    }
     else if (l.type === 'farm') { [l.x, l.z] = farmToWorld(l, 0, FARM_HOUSE.hl * (1 - k)); l.sc = [k, k]; }
   }
   for (const b of map.buildings.filter((o) => o.visit)) {
@@ -202,7 +181,7 @@ export function shrinkLandmarks(map, list = SHRUNK) {
   realGreenhouse(map);
   realPlanes(map);
   narrowBanpo(map);
-  smallerGardens(map);
+  smallerMeadows(map);
   walkIns(map);
   lowerOutsides(map);
   shrinkPlaces(map);
