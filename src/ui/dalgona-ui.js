@@ -71,7 +71,7 @@ export class DalgonaUI {
     this.scene.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose(); });
     this.sun.shadow.map?.dispose(); this.env.dispose(); this.map?.dispose(); this.bump?.dispose();
     this.gl.dispose(); this.gl.forceContextLoss(); // (a browser keeps only so many 3D pictures alive)
-    this.gl = null; this.candy = null; this.map = this.bump = null;
+    this.gl = null; this.candy = null; this.armed = false; this.map = this.bump = null;
     this.root.replaceChildren(); this.root.hidden = true;
     this.onClose?.();
   }
@@ -503,7 +503,10 @@ export class DalgonaUI {
     }
     if (this.mode !== 'over') this.fired = false;
     // the needle
-    this.needle.visible = playing && h.on;
+    // (over the tray it stands in for the mouse; anywhere else, and between rounds, the mouse's own arrow shows)
+    const needle = playing && h.on && (h.down || Math.hypot(h.x, h.y) < TRAY * 100);
+    this.needle.visible = needle;
+    if (needle !== this.armed) { this.armed = needle; this.cv.style.cursor = needle ? 'none' : ''; }
     if (playing) {
       const want = h.down ? H - 0.012 : H + 0.12;
       this.lift = (this.lift ?? want) + (want - (this.lift ?? want)) * Math.min(1, dt * 22);

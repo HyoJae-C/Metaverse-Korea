@@ -50,7 +50,12 @@ try {
   await page.tap('.dg-wet');
   assert.equal(await page.isDisabled('.dg-wet'), true, 'water: once a round');
   const at = await page.evaluate(() => { const u = __mk.dalgonaUi(), p = u.game.pts[0], v = u.cam.position.clone().set(p.x / 100, 0.085, p.y / 100).project(u.cam), b = u.cv.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height]; });
+  const arrow = () => page.evaluate(() => getComputedStyle(__mk.dalgonaUi().cv).cursor);
+  await page.mouse.move(6, 90);
+  await page.waitForTimeout(500);
+  assert.notEqual(await arrow(), 'none', 'beside the tray the mouse shows');
   await page.mouse.move(...at);
+  await page.waitForFunction(() => __mk.dalgonaUi().cv.style.cursor === 'none', null, { timeout: 5000 }); // (the needle is the mouse now)
   await page.mouse.down();
   await page.waitForFunction(() => __mk.dalgonaUi().game.pts[0].d >= 1, null, { timeout: 30000 });
   assert.equal(await left(), 2, 'the first scratch uses the round');
@@ -62,6 +67,7 @@ try {
   await page.waitForSelector('.dg-row .dg-alt', { timeout: 30000 });
   await page.mouse.up();
   await shot('won');
+  assert.notEqual(await arrow(), 'none', 'after the round the mouse shows');
   assert.equal(await left(), 3, 'one more round for a whole shape');
 
   step = 'the hairpin and the candy';
