@@ -11,6 +11,7 @@ const [, , out, ...only] = process.argv;
 // seen from the character (0: the way in, so it looks deep into the room); turn: how far they turn off the camera.
 const PET = 'pet-shiba';
 const CAST = [{}, { hairStyle: 'long', dye: 'black', skin: 'fair' }, { hairStyle: 'comma', dye: 'black', skin: 'warm' }, { hairStyle: 'curly', dye: 'black', skin: 'deep' }, { hairStyle: 'bob', dye: 'ash', skin: 'light' }];
+// zoom: the middle of a bigger picture; show: a photo pose on DDP's catwalk.
 // who: one of CAST; wear: an item's look (core/inventory.js) or a hanbok's; sit: on the nearest seat with that key ('' any); pose, held, pet.
 export const SHOTS = {
   'seoul-botanic-garden': { who: 1, enter: 'seoul-botanic-garden', step: 5, view: 3.5, turn: 0.35, pitch: 0.12, dist: 2.2 },
@@ -25,7 +26,7 @@ export const SHOTS = {
   'arts-opera-theater': { enter: 'arts-opera-theater', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 4, wear: 'outfit-raccoon-white' },
   'arts-concert-hall': { enter: 'arts-concert-hall', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 1, wear: 'outfit-shell-teal' },
   'mokdong-ice-rink': { enter: 'mokdong-ice-rink', stand: [0, 2], face: 0, view: 0.5, turn: 0.4, pitch: 0.1, dist: 2.6, who: 2, wear: 'outfit-nordic-red' },
-  'ddp-hall': { enter: 'ddp-hall', show: 'sky', stand: [0, 9.5], face: 0, view: 0.2, turn: 0.2, pitch: 0.08, dist: 2, who: 1, wear: 'outfit-shell-teal' },
+  'ddp-hall': { enter: 'ddp-hall', show: 'hip', stand: [0, 9.5], face: 0, view: 0.2, turn: 0.2, pitch: 0.06, dist: 1.6, zoom: 1.6, who: 1, wear: 'outfit-mustang-long-beige' },
   'seoul-forest-park': { enter: 'seoul-forest-park', stand: [-330, -31.9], face: 1.23, view: 0, turn: 0.4, pitch: 0.06, dist: 2.4, who: 1, wear: 'outfit-shacket-camel' },
   'seoul-forest-park-2': { enter: 'seoul-forest-park', stand: [-471, 34.5], face: 1.57, view: 0.1, turn: 0.4, pitch: 0.14, dist: 2.4, who: 2, wear: 'outfit-nordic-red' },
   'seoul-forest-park-3': { enter: 'seoul-forest-park', stand: [-300, 17.5], face: 1.25, view: 0, turn: 0.35, pitch: 0.14, dist: 2.6, who: 3, wear: 'outfit-shell-teal' },
@@ -101,7 +102,9 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
         await p.evaluate(() => __mk.grillDo('cook', 3));
       }
       await p.waitForTimeout(4000);
-      await p.screenshot({ path: `${out}/${name}.png` });
+      if (s.zoom) { await p.setViewportSize({ width: 1000 * s.zoom, height: 750 * s.zoom }); await p.waitForTimeout(3000); } // closer than the camera goes
+      await p.screenshot({ path: `${out}/${name}.png`, ...(s.zoom && { clip: { x: 500 * (s.zoom - 1), y: 550 * (s.zoom - 1), width: 1000, height: 750 } }) });
+      if (s.zoom) await p.setViewportSize({ width: 1000, height: 750 });
     } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); }
   }
   await ctx.close();

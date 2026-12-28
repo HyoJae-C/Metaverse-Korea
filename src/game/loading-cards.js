@@ -19,6 +19,11 @@ export const PICTURES = {
   'national-museum': 1, 'war-memorial': 1, 'konext-aquarium': 1, 'arts-opera-theater': 1, 'arts-concert-hall': 1, 'mokdong-ice-rink': 1, 'ddp-hall': 1,
 };
 export const pictureOf = (id, n) => (PICTURES[id] ? id + (n % PICTURES[id] ? `-${(n % PICTURES[id]) + 1}` : '') : null);
+// Rooms whose card says something else than their tagline (which tells what the
+// place is like; this says what to do, as in the picture).
+export const SAY = {
+  'ddp-hall': { en: "Through the door at the back is the Curve Runway: walk the show and strike a pose for the cameras.", ko: "안쪽 문으로 들어가면 패션쇼 무대! 런웨이를 걷고 카메라 앞에서 포즈를 잡아 봐요.", ja: "奥の扉の先はファッションショー。ランウェイを歩いて、カメラの前でポーズを決めよう。", zh: "穿过里面的门就是时装秀：走上T台，在镜头前摆个姿势吧。", es: "Tras la puerta del fondo está el desfile: camina por la pasarela y posa para las cámaras.", fr: "Derrière la porte du fond, c'est le défilé : marchez sur le podium et posez devant les photographes.", pt: "Pela porta dos fundos fica o desfile: ande na passarela e faça uma pose para as câmeras.", id: "Di balik pintu belakang ada peragaan busana: berjalanlah di runway dan berpose di depan kamera.", th: "ประตูด้านในคือแฟชั่นโชว์ เดินรันเวย์แล้วโพสท่าให้กล้องกันเลย", vi: "Qua cánh cửa phía trong là sàn diễn thời trang: hãy sải bước và tạo dáng trước ống kính.", ar: "خلف الباب الداخلي عرض أزياء: امشِ على المنصة وخذ وضعية أمام الكاميرات." },
+};
 // How the game works, each with its picture public/loading/<pic>.webp: a tip
 // (i18n tip.<n>) or a line of its own.
 export const HOW = [
@@ -74,7 +79,7 @@ export function createLoadingCards({ box, shops = () => [] }) {
     box.classList.add('cards');
     box.append(...cards, el('i', 'load-bar'));
   }
-  const here = (store) => { const lang = getLanguage(); return card('here', '📍 ' + L(CARD_TEXT.here), localName(store.name, lang), localName(store.tagline, lang), pictureOf(store.id, seen)); };
+  const here = (store) => { const lang = getLanguage(); return card('here', '📍 ' + L(CARD_TEXT.here), localName(store.name, lang), SAY[store.id] ? L(SAY[store.id]) : localName(store.tagline, lang), pictureOf(store.id, seen)); };
   function adCard() {
     const c = el('canvas', 'load-card ad'), k = Math.min(2, devicePixelRatio || 1);
     c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { isPlace, steady, TIP_COUNT } from '../src/game/tips.js';
-import { HOW, PICTURES, CARD_TEXT, howAt, pictureOf } from '../src/game/loading-cards.js';
+import { HOW, PICTURES, SAY, CARD_TEXT, howAt, pictureOf } from '../src/game/loading-cards.js';
 
 const { stores } = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url)));
 
@@ -21,7 +21,8 @@ test('every picture is there and small', () => {
   }
   for (const id of Object.keys(PICTURES)) assert.ok(isPlace(stores.find((s) => s.id === id)), `${id} is a big room`);
   for (const h of HOW) assert.ok(h.say ? Object.keys(h.say).length === 11 : h.tip <= TIP_COUNT, h.pic);
-  for (const words of Object.values(CARD_TEXT)) assert.equal(Object.keys(words).length, 11);
+  for (const id of Object.keys(SAY)) assert.ok(PICTURES[id], id);
+  for (const words of [...Object.values(CARD_TEXT), ...Object.values(SAY)]) assert.equal(Object.keys(words).length, 11);
 });
 
 test('the cover waits for three steady frames, and never past its limit', async () => {
