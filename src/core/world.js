@@ -3,6 +3,7 @@ import { TRUCK_SPOTS, truckClear } from './bungeo-truck.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
+import { lightSeed } from './night-lights.js';
 import { drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
@@ -522,7 +523,7 @@ export function makeRibbons(roads, color, y) {
 // and roofs) or 'fine' (the small things on them, made only near you:
 // game/fine-detail.js), else all.
 export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all') {
-  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
+  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [], wLight = [];
   const rPos = [], rIdx = [], rCol = [];
   let small = false;
   const skip = () => part === (small ? 'big' : 'fine');
@@ -577,7 +578,8 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         wPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y1, z1);
         wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
         const layer = own?.[i]?.layer ?? wallLayer(b, facades[bi], baysOf(len));
-        for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
+        const light = lightSeed(b.p[0][0], b.p[0][1], i); // (which of its windows go dark when)
+        for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); wLight.push(light); }
         wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
         u += len;
       }
@@ -588,7 +590,8 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       const s = wPos.length / 3;
       for (const q of pts) wPos.push(...q);
       wUv.push(...uv);
-      for (let k = 0; k < 4; k++) { wCol.push(1, 1, 1); wKind.push(layer); }
+      const light = lightSeed(b.p[0][0], b.p[0][1], 100 + layer * 40 + Math.round(uv[0] * 7 + uv[1] * 12) + Math.round(Math.min(...pts.map((q) => q[1])) * 50) * 1300); // (each sign its own, both faces of one the same)
+      for (let k = 0; k < 4; k++) { wCol.push(1, 1, 1); wKind.push(layer); wLight.push(light); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     };
     // A flat roof or terrace, and any other plain-coloured face (a fan from its first corner).
@@ -622,6 +625,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wUv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(wCol, 3));
     g.setAttribute('facade', new THREE.Uint8BufferAttribute(wKind, 1));
+    g.setAttribute('light', new THREE.Uint8BufferAttribute(wLight, 1));
     g.setIndex(wIdx);
     g.computeVertexNormals();
     const wallMat = mats.walls || useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
