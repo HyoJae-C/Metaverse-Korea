@@ -1223,8 +1223,6 @@ export const ZH = {
   "tandemRent.chip": "前{min}分钟{base}，之后每分钟{n}。下车即归还（车会自己回去）。",
   "tandemRent.returned": "🚲🚲 已归还 · {min}分钟 · 共{n}",
   "tandemRent.broke": "🚲🚲 钱用完了，自行车已归还 · {min}分钟 · 共{n}",
-  "tandemRent.out": "🚲🚲 离开了首尔林，自行车已归还 · {min}分钟 · 共{n}",
-  "tandemRent.edge": "租的双人自行车只能在首尔林里骑",
   "tandemRent.settled": "🚲🚲 上次的双人自行车已自动归还：超时费{n}",
   "tandemRent.together": "🚲🚲 第一次两人一起骑！奖励{n}",
   "bait.shop": "鱼饵摊",

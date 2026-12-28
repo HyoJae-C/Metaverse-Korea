@@ -89,7 +89,7 @@ test('flights: one every 20 minutes, a takeoff then a landing at the same stand,
     assert.ok(!nightAt(f.start), 'not at night');
     if (f.kind === 'takeoff') { const g = fl.slot(k + 1); assert.ok(g && g.kind === 'landing' && g.stand === f.stand, 'its landing comes back to the stand'); }
   }
-  assert.ok(flights >= 40 && flights <= 52, `${flights} flights a day (about 6 in each 3-hour game day)`);
+  assert.equal(flights, 60, '10 in each 4-hour game day: all 12 slots but the two in the 40-minute night');
 });
 
 test('a plane stays inside the airfield on the ground, takes off from the runway and parks at its stand', () => {

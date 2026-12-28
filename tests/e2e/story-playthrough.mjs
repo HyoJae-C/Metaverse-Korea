@@ -13,6 +13,8 @@
 //   node tests/e2e/story-playthrough.mjs http://localhost:4173/ [first-id [last-id]]
 //   (from one person to another only: the line starts there)
 import { chromium } from 'playwright';
+import { FOREST_ID } from '../../src/core/seoul-forest-lid.js';
+import { ITEMS } from '../../src/core/seoul-forest-places.js';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const [fromId, toId] = process.argv.slice(3);
@@ -47,9 +49,9 @@ try {
   const sleep = (ms) => page.waitForTimeout(ms);
   // Set the clock: night (true) or day (false).
   const clock = (night) => page.evaluate(async (night) => {
-    const NIGHT_FROM = (22.5 + 135 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 7 * 3600e3; // (core/show-clock.js)
+    const NIGHT_FROM = (22.5 + 155 + 22.5) * 60e3, CYCLE = 240 * 60e3, FROM = 400 * 60e3; // (core/show-clock.js)
     const into = (((window.__real() - FROM) % CYCLE) + CYCLE) % CYCLE;
-    const want = night ? NIGHT_FROM + 30 * 60e3 : 90 * 60e3;
+    const want = night ? NIGHT_FROM + 20 * 60e3 : 90 * 60e3;
     // Always on the Korean day the run began: a jump past midnight is a new
     // day, when everyone stands somewhere new, and the bot was left waiting
     // beside the old spot (탁만수, 2026-12-26 21:30 KST).
@@ -134,7 +136,13 @@ try {
     await clock(!!task.if?.night || task.s === 'myeongdong-night-carts');
     await page.evaluate((wet) => window.__mk.weatherSet(wet ? { fixed: 'rain' } : {}), !!task.if?.wet);
     const need = task.n || 1;
-    if (task.t === 'did' && task.e === 'at') {
+    const inForest = task.e === 'at' && ITEMS.find((l) => (l.mark || l.type) === task.to?.mark);
+    if (inForest) { // in Seoul Forest: in by its gate, then there (its gate alone doesn't count)
+      await page.evaluate(([id, pl]) => { window.__mk.leave(); window.__mk.goto(pl.x + 1, pl.z + 1); window.__mk.enter(id); }, [FOREST_ID, plan.place]);
+      await page.waitForFunction((id) => window.__mk.room().id === id, FOREST_ID, { timeout: 60000 });
+      await page.evaluate(([x, z]) => window.__mk.goto(x, z), [inForest.x + 1, inForest.z + 1]);
+      await sleep(1100);
+    } else if (task.t === 'did' && task.e === 'at') {
       await page.evaluate((pl) => { window.__mk.leave(); window.__mk.goto(pl.x + 1, pl.z + 1); }, plan.place);
       await sleep(1100);
     } else if (task.t === 'visit' && task.s) {
@@ -182,6 +190,7 @@ try {
       drew = (await page.evaluate(() => window.__frames)) - f0;
       n = await page.evaluate((story) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === story); return q.ready(p.i, window.__mk.held()?.kind || null); }, story);
     }
+    if (inForest) await page.evaluate(() => window.__mk.leave());
     await clock(false);
     await page.evaluate(() => window.__mk.weatherSet({}));
     return n ? { ok: true } : { why: `favour not counted: ${JSON.stringify(task)}` };

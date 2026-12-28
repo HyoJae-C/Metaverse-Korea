@@ -12,7 +12,6 @@ import { BRICK, CONCRETE, TILE, STONE, STUCCO, GLASS, MIRROR, PLAIN, storeysOf, 
 import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
-import { drawThings } from './street-things.js';
 import { moodOf } from './building-moods.js';
 import { STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
@@ -204,8 +203,6 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   const fine = (on) => E.fine?.(on);
   if (s.signs) drawSigns(E, s, { on, fl, base, sh, storeys });
   fine(true);
-  const props = b.ty && !b.gs && !s.piloti && !s.stairs && !s.spire && moodOf(b)?.props, seed = props && typeSeed(b);
-  if (props) drawThings(props, { r: (k) => hash(seed + 900 + k), fl, bays: baysOf(fl), put: (m, o, w, d, y, h, side, lid) => { const c = on(m, o, 0); box([c[0], c[2]], fx, w, d, base + y, h, side, lid); } });
   if (s.stairs) { // up the front to the first floor's own door
     const run = 1.5 * ST, wide = 0.3 * ST, n = 6, m0 = s.stairs > 0 ? 0.06 * ST : fl - 0.06 * ST, dir = s.stairs, end = m0 + dir * run;
     const L = (m, o, y) => on(m, o, y);
@@ -280,7 +277,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     mid = top - s.step.up * sh; // (whole storeys of the wall's own height)
     E.wall(p, foot, mid, v0, storeys - s.step.up);
     E.flat(p, mid, roofHex);
-    if (s.parapet) rim(p, mid, s.parapet * 0.8);
+    if (s.parapet && !b.ty) rim(p, mid, s.parapet * 0.8);
     roof = s.step.q;
     E.wall(roof, mid, top, storeys - s.step.up, storeys);
   } else if (s.terrace) { // the top floor stops short: the rest of that roof is a terrace
@@ -302,7 +299,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     }
   } else E.wall(p, foot, top, v0, storeys);
   E.flat(roof, top, s.green ? 0x5f9a6c : roofHex);
-  if (s.parapet) rim(roof, top, s.parapet);
+  if (s.parapet && !b.ty) rim(roof, top, s.parapet); // (a type's own has none: from the street it cannot be seen, and it was half of the small things' triangles)
 
   const ax = (() => { const dx = roof[1][0] - roof[0][0], dz = roof[1][1] - roof[0][1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })();
   if (s.chimney) { // the bathhouse's own: up from the ground at the back, a white band near its top

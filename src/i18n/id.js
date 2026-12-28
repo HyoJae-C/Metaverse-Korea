@@ -1217,8 +1217,6 @@ export const ID = {
   "tandemRent.chip": "{min} menit pertama {base}, lalu {n} per menit. Turun untuk mengembalikan: sepedanya pulang sendiri.",
   "tandemRent.returned": "🚲🚲 Sepeda dikembalikan · {min} menit · total {n}",
   "tandemRent.broke": "🚲🚲 Uangmu habis, jadi sepeda dikembalikan · {min} menit · total {n}",
-  "tandemRent.out": "🚲🚲 Kamu keluar dari Hutan Seoul, jadi sepeda dikembalikan · {min} menit · total {n}",
-  "tandemRent.edge": "Sepeda tandem sewaan hanya bisa di dalam Hutan Seoul",
   "tandemRent.settled": "🚲🚲 Tandem terakhirmu sudah dikembalikan otomatis: {n} untuk waktu tambahan",
   "tandemRent.together": "🚲🚲 Naik tandem berdua pertama kali! Bonus {n}",
   "bait.shop": "Kios umpan",

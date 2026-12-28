@@ -47,11 +47,11 @@ export function pickBy(weights, r) {
 // Its kind of wall: b.tv is moved on where the building beside it has the same.
 export const wallOfType = (b) => pickBy(TYPES[b.ty].walls.map(([k, w]) => [k, w * (moodOf(b)?.likes?.[k] || 1)]), hash(typeSeed(b) + 101 + (b.tv || 0) * 17));
 
-const CELL = 8, key = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+const CELL = 8, at2 = (a, c) => a * 65536 + c, key = (x, z) => at2(Math.floor(x / CELL), Math.floor(z / CELL));
 function gridOf(points) {
   const g = new Map();
   for (const q of points) { const k = key(q[0], q[1]); if (!g.has(k)) g.set(k, []); g.get(k).push(q); }
-  return (x, z, reach, f) => { for (let a = Math.floor((x - reach) / CELL); a <= Math.floor((x + reach) / CELL); a++) for (let c = Math.floor((z - reach) / CELL); c <= Math.floor((z + reach) / CELL); c++) for (const q of g.get(a + ',' + c) || []) f(q); };
+  return (x, z, reach, f) => { for (let a = Math.floor((x - reach) / CELL); a <= Math.floor((x + reach) / CELL); a++) for (let c = Math.floor((z - reach) / CELL); c <= Math.floor((z + reach) / CELL); c++) for (const q of g.get(at2(a, c)) || []) f(q); };
 }
 
 // Gives each building its type (b.ty), the middle of its street side (b.fm)
@@ -111,7 +111,7 @@ export function castTypes(buildings, { roads = [], shops = [], near = false } = 
   }
   for (const me of placed) {
     const a0 = Math.floor((me.cx - 14) / CELL), a1 = Math.floor((me.cx + 14) / CELL), c0 = Math.floor((me.cz - 14) / CELL), c1 = Math.floor((me.cz + 14) / CELL), near = [];
-    for (let a = a0; a <= a1; a++) for (let c = c0; c <= c1; c++) for (const o of done.get(a + ',' + c) || []) {
+    for (let a = a0; a <= a1; a++) for (let c = c0; c <= c1; c++) for (const o of done.get(at2(a, c)) || []) {
       const d = Math.hypot(o.cx - me.cx, o.cz - me.cz) - o.reach - me.reach;
       if (o !== me && d < 1.6) near.push([d, o.b]);
     }

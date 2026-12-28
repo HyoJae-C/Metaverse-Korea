@@ -1217,8 +1217,6 @@ export const VI = {
   "tandemRent.chip": "{min} phút đầu {base}, sau đó {n} mỗi phút. Xuống xe là trả: xe tự về.",
   "tandemRent.returned": "🚲🚲 Đã trả xe · {min} phút · tổng {n}",
   "tandemRent.broke": "🚲🚲 Hết tiền nên xe đã được trả · {min} phút · tổng {n}",
-  "tandemRent.out": "🚲🚲 Bạn đã ra khỏi Rừng Seoul nên xe đã được trả · {min} phút · tổng {n}",
-  "tandemRent.edge": "Xe đạp đôi thuê chỉ đi trong Rừng Seoul",
   "tandemRent.settled": "🚲🚲 Xe đạp đôi lần trước đã tự động trả: {n} cho thời gian thêm",
   "tandemRent.together": "🚲🚲 Lần đầu cùng đạp xe đôi! Thưởng {n}",
   "bait.shop": "Quầy mồi câu",

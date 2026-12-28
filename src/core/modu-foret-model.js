@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FORET_H, FORET_WINGS, FORET_TOWERS, FORET_DOOR, FORET_WALK, FORET_EXIT_WALKS, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_GATES, FORET_CELL, FORET_FLOOR, FORET_BED, foretHedges, foretBeds, inPoly, distToLine } from './modu-foret-shape.js';
 import { glowAtNight, dimAtNight } from './weather.js';
+import { LIGHT_GLSL, nightShare, homesLit } from './night-lights.js';
 
 const BAY = 1.05, FLOOR = 1; // a window bay and a floor, at 1/4 (real: about 4.2 m and 4 m)
 const TILE = [16, 32]; // bays and floors in the texture (as big as a wing's face, so no patch of windows shows twice side by side: Yozi 2026-11-30)
@@ -302,7 +303,19 @@ export function buildModuForet(g, l) {
   }
   addOffice(parts, o);
   const map = gridTexture(), emissiveMap = glowTexture();
-  const lit = (m) => { glowAtNight(m, 0.85); return m; };
+  // (its windows go out one by one with the street's: core/night-lights.js)
+  const lit = (m) => {
+    glowAtNight(m, 0.85);
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uNightShare = nightShare;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + LIGHT_GLSL)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          vec2 pane = vEmissiveMapUv * vec2(${GLOW[0]}.0, ${GLOW[1]}.0);
+          totalEmissiveRadiance *= lightOn(floor(pane), 0.0, min(1.0, uNightShare.x / ${homesLit(18.7).toFixed(3)}), max(fwidth(pane.x), fwidth(pane.y)));`);
+    };
+    m.customProgramCacheKey = () => 'foret-lights';
+    return m;
+  };
   const mats = {
     grid: lit(new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap })),
     blue: lit(new THREE.MeshLambertMaterial({ map, color: '#8fa6d6', emissive: 0xffffff, emissiveMap })),

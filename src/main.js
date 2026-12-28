@@ -967,12 +967,12 @@ const nav = createNavWindow((b) => {
 }, bounds);
 const routePlanner = createRoutePlanner(nav, roadGraph);
 function planRoute(ax, az, bx, bz) {
-  const poly = routePlanner.plan(ax, az, bx, bz);
+  const poly = interior?.forest ? interior.forest.route(ax, az, bx, bz) : routePlanner.plan(ax, az, bx, bz);
   if (poly.length < 2) poly.push([bx, bz]);
   return poly;
 }
 const routeLine = new RouteLine(scene);
-routeLine.groundY = (x, z) => yardY(map.landmarks, x, z);
+routeLine.groundY = (x, z) => (interior?.forest ? interior.floorAt(x, z) + 0.16 : yardY(map.landmarks, x, z)); // (in Seoul Forest: over its boardwalks)
 // Itaewon's Gyeongnidan-gil is on a hill (district meta "hill"): how high the
 // ground is there (core/hill-ground.js). Its slope, streets and neighbours
 // load when you first come near (game/gyeongnidan-near.js).
@@ -3055,12 +3055,13 @@ let tandemDriver = null; // id of the driver whose vehicle I'm riding in
 let mySeat = 0; // my seat in their vehicle (see SEATS)
 const passengers = new Map(); // seat -> id: people riding with me
 let tandemInvite = null; // { from, name, seat, until }: someone offered me a ride
+const rideRoom = () => interior?.zooPark || interior?.tandem; // (a room you can ride in: the zoo's carts, Seoul Forest's tandems)
 const seatsOf = (kind) => SEATS[kind]?.length || 0;
 const freeSeat = () => { for (let i = 0; i < seatsOf(riding); i++) if (!passengers.has(i)) return i; return -1; };
 function setRiding(on) {
   const kind = on === true ? 1 : on || 0;
   if (riding === kind) return;
-  if (kind && mode !== 'street' && !(interior?.zooPark && (kind === CART || kind === 3))) return; // (in the zoo: its carts, and a seat in a friend's)
+  if (kind && mode !== 'street' && !(rideRoom() && (kind === (interior.tandem ? 2 : CART) || kind === 3))) return; // (its own kind, and a seat in a friend's)
   if (kind && (seoulDal.busy || boatTaxi.busy)) return; // (not in Seoul Dal's gondola or on a boat)
   // Leaving a shared vehicle tells the others.
   for (const id of passengers.values()) net.sendEmote(tandemMsg('end', id));
@@ -3092,7 +3093,7 @@ function setRiding(on) {
 function onTandemMsg(from, { verb, target, seat }) {
   if (target !== myId) return;
   const name = others.nameOf(from) || '?';
-  if (verb === 'invite' && !riding && (mode === 'street' || interior?.zooPark)) {
+  if (verb === 'invite' && !riding && (mode === 'street' || rideRoom())) {
     tandemInvite = { from, name, seat, until: performance.now() + 15000 };
     shop.toast(t('tandem.invited', { name }));
     action = STALE;
@@ -3113,7 +3114,7 @@ function tandemGone(id) {
 function hopOn(inv) {
   tandemInvite = null;
   const front = others.rootOf(inv.from);
-  if (!front || (mode !== 'street' && !interior?.zooPark)) return;
+  if (!front || (mode !== 'street' && !rideRoom())) return;
   setRiding(0);
   tandemDriver = inv.from;
   mySeat = inv.seat;
@@ -3304,11 +3305,11 @@ function enterStore(item, walkIn = null) {
     domeLoading = true;
     return import('./core/zoo-park.js').then((m) => { rooms.setZooBuilders(m); domeLoading = false; return enterStore(item, walkIn); }).catch((e) => { domeLoading = false; console.warn('zoo', e); });
   }
-  // Seoul Botanic Park: the garden and the greenhouse, too.
+  // Seoul Botanic Park's garden and greenhouse, and Seoul Forest, too.
   if (rooms.needsGarden(item.store)) {
     if (domeLoading) return;
     domeLoading = true;
-    return import('./core/botanic-rooms.js').then((m) => { rooms.setGardenBuilders(m); domeLoading = false; return enterStore(item, walkIn); }).catch((e) => { domeLoading = false; console.warn('garden', e); });
+    return rooms.loadGarden(item.store).then(() => { domeLoading = false; return enterStore(item, walkIn); }).catch((e) => { domeLoading = false; console.warn('garden', e); });
   }
   // Modu Land: the park's models come on the first visit too.
   if (rooms.needsPark(item.store)) {
@@ -3351,6 +3352,7 @@ function enterStore(item, walkIn = null) {
   shop.enterStore(store);
   $('guide').hidden = true;
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
+  { const goal = built.forest && todayPeople?.roomGoal(); if (goal) setGuide(goal); } // (a favour in Seoul Forest: the way goes on from the gate)
   if (built.clerk && !built.clerkNpc) {
     built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
@@ -3655,7 +3657,7 @@ function backToPark() {
   standUp();
   const fromRunway = interior.store.workshop === 'runway';
   if (fromRunway) { leaveRunwayLine(); runwayLine.clear(); }
-  const fromConfession = !!interior.confession;
+  const fromConfession = !!interior.confession, fromStore = interior.store.id;
   const fromDoor = interior.store.arcticDoor; // (out of the Igloo Café: in front of its tunnel)
   if (fromDoor && clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } // (its elf stays in there)
   const fromArctic = interior.store.workshop === 'arctic' || !!interior.airCabin; // (back from the North Pole, or off the plane: at gate N1)
@@ -3676,6 +3678,9 @@ function backToPark() {
     // Back in DDP Hall, in front of the runway's door, facing into the hall.
     const d = interior.stations.runwayDoor[0];
     moveMeTo(interior.scene, d.x, d.z + 0.6, 0);
+  } else if (interior.forest) {
+    const g = interior.forest.galleries.find((q) => fromStore.startsWith(q.id)); // (out of a gallery: in front of it)
+    if (g) moveMeTo(interior.scene, g.dx, g.dz, g.ry);
   } else if (interior.zooPark) {
     // Out of the Sea Animals hall's door onto the zoo's path, facing away from it.
     const d = interior.stations.seaDoor[0];
@@ -3859,7 +3864,7 @@ function leaveStore(walkOut = false) {
   document.body.classList.remove('in-store', 'in-show');
   shop.leaveStore();
   interior = null;
-  if (guide) $('guide').hidden = false;
+  if (guide?.room) clearGuide(); else if (guide) $('guide').hidden = false;
   if (!openPark || !onStreetRoom()) joinRoom(roomId, scene, { x: me.root.position.x, z: me.root.position.z }); // (out of an open park: already there)
 }
 
@@ -4295,9 +4300,11 @@ function setGuide(g) {
   afterSubway = g?.next || null;
   if (onboard >= 2) $('info-hint').hidden = true; // a way is chosen: the info centre card would cover the guide bar
   routePoly = null; // plan a new route
-  $('guide').hidden = mode !== 'street';
+  $('guide').hidden = !guideHere();
   routeTimer = 0; // draw the route on the next frame (the camera stays as it is: the line shows the way)
 }
+// (a guide with `room` leads to something inside Seoul Forest's room, any other along the streets)
+const guideHere = () => !!guide && (guide.room ? !!interior?.forest : mode === 'street');
 function clearGuide() {
   guide = null;
   routePoly = null;
@@ -4333,7 +4340,8 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     };
   },
   onGuide: (g) => {
-    if (mode === 'store') leaveStore();
+    if (interior?.forest?.items.some((l) => l.x === g.x && l.z === g.z)) g = { ...g, room: true }; // (it is in here)
+    else if (mode === 'store') leaveStore();
     setGuide(g);
   },
   onTaxi: (dest) => rideTaxi(dest),
@@ -5016,9 +5024,8 @@ const potatoMarket = createPotatoMarketNear({ spot: map.landmarks.find((l) => l.
   refreshItems: () => { if (!$('bag-panel').hidden) refreshItems(); },
   takeOff: takeOffItem });
 // Seoul Forest's tandem bike rental (game/tandem-rental-near.js).
-const tandemRent = createTandemRentalNear({ spot: map.landmarks.find((l) => l.type === 'tandemrental'), ready: walletReady,
-  scene, collision, areas: map.areas, wallet, refreshWallet, sfx, chip: $('tandem-chip'), toast: (m) => shop.toast(m),
-  riding: () => riding, setRiding, mode: () => mode, passengers: () => passengers.size, driverKind: () => (riding === 3 ? others.kindOf(tandemDriver) : 0) });
+const tandemRent = createTandemRentalNear({ booth: () => (mode === 'store' && interior?.forest?.booth) || null, ready: walletReady, wallet, refreshWallet, sfx, chip: $('tandem-chip'), toast: (m) => shop.toast(m),
+  riding: () => riding, setRiding, passengers: () => passengers.size, driverKind: () => (riding === 3 ? others.kindOf(tandemDriver) : 0) });
 // Ttukseom's outdoor climbing wall, to look at for now (game/climb-wall-near.js).
 const climbWall = createClimbWallNear({ spot: map.landmarks.find((l) => l.type === 'climbwall'), scene, collision, mode: () => mode, toast: (m) => shop.toast(m) });
 // Modu Archery Range at the foot of Inwangsan: a round of 국궁 (game/archery-near.js).
@@ -6774,6 +6781,7 @@ const botanic = createBotanicNear({
   scene, landmarks: map.landmarks, store: (id) => storeData.find((s) => s.id === id), collision, seats: streetSeats, weather, coverScene, snow: snowUniform, darkness: () => darkness(), t,
   get interior() { return mode === 'store' ? interior : null; }, fronts: (id) => storefronts.items.filter((i) => i.store.id === id),
   enterInner: (store) => { const front = interior.front; standUp(); enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  riding: () => riding, rent: (p) => tandemRent.act(p), sculpture: (l) => sculptureAct(l), // (in Seoul Forest: game/forest-park.js)
   // Out by another gate than the one I came in by: the street seen the way I walk out.
   leaveBy: (item) => { interior.front = item; if (doorCam) doorCam.yaw = undefined; leaveStore(); },
   backTo: (front, at) => { standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore(front); const d = at(interior); moveMeTo(interior.scene, d.x, d.z, d.ry); hauntFade(); },
@@ -7443,7 +7451,7 @@ function askStoryLevel() {
 }
 import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeople({
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a person who can't be finished: the operator's error list)
-  landmark: (type) => map.landmarks.find((l) => l.type === type), placeData: (id) => map.quarterPlaces?.find((p) => p.id === id)?.data, groundY: (x, z) => streetY(x, z), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
+  landmark: (type) => (mode === 'store' && interior?.forest?.items.find((l) => (l.mark || l.type) === type)) || map.landmarks.find((l) => l.inside?.includes(type)) || map.landmarks.find((l) => l.type === type), roomHas: (l) => !!interior?.forest?.items.includes(l), roomStamp: (id) => (interior?.forest?.stamp.id === id ? interior.forest.stamp : null), placeData: (id) => map.quarterPlaces?.find((p) => p.id === id)?.data, groundY: (x, z) => streetY(x, z), night: () => isNightNow(), riding: () => riding, wet: () => WET.has(weather.kind), stampName: (id) => L(tourStamps.find((s) => s.id === id)?.name || {}), checkedIn: () => daily.checkedInToday(), level: () => storyLevel,
   scene, renderer, labels: $('labels'), panelHost: $('daily-panel').parentElement, zones, storefronts, stations: () => subwayStations, guideSpot: () => squareNpc?.ch.root.position, wallet, randomLook, findFreeSpot,
   // (on an open park's lawn, or within m of it: walking there takes you into the park)
   inPark: (x, z, m = 0) => openParks.some((o) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([dx, dz]) => { const [lx, lz] = parkLocal(o, x + dx, z + dz); return o.lawn ? pointInPoly(lx, lz, o.lawn) : Math.abs(lx) < PARK_IN.x && lz > PARK_IN.z0 && lz < PARK_IN.z1; })),
@@ -7648,7 +7656,6 @@ function moreActions(p, door) {
     const jmc = jongmyoAct(p); if (jmc) out.push(jmc);
     const fy = !seated && folkYard.act(p); if (fy) out.push(fy);
     const ptm = !seated && potatoMarket.act(p); if (ptm) out.push(ptm);
-    const tdr = !seated && tandemRent.act(p); if (tdr) out.push(tdr);
     const cwl = !seated && climbWall.act(p); if (cwl) out.push(cwl);
     const arc = !seated && !riding && archery.act(p); if (arc) out.push(arc);
     const rcv = !seated && !riding && recurve.act(p); if (rcv) out.push(rcv);
@@ -7794,7 +7801,6 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && nearCourt(p) && !basketUi.open) next = { key: 'basket', label: '🏀 ' + L(BASKET_OPEN), run: () => basketUi.show() };
     else if (!riding && !seated && folkYard.act(p)) next = folkYard.act(p); // Namsangol's folk games
     else if (!riding && !seated && potatoMarket.act(p)) next = potatoMarket.act(p); // Potato Market's mats
-    else if (!riding && !seated && tandemRent.act(p)) next = tandemRent.act(p); // Seoul Forest's tandem rental
     else if (!riding && !seated && climbWall.act(p)) next = climbWall.act(p); // Ttukseom's climbing wall (not open yet)
     else if (!riding && !seated && archery.act(p)) next = archery.act(p); // Modu Archery Range: a round of 국궁
     else if (!riding && !seated && recurve.act(p)) next = recurve.act(p); // Modu Archery Field: Olympic-style archery
@@ -7875,14 +7881,14 @@ function updateAction(p, tSec) {
       next = { key: 'ride-view:' + ride.view, label: to === 'scenic' ? '🏞️ ' + t('ride.scenic') : (to === 'third' ? '🎥 ' : '👀 ') + L(to === 'third' ? COASTER_TEXT.third : COASTER_TEXT.first), run: () => { ride.view = to; rideCam.reset(); action = STALE; } };
     } else if (ride) {
       next = { key: 'ride-off', label: '🚪 ' + t('ride.off'), run: () => endRide() };
-    } else if (interior.zooPark && riding === CART && freeSeat() >= 0 && others.nearestFree(p.x, p.z, 4.5)) { // the zoo's cart: offer a friend a seat
+    } else if (rideRoom() && (riding === CART || riding === 2) && freeSeat() >= 0 && others.nearestFree(p.x, p.z, 4.5)) { // the zoo's cart: offer a friend a seat
       const o = others.nearestFree(p.x, p.z, 4.5), seat = freeSeat();
-      next = { key: 'tandem-invite:' + o.id, label: '🛺 ' + t('tandem.invite', { name: o.name }), run: () => { net.sendEmote(tandemMsg('invite', o.id, seat)); shop.toast(t('tandem.sent', { name: o.name })); } };
-    } else if (interior.zooPark && riding === 3) {
-      next = { key: 'bike-off', label: '🛺 ' + t('car.off'), run: () => setRiding(false) };
-    } else if (interior.zooPark && !riding && tandemInvite && performance.now() < tandemInvite.until && others.rootOf(tandemInvite.from)?.position.distanceTo(p) < 6) {
+      next = { key: 'tandem-invite:' + o.id, label: (riding === 2 ? '🚲 ' : '🛺 ') + t('tandem.invite', { name: o.name }), run: () => { net.sendEmote(tandemMsg('invite', o.id, seat)); shop.toast(t('tandem.sent', { name: o.name })); } };
+    } else if (rideRoom() && (riding === 3 || riding === 2)) {
+      next = { key: 'bike-off', label: (interior.tandem ? '🚲 ' + t('bike.offShort') : '🛺 ' + t('car.off')), run: () => setRiding(false) };
+    } else if (rideRoom() && !riding && tandemInvite && performance.now() < tandemInvite.until && others.rootOf(tandemInvite.from)?.position.distanceTo(p) < 6) {
       const inv = tandemInvite;
-      next = { key: 'tandem-hop:' + inv.from, label: '🛺 ' + t('tandem.hopOn', { name: inv.name }), run: () => hopOn(inv) };
+      next = { key: 'tandem-hop:' + inv.from, label: (interior.tandem ? '🚲 ' : '🛺 ') + t('tandem.hopOn', { name: inv.name }), run: () => hopOn(inv) };
     } else if (interior.zooPark && zooVisit.action(p)) {
       next = zooVisit.action(p); // the zoo: carts, feeding, the keeper, the hippo's watermelon, the Sea Animals hall
     } else if (interior.themepark && coasterAction(p)) {
@@ -8167,7 +8173,8 @@ function updateAction(p, tSec) {
 onLanguageChange(() => { action = STALE; });
 
 function updateGuide(p, dt) {
-  if (!guide || mode !== 'street') return;
+  if (!guideHere()) return;
+  if (routeLine.mesh.parent !== activeScene) activeScene.add(routeLine.mesh);
   // A person walks around: follow where they are now, and when we get
   // close they stop and wait for us.
   if (guide.kind === 'npc') {
@@ -8195,7 +8202,7 @@ function updateGuide(p, dt) {
     for (let i = 1; i < poly.length; i++) routeLen += Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]);
   }
   // Arrived: close by, and not just on the other side of a wall.
-  if (dist < (guide.kind === 'npc' ? 2.5 : 6) && routeLen < 10) {
+  if (dist < (guide.kind === 'npc' ? 2.5 : guide.room ? 12 : 6) && routeLen < (guide.room ? 15 : 10)) { // (in the room: beside it, a pen or a pond can't be walked into)
     shop.toast(t('guide.arrived', { label: guide.label }));
     clearGuide();
     return;
@@ -8435,17 +8442,17 @@ renderer.setAnimationLoop((now) => {
     const fx = -Math.sin(moveRef.yaw), fz = -Math.cos(moveRef.yaw), rx = Math.cos(moveRef.yaw), rz = -Math.sin(moveRef.yaw);
     boatTaxi.walk((fx * my + rx * mx) * speed * dt, (fz * my + rz * mx) * speed * dt);
     speed01 = THREE.MathUtils.lerp(speed01, Math.min(1, speed / STORE_RUN), Math.min(1, dt * 10));
-  } else if (autoWalk && routePoly?.length > 1 && mode === 'street' && !seated && !seoulDal.busy && !boatTaxi.busy && riding !== 3) {
+  } else if (autoWalk && routePoly?.length > 1 && guideHere() && !seated && !seoulDal.busy && !boatTaxi.busy && riding !== 3) {
     // Head for the route point about 2.5 m ahead (pure pursuit), on foot or by bike.
     const [tx, tz] = pointAhead(routePoly, p.x, p.z, 2.5);
     const ddx = tx - p.x, ddz = tz - p.z, dl = Math.hypot(ddx, ddz) || 1;
     const running = updateStamina(dt, input.run && !riding && !steadyWalk && !quiet, true);
-    const speed = (riding ? rideSpeed() : (running ? RUN : steady ? STEADY : WALK) * gymLog.boost) * wxSpeed() * snowman.speed * bukhan.pace(p);
+    const speed = (riding ? rideSpeed() : (interior ? (running ? STORE_RUN : STORE_WALK) : running ? RUN : steady ? STEADY : WALK) * gymLog.boost) * wxSpeed() * snowman.speed * (interior ? 1 : bukhan.pace(p)), k = interior ? 1 : PACE_K;
     // Stuck on a wall corner? Side-step for a moment, then try again.
     let ux = ddx / dl, uz = ddz / dl;
     if (autoSide.t > 0) { autoSide.t -= dt; [ux, uz] = [ux * 0.3 - uz * autoSide.dir, uz * 0.3 + ux * autoSide.dir]; }
-    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * PACE_K * dt, uz * speed * PACE_K * dt, myR());
-    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * PACE_K * dt * 0.3;
+    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * k * dt, uz * speed * k * dt, myR());
+    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * k * dt * 0.3;
     autoSide.stuck = progressed ? 0 : autoSide.stuck + dt;
     if (autoSide.stuck > 0.5) { autoSide.stuck = 0; autoSide.t = 0.7; autoSide.dir = -autoSide.dir || 1; routePoly = null; routeTimer = 0; }
     p.x = nx; p.z = nz;
@@ -8458,7 +8465,6 @@ renderer.setAnimationLoop((now) => {
   } else if (riding !== 3) {
     speed01 = THREE.MathUtils.lerp(speed01, seoulDal.pace * 0.45, Math.min(1, dt * 10)); // (0, or walking round Seoul Dal's gondola)
   }
-  if (riding === 2 && mode === 'street') tandemRent.fence(p, px0, pz0); // (a rented tandem stays in Seoul Forest)
   if (!seated) firstPerson.face(me.root); // (strafing, not turning)
   me.animate(dt, speed01 < 0.05 ? 0 : speed01, (!!seated && !seated.own) || !!ride || heli.busy);
   if (!riding && !seated && mode === 'street' && !boatTaxi.busy && !seoulDal.busy && (p.x !== px0 || p.z !== pz0)) weeklyTitles.walk(); // (on foot: the week's 🦶 steps)
@@ -8547,7 +8553,7 @@ renderer.setAnimationLoop((now) => {
     }
     updateGuide(p, dt);
     net.update?.(p.x, p.z); // switch area cells as we walk
-  }
+  } else if (interior?.forest) updateGuide(p, dt);
   routeLine.update(dt);
   updateCarry();
   decorGame.tick(dt); // (fish in a tank at home)

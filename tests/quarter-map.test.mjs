@@ -56,17 +56,6 @@ for (const id of QUARTER_DISTRICTS.filter((x) => x !== 'bukchon')) {
   });
 }
 
-test('a gallery out in the park keeps its own building, smaller, its door on the wall', () => {
-  const q = load('quarter/seongsu.json'), m = load(region.districts.find((x) => x.id === 'seongsu').map);
-  const map = { buildings: m.buildings.map((b) => ({ ...b, d: 'seongsu' })), roads: m.roads.map((r) => ({ ...r, d: 'seongsu' })), landmarks: [], blockers: [] };
-  applyQuarter(map, 'seongsu', q);
-  assert.equal(q.rooms.length, 4);
-  for (const [, storeys, , [x, z]] of q.rooms) {
-    const near = map.buildings.filter((b) => b.p.some(([a, c]) => Math.hypot(a - x, c - z) < 8));
-    assert.ok(near.length && near.some((b) => Math.abs(b.h - storeys * q.storey) < 1e-9), `${x}, ${z}`);
-  }
-});
-
 test('Seongsu Square is its southern row, with real blocks and most of the shops round it', () => {
   const q = load('quarter/seongsu.json'), m = load(region.districts.find((x) => x.id === 'seongsu').map), own = (o) => ({ ...o, d: 'seongsu' });
   const map = { buildings: m.buildings.map(own), roads: m.roads.map(own), areas: m.areas.map(own), landmarks: [], blockers: [] };

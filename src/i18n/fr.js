@@ -1217,8 +1217,6 @@ export const FR = {
   "tandemRent.chip": "{min} premières min {base}, puis {n} la minute. Descends pour le rendre : il rentre tout seul.",
   "tandemRent.returned": "🚲🚲 Vélo rendu · {min} min · {n} en tout",
   "tandemRent.broke": "🚲🚲 Plus d'argent, le vélo est reparti · {min} min · {n} en tout",
-  "tandemRent.out": "🚲🚲 Tu as quitté la forêt de Séoul, le vélo est reparti · {min} min · {n} en tout",
-  "tandemRent.edge": "Le tandem loué reste dans la forêt de Séoul",
   "tandemRent.settled": "🚲🚲 Ton dernier tandem a été rendu pour toi : {n} pour le temps en plus",
   "tandemRent.together": "🚲🚲 Premier tour de tandem à deux ! Bonus de {n}",
   "bait.shop": "Stand d'appâts",
