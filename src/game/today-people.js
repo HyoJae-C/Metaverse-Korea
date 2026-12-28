@@ -203,7 +203,7 @@ export async function createTodayPeople(game) {
   }
   const clock = (d) => { const l = getLanguage(); try { return d.toLocaleTimeString(l === 'zht' ? 'zh-TW' : l, { hour: '2-digit', minute: '2-digit' }); } catch { return d.toTimeString().slice(0, 5); } };
   // "At night" in the day: when the night comes, on this device's clock
-  // (JH 2026-12-19 didn't know; the game's night is 60 minutes in every 4 hours).
+  // (JH 2026-12-19 didn't know; the game's night is 40 minutes in every 4 hours).
   function nightFrom(task) {
     if (task?.s === 'myeongdong-night-carts' && !cartsOut()) { // (the carts are out only from dusk)
       const now = Date.now();

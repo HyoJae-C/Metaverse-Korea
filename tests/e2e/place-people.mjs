@@ -29,8 +29,8 @@ try {
   });
   // The game's night (true) or day, on the same Korean day (as story-playthrough.mjs).
   const clock = (night) => page.evaluate((night) => {
-    const CYCLE = 240 * 60e3, into = (((window.__real() - 7 * 3600e3) % CYCLE) + CYCLE) % CYCLE, day = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);
-    let to = window.__real() + (night ? 210 : 90) * 60e3 - into;
+    const CYCLE = 240 * 60e3, into = (((window.__real() - 400 * 60e3) % CYCLE) + CYCLE) % CYCLE, day = (ms) => Math.floor((ms + 9 * 3600e3) / 86400e3);
+    let to = window.__real() + (night ? 220 : 90) * 60e3 - into;
     while (day(to) < day(window.__real())) to += CYCLE;
     while (day(to) > day(window.__real())) to -= CYCLE;
     window.__shift = to - window.__real();

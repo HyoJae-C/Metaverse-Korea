@@ -93,10 +93,10 @@ test('out from sunset to morning, in again for the day', () => {
   assert.equal(cartsOut(C0 + sunset + MIN), true, 'sunset');
   assert.equal(cartsOut(C0 + NIGHT_FROM + 30 * MIN), true, 'night');
   assert.equal(cartsOut(C0 + CYCLE_MS - MIN), true, 'just before morning');
-  // a cycle's share out: sunset and night, 82.5 of 240 minutes
+  // a cycle's share out: sunset and night, 62.5 of 240 minutes
   let out = 0;
   for (let m = 0; m < 240; m++) out += cartsOut(C0 + (m + 0.5) * MIN);
-  assert.ok(Math.abs(out - 82.5) <= 1, `${out} minutes`);
+  assert.ok(Math.abs(out - 62.5) <= 1, `${out} minutes`);
 });
 
 test('a cart blocks only while it is out', () => {
