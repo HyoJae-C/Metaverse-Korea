@@ -262,7 +262,7 @@ export class Claw3dUI {
     if (this.wide !== w || this.tall !== h) { this.wide = w; this.tall = h; this.gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const seen = new Set();
     for (const b of s.bodies) {
-      if (b.kind === 'ball') continue; // (ui/claw-beds.js draws those)
+      if (!CLAW_KINDS[b.kind]) continue; // (balls and presents: ui/claw-beds.js)
       let m = this.meshes.get(b.id);
       if (!m) { m = this.toys.mesh(b.kind); this.meshes.set(b.id, m); this.scene.add(m); }
       this.toys.pose(m, b, this._size()); seen.add(b.id);

@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PIT } from '../core/claw3d.js';
-import { BARS } from '../core/bars-sim.js';
-import { BALL, PUSH } from '../core/push-sim.js';
+import { BARS, BOX, isBox } from '../core/bars-sim.js';
+import { MINI, PUSH, isMini, miniLook } from '../core/push-sim.js';
 import { STACK } from '../core/stack-sim.js';
+import { homePlush } from './claw3d-models.js';
 import { RIBBON, MOUTH, RUN } from '../core/cut-sim.js';
 
 const W = PIT.w, D = PIT.d;
@@ -27,12 +28,46 @@ const stripes = (a, b) => {
   return t;
 };
 
+// A wrapped present: paper with ribbon crossing on every side, and a bow.
+const PAPERS = [['#ff1f3d', '#ffe100'], ['#0a7cff', '#ffffff'], ['#ffc800', '#ff1f7a'], ['#18c25a', '#ffffff']];
+export const paperOf = (id) => id % PAPERS.length;
+const sideMat = ([paper, band]) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = paper; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = 'rgba(255,255,255,.28)';
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { x.beginPath(); x.arc(i * 28 + 8, j * 28 + 8, 5, 0, 7); x.fill(); }
+  x.fillStyle = band; x.fillRect(50, 0, 28, 128); x.fillRect(0, 50, 128, 28);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return std('#ffffff', { map: t, roughness: 0.4 });
+};
+const presentPaper = (p) => [sideMat(p), std(p[1], { roughness: 0.35 })];
+const bow = (y) => mergeGeometries([-1, 1].map((s) => new THREE.TorusGeometry(0.13, 0.05, 8, 16).scale(1, 0.75, 1).rotateZ(s * 0.35).translate(s * 0.15, y + 0.1, 0)).concat(new THREE.SphereGeometry(0.075, 10, 8).translate(0, y + 0.06, 0)));
+const presentShape = () => mergeGeometries([new THREE.BoxGeometry(...BOX), bow(BOX[1] / 2)], true);
+// One to open: { group, open(k) }, k from 0 (shut) to 1 (its lid off and away).
+export function openingPresent(paper, size = 1.9) {
+  const mats = presentPaper(PAPERS[paper]), group = new THREE.Group(), lid = new THREE.Group();
+  const dark = std('#4a0a2a', { side: THREE.BackSide });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 1).translate(0, -0.1, 0), [mats[0], mats[0], dark, mats[0], mats[0], mats[0]]);
+  lid.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 1.1).translate(0, 0.4, 0), mats[0]), new THREE.Mesh(bow(0.52), mats[1]));
+  group.add(body, lid); group.scale.setScalar(size);
+  return { group, open(k) { lid.position.set(k * 1.6, k * 2.2 - k * k * 0.8, 0); lid.rotation.z = -k * 2.4; body.position.y = -k * k * 2.6; } };
+}
+
 function bars(scene) {
   const add = adder(scene), rod = (r, len, x, z) => new THREE.CylinderGeometry(r, r, len, 18).rotateZ(Math.PI / 2).translate(x, BARS.y, z);
   add(BARS.z.map((z) => rod(BARS.r, W, 0, z)), std('#ffc800', { roughness: 0.5 }), true);
   add(BARS.z.flatMap((z) => Array.from({ length: 7 }, (_, i) => rod(BARS.r + 0.006, 0.42, -3 + i, z))), std('#ff1f3d', { roughness: 0.5 }), true);
-  add(BARS.z.flatMap((z) => [-1, 1].map((s) => boxAt(0.14, 0.7, 0.7, s * (W / 2 - 0.07), BARS.y, z))), std('#19e6ff'));
-  return () => { /* nothing moves */ };
+  add(BARS.z.flatMap((z) => [-1, 1].map((s) => boxAt(BARS.stop, 1.3, 0.6, s * (W / 2 - BARS.stop / 2), BARS.y + 0.2, z))), std('#19e6ff'));
+  const packs = PAPERS.map((p) => { const m = new THREE.InstancedMesh(presentShape(), presentPaper(p), 4); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+  const M = new THREE.Matrix4(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  return (sim) => {
+    packs.forEach((m) => { m.count = 0; });
+    for (const b of sim.bodies) if (isBox(b.kind)) { const m = packs[paperOf(b.id)]; if (m.count < 4) m.setMatrixAt(m.count++, M.compose(at.fromArray(b.c), turn.fromArray(b.q), one)); }
+    packs.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+  };
 }
 
 function stack(scene) {
@@ -55,22 +90,22 @@ function push(scene) {
   const slab = add(new THREE.BoxGeometry(W - 0.04, PUSH.top - 0.02, 1).translate(0, PUSH.top / 2, 0.5), std('#ffffff', { map: plate }), true);
   slab.position.z = -D / 2;
   const edge = add(boxAt(W - 0.04, 0.1, 0.06, 0, PUSH.top - 0.05, 0), glow('#ffffff', 1));
-  const nose = new THREE.Group(), bore = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.8, 20), std('#ffc800')), tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.36, 4).rotateX(Math.PI), glow('#ff2020'));
-  bore.castShadow = true; tip.position.y = -0.75;
-  nose.add(bore, tip); nose.position.set(0, PUSH.drop + 0.55, -D / 2 + 0.55);
+  const nose = new THREE.Group(), bore = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.8, 20), std('#ffc800'));
+  bore.castShadow = true;
+  nose.add(bore); nose.position.set(0, PUSH.drop + 0.55, -D / 2 + 0.55);
   scene.add(nose);
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(BALL.r, 20, 14), std('#ffffff', { roughness: 0.18 }), 120), M = new THREE.Matrix4(), col = new THREE.Color();
-  const COLORS = ['#ffe100', '#ff2f8e', '#19e6ff', '#36e06b', '#ff7a00'];
-  balls.castShadow = balls.receiveShadow = true; balls.frustumCulled = false;
-  scene.add(balls);
+  // The tiny plushies: one light mesh a kind, and the next to fall under the dropper.
+  const tiny = {}, M = new THREE.Matrix4(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), off = new THREE.Vector3();
+  const meshOf = (kind) => tiny[kind] ||= (() => { const h = homePlush(miniLook(kind)), m = new THREE.InstancedMesh(h.geometry.clone(), h.material.clone(), 60); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return m; })();
   return (sim) => {
     slab.scale.z = sim.plate + D / 2; edge.position.z = sim.plate + 0.01;
     nose.position.x += (sim.x - nose.position.x) * 0.4;
-    tip.visible = sim.phase === 'aim';
-    let n = 0;
-    for (const b of sim.bodies) if (b.kind === 'ball' && n < 120) { balls.setMatrixAt(n, M.makeTranslation(b.p[0], b.p[1], b.p[2])); balls.setColorAt(n++, col.set(COLORS[b.id % 5])); }
-    balls.count = n; balls.instanceMatrix.needsUpdate = true;
-    if (balls.instanceColor) balls.instanceColor.needsUpdate = true;
+    for (const k in tiny) tiny[k].count = 0;
+    size.setScalar(MINI);
+    const put = (kind) => { const m = meshOf(kind); if (m.count < 60) m.setMatrixAt(m.count++, M.compose(at, turn, size)); };
+    for (const b of sim.bodies) if (isMini(b.kind)) { turn.fromArray(b.q); at.fromArray(b.c).sub(off.fromArray(b.middle).applyQuaternion(turn)); put(b.kind); }
+    if (sim.phase !== 'open') { turn.identity(); at.set(nose.position.x, PUSH.drop - 0.55, nose.position.z); put(sim.next); }
+    for (const k in tiny) tiny[k].instanceMatrix.needsUpdate = true;
   };
 }
 

@@ -46,6 +46,8 @@
 .cw-grid .no { background: #3b1170; }
 .cw-grid .no img { filter: brightness(0); opacity: .55; }
 .cw-grid em { position: absolute; top: 6px; right: 8px; font-style: normal; color: #ffe100; }
+/* a present that has not opened yet */
+.cw-card.cw-shut > * { visibility: hidden; }
 /* one button is all it takes (the scissors) */
 .cw-one .cw-bar { justify-content: center; }
 @media (min-width: 700px) { .cw-count .cw-say { bottom: 40px; } }

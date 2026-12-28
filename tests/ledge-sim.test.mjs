@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { PIT } from '../src/core/claw3d.js';
 import { LedgeSim, LEDGE } from '../src/core/ledge-sim.js';
 import { StackSim, STACK_FULL } from '../src/core/stack-sim.js';
-import { PushSim, BALLS } from '../src/core/push-sim.js';
-import { BarsSim, midKinds } from '../src/core/bars-sim.js';
+import { PushSim, DROPS, isMini } from '../src/core/push-sim.js';
+import { BarsSim, midKinds, boxKinds, boxOf } from '../src/core/bars-sim.js';
 import { CutSim, RIBBON, width } from '../src/core/cut-sim.js';
 import { createStock } from '../src/core/claw-stock.js';
 import { CLAW_KINDS } from '../src/core/claw-kinds.js';
@@ -42,27 +42,27 @@ test('the gate holds the heap until the first round', () => {
   assert.equal(sim.bodies.length, STACK_FULL);
 });
 
-test('the pusher: a round is three balls, and balls that fall are nobody\'s prize', () => {
+test('the pusher: a round is three tiny plushies, and those are nobody\'s prize', () => {
   const sim = new PushSim({ kinds: CLAW_KINDS, rand: seeded(4) });
   assert.ok(sim.start());
   let dropped = 0;
   const seen = [];
   for (let i = 0; i < 1500 && sim.phase !== 'idle'; i++) { if (sim.press()) dropped++; sim.step(1 / 60); seen.push(...sim.events.splice(0)); }
-  assert.equal(dropped, BALLS);
+  assert.equal(dropped, DROPS);
   assert.ok(seen.some((e) => e.type === 'done'));
-  assert.ok(!seen.some((e) => e.type === 'win'));
+  assert.ok(seen.every((e) => e.type !== 'win' || !isMini(e.kind)));
 });
 
-test('bars: laid across they stay up; one turned along them falls through', () => {
-  for (const kind of BACK) {
-    const sim = new BarsSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(6) });
-    sim.lay(kind);
+test('bars: a present laid across stays up; one turned along them falls through', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const sim = new BarsSim({ kinds: boxKinds(CLAW_KINDS), rand: seeded(seed) });
+    sim.lay('plush-bear');
     run(sim, 3);
-    assert.equal(sim.bodies.length, 1, kind);
+    assert.equal(sim.bodies.length, 1);
   }
-  const sim = new BarsSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(6), bars: { z: [-1.6, 1.6] } });
-  sim.add('plush-bear', 0, 3, 0, [0, 0, 0, 1]);
-  assert.equal(run(sim, 4).filter((e) => e.type === 'win').length, 1);
+  const sim = new BarsSim({ kinds: boxKinds(CLAW_KINDS), rand: seeded(6) });
+  sim.add(boxOf('plush-bear'), 0, 2.6, 0, [0, Math.SQRT1_2, 0, Math.SQRT1_2]);
+  assert.deepEqual(run(sim, 4).filter((e) => e.type === 'win').map((e) => e.kind), [boxOf('plush-bear')]);
 });
 
 test('scissors: a miss cuts nothing, a near miss leaves a strip, the middle drops it', () => {
