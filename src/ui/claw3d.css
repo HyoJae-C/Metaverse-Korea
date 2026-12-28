@@ -48,7 +48,7 @@
 .cw-grid em { position: absolute; top: 6px; right: 8px; font-style: normal; color: #ffe100; }
 /* a present that has not opened yet */
 .cw-card.cw-shut > * { visibility: hidden; }
-/* one button is all it takes (the scissors) */
+/* one button is all it takes (the cutter) */
 .cw-one .cw-bar { justify-content: center; }
 @media (min-width: 700px) { .cw-count .cw-say { bottom: 40px; } }
 @media (max-width: 480px) { .cw .cw-chip { padding: 0 12px; font-size: 15px; } .cw-grid { gap: 6px; font-size: 13px; } .cw-pad, .cw .cw-big { width: 122px; height: 122px; } .cw .cw-side { position: absolute; right: 0; bottom: 140px; } .cw-say { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); } .cw .cw-big { font-size: 22px; } .cw .cw-big.pay { font-size: 19px; } }

@@ -5,7 +5,7 @@ import { LedgeSim, LEDGE } from '../src/core/ledge-sim.js';
 import { StackSim, STACK_FULL } from '../src/core/stack-sim.js';
 import { PushSim, DROPS, isMini } from '../src/core/push-sim.js';
 import { BarsSim, midKinds, boxKinds, boxOf } from '../src/core/bars-sim.js';
-import { CutSim, RIBBON, width } from '../src/core/cut-sim.js';
+import { ThreadSim, HIT } from '../src/core/thread-sim.js';
 import { createStock } from '../src/core/claw-stock.js';
 import { CLAW_KINDS } from '../src/core/claw-kinds.js';
 
@@ -65,14 +65,12 @@ test('bars: a present laid across stays up; one turned along them falls through'
   assert.deepEqual(run(sim, 4).filter((e) => e.type === 'win').map((e) => e.kind), [boxOf('plush-bear')]);
 });
 
-test('scissors: a miss cuts nothing, a near miss leaves a strip, the middle drops it', () => {
-  const sim = new CutSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(2) }), r = sim.hang('plush-bear', 0);
+test('cutter: a hair off and the thread holds; right on it, the plushie is yours', () => {
+  const sim = new ThreadSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(2) }), r = sim.hang('plush-bear', 0);
   const cutAt = (x) => { sim.start(); sim.x = x; sim.to('shut'); return run(sim, 5); };
-  cutAt(1);
-  assert.equal(width(r), RIBBON.w);
-  cutAt(0.12);
-  assert.ok(width(r) > 0 && width(r) < RIBBON.w && r.body);
-  assert.equal(cutAt(-0.05).filter((e) => e.type === 'win').length, 1);
+  for (const x of [1, HIT + 0.01, -HIT - 0.01]) assert.equal(cutAt(x).filter((e) => e.type === 'win').length, 0);
+  assert.ok(r.body);
+  assert.equal(cutAt(-HIT + 0.005).filter((e) => e.type === 'win').length, 1);
 });
 
 test('a machine remembers how things lie, but only until the hour strikes', () => {

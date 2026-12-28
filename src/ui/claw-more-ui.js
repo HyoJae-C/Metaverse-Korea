@@ -1,11 +1,11 @@
 // The other prize machines, in the claw machine's cabinet with its plushies,
 // prize show and shelf (ui/claw3d-ui.js): bars (core/bars-sim.js), stack
-// (core/stack-sim.js), push (core/push-sim.js) and cut (core/cut-sim.js).
+// (core/stack-sim.js), push (core/push-sim.js) and cut (core/thread-sim.js).
 import { CLAW_KINDS, fill } from '../core/claw-kinds.js';
 import { BarsSim, MID, midKinds, boxKinds, inBox, isBox } from '../core/bars-sim.js';
 import { StackSim, STACK_FULL } from '../core/stack-sim.js';
 import { PushSim, PUSH_FULL, DROPS, isMini } from '../core/push-sim.js';
-import { CutSim, HANGERS } from '../core/cut-sim.js';
+import { ThreadSim, HANGERS } from '../core/thread-sim.js';
 import { getLanguage, localName } from '../core/i18n.js';
 import { buildMachine } from './claw3d-machine.js';
 import { BEDS, openingPresent, paperOf } from './claw-beds.js';
@@ -17,9 +17,9 @@ export const MORE_TEXT = {
   stack: { en: "The claw drops them by the edge. Pile them up until they topple over!", ko: "집게가 턱 앞에 놓아 줘요. 쌓다가 무너뜨려 떨어뜨려요!", ja: "アームが縁に落とすよ。積み上げて崩そう！", zh: "爪子会放在边缘前。堆高了让它们倒下去！", es: "La garra los suelta junto al borde. ¡Apílalos hasta que caigan!", fr: "La pince les lâche près du bord. Empile jusqu’à ce que ça bascule !", pt: "A garra solta na beirada. Empilhe até tombar!", id: "Capit menjatuhkannya di tepi. Tumpuk sampai roboh!", th: "ที่คีบจะวางไว้ริมขอบ กองให้สูงจนล้มลงไป!", vi: "Tay gắp thả ngay mép. Chất cao cho đổ xuống!", ar: "تتركها الكماشة عند الحافة. كوّمها حتى تنهار!" },
   push: { en: "Drop {n} tiny plushies. Push the big ones over and they’re yours!", ko: "꼬마 인형 {n}개를 떨어뜨려요. 밀려 떨어진 큰 인형이 내 거예요!", ja: "ちびぬいぐるみを{n}個落とそう。押し出した大きい子がもらえるよ！", zh: "投下{n}个迷你玩偶，把大玩偶挤下去就归你！", es: "Suelta {n} minipeluches. ¡Los grandes que caigan son tuyos!", fr: "Lâche {n} mini-peluches. Les grandes qui tombent sont à toi !", pt: "Solte {n} minipelúcias. As grandes que caírem são suas!", id: "Jatuhkan {n} boneka mini. Yang besar jatuh jadi milikmu!", th: "ปล่อยตุ๊กตาจิ๋ว {n} ตัว ดันตัวใหญ่ให้ตกแล้วรับไปเลย!", vi: "Thả {n} thú bông tí hon. Con lớn rơi xuống là của bạn!", ar: "أسقط {n} دمى صغيرة. الكبيرة التي تقع هي لك!" },
   let: { en: "DROP\n{n} left", ko: "떨어뜨리기\n{n}개", ja: "落とす\nあと{n}", zh: "投球\n剩{n}个", es: "SOLTAR\n{n}", fr: "LÂCHER\n{n}", pt: "SOLTAR\n{n}", id: "JATUHKAN\n{n}", th: "ปล่อย\n{n} ลูก", vi: "THẢ\ncòn {n}", ar: "أسقط\n{n}" },
-  cut: { en: "Stop the scissors right on a ribbon!", ko: "가위를 끈에 딱 맞춰 멈춰요!", ja: "はさみをリボンにぴったり止めて！", zh: "让剪刀正好停在丝带上！", es: "¡Para las tijeras justo en una cinta!", fr: "Arrête les ciseaux pile sur un ruban !", pt: "Pare a tesoura bem na fita!", id: "Hentikan gunting tepat di pita!", th: "หยุดกรรไกรให้ตรงริบบิ้น!", vi: "Dừng kéo đúng ngay dải ruy băng!", ar: "أوقف المقص على الشريط تمامًا!" },
+  cut: { en: "Stop the blade right on a thread!", ko: "칼날을 실에 딱 맞춰 멈춰요!", ja: "刃を糸にぴったり止めて！", zh: "让刀片正好停在线上！", es: "¡Para la cuchilla justo en un hilo!", fr: "Arrête la lame pile sur un fil !", pt: "Pare a lâmina bem na linha!", id: "Hentikan pisau tepat di benang!", th: "หยุดใบมีดให้ตรงเส้นด้าย!", vi: "Dừng lưỡi dao đúng ngay sợi chỉ!", ar: "أوقف الشفرة على الخيط تمامًا!" },
   snip: { en: "CUT!", ko: "자르기!", ja: "切る！", zh: "剪！", es: "¡CORTA!", fr: "COUPE !", pt: "CORTE!", id: "POTONG!", th: "ตัด!", vi: "CẮT!", ar: "اقطع!" },
-  nick: { en: "Partly cut! One more…", ko: "조금 잘렸다! 한 번 더!", ja: "少し切れた！もう一回！", zh: "剪开了一点！再来！", es: "¡Cortada en parte! ¡Otra!", fr: "Un peu coupé ! Encore !", pt: "Cortou um pouco! Mais uma!", id: "Terpotong sedikit! Lagi!", th: "ขาดไปนิดแล้ว! อีกที!", vi: "Đứt một chút rồi! Nữa nào!", ar: "انقطع قليلًا! مرة أخرى!" },
+  nick: { en: "So close! Just a hair off.", ko: "아깝다! 실을 살짝 스쳤어요.", ja: "惜しい！糸をかすめた。", zh: "太可惜了！只差一点点。", es: "¡Casi! Por un pelo.", fr: "Presque ! À un cheveu près.", pt: "Quase! Por um fio.", id: "Hampir! Meleset sedikit.", th: "เกือบแล้ว! เฉียดไปนิดเดียว", vi: "Suýt nữa! Lệch một chút thôi.", ar: "كدت! بفارق شعرة." },
 };
 const say = (k, n = '') => localName(MORE_TEXT[k], getLanguage()).replace('{n}', n);
 const COMMON = Object.keys(CLAW_KINDS).filter((k) => !CLAW_KINDS[k].rare);
@@ -153,16 +153,16 @@ export class PushUI extends MoreUI {
 
 export class CutUI extends MoreUI {
   constructor(opts) { super({ cost: 2000, ...opts }); }
-  about = { bed: 'cut', arm: false, sign: '가위 뽑기' };
-  _sim() { return new CutSim({ kinds: midKinds(CLAW_KINDS), rand: this.rand }); }
+  about = { bed: 'cut', arm: false, sign: '실 자르기' };
+  _sim() { return new ThreadSim({ kinds: midKinds(CLAW_KINDS), rand: this.rand }); }
   _full() { return BarsUI.prototype._some.call(this, HANGERS.length); }
   _put() {
     this.slot = this.stock.slot();
-    this.sim.bodies.length = 0; this.sim.ribbons.length = 0;
+    this.sim.bodies.length = 0; this.sim.threads.length = 0;
     const left = [...this.stock.list()], old = this.stock.noted();
-    if (old) { for (const { kind, at, parts } of old) if (left.includes(kind)) this.sim.hang(kind, at, parts); } else left.forEach((kind, i) => this.sim.hang(kind, HANGERS[i]));
+    if (old) { for (const { kind, at } of old) if (left.includes(kind)) this.sim.hang(kind, at); } else left.forEach((kind, i) => this.sim.hang(kind, HANGERS[i]));
   }
-  _note() { this.stock.note(this.sim.ribbons.filter((r) => r.body).map(({ kind, at, parts }) => ({ kind, at, parts }))); }
+  _note() { this.stock.note(this.sim.threads.filter((r) => r.body).map(({ kind, at }) => ({ kind, at }))); }
   _page() { super._page(); this.root.classList.add('cw-one'); this.pad.hidden = this.sideBtn.hidden = true; this.tip?.remove(); this.tip = null; }
   turn() { /* nothing to see from the side */ }
   _near() { return this.cam.aspect < 0.85 ? { zoom: 0.86, y: 2.9 } : { zoom: 0.8, y: 3.4 }; }
