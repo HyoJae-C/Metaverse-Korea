@@ -2,7 +2,7 @@
 // says, and the record of what you won. A win stays in the book even when the
 // plushie is given away. Shown by ui/plush-book-ui.js.
 import { CLAW_KINDS } from './claw-kinds.js';
-import { PLUSHIES, giantOf } from './plushies.js';
+import { PLUSHIES, giantOf, midOf } from './plushies.js';
 
 // shop: whose machines have them; gold: who comes in gold when the shelf is full.
 export const SHELVES = [
@@ -15,6 +15,10 @@ export const SHELVES = [
 export const BOOK_KINDS = SHELVES.flatMap((s) => s.kinds);
 export const shelfOf = (kind) => SHELVES.find((s) => s.kinds.includes(kind));
 export const rarity = (kind) => (CLAW_KINDS[kind].level ? 'level' : CLAW_KINDS[kind].rare ? 'rare' : CLAW_KINDS[kind].weight < 2 ? 'few' : 'common');
+
+// Its sizes, small first: [size, item id]. Not every kind comes in all three.
+export const sizesOf = (kind) => [['small', kind], ['mid', midOf(kind)], ['big', giantOf(kind)]].filter(([, id]) => PLUSHIES[id]);
+export const SCALE = { small: 0.5, mid: 0.72, big: 1 };
 
 export const STORY = {
   'plush-bear': { en: 'Tied its own bow tie for the first day in the machine. It is still a little crooked.', ko: '기계에 들어오는 첫날, 나비넥타이를 직접 맸다. 아직도 살짝 삐뚤다.' },
@@ -73,7 +77,8 @@ export class PlushBook {
   }
   count(id) { return this.c[id]?.[0] || 0; }
   first(id) { return this.c[id]?.[1] || 0; }
-  found(kinds = BOOK_KINDS) { return kinds.filter((k) => this.count(k)).length; }
+  any(kind) { return sizesOf(kind).reduce((n, [, id]) => n + this.count(id), 0); }
+  found(kinds = BOOK_KINDS) { return kinds.filter((k) => this.any(k)).length; }
+  sizes(kinds = BOOK_KINDS) { return kinds.reduce((n, k) => n + sizesOf(k).filter(([, id]) => this.count(id)).length, 0); }
   full(shelf) { return this.found(shelf.kinds) === shelf.kinds.length; }
-  giants(kinds = BOOK_KINDS) { return kinds.filter((k) => this.count(giantOf(k))).length; }
 }

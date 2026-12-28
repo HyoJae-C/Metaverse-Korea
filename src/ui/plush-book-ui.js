@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makePlushies } from './claw3d-models.js';
-import { SHELVES, BOOK_KINDS, STORY, balance, rarity, shelfOf } from '../core/plush-book.js';
-import { PLUSHIES, giantOf } from '../core/plushies.js';
+import { SHELVES, BOOK_KINDS, STORY, balance, rarity, shelfOf, sizesOf, SCALE } from '../core/plush-book.js';
+import { PLUSHIES } from '../core/plushies.js';
 import { CLAW_KINDS } from '../core/claw-kinds.js';
 import { getLanguage, localName } from '../core/i18n.js';
 import './plush-book.css';
@@ -17,7 +17,7 @@ const TEXT = {
   common: { en: 'Common', ko: '흔함' }, few: { en: 'Uncommon', ko: '드묾' }, rare: { en: 'Rare', ko: '희귀' }, level: { en: 'Level gift', ko: '레벨 보상' },
   atLevel: { en: 'A gift for reaching level {n}. No machine has it.', ko: '레벨 {n}이 되면 받는 인형이에요. 기계에는 없어요.' }, gift: { en: 'Level {n} gift', ko: '레벨 {n} 선물' },
   won: { en: 'Won {n}', ko: '{n}번 뽑음' }, first: { en: 'First on {n}', ko: '{n} 처음 만남' },
-  giant: { en: 'Giant won {n}', ko: '왕인형 {n}번' }, noGiant: { en: 'Giant not yet', ko: '왕인형은 아직' },
+  small: { en: 'Small', ko: '소형' }, mid: { en: 'Medium', ko: '중형' }, big: { en: 'Large', ko: '대형' }, S: { en: 'S', ko: '소' }, M: { en: 'M', ko: '중' }, L: { en: 'L', ko: '대' }, notYet: { en: 'Not yet', ko: '아직' }, times: { en: '×{n}', ko: '{n}개' }, all: { en: 'Compare', ko: '비교' },
   weight: { en: 'Show its weight', ko: '무게중심 보기' }, hide: { en: 'Hide its weight', ko: '무게중심 끄기' },
   unknown: { en: 'You have not met it yet.', ko: '아직 못 만난 인형이에요.' },
   gold: { en: 'Fill this shelf and a golden one joins it.', ko: '이 칸을 다 채우면 황금 인형이 와요.' }, goldGot: { en: 'Shelf complete!', ko: '칸 완성!' },
@@ -28,7 +28,6 @@ const L = (o) => localName(o, getLanguage());
 const tt = (k, n = '') => L(TEXT[k]).replace('{n}', n);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const day = (ms) => new Date(ms).toLocaleDateString(getLanguage(), { month: 'long', day: 'numeric' });
-const CROWN = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 5l5 4 5-8 5 8 5-4-2.4 12H4.4z"/></svg>';
 // (they are all plushies here: "곰돌이", not "곰돌이 인형")
 const shortName = (k) => L(PLUSHIES[k].name).replace(/ (인형|plush)$/, '');
 // How far each is turned for its picture: a bird shows its tail.
@@ -75,11 +74,12 @@ export class PlushBookUI {
     const b = this.book, box = el('section', 'pb-shelf'), row = el('div', 'pb-row'), lip = el('div', 'pb-lip'), full = b.full(s);
     box.style.setProperty('--c', s.color); box.classList.toggle('full', full);
     for (const k of s.kinds) {
-      const n = b.count(k), lv = CLAW_KINDS[k].level, c = el('button', 'pb-toy ' + rarity(k) + (n ? '' : ' no')), im = el('img');
+      const n = b.any(k), lv = CLAW_KINDS[k].level, c = el('button', 'pb-toy ' + rarity(k) + (n ? '' : ' no')), im = el('img');
       im.src = pics[k]; im.alt = ''; im.draggable = false;
       c.append(im, el('span', null, n ? shortName(k) : lv ? 'Lv ' + lv : '???'));
-      if (b.count(giantOf(k))) { const cr = el('i', 'pb-crown'); cr.innerHTML = CROWN; c.append(cr); }
-      if (n > 1) c.append(el('em', null, '×' + n));
+      const dots = el('i', 'pb-dots');
+      if (!lv) for (const [z, id] of sizesOf(k)) dots.append(el('b', b.count(id) ? 'got' : '', tt({ small: 'S', mid: 'M', big: 'L' }[z])));
+      c.append(dots);
       if (!n) c.setAttribute('aria-label', tt('unknown'));
       c.onclick = () => this._takeOut(k);
       row.append(c);
@@ -102,7 +102,7 @@ export class PlushBookUI {
   // ---- one taken out of the cabinet ----
   _takeOut(k) {
     this._putBack();
-    const b = this.book, s = shelfOf(k), n = b.count(k), lv = CLAW_KINDS[k].level, big = giantOf(k), o = this.out = el('div', 'pb-out' + (n ? '' : ' no'));
+    const b = this.book, s = shelfOf(k), n = b.any(k), lv = CLAW_KINDS[k].level, sizes = sizesOf(k), o = this.out = el('div', 'pb-out' + (n ? '' : ' no'));
     this.kind = k;
     o.style.setProperty('--c', s.color);
     const top = el('div', 'pb-top'), back = el('button', 'pb-x', '✕'); back.setAttribute('aria-label', tt('back')); back.onclick = () => this._putBack(true);
@@ -114,12 +114,22 @@ export class PlushBookUI {
     card.append(el('h3', null, n || lv ? L(PLUSHIES[k].name) : '???'));
     if (n) {
       card.append(el('p', null, L(STORY[k])));
-      const facts = el('div', 'pb-facts'), g = b.count(big);
+      const facts = el('div', 'pb-facts'), first = Math.min(...sizes.map(([, id]) => b.first(id) || Infinity));
       facts.append(el('span', null, lv ? tt('gift', lv) : tt('won', n)));
-      if (b.first(k)) facts.append(el('span', null, tt('first', day(b.first(k)))));
-      if (PLUSHIES[big]) { const c = el('span', g ? 'king' : 'king no'); c.innerHTML = CROWN; c.append(g ? tt('giant', g) : tt('noGiant')); facts.append(c); }
+      if (first < Infinity) facts.append(el('span', null, tt('first', day(first))));
       const w = el('button', 'pb-weigh', tt('weight')); w.hidden = !!lv; // (no claw ever takes that one)
       w.onclick = () => { this.weigh = !this.weigh; w.textContent = tt(this.weigh ? 'hide' : 'weight'); w.classList.toggle('on', this.weigh); this._weighed(); };
+      if (sizes.length > 1) {
+        const pick = el('div', 'pb-sizes');
+        for (const [z, id] of [...sizes, ['all']]) {
+          const g = id && b.count(id), a = el('button', id && !g ? 'no' : '');
+          a.append(el('b', null, tt(z)));
+          if (id) a.append(el('small', null, g ? tt('times', g) : tt('notYet')));
+          a.onclick = () => { this._size(z); for (const o of pick.children) o.setAttribute('aria-pressed', o === a); };
+          a.dataset.z = z; pick.append(a);
+        }
+        card.append(pick);
+      }
       card.append(facts, w);
     } else card.append(el('p', null, tt('unknown')), el('div', 'pb-where', lv ? tt('atLevel', lv) : '📍 ' + tt(s.shop)));
     o.append(top, stage, card);
@@ -128,9 +138,10 @@ export class PlushBookUI {
     this.toy = this.toys.still(k);
     if (!n) this.toy.material = [this.dark, this.dark];
     const box = new THREE.Box3().setFromObject(this.toy), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    this.holder.position.set(-mid.x, -mid.y, -mid.z * 0.5);
-    this.far = Math.max(size.y * 1.0, Math.hypot(size.x, size.z) * 0.92);
+    this.holder.position.set(-mid.x, -box.min.y, -mid.z * 0.5);
+    this.tall = size.y; this.wideToy = size.x; this.far = Math.max(size.y * 1.0, Math.hypot(size.x, size.z) * 0.92);
     this.holder.add(this.toy);
+    this.grow = 1;
     this.spot.position.set(...balance(k)); this.spot.visible = false;
     this.turn.rotation.y = -0.35; this.speed = 0.5; this.age = 0;
     let from = null;
@@ -145,7 +156,26 @@ export class PlushBookUI {
       this._draw();
     };
     this.raf = requestAnimationFrame(loop);
+    if (n && sizes.length > 1) o.querySelector(`[data-z="${sizes.findLast(([, id]) => b.count(id))[0]}"]`).click(); else this._size('big');
     back.focus({ preventScroll: true });
+  }
+  // One size, or all of them in a row; one you have not won is a shadow.
+  _size(z) {
+    const all = z === 'all', row = sizesOf(this.kind);
+    this.want = all ? 1 : SCALE[z];
+    for (const m of this.row || []) this.row_.remove(m);
+    this.row = []; this.turn.visible = !all; this.row_.visible = all;
+    this.apart = this.wideToy * 0.62;
+    const id = row.find((r) => r[0] === z)?.[1], got = !id || row.length < 2 || this.book.count(id);
+    if (this.weigh) this.out.querySelector('.pb-weigh').click();
+    if (this.book.any(this.kind)) { this.cloth ||= this.toy.material; this.toy.material = got ? this.cloth : [this.dark, this.dark]; }
+    const w = this.out.querySelector('.pb-weigh'); if (w && !CLAW_KINDS[this.kind].level) w.disabled = all || !got;
+    if (all) {
+      let x = 0; const sz = row.map(([s]) => SCALE[s] * this.wideToy), total = sz.reduce((a, b) => a + b, 0) + 0.12;
+      row.forEach(([s, i], k) => { const m = this.toys.still(this.kind); if (!this.book.count(i)) m.material = [this.dark, this.dark]; m.scale.setScalar(SCALE[s]); m.position.set(x + sz[k] / 2 - total / 2, 0, 0); m.rotation.y = -0.15; x += sz[k] + 0.06; this.row_.add(m); this.row.push(m); });
+      this.rowWide = total;
+    }
+    this.all = all; this.age = 0.12;
   }
   // See-through cloth, the heavy spot glowing inside.
   _weighed() {
@@ -158,6 +188,8 @@ export class PlushBookUI {
   _putBack(focus = false) {
     if (!this.out) return;
     cancelAnimationFrame(this.raf);
+    for (const m of this.row || []) this.row_.remove(m);
+    this.row = [];
     this.holder.remove(this.toy); this.clear?.dispose(); this.clear = this.cloth = null;
     this.out.remove(); this.out = null;
     if (focus) this.page.querySelectorAll('.pb-shelf:not(.later) .pb-toy')[BOOK_KINDS.indexOf(this.kind)]?.focus({ preventScroll: true });
@@ -178,15 +210,17 @@ export class PlushBookUI {
     this.spot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), new THREE.MeshBasicMaterial({ color: '#ff1030', depthTest: false, transparent: true }));
     this.spot.renderOrder = 5;
     this.holder.add(this.spot);
-    s.add(sun, this.turn);
+    this.row_ = new THREE.Group();
+    s.add(sun, this.turn, this.row_);
   }
   _draw() {
     const cv = this.gl.domElement, w = cv.clientWidth, h = cv.clientHeight;
     if (!w || !h) return;
     if (this.w !== w || this.h !== h) { this.w = w; this.h = h; this.gl.setPixelRatio(Math.min(this.lowSpec ? 1.25 : 2, devicePixelRatio || 1)); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    const need = this.far / (2 * Math.tan((13 * Math.PI) / 180)) / Math.min(1, w / h) + 0.6, k = Math.min(1, this.age / 0.35), pop = 1 + 1.7 * (k - 1) ** 3 + 0.7 * (k - 1) ** 2;
-    this.cam.position.set(0, 0.45, need); this.cam.lookAt(0, 0, 0);
-    this.turn.scale.setScalar(Math.max(0.01, pop)); this.turn.position.y = Math.sin(this.age * 2) * 0.03;
+    const need = Math.max(this.tall * 1.12, (this.all ? this.rowWide * 1.12 : this.far) / (w / h)) / (2 * Math.tan((13 * Math.PI) / 180)) + 0.6, k = Math.min(1, this.age / 0.35), pop = 1 + 1.7 * (k - 1) ** 3 + 0.7 * (k - 1) ** 2;
+    this.cam.position.set(0, this.tall * 0.5 + 0.45, need); this.cam.lookAt(0, this.tall * 0.5, 0);
+    this.grow += (this.want - this.grow) * 0.2;
+    this.turn.scale.setScalar(Math.max(0.01, pop) * this.grow); for (const m of this.row) m.position.y = 0;
     this.spot.scale.setScalar(1 + Math.sin(this.age * 5) * 0.18);
     this.gl.render(this.scene, this.cam);
   }

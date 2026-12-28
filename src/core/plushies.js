@@ -4,6 +4,7 @@
 // once one stands in a home. size: the floor it takes at home (m); k: metres
 // a model unit is there; giant: from the ten-second machine.
 export const giantOf = (id) => id.replace('plush-', 'plush-giant-');
+export const midOf = (id) => id.replace('plush-', 'plush-mid-');
 export const PLUSHIES = {
   'plush-bear': { kind: 'plush-bear', emoji: '🧸', body: '#c98b4f', accent: '#f3d9b8', size: [0.5, 0.5], k: 0.4, name: { en: "Teddy bear", ko: "곰돌이 인형", ja: "くまのぬいぐるみ", zh: "泰迪熊", es: "Osito de peluche", fr: "Ours en peluche", pt: "Ursinho de pelúcia", id: "Boneka beruang", th: "ตุ๊กตาหมี", vi: "Gấu bông", ar: "دب محشو" } },
   'plush-tiger': { kind: 'plush-tiger', emoji: '🐯', body: '#ff8a12', accent: '#fff3dc', size: [0.5, 0.5], k: 0.4, name: { en: "Tiger plush", ko: "호랑이 인형", ja: "とらのぬいぐるみ", zh: "老虎玩偶", es: "Tigre de peluche", fr: "Tigre en peluche", pt: "Tigre de pelúcia", id: "Boneka harimau", th: "ตุ๊กตาเสือ", vi: "Hổ bông", ar: "نمر محشو" } },
@@ -25,28 +26,29 @@ export const PLUSHIES = {
   'plush-panda': { kind: 'plush-panda', emoji: '🐼', body: '#ffffff', accent: '#2a2733', size: [0.5, 0.5], k: 0.4, name: { en: "Panda plush", ko: "판다 인형" } },
   'plush-tanghulu': { kind: 'plush-tanghulu', emoji: '🍓', body: '#ff1f3d', accent: '#35c24f', size: [0.5, 0.5], k: 0.4, name: { en: "Tanghulu plush", ko: "탕후루 인형" } },
   'plush-samgak': { kind: 'plush-samgak', emoji: '🍙', body: '#ffffff', accent: '#17302a', size: [0.5, 0.5], k: 0.4, name: { en: "Triangle gimbap plush", ko: "삼각김밥 인형" } },
-  'plush-giant-samgak': { kind: 'plush-samgak', giant: true, emoji: '🍙', body: '#ffffff', accent: '#17302a', size: [1, 1], k: 0.82, name: { en: "Giant triangle gimbap plush", ko: "왕삼각김밥 인형" } },
   'plush-tteok': { kind: 'plush-tteok', emoji: '🌶️', body: '#e8320c', accent: '#ffffff', size: [0.5, 0.5], k: 0.4, name: { en: "Cup tteokbokki plush", ko: "컵떡볶이 인형" } },
   'plush-giant-tteok': { kind: 'plush-tteok', giant: true, emoji: '🌶️', body: '#e8320c', accent: '#ffffff', size: [1, 1], k: 0.82, name: { en: "Giant cup tteokbokki plush", ko: "왕컵떡볶이 인형" } },
   'plush-kkachi': { kind: 'plush-kkachi', emoji: '🐦', body: '#1b2036', accent: '#ffffff', size: [0.5, 0.5], k: 0.4, name: { en: "Magpie plush", ko: "까치 인형" } },
   'plush-giant-kkachi': { kind: 'plush-kkachi', giant: true, emoji: '🐦', body: '#1b2036', accent: '#ffffff', size: [1, 1], k: 0.82, name: { en: "Giant magpie plush", ko: "왕까치 인형" } },
   'plush-bidulgi': { kind: 'plush-bidulgi', emoji: '🕊️', body: '#8f9bb3', accent: '#1fae8a', size: [0.5, 0.5], k: 0.4, name: { en: "Pigeon plush", ko: "비둘기 인형" } },
-  'plush-giant-bidulgi': { kind: 'plush-bidulgi', giant: true, emoji: '🕊️', body: '#8f9bb3', accent: '#1fae8a', size: [1, 1], k: 0.82, name: { en: "Giant pigeon plush", ko: "왕비둘기 인형" } },
   'plush-nyang': { kind: 'plush-nyang', emoji: '🐱', body: '#ffffff', accent: '#ff9a2e', size: [0.5, 0.5], k: 0.4, name: { en: "Alley cat plush", ko: "길냥이 인형" } },
   'plush-giant-nyang': { kind: 'plush-nyang', giant: true, emoji: '🐱', body: '#ffffff', accent: '#ff9a2e', size: [1, 1], k: 0.82, name: { en: "Giant alley cat plush", ko: "왕길냥이 인형" } },
   'plush-daram': { kind: 'plush-daram', emoji: '🐿️', body: '#c4682a', accent: '#ffe9c9', size: [0.5, 0.5], k: 0.4, name: { en: "Chipmunk plush", ko: "다람쥐 인형" } },
-  'plush-giant-daram': { kind: 'plush-daram', giant: true, emoji: '🐿️', body: '#c4682a', accent: '#ffe9c9', size: [1, 1], k: 0.82, name: { en: "Giant chipmunk plush", ko: "왕다람쥐 인형" } },
   'plush-neoguri': { kind: 'plush-neoguri', emoji: '🦝', body: '#a08a76', accent: '#4a3a33', size: [0.5, 0.5], k: 0.4, name: { en: "Raccoon dog plush", ko: "너구리 인형" } },
   'plush-gumiho': { kind: 'plush-gumiho', emoji: '🦊', body: '#fff6fb', accent: '#ff3f96', size: [0.5, 0.5], k: 0.4, name: { en: "Nine-tailed fox plush", ko: "구미호 인형" } },
   'plush-yong': { kind: 'plush-yong', emoji: '🐉', body: '#12a65a', accent: '#ffc21a', size: [0.5, 0.5], k: 0.4, name: { en: "Little dragon plush", ko: "꼬마 용 인형" } },
   'plush-giant-yong': { kind: 'plush-yong', giant: true, emoji: '🐉', body: '#12a65a', accent: '#ffc21a', size: [1, 1], k: 0.82, name: { en: "Giant little dragon plush", ko: "왕꼬마 용 인형" } },
   'plush-hamster': { kind: 'plush-hamster', emoji: '🐹', body: '#ffb765', accent: '#fffaf0', size: [0.5, 0.5], k: 0.4, name: { en: "Hamster plush", ko: "햄스터 인형" } },
-  'plush-giant-hamster': { kind: 'plush-hamster', giant: true, emoji: '🐹', body: '#ffb765', accent: '#fffaf0', size: [1, 1], k: 0.82, name: { en: "Giant hamster plush", ko: "왕햄스터 인형" } },
   'plush-tteokkochi': { kind: 'plush-tteokkochi', emoji: '🍡', body: '#ff9fc0', accent: '#a6e06e', size: [0.5, 0.5], k: 0.4, name: { en: "Rice cake skewer plush", ko: "떡꼬치 인형" } },
-  'plush-giant-tteokkochi': { kind: 'plush-tteokkochi', giant: true, emoji: '🍡', body: '#ff9fc0', accent: '#a6e06e', size: [1, 1], k: 0.82, name: { en: "Giant rice cake skewer plush", ko: "왕떡꼬치 인형" } },
   'plush-bori': { kind: 'plush-bori', emoji: '🐶', body: '#ffe7c2', accent: '#f0304a', size: [0.5, 0.5], k: 0.4, name: { en: "Bori plush", ko: "보리 인형" } },
   'plush-dukkeobi': { kind: 'plush-dukkeobi', emoji: '🐸', body: '#7fb52c', accent: '#fff0b8', size: [0.5, 0.5], k: 0.4, name: { en: "Lucky toad plush", ko: "복두꺼비 인형" } },
   'plush-giant-dukkeobi': { kind: 'plush-dukkeobi', giant: true, emoji: '🐸', body: '#7fb52c', accent: '#fff0b8', size: [1, 1], k: 0.82, name: { en: "Giant lucky toad plush", ko: "왕복두꺼비 인형" } },
   'plush-dokkaebi': { kind: 'plush-dokkaebi', emoji: '👹', body: '#4a7dff', accent: '#ffd23f', size: [0.5, 0.5], k: 0.4, name: { en: "Dokkaebi plush", ko: "도깨비 인형" } },
   'plush-giant-dokkaebi': { kind: 'plush-dokkaebi', giant: true, emoji: '👹', body: '#4a7dff', accent: '#ffd23f', size: [1, 1], k: 0.82, name: { en: "Giant dokkaebi plush", ko: "왕도깨비 인형" } },
 };
+// The middle size: every kind that has a giant, and a few that stop here.
+const UP_TO_MID = ['plush-hamster', 'plush-tteokkochi', 'plush-daram', 'plush-samgak', 'plush-bidulgi'];
+for (const id of Object.keys(PLUSHIES)) {
+  const p = PLUSHIES[id];
+  if (!p.giant && (PLUSHIES[giantOf(id)] || UP_TO_MID.includes(id))) PLUSHIES[midOf(id)] = { ...p, mid: true, size: p.size.map((v) => v * 1.45), k: p.k * 1.45, name: { ...p.name, en: 'Medium ' + p.name.en[0].toLowerCase() + p.name.en.slice(1), ko: '중형 ' + p.name.ko } };
+}
