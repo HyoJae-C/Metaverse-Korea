@@ -1,6 +1,7 @@
 // Things a character can hold in the right hand (others see them too).
 // Sizes are in metres; the caller scales them to the hand they sit in.
 import { drawFish } from './bungeo-truck.js';
+import { SHAPES, SHAPE_IDS } from './dalgona-shapes.js';
 import { TOY_LOOKS } from './level-rewards.js';
 import * as THREE from 'three';
 import { rodSkin } from './rod-skins.js';
@@ -32,7 +33,7 @@ export const COFFEE_SIPS = 5; // taps to finish a cup
 // churro, a hot dog, in metres at hand size (the trucks scale them up).
 // And the bungeoppang truck's (core/bungeo-truck.js): a white paper bag
 // with a fish drawn on it, a pastry's head showing at the top.
-export const SNACKS = ['icecream', 'churro', 'hotdog', 'bungeoppang'];
+export const SNACKS = ['icecream', 'churro', 'hotdog', 'bungeoppang', ...SHAPE_IDS.map((id) => 'dalgona-' + id)];
 let bagMat = null;
 function fishBagMat() {
   if (bagMat) return bagMat;
@@ -64,6 +65,10 @@ export function snackModel(id) {
     }
     const head = part(new THREE.SphereGeometry(1, 10, 6), '#d9963a', 0.005, 0.175, 0); // one peeking out
     head.scale.set(0.045, 0.05, 0.02);
+  } else if (id.startsWith('dalgona-')) { // the shape you scratched out whole, on a stick
+    const s = new THREE.Shape(SHAPES[id.slice(8)]().map(([x, y]) => new THREE.Vector2(x * 0.00125, -y * 0.00125)));
+    part(new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -0.006), '#f39a14', 0, 0.17, 0);
+    part(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), '#e8cf9c', 0, 0.045, 0);
   } else if (id === 'churro') {
     const c = part(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 8), '#c98b4f', 0, 0.12, 0);
     c.rotation.z = 0.12;
