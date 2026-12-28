@@ -3,13 +3,14 @@
 // the picnic lawn; the tandem rental (rent, ride, get off, leave with it, and
 // one left open when the page closed); how heavy it is outside and in.
 //   npm run build && npx vite preview --port 4173 &
-//   node tests/e2e/seoul-forest.mjs http://localhost:4173/ [screenshot dir]   (DAY=1: daytime pictures)
+//   node tests/e2e/seoul-forest.mjs http://localhost:4173/ [screenshot dir]   (DAY=1: daytime pictures; PART=gates, park or tandem: only that)
 import { chromium } from 'playwright';
 import { useFakeRealtime } from './fake-realtime.mjs';
 import { FOREST_ID, GATES } from '../../src/core/seoul-forest-lid.js';
 import { BOOTH, DEER, GALLERIES, STAMP } from '../../src/core/seoul-forest-places.js';
 const url = process.argv[2] || 'http://localhost:4173/';
 const S = process.argv[3] || null;
+const part = (n) => !process.env.PART || process.env.PART === n;
 const assert = (ok, msg) => { if (!ok) { console.error('FAIL', msg); process.exitCode = 1; } else console.log('ok', msg); };
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: S ? 2 : 1 });
@@ -45,7 +46,7 @@ const light = async (name, tris, calls) => { await wait(1800); const r = await p
 await go(GATES[0].ring[0] + GATES[0].n[0] * 3, GATES[0].ring[1] + GATES[0].n[1] * 3, GATES[0].face, 8);
 await page.waitForFunction(() => !!__mk.botanic?.forest, null, { timeout: 30000 });
 await light('street-main-gate', 185000, 330);
-for (let i = 0; i < GATES.length; i++) {
+for (let i = 0; i < GATES.length && part('gates'); i++) {
   const g = GATES[i], out = GATES[(i + 1) % GATES.length];
   await go(...g.ring);
   await act('🚪');
@@ -65,6 +66,7 @@ for (let i = 0; i < GATES.length; i++) {
 await go(...GATES[0].ring);
 await act('🚪');
 await room(FOREST_ID);
+if (part('park')) {
 for (const [n, x, z, yaw] of [['room-pond', -320, 5, 1.2], ['room-avenue', -330, -32.2, 1.25], ['room-lake', -389, -2, -1.9], ['room-deer', DEER.x + 2, DEER.z + 10, 0.2], ['room-hill', -450.5, 27, 1.7], ['room-greenhouse', -372, 72.5, 0.6], ['room-wetland', -351, -113, 0.5], ['room-courts', -346, -44, -0.4]]) { await go(x, z, yaw); await light(n, 150000, 300); }
 await go(STAMP.at[0] + Math.sin(STAMP.ry), STAMP.at[1] + Math.cos(STAMP.ry));
 await page.waitForFunction(() => /Stamp|stamp/.test(document.getElementById('action-btn')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
@@ -83,11 +85,13 @@ for (const g of GALLERIES) {
   const p = await pose();
   assert(Math.hypot(p[0] - g.dx, p[2] - g.dz) < 2, `gallery ${g.n}: in, and back out in front of it`);
 }
+}
 
 // The tandem.
+if (part('tandem')) {
 const coins = () => page.evaluate(() => __mk.wallet.coins), riding = () => page.evaluate(() => __mk.riding());
 await page.evaluate(() => { const w = __mk.wallet; if (w.coins < 20000) w.add(20000 - w.coins, null); });
-const rent = async () => { await go(BOOTH.x + Math.sin(BOOTH.ry) * 2.2, BOOTH.z + Math.cos(BOOTH.ry) * 2.2, BOOTH.ry); await act('🚲🚲'); await wait(500); };
+const rent = async () => { await go(BOOTH.x + Math.sin(BOOTH.ry) * 2.2, BOOTH.z + Math.cos(BOOTH.ry) * 2.2, BOOTH.ry); await act('🚲🚲'); await page.click('.spend-ask .primary'); await wait(500); }; // (the game asks before it takes the money)
 const before = await coins();
 await rent();
 assert(await riding() === 2 && before - await coins() === 3000, 'on the tandem, the base fare paid');
@@ -110,10 +114,11 @@ assert(await riding() === 0 && await page.evaluate(() => localStorage.getItem('m
 // One left open (the page closed after 45 minutes): settled on the next load.
 await page.evaluate(() => localStorage.setItem('mktandem.rent', JSON.stringify({ start: Date.now() - 50 * 60000, seen: Date.now() - 5 * 60000 })));
 const c0 = await coins();
-await page.reload();
-await start();
+await page.reload(); // (a returning player goes straight in)
+await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await wait(3000);
 assert(c0 - await coins() === 1500 && await page.evaluate(() => localStorage.getItem('mktandem.rent')) === null, 'a rental left open is settled');
+}
 assert(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(process.exitCode ? 'FAILED' : 'OK');

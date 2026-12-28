@@ -34,26 +34,12 @@ and Yeonmujang 17-gil (Seongsu's busiest shopping alleys, on Yozi's map),
 with narrow fronts (9.5–12 m); the blocks west and east of them are offices.
 Each street side that faces a shopping street there is lined with small shop
 buildings (lots stand at the grid's slant; `lotFront` in `core/ad-posters.js`
-finds their front from `f`). Seoul Forest lies west of Wangsimni-ro on its real
-outline at 1/4 (`scripts/data/seoul-forest-osm.json`, OpenStreetMap): west
-to x -549, with its piece north of Seoulsup-gil and its real ponds (Seoul
-Forest Lake, the Mirror Pond, the wetland and the small ones). The roads round
-and through it are real too: Seoulsup-gil and Gwangnaru-ro on the north,
-Gosanja-ro down the west side to Ttukseom-ro (south of there it is Seongsu
-Bridge's ramp, not drawn), and Ttukseom-ro across the park, drawn only at the
-two open ends of the Rainbow Tunnel. The park is a little bigger than the real one
-on three sides (Yozi, 2026-11-10: the real outline, cut into strips by the
-roads, felt small and bare), never toward the river or across Wangsimni-ro:
-the corner by Seoul Forest Station (really towers) is park, the land round
-its north piece up to z -200, and its west end past Gosanja-ro to x -600
-between Itaewon-ro and the riverside grass. There stand the Family Lawn (an
-open picnic lawn) and, by the Eco Forest's pond, the Deer Meadow (a fenced
-paddock; the deer, `core/forest-deer.js`, load the first time its fence is
-on screen). Wildflower patches (`meadow`) fill the open spots between the
-gardens; the tulip and sunflower gardens stand by the station's exits. What is in the park (Metasequoia Avenue, the hill,
-the gardens, the greenhouse, the galleries) is drawn in its old frame (old =
-world + 130, 154) and moved as one piece by `FOREST_SHIFT`, placed to keep
-clear of the real roads and ponds. The links to Itaewon and Wangsimni start at
+finds their front from `f`). Seoul Forest lies west of Wangsimni-ro. The park
+itself is a room you walk into (see "Seoul Forest" below); on the street its
+place is a closed autumn wood with six gates, cut by the real roads round and
+through it: Seoulsup-gil and Gwangnaru-ro on the north, Gosanja-ro down the
+west side to Ttukseom-ro, and Ttukseom-ro across the park, drawn only at the
+two open ends of the Rainbow Tunnel. The links to Itaewon and Wangsimni start at
 Ttukseom-ro's west end and Gosanja-ro's north end. The Han
 River's bank is the real one (OpenStreetMap) all the way to Ttukseom Han
 River Park, east of Cheongdam Bridge, whose straight bank (about 9° off
@@ -1519,6 +1505,36 @@ the real greenhouse (37.569369, 126.835027) is the district's (0, 0).
   `tests/botanic-lid.test.mjs` checks the lid, and that every gate can be
   walked to; `tests/e2e/botanic.mjs` goes in, buys a monstera and leaves by
   another gate (`DAY=1` for daytime pictures).
+## Seoul Forest (Seongdong-gu)
+
+The whole park is one room (stores.json `seoul-forest-park`, workshop
+`seoulforest`) in the street's own coordinates, at 1/4 of the real ground
+with people at their indoor size. It is always autumn; rain, snow, day and
+night are the street's.
+
+- **On the street**: `src/core/seoul-forest-lid.js` has the wood's outline
+  (`LIDS`: the park less the road corridors) and the six gates (`GATES`: main,
+  north, south, wetland, Hangang, flower). `src/game/forest-site.js` draws it:
+  a hedge, instanced trees by 48 m cells (whole ones only near you, one ball
+  each further off) and the wooden gates. `game/botanic-near.js` loads it,
+  as it does the Botanic Park's lid.
+- **The room**: `src/data/seoul-forest-plan.js` (paths and water from
+  OpenStreetMap), `src/core/seoul-forest-room.js` (ground, trees, colliders,
+  what is drawn from where you stand), `src/core/seoul-forest-places.js` (the
+  deer meadow, the hill, the greenhouse, the fountain, the roses, signs, the
+  stamp and the four galleries' fronts). What stands where follows the real
+  park by eye, about 4 m out; the horse statues are stand-ins until we have a
+  photo, and some corners are plain woods with no way in.
+- **Inside it** (`src/game/forest-park.js`): the gates (you can leave by
+  another one), the four galleries (rooms of their own, `inside` in
+  stores.json, back out at their own door), the sculptures, and the tandem
+  rental (`src/core/tandem-rental.js`, `src/game/tandem-rental.js`): 3,000
+  won for the first minutes, then by the minute; the bike goes back when you
+  get off or leave the park.
+- `tests/seoul-forest-lid.test.mjs` checks the wood, the gates and the room;
+  `tests/e2e/seoul-forest.mjs` goes in and out by every gate, visits the
+  galleries, rents the tandem and checks how heavy it all is (`PART=gates`,
+  `park` or `tandem` runs one part).
 ## Gimpo Airport (Gangseo-gu)
 
 `scripts/build-gimpo.mjs` (data `scripts/data/gimpo-osm.json`, OpenStreetMap)

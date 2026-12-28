@@ -14,7 +14,7 @@ function signTexture() {
   x.strokeStyle = '#ffffff'; x.lineWidth = 6; x.strokeRect(8, 8, 496, 144);
   x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = '800 60px "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
-  x.fillText('🚲 2인 자전거 대여', 256, 64);
+  x.fillText('🚲 2인 자전거 대여', 256, 64, 470);
   x.font = '600 28px system-ui, sans-serif';
   x.fillText('Tandem Bike Rental', 256, 124);
   const tex = new THREE.CanvasTexture(c);
