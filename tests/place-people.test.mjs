@@ -68,7 +68,7 @@ test('they stand on free ground, apart from each other, near what they ask for',
   const at = PLACES.flatMap((p) => [p.pt, p.pt2].filter(Boolean).map((s) => [p.id, s]));
   for (const [id, [x, z]] of at) assert.ok(!collision.blocked(x, z, 0.6), `${id} at ${x},${z}`);
   at.forEach(([a, s], i) => at.slice(i + 1).forEach(([b, r]) => assert.ok(a === b || Math.hypot(s[0] - r[0], s[1] - r[1]) >= 3.5, `${a} and ${b}`)));
-  for (const p of PLACES.filter((x) => x.pt2)) { const g = p.tasks[0].to.pt; assert.ok(Math.hypot(p.pt2[0] - g[0], p.pt2[1] - g[1]) < p.tasks[0].r, `${p.id} waits where you go`); }
+  for (const p of PLACES.filter((x) => x.pt2 && x.tasks[0].to.pt)) { const g = p.tasks[0].to.pt; assert.ok(Math.hypot(p.pt2[0] - g[0], p.pt2[1] - g[1]) < p.tasks[0].r, `${p.id} waits where you go`); }
   const H = map.landmarks.find((l) => l.id === 'eungbong');
   for (const [id, [x, z]] of at.filter(([id, s]) => id === 'p-view' || s === PLACES.find((p) => p.id === 'p-climb').pt2)) assert.equal(hill.y(x, z), H.topH, id);
 });

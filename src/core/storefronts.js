@@ -140,13 +140,15 @@ export class Storefronts {
       // (store.below: a room under an open park, e.g. Modu Land's rides
       // under its island, reached by its stairs: no front either.)
       // (store.carts: night food carts on the street, game/night-carts.js.)
-      if (store.open || store.hanpark || store.below || store.carts) {
+      // (store.inside: a door inside another place's room, e.g. Seoul Forest's
+      // galleries: "at" is for the map, "go" the way in to walk to.)
+      if (store.open || store.hanpark || store.below || store.carts || store.inside) {
         const group = new THREE.Group();
         group.position.set(ax, 0, az);
         group.rotation.y = store.face ?? (store.open?.ry || 0) + Math.PI; // (facing away from the river, like a door onto the street; store.face: the way you face coming out)
         group.visible = false;
         scene.add(group);
-        this.items.push({ store, group, open: !!store.open, outdoor: true, door: new THREE.Vector3(ax, 0, az) });
+        this.items.push({ store, group, open: !!store.open, outdoor: true, door: new THREE.Vector3(ax, 0, az), ...(store.inside && { go: new THREE.Vector3(store.go[0], 0, store.go[1]) }) });
         continue;
       }
       // A landmark's own door (store.front 'landmark', e.g. Myeongdong

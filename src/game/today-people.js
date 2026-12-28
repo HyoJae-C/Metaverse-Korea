@@ -163,7 +163,7 @@ export async function createTodayPeople(game) {
   // "Go there" favours ({ t: 'did', e: 'at', to: { store | zone | mark }, r }): am I there now?
   // (looked at twice a second, on the street only)
   let atNext = 0;
-  function checkArrivals(me) {
+  function checkArrivals(me, inside = false) { // (inside: in Seoul Forest's room, for what stands in there)
     const now = performance.now();
     if (now < atNext) return;
     atNext = now + 500;
@@ -173,6 +173,7 @@ export async function createTodayPeople(game) {
       if (!task || task.e !== 'at' || st.n >= taskNeed(task)) continue;
       const to = task.to || {}, door = to.store && game.storefronts.items.find((i) => i.store.id === to.store)?.door, z = to.zone && zoneOf(to.zone), mark = to.mark && game.landmark?.(to.mark);
       const g = to.pt ? { x: to.pt[0], z: to.pt[1] } : door || z || mark;
+      if (inside ? !mark || g !== mark : mark?.inside) continue; // (at its gate isn't there yet)
       if (!g || Math.hypot(me.x - g.x, me.z - g.z) > (task.r || 20)) continue;
       const info = { night: !!game.night?.(), by: game.riding?.() || 0, wet: !!game.wet?.() };
       if (task.if && !fitsIf(task.if, info)) continue;
@@ -984,6 +985,7 @@ export async function createTodayPeople(game) {
     // a step behind you, or sit at a table while they eat.
     inside(storeId, p, dt, camera, w, h) {
       wasNear = new Set(); watchAt = performance.now() + 3000; // (back out on the street: look again once they are drawn)
+      if (storeId === 'seoul-forest-park') checkArrivals(p, true);
       // (someone of the story line who stands in this shop: by the door, where you came in)
       for (const person of quest.people) {
         if (homeOf(person) !== storeId || quest.going(person.i)) continue;

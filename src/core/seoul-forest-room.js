@@ -13,6 +13,7 @@ import { canvasTex } from './three-kit.js';
 import { createPlanting, skyDome, paving, grass, rnd } from './garden-kit.js';
 import { buildLandmarks } from './landmarks.js';
 import { hillY } from './park-art.js';
+import { makeBooth } from './tandem-booth.js';
 import { WALKS as REAL, LAND, LAKE, WETLAND, ECO_POND } from '../data/seoul-forest-plan.js';
 import { GATES, inPoly as inside, segDist as segD, edgeDist as edgeD } from './seoul-forest-lid.js';
 import { BOOTH, CLEAR, DECKS, GALLERIES, HILL, ITEMS, buildForestPlaces, deckRails } from './seoul-forest-places.js';
@@ -147,8 +148,8 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   const wet = (x, z) => PONDS.some((p) => inside(x, z, p) || edgeD(x, z, p) < 1.6);
   const busy = (x, z) => { const [t, v] = local(x, z); return (t > -10 && t < 8 && Math.abs(v) < 8.5) || (t >= 6 && t < 36 && v > -19 && v < 20) || (inside(x, z, LAWN)) || edgeD(x, z, LAWN) < 1.2 || wet(x, z) || clear(x, z, 0) || offDeck(x, z) < 1 || (x < -401 && x > -421 && z > -40 && z < 15) || Math.hypot(x - STAGE[0], z - STAGE[1]) < 6; };
   const woods = [], edge = [];
-  const plant = (x, z, gap, big) => { if (woods.some(([a, b]) => Math.hypot(x - a, z - b) < gap) || trunks.some(([a, b]) => Math.hypot(x - a, z - b) < gap * 0.8)) return; const k = woods.length, kind = S.trees[Math.floor(rnd(k, 5) * 5)]; woods.push([x, z]); trunks.push([x, z, 0.35]); const h = (2.6 + rnd(k, 1) * 1.5) * big, s = (1.25 + rnd(k, 2) * 0.65) * big, [t, v] = local(x, z); leafy(x, z, h, s, kind, k); if (t < -8 && t > -50 && Math.abs(v) < 14) leafy(x, z, h, s, kind, k, -1); if (season === 'autumn' && k % 2) for (let i = 0; i < 9; i++) add('pad', kind[i % 3], x + (r() - 0.5) * 5, 0.085, z + (r() - 0.5) * 5, 0.22, 1, 0.17, 0, r() * 6, 0, 0.7); };
-  for (let i = 0; i < 9000; i++) { const x = -549 + rnd(i, 11) * 277, z = -181 + rnd(i, 12) * 331; if (!inPark(x, z) || offWalk(x, z) < 0.9 || busy(x, z)) continue; plant(x, z, x < -425 || z < -105 || z > 62 ? 5.2 : 4.3, 1); }
+  const plant = (x, z, gap, big) => { if (woods.some(([a, b]) => Math.hypot(x - a, z - b) < gap) || trunks.some(([a, b]) => Math.hypot(x - a, z - b) < gap * 0.8)) return; const k = woods.length, kind = S.trees[Math.floor(rnd(k, 5) * 5)]; woods.push([x, z]); trunks.push([x, z, 0.35]); const h = (3 + rnd(k, 1) * 1.3) * big, s = (1.25 + rnd(k, 2) * 0.65) * big, [t, v] = local(x, z); leafy(x, z, h, s, kind, k); if (t < -8 && t > -50 && Math.abs(v) < 14) leafy(x, z, h, s, kind, k, -1); if (season === 'autumn' && k % 2) for (let i = 0; i < 9; i++) add('pad', kind[i % 3], x + (r() - 0.5) * 5, 0.085, z + (r() - 0.5) * 5, 0.22, 1, 0.17, 0, r() * 6, 0, 0.7); };
+  for (let i = 0; i < 9000; i++) { const x = -549 + rnd(i, 11) * 277, z = -181 + rnd(i, 12) * 331; if (!inPark(x, z) || offWalk(x, z) < 1.7 || busy(x, z)) continue; plant(x, z, x < -425 || z < -105 || z > 62 ? 5.2 : 4.3, 1); }
   // Past the edge: two rows of rounder, simpler trees, all round (and into the woods with no way in).
   LAND.forEach((ring, h) => ring.forEach((a, k) => { const b = ring[(k + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, s = inPark((a[0] + b[0]) / 2 + nx * 0.6, (a[1] + b[1]) / 2 + nz * 0.6) ? -1 : 1; for (let q = 0; q < l; q += 3.4) for (const out of [2, 5.6]) { const x = a[0] + (b[0] - a[0]) * q / l + nx * out * s, z = a[1] + (b[1] - a[1]) * q / l + nz * out * s; if (GATES.some((g) => Math.hypot(x - g.x + Math.sin(g.ry) * 4, z - g.z + Math.cos(g.ry) * 4) < (g.id === 'main' ? 11 : 6.5)) || inPark(x, z) || edge.some(([c, d]) => Math.hypot(x - c, z - d) < 2.6)) continue; edge.push([x, z]); const i = edge.length, C = S.trees[Math.floor(rnd(i, 5) * 5)], H = 2.4 + rnd(i, 1) * 1.6 + (out > 3 ? 0.8 : 0), w = 1.7 + rnd(i, 2) * 0.6; bar('#6f5a48', [x, 0, z], [x, H, z], 0.17, 'trunk'); add('ball', C[2], x, H + 0.7, z, w * 0.8, w * 0.85, w * 0.8, 0, i, 0, 0.2); P.crown('clump', C, x, H + 0.7, z, w * 0.92, w, w * 0.92, out > 3 ? 14 : 24, 1.5 * w * 0.75, -0.8); } }));
   for (const [x, z] of [[-352, -12], [-358.5, -2.5]]) leafy(x, z, 3.4, 2, S.trees[1], 900 + x), trunks.push([x, z, 0.4]);
@@ -179,12 +180,13 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   [...trunks, ...edge].forEach(([x, z], i) => { const d = 4.2 + rnd(i, 31) * 1.2; shade.setMatrixAt(i, sm.makeScale(d, 1, d).setPosition(x + 0.4, 0.075, z + 0.3)); });
   shade.renderOrder = 1; scene.add(shade);
 
+  { const b = makeBooth(), s = Math.sin(BOOTH.ry), c = Math.cos(BOOTH.ry), box = (u, w, d, low) => colliders.push({ p: rect(BOOTH.x + u * c, BOOTH.z - u * s, w, d, BOOTH.ry), low }); b.position.set(BOOTH.x, 0, BOOTH.z); b.rotation.y = BOOTH.ry; scene.add(b); box(0, 2.4, 1.8); box(3.1, 2.6, 2.6, true); }
   buildForestPlaces({ scene, P, colliders, ponds: PONDS });
   const stats = P.build(scene, { cell: 32 });
   const art = buildLandmarks(ITEMS, scene);
   // Flowers, rocks and small things aren't drawn from afar, nor anything past the haze.
   const SMALL = /^plants:(tulips|daisies|spikes|plumes|rock|pad|blossoms)/, plants = scene.children.filter((o) => /^plants:/.test(o.name)).map((m) => [m, SMALL.test(m.name) ? 40 : FAR]);
-  const cull = (x, z) => { for (const [m, far] of plants) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - x, s.center.z - z) < s.radius + far; } for (const g of art.children) g.visible = Math.hypot(g.position.x - x, g.position.z - z) < 75; dome.position.set(x, 0, z); under.position.copy(dome.position); dome.updateMatrix(); under.updateMatrix(); };
+  const cull = (x, z) => { for (const [m, far] of plants) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - x, s.center.z - z) < s.radius + far; } art.children.forEach((g, i) => { g.visible = Math.hypot(g.position.x - x, g.position.z - z) < (ITEMS[i]?.type === 'icecream' ? 38 : 75); }); dome.position.set(x, 0, z); under.position.copy(dome.position); dome.updateMatrix(); under.updateMatrix(); };
   cull(GATES[0].x, GATES[0].z);
 
   // --- What you can't walk through ------------------------------------------------------
@@ -198,7 +200,7 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   for (const [x, z, w] of trunks) colliders.push({ p: rect(x, z, w, w, 0), low: true });
 
   const night = (k) => { glow.emissiveIntensity = k * 1.6; pool.visible = k > 0.05; pool.material.opacity = k; };
-  const people = [[17, -3.6, 0.4], [18, 4.2, 2.4], [9.4, 3, -1.2], [-9.6, 1.8, 1.9]].map(([t, v, ry]) => { const [x, z] = at(t, v); return { x, z, ry }; }).concat([[-356, 2, 2.6], [-340, -14, -1.5], [-377.5, -2.2, -1.2], [-471, 41.6, -2.4], [-333.6, 33, 1.1], [-371, 73, 2.9], [-366, -45.4, 1.3]].map(([x, z, ry]) => ({ x, z, ry })));
+  const people = [[17, -3.6, 0.4], [9.4, 3, -1.2], [-9.6, 1.8, 1.9]].map(([t, v, ry]) => { const [x, z] = at(t, v); return { x, z, ry }; }).concat([[-356, 2, 2.6], [-340, -14, -1.5], [-389.6, 9.4, 0.6], [-471, 41.6, -2.4], [-333.6, 33, 1.1], [-371, 73, 2.9], [-360.4, -47.4, 1.3]].map(([x, z, ry]) => ({ x, z, ry })));
   return {
     scene, products: [], colliders, seats, clerk: null, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: { ...GATES[0] }, noExit: false,
     gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH }, tandem: true,

@@ -74,9 +74,9 @@ export const GALLERIES = [
 export const DEER = { x: -481, z: 34, a: 8.4, b: 7 };
 export const HILL = { type: 'hill', x: -462, z: 26, r: 6.9, h: 2.4, top: 3.6, deck: 2.6, ry: 1.75 };
 export const HOUSE = { type: 'greenhouse', x: -379, z: 83, w: 14, d: 10, door: 2.6, ry: 0.14 };
-export const FOUNTAIN = { type: 'pond', x: -361.5, z: 88, r: 3.6, statue: true };
+export const FOUNTAIN = { type: 'pond', mark: 'forestpond', x: -361.5, z: 88, r: 3.6, statue: true };
 export const BOOTH = { x: -299.6, z: 39.4, ry: 3.46 }; // the tandem bikes (game/tandem-rental.js)
-export const STAMP = { at: [-317.4, -27.2], ry: 2.9 }; // (data/stamps.js: at the avenue's far end)
+export const STAMP = { at: [-323.6, -21], ry: 2.9 }; // (data/stamps.js: at the avenue's far end)
 export const ROSES = { x: -329, z: 36 };
 const pen = Array.from({ length: 12 }, (_, k) => [DEER.x + Math.cos((k / 12) * 6.283) * DEER.a, DEER.z + Math.sin((k / 12) * 6.283) * DEER.b]);
 const ice = (model, x, z, ry, o) => ({ type: 'icecream', model, x, z, ry, s: 1.6, ...o });
@@ -87,8 +87,8 @@ export const ITEMS = [
   { type: 'deerpen', x: DEER.x, z: DEER.z, sc: [1 / PEOPLE_K], deer: 5, p: pen.map(([x, z]) => [DEER.x + (x - DEER.x) * PEOPLE_K, DEER.z + (z - DEER.z) * PEOPLE_K]) },
   ice('soft-serve', HILL.x, HILL.z, HILL.ry, { y: HILL.h + 0.12, s: 1.3 }),
   ice('mint-chocolate', FOUNTAIN.x, FOUNTAIN.z, 3.1, { y: 1.3, reach: 5 }),
-  ice('strawberry', ROSES.x, ROSES.z, 1.2), ice('chocolate', -320, -34.6, 0.6),
-  S('Soft Cone Hill', -453.4, 28.4, 1.4), S('Metasequoia Avenue', -315.2, -24.4, 2.5), S('Butterfly Greenhouse', -374.4, 76.4, 3.3), S('Deer Meadow', -481.5, 43, 0),
+  ice('strawberry', ROSES.x, ROSES.z, 1.2, { mark: 'forestroses' }), ice('chocolate', -328, -20.4, 2.9),
+  S('Soft Cone Hill', -453.4, 28.4, 1.4), S('Metasequoia Avenue', -325, -32.8, 0.35), S('Butterfly Greenhouse', -374.4, 76.4, 3.3), S('Deer Meadow', -481.5, 43, 0),
   S('Family Lawn', -347.6, 5.4, 0.6), S('Tulip Garden', -308.2, -4.6, 2.8), S('Sunflower Garden', -297.6, -1.4, 2.8), S('Lavender Garden', -319.6, 18.6, -0.3), S('Hydrangea Garden', -308.8, 22.2, -0.3),
   S('Mirror Pond', -334.4, 2.2, 2.8), S('Ginkgo Wood', -399.6, -29, 1.4), S('Wetland', -353.6, -115, 2.6),
 ];
@@ -153,7 +153,7 @@ export function buildForestPlaces({ scene, P, colliders, ponds }) {
   // Roses in a ring round the strawberry sculpture.
   for (let k = 0; k < 26; k++) { const a = (k / 26) * 6.283; if (Math.abs(Math.sin(a * 2)) < 0.2) continue; const C = [['#ff5a76', '#ff8fa8'], ['#ffd1dc', '#ffffff'], ['#ff9a5a', '#ffc08a'], ['#d43a52', '#ff5a76']][k % 4]; P.bush(ROSES.x + Math.cos(a) * 2.7, ROSES.z + Math.sin(a) * 2.7, 0.85, C, 'blossoms'); }
   // What you can't walk through.
-  colliders.push({ p: pen }, { p: boxOf({ ...HILL }, 1.5, 1.5) }, { p: Array.from({ length: 12 }, (_, k) => [FOUNTAIN.x + Math.cos(k * 0.5236) * 3.9, FOUNTAIN.z + Math.sin(k * 0.5236) * 3.9]) }, { p: boxOf({ x: ROSES.x, z: ROSES.z, ry: 1.2 }, 1.8, 1.8) }, { p: boxOf({ x: -320, z: -34.6, ry: 0.6 }, 1.8, 1.8) });
+  colliders.push({ p: pen }, { p: boxOf({ ...HILL }, 1.5, 1.5) }, { p: Array.from({ length: 12 }, (_, k) => [FOUNTAIN.x + Math.cos(k * 0.5236) * 3.9, FOUNTAIN.z + Math.sin(k * 0.5236) * 3.9]) }, { p: boxOf({ x: ROSES.x, z: ROSES.z, ry: 1.2 }, 1.8, 1.8) }, { p: boxOf({ x: -328, z: -20.4, ry: 2.9 }, 1.8, 1.8) });
   for (const l of ITEMS) if (l.type === 'sign') colliders.push({ p: boxOf(l, 2.6, 0.3), low: true });
   { const { w, d, door } = HOUSE, wall = (u, v, a, b) => { const [x, z] = turned(HOUSE, u, v); colliders.push({ p: boxOf({ x, z, ry: HOUSE.ry }, a, b) }); }, side = (w - door) / 2; wall(0, d / 2, w, 0.3); wall(-w / 2, 0, 0.3, d); wall(w / 2, 0, 0.3, d); wall(-w / 2 + side / 2, -d / 2, side, 0.3); wall(w / 2 - side / 2, -d / 2, side, 0.3); }
 }

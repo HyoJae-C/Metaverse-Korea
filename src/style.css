@@ -1562,7 +1562,7 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
    the banner is there, and the product card shows the time instead. */
 @media (max-width: 480px) {
   .top-right .rent-chip { position: absolute; top: calc(100% + 6px); right: 0; }
-  .in-store .top-right .rent-chip { display: none; }
+  .in-store .top-right .rent-chip:not(.tandem-chip) { display: none; }
 }
 
 /* Name tag emblems and colours (core/emblems.js) */
