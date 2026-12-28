@@ -36,29 +36,33 @@ export class Merge3dRound extends MergeRound {
     floor.position.set(0, -0.42, -BOX_H / 2);
     s.add(floor);
     for (let i = -8; i <= 8; i++) { const seam = flat(0.05, 80, 0xffffff, 0.06); seam.position.set(i * 3, -0.41, -BOX_H / 2); s.add(seam); const cross = flat(80, 0.05, 0xffffff, 0.06); cross.position.set(0, -0.41, -BOX_H / 2 + i * 3); s.add(cross); }
-    const wood = new THREE.MeshStandardMaterial({ color: 0x0e7c86, roughness: 0.7 }), boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    const packs = COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    // (every board in one draw and every pack in another: InstancedMesh)
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1), boards = [], packs = [];
     let seed = 7;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
     // a run of shelves, `len` long, facing +z (turned by ry), with rows of packs
     const shelves = (x, z, len, ry = 0) => {
-      const g = new THREE.Group();
-      const back = new THREE.Mesh(boxGeo, wood); back.scale.set(len, 5.4, 0.3); back.position.set(0, 2.3, -0.5); g.add(back);
+      const base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, -0.42, z);
+      const at = (px, py, pz, sx, sy, sz) => base.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz)));
+      boards.push(at(0, 2.3, -0.5, len, 5.4, 0.3));
       for (let row = 0; row < 4; row++) {
-        const board = new THREE.Mesh(boxGeo, wood); board.scale.set(len, 0.14, 1.1); board.position.set(0, 0.3 + row * 1.25, 0); g.add(board);
+        boards.push(at(0, 0.3 + row * 1.25, 0, len, 0.14, 1.1));
         for (let px = -len / 2 + 0.5; px < len / 2 - 0.3;) {
           const w = 0.5 + rnd() * 0.5, h = 0.5 + rnd() * 0.5;
-          const pack = new THREE.Mesh(boxGeo, packs[Math.floor(rnd() * packs.length)]);
-          pack.scale.set(w, h, 0.6); pack.position.set(px + w / 2, 0.37 + row * 1.25 + h / 2, 0.05); g.add(pack);
+          packs.push([at(px + w / 2, 0.37 + row * 1.25 + h / 2, 0.05, w, h, 0.6), COLORS[Math.floor(rnd() * COLORS.length)]]);
           px += w + 0.12;
         }
       }
-      g.position.set(x, -0.42, z); g.rotation.y = ry;
-      s.add(g);
     };
     shelves(0, -BOX_H - 3.2, 22);
     shelves(-BOX_W / 2 - 4.2, -BOX_H / 2 - 1, BOX_H + 6, Math.PI / 2);
     shelves(BOX_W / 2 + 4.2, -BOX_H / 2 - 1, BOX_H + 6, -Math.PI / 2);
+    const wood = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x0e7c86, roughness: 0.7 }), boards.length);
+    boards.forEach((m, i) => wood.setMatrixAt(i, m));
+    const goods = new THREE.InstancedMesh(boxGeo, new THREE.MeshStandardMaterial({ roughness: 0.5 }), packs.length);
+    const tint = new THREE.Color();
+    packs.forEach(([m, c], i) => { goods.setMatrixAt(i, m); goods.setColorAt(i, tint.set(c)); });
+    s.add(wood, goods);
     const table = new THREE.Mesh(new THREE.BoxGeometry(BOX_W, 0.4, BOX_H), new THREE.MeshStandardMaterial({ color: 0x0b5d6b, roughness: 0.6 }));
     table.position.set(0, -0.2, -BOX_H / 2);
     s.add(table);
@@ -146,7 +150,7 @@ export class Merge3dRound extends MergeRound {
       const P = (x, y, z) => new THREE.Vector3(x, y, z).project(this.cam);
       let best = null;
       for (const look of [0.3, 0.45, 0.6, 0.75, 0.9, 1.1]) for (let y = 3; y <= 30; y += 0.5) for (let z = 1.5; z <= 16; z += 0.5) {
-        if (y / (z + BOX_H * look) > 1.5) continue; // (not straight down: it should still look 3D)
+        if (y / (z + BOX_H * look) > 1.05) continue; // (not straight down: it should still look 3D)
         this.cam.position.set(0, y, z);
         this.cam.lookAt(0, 0, -BOX_H * look);
         this.cam.updateMatrixWorld();
