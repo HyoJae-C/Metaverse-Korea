@@ -1446,7 +1446,7 @@ how long it takes; the cover goes when the page draws steadily. Coming out, or
 back into a room still kept, it is a short cover with the name, and a card only
 if it takes over 0.45 s. **A new big room**: add its `workshop` to `PLACES`,
 and a picture `public/loading/<store id>.webp` (800×600,
-`scripts/loading-cards/shot.mjs`) with its id in `PICTURES`. Check:
+`scripts/loading-cards/shot.mjs`) with its id and how many in `PICTURES`. Check:
 `tests/e2e/loading-cards.mjs`.
 
 ## Seoul Botanic Park (Magok, Gangseo-gu)

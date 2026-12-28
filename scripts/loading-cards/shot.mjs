@@ -2,41 +2,47 @@
 // our own character in the place, taken in the game itself, 4:3.
 //   npm run build && npx vite preview --port 4173 &
 //   node scripts/loading-cards/shot.mjs out-dir [name …]
-// Writes PNGs; then: cwebp -q 78 -resize 800 600 x.png -o public/loading/x.webp
+// Writes PNGs; then: cwebp -q 76 -resize 800 600 x.png -o public/loading/x.webp
+// (the dark halls a little brighter: gamma 0.7)
 import { chromium } from 'playwright';
 import { useFakeRealtime } from '../../tests/e2e/fake-realtime.mjs';
 const [, , out, ...only] = process.argv;
 // enter: the room; step: metres in from its door, or stand: [x, z]; view: where the camera is
 // seen from the character (0: the way in, so it looks deep into the room); turn: how far they turn off the camera.
 const PET = 'pet-shiba';
-// wear: an item's look (core/inventory.js) or a hanbok's; sit: on the nearest seat with that key ('' any); pose, held, pet.
+const CAST = [{}, { hairStyle: 'long', dye: 'black', skin: 'fair' }, { hairStyle: 'comma', dye: 'black', skin: 'warm' }, { hairStyle: 'curly', dye: 'black', skin: 'deep' }, { hairStyle: 'bob', dye: 'ash', skin: 'light' }];
+// who: one of CAST; wear: an item's look (core/inventory.js) or a hanbok's; sit: on the nearest seat with that key ('' any); pose, held, pet.
 export const SHOTS = {
-  'seoul-botanic-garden': { enter: 'seoul-botanic-garden', step: 5, view: 3.5, turn: 0.35, pitch: 0.12, dist: 2.2 },
-  'seoul-botanic-greenhouse': { enter: 'seoul-botanic-greenhouse', step: 9, view: 3.4, turn: 0.35, pitch: 0.1, dist: 2.9 },
-  'gocheok-sky-dome': { enter: 'gocheok-sky-dome', stand: [0, 24], face: 0, view: 0, turn: 0.4, pitch: 0.05, dist: 2.8, held: 'lightstick' },
-  'cgp-zoo': { enter: 'cgp-zoo', pen: [4, -11], view: 3.5, turn: 0.35, pitch: 0.16, dist: 2.5 },
-  'seoul-another-dome': { enter: 'seoul-another-dome', step: 4, view: 3.4, turn: 0.35, pitch: 0.1, dist: 2.8 },
-  'another-land': { enter: 'another-land', step: 6, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-nordic-red' },
-  'national-museum': { enter: 'national-museum', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shacket-camel' },
-  'war-memorial': { enter: 'war-memorial', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, still: true, wear: 'outfit-liner-olive' },
-  'konext-aquarium': { enter: 'konext-aquarium', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shell-teal' },
-  'arts-opera-theater': { enter: 'arts-opera-theater', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-nordic-red' },
-  'arts-concert-hall': { enter: 'arts-concert-hall', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shacket-camel' },
-  'mokdong-ice-rink': { enter: 'mokdong-ice-rink', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-raccoon-white' },
-  'ddp-hall': { enter: 'ddp-hall', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shell-teal' },
-  'how-bike': { spot: 'ttukseom-hangang', ride: true, view: 0.7, turn: 0.7, pitch: 0.1, dist: 3 },
-  'how-fishing': { spot: 'ttukseom-hangang', fish: true, view: -0.9, turn: -0.9, pitch: 0.12, dist: 2.6 },
-  'how-map': { door: 'monoroom', out: 3, view: 0.5, turn: 0.4, pitch: 0.08, dist: 2.8, wear: 'outfit-shell-teal' },
-  'how-book': { enter: 'chaekmaru-library', sit: '', pose: 'read', view: 0.5, pitch: 0.2, dist: 2.2, wear: 'outfit-shacket-camel' },
-  'how-hanbok': { door: 'gahoe-hanbok', out: 3, view: 0.4, turn: 0.3, pitch: 0.08, dist: 2.6, hanbok: 0 },
-  'how-karaoke': { enter: 'star-noraebang', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.4, wear: 'outfit-nordic-red' },
-  'how-escape': { enter: 'myeongdong-study-escape', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.14, dist: 2.4, wear: 'outfit-liner-olive' },
-  'how-bowling': { enter: 'strike-lane-bowling', step: 3, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.6, wear: 'outfit-shell-teal' },
-  'how-claw': { enter: 'lucky-claw', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.4, wear: 'outfit-raccoon-white' },
-  'how-boardgame': { enter: 'dice-and-tea', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.14, dist: 2.4, wear: 'outfit-shacket-camel' },
-  'how-shopping': { enter: 'monoroom', step: 1.2, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.3, wear: 'outfit-raccoon-white' },
-  'how-pet': { door: 'monoroom', out: 4, view: 0.4, turn: 0.3, pitch: 0.14, dist: 2.6, pet: true },
-  'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', view: 0.6, pitch: 0.25, dist: 2.4, wear: 'outfit-nordic-red' },
+  'seoul-botanic-garden': { who: 1, enter: 'seoul-botanic-garden', step: 5, view: 3.5, turn: 0.35, pitch: 0.12, dist: 2.2 },
+  'seoul-botanic-greenhouse': { who: 3, enter: 'seoul-botanic-greenhouse', step: 9, view: 3.4, turn: 0.35, pitch: 0.1, dist: 2.9 },
+  'gocheok-sky-dome': { who: 4, enter: 'gocheok-sky-dome', stand: [0, 24], face: 0, view: 0, turn: 0.4, pitch: 0.05, dist: 2.8, held: 'lightstick' },
+  'cgp-zoo': { who: 2, enter: 'cgp-zoo', pen: [4, -11], view: 3.5, turn: 0.35, pitch: 0.16, dist: 2.5 },
+  'seoul-another-dome': { enter: 'seoul-another-dome', step: 7, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.2, who: 1, wear: 'outfit-shell-teal' },
+  'another-land': { enter: 'another-land', step: 7, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.2, who: 2, wear: 'outfit-nordic-red' },
+  'national-museum': { enter: 'national-museum', step: 10, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.6, who: 1, wear: 'outfit-shacket-camel' },
+  'war-memorial': { who: 1, enter: 'war-memorial', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, still: true, wear: 'outfit-liner-olive' },
+  'konext-aquarium': { enter: 'konext-aquarium', stand: [0, 13], face: 0, view: 0.1, turn: 0.4, pitch: 0.08, dist: 2.2, who: 2, wear: 'outfit-raccoon-white' },
+  'arts-opera-theater': { enter: 'arts-opera-theater', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 4, wear: 'outfit-raccoon-white' },
+  'arts-concert-hall': { enter: 'arts-concert-hall', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 1, wear: 'outfit-shell-teal' },
+  'mokdong-ice-rink': { enter: 'mokdong-ice-rink', stand: [0, 2], face: 0, view: 0.5, turn: 0.4, pitch: 0.1, dist: 2.6, who: 2, wear: 'outfit-nordic-red' },
+  'ddp-hall': { enter: 'ddp-hall', step: 9, view: 2.6, turn: 0.35, pitch: 0.12, dist: 2.4, who: 3, wear: 'outfit-shell-teal' },
+  'seoul-forest-park': { enter: 'seoul-forest-park', stand: [-330, -31.9], face: 1.23, view: 0, turn: 0.4, pitch: 0.06, dist: 2.4, who: 1, wear: 'outfit-shacket-camel' },
+  'seoul-forest-park-2': { enter: 'seoul-forest-park', stand: [-471, 34.5], face: 1.57, view: 0.1, turn: 0.4, pitch: 0.14, dist: 2.4, who: 2, wear: 'outfit-nordic-red' },
+  'seoul-forest-park-3': { enter: 'seoul-forest-park', stand: [-300, 17.5], face: 1.25, view: 0, turn: 0.35, pitch: 0.14, dist: 2.6, who: 3, wear: 'outfit-shell-teal' },
+  'how-bike': { who: 2, spot: 'ttukseom-hangang', ride: true, view: 0.7, turn: 0.7, pitch: 0.1, dist: 3 },
+  'how-fishing': { who: 3, spot: 'ttukseom-hangang', fish: true, view: -0.9, turn: -0.9, pitch: 0.12, dist: 2.6 },
+  'how-map': { door: 'monoroom', out: 3, view: 0.5, turn: 0.4, pitch: 0.08, dist: 2.4, who: 1, wear: 'outfit-shell-teal' },
+  'how-book': { enter: 'chaekmaru-library', sit: '', pose: 'read', view: 0.5, pitch: 0.25, dist: 1.6, who: 1, wear: 'outfit-shacket-camel' },
+  'how-hanbok': { go: [-1737.5, -927], face: 0, view: 0, turn: 0.3, pitch: 0.04, dist: 2.4, who: 1, hanbok: 1 },
+  'how-karaoke': { enter: 'star-noraebang', step: 2.2, view: 3.3, turn: 0.35, pitch: 0.1, dist: 1.9, who: 3, wear: 'outfit-nordic-red' },
+  'how-escape': { enter: 'myeongdong-study-escape', step: 2, view: 3.4, turn: 0.35, pitch: 0.1, dist: 1.8, who: 2, wear: 'outfit-liner-olive' },
+  'how-bowling': { enter: 'strike-lane-bowling', step: 5, view: 3.3, turn: 0.35, pitch: 0.12, dist: 2, who: 1, wear: 'outfit-shell-teal' },
+  'how-claw': { enter: 'lucky-claw', stand: [-0.6, -1.4], face: 0, view: 0.1, turn: 0.35, pitch: 0.1, dist: 1.7, who: 3, wear: 'outfit-raccoon-white' },
+  'how-boardgame': { enter: 'dice-and-tea', step: 3, view: 3.4, turn: 0.35, pitch: 0.12, dist: 1.9, who: 1, wear: 'outfit-shacket-camel' },
+  'how-shopping': { enter: 'monoroom', step: 3.2, view: 3.3, turn: 0.35, pitch: 0.1, dist: 1.7, who: 1, wear: 'outfit-liner-olive' },
+  'how-pet': { enter: 'seoul-forest-park', stand: [-339, 32.5], face: 1.2, view: 0, turn: 0.4, pitch: 0.12, dist: 2.2, pet: true, who: 3, wear: 'outfit-liner-olive' },
+  'how-cat': { enter: 'nyang-cat-cafe', step: 2, view: 3.4, turn: 0.35, pitch: 0.16, dist: 2, who: 4, wear: 'outfit-shacket-camel' },
+  'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', view: 0.6, pitch: 0.2, dist: 1.7, who: 1, wear: 'outfit-nordic-red' },
 };
 const { ITEMS } = await import('../../src/core/inventory.js');
 const HANBOKS = Object.values((await import('../../src/data/hanbok.js')).HANBOK);
@@ -63,10 +69,11 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
     try {
       await p.evaluate(() => { clearInterval(window.waving); __mk.forcePose(null); __mk.sky().me.setHeld(null); if (__mk.riding()) __mk.ride(false); if (__mk.room().mode === 'store') __mk.leave(); });
       const wear = s.hanbok != null ? HANBOKS[s.hanbok].wear : ITEMS[s.wear]?.wear;
-      await p.evaluate(([l, w]) => __mk.setLook({ ...l, ...w }), [own, wear || {}]);
+      await p.evaluate(([l, w]) => __mk.setLook({ ...l, ...w }), [own, { ...CAST[s.who || 0], ...wear }]);
       if (s.enter) { await p.evaluate((id) => { __mk.enter(id); }, s.enter); await p.waitForFunction((id) => __mk.room().id === id, s.enter, { timeout: 60000 }); }
       if (s.spot) { await p.evaluate((id) => __mk.enter(id), s.spot); await p.waitForTimeout(6000); }
       if (s.door) { await p.evaluate(([id, d]) => { const [x, z, ry] = __mk.doorOf(id); __mk.goto(x + Math.sin(ry) * d, z + Math.cos(ry) * d, ry); }, [s.door, s.out]); await p.waitForTimeout(6000); }
+      if (s.go) { await p.evaluate(([x, z]) => __mk.goto(x, z, 0), s.go); await p.waitForTimeout(8000); }
       if (s.fish) await p.evaluate(() => { const [x, z] = __mk.spots()[0]; __mk.goto(x, z); });
       await p.waitForTimeout(2500);
       if (s.fish) await p.evaluate(() => __mk.act());
@@ -74,7 +81,7 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
       if (s.pet) await p.evaluate((id) => __mk.givePet(id), PET);
       await p.evaluate((q) => {
         let [x, z, ry] = __mk.me();
-        if (q.pen) { x = 92 + q.pen[0]; z = 20 + q.pen[1]; ry = 0; } else if (q.stand) { [x, z] = q.stand; ry = q.face; } else if (q.step) { x += Math.sin(ry) * q.step; z += Math.cos(ry) * q.step; }
+        if (q.pen) { x = 92 + q.pen[0]; z = 20 + q.pen[1]; ry = 0; } else if (q.stand) { [x, z] = q.stand; ry = q.face; } else if (q.face != null) { ry = q.face; } else if (q.step) { x += Math.sin(ry) * q.step; z += Math.cos(ry) * q.step; }
         const me = __mk.sky().me;
         if (q.sit != null) { __mk.sitNear(x, z, q.sit); ry = __mk.me()[2]; }
         const yaw = ry + q.view;
