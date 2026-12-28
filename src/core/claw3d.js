@@ -32,7 +32,7 @@ const MU_PLUSH = 0.45, MU_FLOOR = 0.6, MU_WALL = 0.15, MU_FINGER = 0.6; // (the 
 export const GRIP = { shut: 75, lift: 32, carry: 3, w: 0.5 };
 
 export class ClawSim {
-  // kinds: { id: { balls: [[x, y, z, r]…], mass, stuffing: how heavy each ball is filled (1 = cotton) } }
+  // kinds: { id: { balls: [[x, y, z, r]…], mass, stuffing: how heavy each ball is filled (1 = cotton), hold: how well its cloth sticks to the fingers (1 = as usual) } }
   // chute: false = a plain floor; `trap` true opens the floor (core/count-game.js).
   constructor({ kinds, rand = Math.random, grip = GRIP, chute = true }) {
     this.chute = chute; this.trap = false;
@@ -59,7 +59,7 @@ export class ClawSim {
     const r3 = k.balls.map((b, i) => b[3] ** 2 * (k.stuffing?.[i] ?? 1)), sum = r3.reduce((a, b) => a + b, 0);
     const m = r3.map((v) => (v / sum) * k.mass);
     const c = [0, 1, 2].map((i) => k.balls.reduce((a, b, j) => a + b[i] * m[j], 0) / k.mass);
-    const b = { id: this.nextId++, kind, n, q: q || randQuat(this.rand), c: [x, y, z], middle: c, m, r: k.balls.map((p) => p[3]), rest: new Float64Array(n * 3), p: new Float64Array(n * 3), o: new Float64Array(n * 3), v: new Float64Array(n * 3), far: 0, lifted: false };
+    const b = { id: this.nextId++, kind, n, q: q || randQuat(this.rand), c: [x, y, z], middle: c, m, hold: k.hold ?? 1, r: k.balls.map((p) => p[3]), rest: new Float64Array(n * 3), p: new Float64Array(n * 3), o: new Float64Array(n * 3), v: new Float64Array(n * 3), far: 0, lifted: false };
     const R = rot(b.q, []);
     k.balls.forEach((p, i) => {
       const a = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
@@ -309,7 +309,7 @@ export class ClawSim {
         const tn = tx * nx + ty * ny + tz * nz;
         tx -= tn * nx; ty -= tn * ny; tz -= tn * nz;
         const t = Math.hypot(tx, ty, tz);
-        if (t > 1e-9) { const k = Math.min(1, (MU_FINGER * inside * push) / t); b.p[I] -= tx * k; b.p[I + 1] -= ty * k; b.p[I + 2] -= tz * k; }
+        if (t > 1e-9) { const k = Math.min(1, (MU_FINGER * b.hold * inside * push) / t); b.p[I] -= tx * k; b.p[I + 1] -= ty * k; b.p[I + 2] -= tz * k; }
       }
     }
   }

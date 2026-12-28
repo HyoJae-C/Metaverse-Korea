@@ -36,7 +36,7 @@ export const STORY = {
   'plush-samgak': { en: 'You open it 1, 2, 3 in order. Everybody tears the seaweed the first time.', ko: '1번, 2번, 3번 순서대로 뜯어야 한다. 처음엔 다들 김을 찢는다.' },
   'plush-tteok': { en: 'After-school favourite, by the cup. The last rice cake always goes to a friend.', ko: '학교 끝나고 먹던 그 컵. 마지막 떡 하나는 늘 친구 몫이다.' },
   'plush-tanghulu': { en: 'A crackling coat of sugar. Watch your sleeves.', ko: '겉은 바삭한 설탕 옷. 소매에 붙지 않게 조심.' },
-  'plush-kkachi': { en: 'A magpie calling in the morning means good news is coming. This one brings the letter too.', ko: '아침에 까치가 울면 반가운 소식이 온다고 했다. 얘는 편지까지 물고 온다.' },
+  'plush-kkachi': { en: 'A magpie calling in the morning means good news is coming. This one sleeps in, so the news comes at lunch.', ko: '아침에 까치가 울면 반가운 소식이 온다고 했다. 얘는 늦잠꾸러기라 소식이 점심에 온다.' },
   'plush-bidulgi': { en: 'Walks, though it can fly. Saw you open that bag of crackers.', ko: '날 수 있지만 걷는다. 방금 과자 봉지 뜯는 소리를 들었다.' },
   'plush-nyang': { en: 'Runs three alleys. Has a different name in each one.', ko: '골목 세 개를 다스린다. 골목마다 불리는 이름이 다르다.' },
   'plush-daram': { en: 'Hid an acorn on Namsan and forgot where. There is an oak there now.', ko: '남산에 도토리를 묻고 자리를 잊었다. 그 자리에 참나무가 자랐다.' },
