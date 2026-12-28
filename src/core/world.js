@@ -9,7 +9,7 @@ import { castTypes } from './building-types.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
-import { bareCrown } from './bare-tree.js';
+import { bareTree, redPine, PIT } from './bare-tree.js';
 
 const GINKGO_STREET = 0.55, GINKGO_PARK = 0.12; // shares of the street and park round trees that are ginkgos
 const EVERGREEN_STREET = 0.3, EVERGREEN_PARK = 0.4; // winter: shares of the round trees that are evergreens (pines)
@@ -826,6 +826,17 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // 3 m wide: trees along those, half as far apart, close to the kerb.)
   const SPACING = QUARTER && max > 1000 ? 7 : 14, WIDE = QUARTER ? 2.5 : 6, KERB = QUARTER ? 0.35 : 1.2, ROOM = QUARTER ? 0.45 : 1.4;
   if (QUARTER) max = 9000; // (drawn by 80 m tiles, the near ones only)
+  // Where two streets meet or run side by side, their rows don't grow into
+  // each other: a street tree keeps this far from the ones already there.
+  const APART = QUARTER ? 2 : 5, near = new Map(), cellOf = (v) => Math.floor(v / APART);
+  const crowded = (x, z) => {
+    const cx = cellOf(x), cz = cellOf(z);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (near.get(`${cx + i},${cz + j}`)?.some((t) => Math.hypot(t[0] - x, t[1] - z) < APART)) return true;
+    const key = `${cx},${cz}`;
+    if (!near.has(key)) near.set(key, []);
+    near.get(key).push([x, z]);
+    return false;
+  };
   for (const r of roads) {
     if (r.k === 'walk' || r.k === 'service' || r.w < WIDE || r.slope) continue;
     const off = r.w / 2 + KERB;
@@ -841,7 +852,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
         for (const side of [1, -1]) {
           const x = x1 + ux * d - uz * off * side;
           const z = z1 + uz * d + ux * off * side;
-          if (!collision.blocked(x, z, ROOM) && !onRoad(x, z) && isClear(x, z, ROOM)) {
+          if (!collision.blocked(x, z, ROOM) && !onRoad(x, z) && isClear(x, z, ROOM) && !crowded(x, z)) {
             // (rule 13: real 7 to 14 m, most near 9; the old trees were 3.2 to 4.5 m)
             const old = OLD_TREE_DISTRICTS.has(r.d);
             spots.push([x, z, old ? 0.85 + ((spots.length * 37) % 10) / 25 : roundS((7 + hash(z, x) ** 1.4 * 7) / 4), null, false, old]);
@@ -882,7 +893,7 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
       q.setFromAxisAngle(up, i * 1.7);
       const k = trunkFat && list[i][4] ? GINKGO_TRUNK : null; // (a ginkgo's trunk: the same mesh, thicker and taller)
       const w = list[i][5] === false ? treeWidth(s) : s; // (rule-13 trees: fuller when small)
-      m.compose(pos.set(x, 0, z), q, k ? sc.set(w * k[0], s * k[1], w * k[0]) : sc.set(w, s * yScale, w));
+      m.compose(pos.set(x, BARE && inPark.has(list[i]) ? -PIT * s : 0, z), q, k ? sc.set(w * k[0], s * k[1], w * k[0]) : sc.set(w, s * yScale, w));
       mesh.setMatrixAt(i, m);
       if (colors) mesh.setColorAt(i, list[i][3] || colors[i % colors.length]);
     });
@@ -893,18 +904,29 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   // Winter (Yozi 2026-12-04: the bare city looked too bleak): some of the
   // round trees are evergreens instead, drawn as pines the same height, more
   // in the parks. Ginkgos all stand bare.
+  const inPark = new Set(spots.slice(0, parkRound));
   const evergreen = new Set(BARE ? spots.filter((t, i) => !t[4] && leafHash(t[1] * 0.61, t[0] * 1.3) < (i < parkRound ? EVERGREEN_PARK : EVERGREEN_STREET)) : []);
-  for (const t of evergreen) pines.push([t[0], t[1], (t[2] * TREE_TOP) / PINE_TOP, null, false, t[5]]);
+  for (const t of evergreen) pines.push([t[0], t[1], (t[2] * TREE_TOP) / PINE_TOP, null, false, t[5], !inPark.has(t)]); // (last: a red pine, on the streets)
   const leafy = evergreen.size ? spots.filter((t) => !evergreen.has(t)) : spots;
   const round = leafy.filter((t) => !t[4]), ginkgos = leafy.filter((t) => t[4]);
   // One trunk mesh for every leafy tree (ginkgos' scaled up per instance),
   // so the ginkgos add only their crowns' draw calls.
-  if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16 * TRUNK_K, 0.22 * TRUNK_K, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
-  if (round.length) instanced(round, BARE ? bareCrown('round') : new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
-  if (ginkgos.length) instanced(ginkgos, BARE ? bareCrown('ginkgo') : ginkgoCrown(), tint, greens);
-  if (pines.length) {
-    instanced(pines, new THREE.CylinderGeometry(0.14 * TRUNK_K, 0.2 * TRUNK_K, 1.2, 6).translate(0, 0.6, 0), trunkMat);
-    instanced(pines, pineCrown(), tint, [0x5f9e5a, 0x6fae62, 0x4f8f4f].map((h) => new THREE.Color(h)), 1.1);
+  // (In winter a tree is one mesh, trunk and all: core/bare-tree.js.)
+  if (BARE) {
+    const wood = new THREE.MeshLambertMaterial({ vertexColors: true });
+    if (round.length) instanced(round, bareTree('round'), wood, greens);
+    if (ginkgos.length) instanced(ginkgos, bareTree('ginkgo'), wood, greens);
+    const red = pines.filter((t) => t[6]);
+    if (red.length) instanced(red, redPine(), wood, null);
+  } else {
+    if (leafy.length) instanced(leafy, new THREE.CylinderGeometry(0.16 * TRUNK_K, 0.22 * TRUNK_K, 1.6, 6).translate(0, 0.8, 0), trunkMat, null, 1, true);
+    if (round.length) instanced(round, new THREE.IcosahedronGeometry(1.25, 1).translate(0, 2.5, 0), tint, greens);
+    if (ginkgos.length) instanced(ginkgos, ginkgoCrown(), tint, greens);
+  }
+  const pointed = pines.filter((t) => !t[6]);
+  if (pointed.length) {
+    instanced(pointed, new THREE.CylinderGeometry(0.14 * TRUNK_K, 0.2 * TRUNK_K, 1.2, 6).translate(0, 0.6, 0), trunkMat);
+    instanced(pointed, pineCrown(), tint, [0x5f9e5a, 0x6fae62, 0x4f8f4f].map((h) => new THREE.Color(h)), 1.1);
   }
   if (bushes.length) instanced(bushes, new THREE.IcosahedronGeometry(0.8, 1).translate(0, 0.5, 0), tint, bushGreens, 0.8);
   // What stands on the park lawns, for things put down on the grass (picnic
@@ -912,7 +934,6 @@ function makeStreetTrees(roads, collision, max, areas = [], clear = []) {
   out.spots = spots.map(([x, z]) => [x, z]); // every leafy tree, for posters
   // Every leafy tree's crown as drawn, for hanging things on (game/xmas-trees.js):
   // [x, z, width, height scale, turn, 'round' | 'ginkgo', in a park].
-  const inPark = new Set(spots.slice(0, parkRound));
   const crownOf = (kind) => (t, i) => [t[0], t[1], t[5] === false ? treeWidth(t[2]) : t[2], t[2], i * 1.7, kind, inPark.has(t)];
   out.crowns = [...round.map(crownOf('round')), ...ginkgos.map(crownOf('ginkgo'))];
   out.ginkgos = ginkgos.map(([x, z, sz]) => [x, z, sz]); // for shaking and their fallen nuts (game/ginkgo.js)
