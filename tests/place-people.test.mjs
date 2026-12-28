@@ -8,6 +8,7 @@ import { FIRST, PLACES } from '../src/core/first-steps.js';
 import { TodayPeople, storyOf } from '../src/core/today-people.js';
 import { TrackLap } from '../src/core/track-lap.js';
 import { loadRegionMap } from '../src/core/districts.js';
+import { FOUNTAIN, ROSES } from '../src/core/seoul-forest-places.js';
 import { CollisionMap } from '../src/core/collision.js';
 import { loadQuarter } from '../src/game/quarter-map.js';
 import { addPlaces } from '../src/game/quarter-places.js';
@@ -55,6 +56,25 @@ test('they go ahead once the favour is done', () => {
   assert.deepEqual(q.where(p.i).pt, s.pt);
   q.answer(p.i, 0); q.s.open[p.i].n = 1;
   assert.deepEqual(q.where(p.i).pt, s.pt2);
+});
+
+test('in Seoul Forest they wait inside, beside what they asked you to see', () => {
+  const near = { 'p-pond': FOUNTAIN, 'p-roses': ROSES };
+  for (const [id, g] of Object.entries(near)) {
+    const { q } = line(10), s = storyOf(id), at = () => q.people.find((x) => x.story === id)?.i;
+    if (at() == null) { q.s.open = []; q.list = null; q.level = () => (id === 'p-pond' ? 3 : 6); q.sync(); }
+    if (at() == null) { const p = q.people.find((x) => x.story === 'p-pond'); q.answer(p.i, 0); q.s.open[p.i].n = 1; q.finish(p.i, 0); }
+    const i = at(), room = s.room.id;
+    assert.equal(q.spotIn(i, room), null, 'on the street until they ask');
+    q.answer(i, 0);
+    assert.deepEqual(q.spotIn(i, room), s.room.at);
+    assert.ok(!q.where(i).in, 'the street keeps them until it is done');
+    q.s.open[i].n = 1;
+    assert.equal(q.where(i).in, room);
+    assert.equal(q.spotIn(i, 'ttukseom-hangang'), null);
+    const d = Math.hypot(s.room.at[0] - g.x, s.room.at[1] - g.z);
+    assert.ok(d > 5 && d < s.tasks[0].r / 2, `${id}: ${d} m from it`);
+  }
 });
 
 const region = read('region.json'), map = await loadRegionMap(region, async (f) => read(f));

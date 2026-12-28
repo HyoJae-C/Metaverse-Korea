@@ -698,9 +698,16 @@ export class TodayPeople {
     if (!p || !e) return null;
     // (gone ahead as soon as the first favour is done: you meet them there)
     const ahead = e.b != null || e.st === 2 || (e.st === 1 && e.n >= taskNeed(s?.tasks[0]));
+    if (s?.room && ahead) return { zone: p.zone, off: p.off, in: s.room.id, place: s.place }; // (in the park you enter: beside what they asked you to see)
     if (s?.at2 && ahead) return { zone: s.at2, off: p.off };
     if (s?.place && ((ahead && s.pt2) || s.pt)) return { zone: p.zone, off: p.off, pt: (ahead && s.pt2) || s.pt, place: s.place };
     return { zone: p.zone, off: p.off, in: s?.in || null, near: s?.near || null, by: s?.by || null };
+  }
+  // Their own spot in a room they are in, [x, z]: from the time they ask
+  // (seen in there, it is them you find), and for good once it is done.
+  spotIn(i, room) {
+    const r = storyOf(this.people[i]?.story)?.room, st = this.s.open[i]?.st;
+    return r?.id === room && (st === 1 || st === 2) ? r.at : null;
   }
   // Some of the story line's people you finished with stand at their places
   // again (done, nothing to ask), to be greeted.

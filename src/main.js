@@ -4340,7 +4340,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     };
   },
   onGuide: (g) => {
-    if (interior?.forest?.items.some((l) => l.x === g.x && l.z === g.z)) g = { ...g, room: true }; // (it is in here)
+    if (interior?.forest && [...interior.forest.items, todayPeople?.roomGoal()].some((l) => l?.x === g.x && l.z === g.z)) g = { ...g, room: true }; // (it is in here)
     else if (mode === 'store') leaveStore();
     setGuide(g);
   },
@@ -7463,7 +7463,7 @@ import('./game/today-people.js').then(({ createTodayPeople }) => createTodayPeop
   showOnMap: (g, icon) => { const pos = myPlace(); mapView.show(pos.x, pos.z); mapView.peekAt(g, icon); },
   guAt: (x, z) => { const d = seoulGu?.find((k) => inPoly(x, z, k.p)); return d ? localName(d.name, getLanguage()) : ''; },
   closePanel: () => { $('daily-panel').hidden = true; },
-  held: () => held, takeHeld: () => setHeld(null), bagCount: (g) => bag.countGifts(g), bagTake: (g, n) => bag.takeGifts(g, n), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, seats: () => interior?.seats || null,
+  held: () => held, takeHeld: () => setHeld(null), bagCount: (g) => bag.countGifts(g), bagTake: (g, n) => bag.takeGifts(g, n), today: () => kstDay(), mode: () => mode, storeId: () => interior?.store.id || null, roomScene: () => interior?.scene || null, roomFloor: (x, z) => interior?.floorAt?.(x, z) || 0, seats: () => interior?.seats || null,
   me: () => me.root.position, wave: () => me.play?.('cheer'),
   refresh: () => { renderDaily(); action = STALE; },
   onDone: () => { renderDaily(); action = STALE; dishUpgrade.mission(); storyLevelAt = 0; askStoryLevel(); }, // 🧂 1 seasoning for each person finished, 3 a day (the server counts, 140_mission_seasoning_each.sql)
