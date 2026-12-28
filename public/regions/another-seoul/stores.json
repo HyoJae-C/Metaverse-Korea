@@ -567,9 +567,9 @@
       "id": "star-noraebang",
       "category": "play",
       "workshop": "karaoke",
-      "size": "medium",
+      "size": "noraebang",
       "name": { "ko": "스타 코인노래방", "en": "Star Coin Noraebang", "ja": "スター コインカラオケ", "zh": "星星投币KTV" },
-      "tagline": { "en": "Tap to the beat and beat the room's high score", "ko": "박자 맞춰 탭하고 방 최고 점수에 도전", "ja": "リズムに合わせてタップ、部屋のハイスコアに挑戦", "zh": "跟着节拍点击，挑战房间最高分" },
+      "tagline": { "en": "Sing with your own mic in a glass room of your own", "ko": "나만의 유리방에서 진짜 마이크로 한 곡", "ja": "自分だけのガラスの部屋で、本物のマイクで一曲", "zh": "在专属玻璃小房里，用真麦克风唱一首" },
       "at": [-50.5, -7.6],
       "colors": { "sign": "#3b2a8f", "awning": "#c9b8ff", "accent": "#f4f0ff" },
       "products": []

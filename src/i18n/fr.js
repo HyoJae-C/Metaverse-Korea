@@ -123,6 +123,7 @@ export const FR = {
   'sauna.ice': 'Entrer dans la salle de glace',
   'emblem.open': 'Décorer mon badge',
   'game.karaoke': 'Chanter (jeu de rythme)',
+  "game.sing": "Chanter (avec mon micro)",
   'game.photo': 'Faire des photos en quatre cases',
   'game.photo1': 'Faire un grand portrait',
   'game.photobw': 'Faire des photos noir et blanc',

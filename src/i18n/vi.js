@@ -123,6 +123,7 @@ export const VI = {
   'sauna.ice': 'Vào phòng băng',
   'emblem.open': 'Trang trí bảng tên',
   'game.karaoke': 'Hát (trò chơi nhịp điệu)',
+  "game.sing": "Hát (bằng micro của tôi)",
   'game.photo': 'Chụp ảnh 4 khung',
   'game.photo1': 'Chụp ảnh chân dung lớn',
   'game.photobw': 'Chụp ảnh đen trắng',

@@ -126,6 +126,7 @@ export const JA = {
   "sauna.towelBack": "🐑 一日たったので、羊巻きタオルはチムジルバンに回収されました。",
   "emblem.open": "名札を飾る",
   "game.karaoke": "歌う（リズムゲーム）",
+  "game.sing": "歌う（自分のマイク）",
   "game.photo": "4カット写真を撮る",
   "game.photo1": "大きな写真を1枚撮る",
   "game.photobw": "モノクロ写真を撮る",
