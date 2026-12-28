@@ -2,7 +2,7 @@
 // the claw, built round the pit of core/claw3d.js. One unit is about 10 cm.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PIT, CHUTE, FINGER, FINGER_TURN } from '../core/claw3d.js';
+import { PIT, CHUTE, SLOPE, FINGER, FINGER_TURN } from '../core/claw3d.js';
 
 export const TRAP = 4.6; // the ten-second machine's trapdoor, square
 const W = PIT.w, D = PIT.d, H = PIT.h;
@@ -39,6 +39,11 @@ export function buildMachine(scene, low, { count = false } = {}) {
     for (const s of [-1, 1]) { const o = add(boxAt(T, 0.12, TRAP, -s * T / 2, 0, 0), s < 0 ? yellow : std('#ff2020')); o.position.set(s * T, -0.06, 0); doors.push(o); }
     add(new THREE.PlaneGeometry(TRAP, TRAP).rotateX(-Math.PI / 2).translate(0, -0.085, 0), glow('#16003a')); // (the dark below)
   } else add([boxAt(W / 2 - CHUTE.x, 0.1, D, (CHUTE.x + W / 2) / 2, -0.05, 0), boxAt(CHUTE.x + W / 2, 0.1, CHUTE.z + D / 2, (CHUTE.x - W / 2) / 2, -0.05, (CHUTE.z - D / 2) / 2)], floorMat);
+  if (!count) { // the slopes along the glass
+    const slope = (len, turn, x, z) => new THREE.PlaneGeometry(len, SLOPE * Math.SQRT2).rotateX(-Math.PI / 4).rotateY(turn).translate(x, SLOPE / 2, z);
+    const e = SLOPE / 2;
+    add([slope(W, 0, 0, -D / 2 + e), slope(D, -Math.PI / 2, W / 2 - e, 0), slope(CHUTE.z + D / 2, Math.PI / 2, -W / 2 + e, (CHUTE.z - D / 2) / 2), slope(W / 2 - CHUTE.x, Math.PI, (CHUTE.x + W / 2) / 2, D / 2 - e)], std('#8a2bff', { roughness: 0.3 }));
+  }
   const wall = paint(1024, 1024, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#5b17e8'); g.addColorStop(0.55, '#b414e0'); g.addColorStop(1, '#ff2f8e');
