@@ -18,7 +18,6 @@ export const CLAW_TEXT = {
   drop: { en: 'DROP', ko: '내리기', ja: '落とす', zh: '放下' },
   grab: { en: 'GRAB!', ko: '잡기!', ja: 'つかむ！', zh: '抓！' },
   side: { en: 'Side view', ko: '옆에서 보기', ja: '横から見る', zh: '从侧面看' },
-  above: { en: 'View from above', ko: '위에서 보기', ja: '上から見る', zh: '从上面看' },
   drag: { en: 'Drag to look around', ko: '화면을 끌면 돌려 볼 수 있어', ja: 'ドラッグで見回せるよ', zh: '拖动画面可以转着看' },
   front: { en: 'Front view', ko: '앞에서 보기', ja: '正面から見る', zh: '从正面看' },
   shelf: { en: 'My plushies', ko: '뽑은 인형', ja: '取ったぬいぐるみ', zh: '抓到的玩偶' },
@@ -80,7 +79,7 @@ export class Claw3dUI {
     this.meshes = new Map();
     this._world();
     this._stage();
-    [this.wantYaw, this.wantPitch] = this._view(); this.yaw = this.wantYaw; this.pitch = this.wantPitch; this.zoom = 1; this.look = new THREE.Vector3(0, 2.6, 0);
+    this.yaw = this.wantYaw = 0; this.pitch = this.wantPitch = 0.2; this.zoom = 1; this.look = new THREE.Vector3(0, 2.6, 0);
     this.stick = { x: 0, y: 0 };
     this.slow = 0; this.frames = 0;
     this.last = performance.now();
@@ -152,7 +151,7 @@ export class Claw3dUI {
     // dragging the picture looks round the machine
     let from = null;
     this.cv.onpointerdown = (e) => { from = { x: e.clientX, y: e.clientY, yaw: this.wantYaw, pitch: this.wantPitch }; this.cv.setPointerCapture(e.pointerId); };
-    this.cv.onpointermove = (e) => { if (!from) return; this.wantYaw = Math.max(-1.45, Math.min(1.45, from.yaw - (e.clientX - from.x) * 0.007)); this.wantPitch = Math.max(0.02, Math.min(1.2, from.pitch + (e.clientY - from.y) * 0.004)); this._sideText(); if (this.tip && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) > 40) this._learned(); };
+    this.cv.onpointermove = (e) => { if (!from) return; this.wantYaw = Math.max(-1.45, Math.min(1.45, from.yaw - (e.clientX - from.x) * 0.007)); this.wantPitch = Math.max(0.02, Math.min(0.45, from.pitch + (e.clientY - from.y) * 0.004)); this._sideText(); if (this.tip && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) > 40) this._learned(); };
     this.cv.onpointerup = this.cv.onpointercancel = () => { from = null; };
   }
   _key = (e) => {
@@ -164,13 +163,10 @@ export class Claw3dUI {
     if (e.code === 'Escape') { if (!this.card.hidden) this._shut(); else if (this.onClose) this.close(); }
   };
   _blur = () => { this.keys.clear(); this.pull = null; this.knob.style.transform = ''; };
-  // Where you stand at first: a little to the side and above, so that near and far show without turning.
-  _view() { return [0.24, 0.3]; }
-  // The button goes round: front, side, above.
-  _next() { return this.wantPitch > 0.7 ? 'front' : Math.abs(this.wantYaw) > 0.6 ? 'above' : 'side'; }
   _learned() { this.tip.remove(); this.tip = null; try { localStorage.setItem('mk.clawDrag', '1'); } catch { /* shows again next time */ } }
-  turn() { [this.wantYaw, this.wantPitch] = { front: this._view(), side: [1.35, 0.12], above: [0, 1.1] }[this._next()]; this._sideText(); }
-  _sideText() { this.sideBtn.textContent = tt(this._next()); }
+  // (never from above: a real machine has a roof, Yozi 2026-12-28)
+  turn() { [this.wantYaw, this.wantPitch] = Math.abs(this.wantYaw) > 0.6 ? [0, 0.2] : [1.35, 0.12]; this._sideText(); }
+  _sideText() { this.sideBtn.textContent = tt(Math.abs(this.wantYaw) > 0.6 ? 'front' : 'side'); }
   tell(text, big = false) { this.say.textContent = text; this.say.classList.toggle('big', big); this.say.classList.remove('pop'); void this.say.offsetWidth; if (text) this.say.classList.add('pop'); }
 
   _mode() {
@@ -260,7 +256,7 @@ export class Claw3dUI {
       this.toys.pose(m, b, this._size()); seen.add(b.id);
     }
     for (const [id, m] of this.meshes) if (!seen.has(id)) { this.scene.remove(m); m.skeleton.dispose(); this.meshes.delete(id); }
-    this.machine.draw(c, now, { stick: this.stick, down: now - (this.pressAt || -1e9) < 160, party: this.showing, yaw: this.yaw, pitch: this.pitch });
+    this.machine.draw(c, now, { stick: this.stick, down: now - (this.pressAt || -1e9) < 160, party: this.showing, yaw: this.yaw });
     // the camera: the whole box while aiming, close on the claw while it works
     const busy = this._busy(), k = 1 - Math.exp(-dt * 5), k2 = 1 - Math.exp(-dt * 2.6);
     this.yaw += (this.wantYaw - this.yaw) * k; this.pitch += (this.wantPitch - this.pitch) * k;
@@ -269,7 +265,7 @@ export class Claw3dUI {
     this.look.x += ((busy ? c.x * 0.55 : 0) - this.look.x) * k2;
     this.look.y += ((busy ? Math.max(1.6, c.y - 1.7) : tall ? 2.5 : 3.55) - this.look.y) * k2;
     this.look.z += ((busy ? c.z * 0.55 : 0) - this.look.z) * k2;
-    const half = Math.tan((cam.fov * Math.PI) / 360), far = Math.max((PIT.w / 2 + 1.1) / (half * cam.aspect), 5.35 / half) * this.zoom + PIT.d / 2;
+    const half = Math.tan((cam.fov * Math.PI) / 360), far = Math.max((PIT.w / 2 + 0.75) / (half * cam.aspect), 5.35 / half) * this.zoom + PIT.d / 2;
     cam.position.set(this.look.x + Math.sin(this.yaw) * Math.cos(this.pitch) * far, this.look.y + Math.sin(this.pitch) * far, this.look.z + Math.cos(this.yaw) * Math.cos(this.pitch) * far);
     cam.lookAt(this.look);
     this.gl.clear();

@@ -53,7 +53,6 @@ export class CountUI extends Claw3dUI {
   }
   choose(d) { if (this.phase !== 'idle') return; this.pick = (this.pick + d + KINDS.length) % KINDS.length; this._put(); this.sound.drop(); }
   close() { this.root.classList.remove('cw-count'); super.close(); }
-  _view() { return [0, 0.2]; }
   turn() {}
   refill() {}
   shelf() { if (this.phase === 'idle') { const p = this.sim.phase; this.sim.phase = 'idle'; super.shelf(); this.sim.phase = p; } }
