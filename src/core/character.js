@@ -753,6 +753,13 @@ function addHat(look, head) {
       const knot = new THREE.Mesh(geo('ribbonKnot', () => new THREE.SphereGeometry(0.04, 8, 6)), m);
       knot.position.set(0.17, 0.25, 0.09);
       head.add(knot);
+    } else if (hat === 'pin') { // a little dalgona with its star, clipped over the ear
+      const pin = new THREE.Group(), star = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.026 : 0.058, a = Math.PI / 2 + i * Math.PI / 5; return new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)); });
+      pin.add(new THREE.Mesh(geo('pinDisc', () => new THREE.CylinderGeometry(0.088, 0.088, 0.022, 20).rotateX(Math.PI / 2)), m));
+      pin.add(new THREE.Mesh(geo('pinStar', () => new THREE.ShapeGeometry(new THREE.Shape(star)).translate(0, 0, 0.0125)), mat(0x9a4a00)));
+      pin.position.set(0.225, 0.2, 0.225);
+      pin.rotation.set(-0.35, 0.65, 0);
+      head.add(pin);
     } else if (hat === 'beret') {
       const top = new THREE.Mesh(geo('beret', () => new THREE.SphereGeometry(0.36, 18, 10)), m);
       top.scale.set(1, 0.32, 1);

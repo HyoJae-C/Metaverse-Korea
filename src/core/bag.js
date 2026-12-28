@@ -18,6 +18,7 @@
 //   { kind: 'letter', sips: sheets } (letter paper, core/wrap.js)
 
 import { isStick, stickEntry } from './lipstick.js';
+import { SHAPE_IDS } from './dalgona-shapes.js';
 import { baitEntry } from './bait.js';
 import { recipeOf } from './recipe-book.js';
 import { isKimchi } from './kimchi-market.js';
@@ -117,7 +118,7 @@ export function cleanEntry(e, { isBook = () => true, maxSips = 5, isPerfume = ()
     if (sips <= 0) return null;
     const out = { kind: e.kind, sips, name: String(e.name || '').slice(0, 40) };
     if (e.kind === 'food' && e.ramen) out.ramen = true; // a Han River ramen bowl stays one
-    if (e.kind === 'food' && ['icecream', 'churro', 'hotdog', 'bungeoppang'].includes(e.snack)) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
+    if (e.kind === 'food' && (['icecream', 'churro', 'hotdog', 'bungeoppang'].includes(e.snack) || SHAPE_IDS.some((id) => e.snack === 'dalgona-' + id))) out.snack = e.snack; // Modu Land's snacks (held.js SNACKS)
     return out;
   }
   return null;

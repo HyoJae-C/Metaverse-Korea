@@ -43,6 +43,20 @@ export const WEAR_DESC = {
     vi: 'Phần thưởng cấp độ: chỉ có khi lên cấp. Chạm Mặc để cầm trên tay; sẽ cất đi khi bạn cầm thứ khác. Không thể bán hay tặng.',
     ar: 'مكافأة مستوى: لا تُنال إلا برفع المستوى. اضغط ارتدِ لتحملها في يدك، وتُحفظ جانبًا حين تحمل شيئًا آخر. لا يمكن بيعها أو إهداؤها.',
   },
+  // For all five shapes at the dalgona cart (core/dalgona.js PIN).
+  dalgonaPin: {
+    en: 'For getting all five dalgona shapes out whole. Tap Wear to put it on, Take off to remove it. It can\'t be sold or given.',
+    ko: '달고나 다섯 모양을 모두 뽑은 사람만 받아요. "입기"로 꽂고 "벗기"로 빼요. 팔거나 선물할 수 없어요.',
+    ja: 'タルゴナの5つの形を全部きれいに抜いた人だけがもらえます。「着る」で着け、「脱ぐ」で外します。売ったり贈ったりできません。',
+    zh: '把五种椪糖形状都完整抠出来才能得到。点“穿上”戴上，点“脱下”取下。不能出售或赠送。',
+    es: 'Por sacar enteras las cinco formas de dalgona. Toca Poner para usarlo y Quitar para sacártelo. No se puede vender ni regalar.',
+    fr: 'Pour avoir détaché sans casse les cinq formes de dalgona. Touche Porter pour la mettre, Enlever pour l\'ôter. Impossible de la vendre ou de l\'offrir.',
+    pt: 'Por tirar inteiras as cinco formas de dalgona. Toque em Vestir para usar. Não pode ser vendida nem dada.',
+    id: 'Untuk yang melepaskan kelima bentuk dalgona dengan utuh. Ketuk Pakai untuk memakainya, Lepas untuk melepasnya. Tidak bisa dijual atau dihadiahkan.',
+    th: 'สำหรับคนที่แกะทัลโกนาครบห้าแบบโดยไม่แตก แตะ สวมใส่ เพื่อใส่ หรือ ถอด เพื่อเอาออก ขายหรือให้เป็นของขวัญไม่ได้',
+    vi: 'Dành cho người tách nguyên vẹn cả năm hình dalgona. Chạm Mặc để cài, Cởi ra để tháo. Không thể bán hay tặng.',
+    ar: 'لمن أخرج أشكال الدالغونا الخمسة سليمة. اضغط ارتدِ لتضعه، واخلع لتنزعه. لا يمكن بيعه أو إهداؤه.',
+  },
   timedAcc: {
     en: 'A limited-time accessory: gone 7 days after you buy it. Tap Wear to put it on, Take off to remove it. It can\'t be sold or given.',
     ko: '기간제 액세서리예요. 산 뒤 7일이 지나면 사라져요. "입기"로 쓰고 "벗기"로 벗어요. 팔거나 선물할 수 없어요.',

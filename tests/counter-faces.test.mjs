@@ -89,3 +89,11 @@ test("the bungeoppang truck: the seller's face over the irons, under the board",
   const bad = hiddenFace(b.group, b.seller, { ahead: BUY_Z - SELLER.z });
   assert.equal(bad.length, 0, `hidden in ${bad.length} views, e.g. ${JSON.stringify(bad[0])}`);
 });
+
+test("the dalgona cart: the old man's face over the tray, under the parasol", async () => {
+  const { buildDalgonaCart } = await import('../src/core/dalgona-cart-model.js');
+  const { CART_STAND, CART_SELLER } = await import('../src/core/dalgona-cart.js');
+  const b = buildDalgonaCart();
+  const bad = hiddenFace(b.group, b.seller, { ahead: CART_STAND.z - CART_SELLER.z });
+  assert.equal(bad.length, 0, `hidden in ${bad.length} views, e.g. ${JSON.stringify(bad[0])}`);
+});

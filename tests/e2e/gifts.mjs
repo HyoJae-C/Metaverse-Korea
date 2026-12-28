@@ -164,10 +164,19 @@ try {
   // where it was: wait for it to stand near, not a fixed second (B was not in
   // the list on main aec35e5, 2026-12-25).
   await a.waitForFunction(() => { const me = __mk.me(); return __mk.peers().some((p) => p.name === 'Gift B' && p.shown && Math.hypot(p.x - me[0], p.z - me[1]) <= 4.5); }, null, { timeout: 15000 });
-  await a.evaluate(() => __mk.bagTab('bag'));
-  await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
-  if (shotDir) await a.screenshot({ path: shotDir + '/wrap-bag.png' });
-  await a.click('#bag-panel .bag-actions .chip.on');
+  // The list is drawn once, as it opens: coming back out of the shop, B's
+  // figure can still drop out for a moment (A rejoins the street's rooms), so
+  // open it again then, as a player would (PR 1406's CI, 2026-12-28).
+  for (let tries = 4; ; tries--) {
+    await a.evaluate(() => __mk.bagTab('bag'));
+    await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
+    if (shotDir) await a.screenshot({ path: shotDir + '/wrap-bag.png' });
+    await a.click('#bag-panel .bag-actions .chip.on');
+    await a.waitForSelector('.wrap-panel:not([hidden]) .gift-people', { timeout: 5000 });
+    if (tries === 1 || await a.isVisible('.wrap-panel .gift-person')) break;
+    await a.click('.wrap-panel .sheet-x');
+    await a.waitForTimeout(1500);
+  }
   await a.click('.wrap-panel .gift-person', { timeout: 5000 });
   step = 'wrap: B opens it';
   await b.waitForSelector('.gift-card', { timeout: 10000 });
