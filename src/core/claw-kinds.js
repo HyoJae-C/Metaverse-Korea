@@ -37,7 +37,7 @@ export const CLAW_KINDS = {
   'plush-nyang': { balls: sit([-0.32, 1.62, 0, 0.15], [0.32, 1.62, 0, 0.15]), stuffing: [1, 1, 5, 0.6, 5, 0.6, 1, 1], mass: 1, weight: 3 },
   'plush-daram': { balls: sit(...roundEars, [0, 0.5, -0.62, 0.24], [0, 0.9, -0.72, 0.28], [0, 1.25, -0.6, 0.22]), stuffing: [1, 0.7, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 4, 3, 3], mass: 1, weight: 3 },
   'plush-gumiho': { balls: sit([-0.33, 1.68, 0, 0.16], [0.33, 1.68, 0, 0.16], [-0.6, 0.85, -0.5, 0.24], [0, 1.15, -0.52, 0.28], [0.6, 0.85, -0.5, 0.24]), stuffing: [1, 1, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 5, 2, 0.5], mass: 1.85, weight: 0, rare: true },
-  'plush-yong': { balls: sit([-0.28, 1.74, 0, 0.13], [0.28, 1.74, 0, 0.13], [0, 0.4, -0.6, 0.2]), stuffing: [0.8, 3, 0.6, 0.6, 0.6, 0.6, 5, 0.5, 1], mass: 1.05, weight: 1 },
+  'plush-yong': { balls: sit([-0.28, 1.74, 0, 0.13], [0.28, 1.74, 0, 0.13], [0, 0.4, -0.6, 0.2]), stuffing: [0.8, 3, 0.6, 0.6, 0.6, 0.6, 5, 0.5, 1], mass: 1.12, weight: 1 },
 };
 export const RARE = 'plush-haechi';
 export const FULL = 24; // plushies in a full machine
