@@ -78,7 +78,7 @@ export function marketSeason(site, ms = Date.now()) {
   return a <= b ? k >= a && k <= b : k >= a || k <= b; // (a market over New Year: Dec to Jan)
 }
 // Open (sellers in, lights on, the carousel turning) from the game's sunset
-// to ten at night on its clock (the real one shuts at 21:30): about 40
+// to ten at night on its clock (the real one shuts at 21:30): about 35
 // minutes of each four-hour game day.
 export const OPEN_FROM = 16.5, OPEN_UNTIL = 22;
 export const marketOpenHour = (ms = Date.now()) => { const h = gameHour(ms); return h >= OPEN_FROM && h < OPEN_UNTIL; };

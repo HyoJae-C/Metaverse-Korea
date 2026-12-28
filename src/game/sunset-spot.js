@@ -1,7 +1,7 @@
 // Mangwon Han River Park's sunset steps (core/han-park.js `steps` with
 // `sunset: true`, facing Seongsan Bridge): sit down and you're told how long
 // until the sun goes down behind the bridge, or that it is going down now.
-// The sunset is the same 22.5 minutes of every 3-hour game day for everyone
+// The sunset is the same 22.5 minutes of every 4-hour game day for everyone
 // (core/show-clock.js, core/show-notice.js nextSunset); core/sunset-sky.js
 // draws it.
 import { nextSunset } from '../core/show-notice.js';

@@ -14,14 +14,16 @@
 // alpha says where the building's own colour tints it (the wall) and where
 // it doesn't (glass, frames, mortar), so one brick layer gives red, brown,
 // charcoal and cream brick. The lit windows at night are a second array:
-// 4 bays × 4 storeys a layer, about two in three lit.
+// 4 bays × 4 storeys a layer, about two in three lit at most: they go out one
+// by one as the night goes on (core/night-lights.js).
 import * as THREE from 'three';
 import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
 import { GROUNDS, GROUND_LIT, GROUND_SHIFT, SIDE, groundOf, paintGround } from './ground-floors.js';
 
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR, KINDS, WALLS } from './wall-kinds.js';
 import { moodOf } from './building-moods.js';
-import { TYPE_LAYERS, paintTypeLayer, typeLit } from './type-layers.js';
+import { TYPE_LAYERS, MODERN, SIGNS, paintTypeLayer, typeLit } from './type-layers.js';
+import { LIGHT_GLSL, nightShare } from './night-lights.js';
 import { TYPES, wallOfType } from './building-types.js';
 export { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR };
 
@@ -439,6 +441,16 @@ const LAYER_GLSL = QUARTER ? `float facadeLayer(float storey) {
   return g > 0.5 && storey < 1.0 ? ${LAYERS - 1}.0 + g : n - g * ${GROUND_SHIFT}.0;
 }` : 'float facadeLayer(float storey) { return floor(vFacade + 0.5); }';
 
+// What is lit now of one spot of a wall: a window (a bay of a storey) goes out
+// by itself, a shop's ground floor two bays at a time, a sign whole.
+const LIT_GLSL = `vec3 facadeLight(vec2 uv) {
+  float layer = facadeLayer(uv.y), seed = floor(vLight + 0.5);
+  bool ground = layer > ${LAYERS}.0 - 0.5, board = !ground && layer > ${QUARTER ? SIGNS : 99}.0 - 0.5;
+  vec2 cell = board ? vec2(0.0) : floor(vec2(ground || layer == ${MODERN}.0 ? uv.x * 0.5 : uv.x, uv.y));
+  float blur = board ? 0.0 : max(fwidth(uv.x), fwidth(uv.y));
+  return texture(uFacadeGlow, vec3(uv * 0.25, layer)).rgb * lightOn(cell, seed, ground || board ? uNightShare.y : uNightShare.x, blur);
+}`;
+
 // Make a wall material (vertex colours, uv in bays × storeys, a `facade`
 // attribute: the layer) read its colour and its lit windows from the arrays.
 export function useFacades(material, textures) {
@@ -450,16 +462,17 @@ export function useFacades(material, textures) {
     prev?.call(material, shader, renderer);
     shader.uniforms.uFacade = { value: textures.walls };
     shader.uniforms.uFacadeGlow = { value: textures.glow };
+    shader.uniforms.uNightShare = nightShare;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float facade;\nvarying float vFacade;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;');
+      .replace('#include <common>', '#include <common>\nattribute float facade;\nattribute float light;\nvarying float vFacade;\nvarying float vLight;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\n' + LAYER_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\nvarying float vLight;\n' + LAYER_GLSL + '\n' + LIGHT_GLSL + '\n' + LIT_GLSL)
       .replace('#include <map_fragment>', `
         vec4 facadeColor = texture(uFacade, vec3(vMapUv * 0.5, facadeLayer(vMapUv.y)));
         // (the vertex colour comes after this: taken off again where the layer isn't tinted)
         diffuseColor.rgb *= facadeColor.rgb * mix(1.0 / max(vColor.rgb, vec3(0.04)), vec3(1.0), facadeColor.a);`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture(uFacadeGlow, vec3(vMapUv * 0.25, facadeLayer(vMapUv.y))).rgb;');
+      .replace('#include <emissivemap_fragment>', 'if (emissive.r > 0.0) totalEmissiveRadiance *= facadeLight(vMapUv); // (by day nothing to work out)');
   };
   material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|facades`;
   material.needsUpdate = true;
