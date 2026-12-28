@@ -25,7 +25,7 @@ export const SHOTS = {
   'arts-opera-theater': { enter: 'arts-opera-theater', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 4, wear: 'outfit-raccoon-white' },
   'arts-concert-hall': { enter: 'arts-concert-hall', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 1, wear: 'outfit-shell-teal' },
   'mokdong-ice-rink': { enter: 'mokdong-ice-rink', stand: [0, 2], face: 0, view: 0.5, turn: 0.4, pitch: 0.1, dist: 2.6, who: 2, wear: 'outfit-nordic-red' },
-  'ddp-hall': { enter: 'ddp-hall', step: 9, view: 2.6, turn: 0.35, pitch: 0.12, dist: 2.4, who: 3, wear: 'outfit-shell-teal' },
+  'ddp-hall': { enter: 'ddp-hall', stand: [-6, -4], face: 0, view: 0, turn: 0.35, pitch: 0.12, dist: 2.2, who: 3, wear: 'outfit-shell-teal' },
   'seoul-forest-park': { enter: 'seoul-forest-park', stand: [-330, -31.9], face: 1.23, view: 0, turn: 0.4, pitch: 0.06, dist: 2.4, who: 1, wear: 'outfit-shacket-camel' },
   'seoul-forest-park-2': { enter: 'seoul-forest-park', stand: [-471, 34.5], face: 1.57, view: 0.1, turn: 0.4, pitch: 0.14, dist: 2.4, who: 2, wear: 'outfit-nordic-red' },
   'seoul-forest-park-3': { enter: 'seoul-forest-park', stand: [-300, 17.5], face: 1.25, view: 0, turn: 0.35, pitch: 0.14, dist: 2.6, who: 3, wear: 'outfit-shell-teal' },
@@ -34,14 +34,15 @@ export const SHOTS = {
   'how-map': { door: 'monoroom', out: 3, view: 0.5, turn: 0.4, pitch: 0.08, dist: 2.4, who: 1, wear: 'outfit-shell-teal' },
   'how-book': { enter: 'chaekmaru-library', sit: '', pose: 'read', view: 0.5, pitch: 0.25, dist: 1.6, who: 1, wear: 'outfit-shacket-camel' },
   'how-hanbok': { go: [-1737.5, -927], face: 0, view: 0, turn: 0.3, pitch: 0.04, dist: 2.4, who: 1, hanbok: 1 },
-  'how-escape': { enter: 'myeongdong-study-escape', step: 2, view: 3.4, turn: 0.35, pitch: 0.1, dist: 1.8, who: 2, wear: 'outfit-liner-olive' },
+  'how-karaoke': { enter: 'star-noraebang', step: 1.5, view: 3.3, turn: 0.35, pitch: 0.12, dist: 2, who: 3, wear: 'outfit-nordic-red' },
+  'how-escape': { enter: 'jamsil-masque-escape', step: 2, view: 3.4, turn: 0.35, pitch: 0.1, dist: 1.9, who: 1, wear: 'outfit-shacket-camel' },
   'how-bowling': { enter: 'strike-lane-bowling', step: 5, view: 3.3, turn: 0.35, pitch: 0.12, dist: 2, who: 1, wear: 'outfit-shell-teal' },
   'how-claw': { enter: 'lucky-claw', stand: [-0.6, -1.4], face: 0, view: 0.1, turn: 0.35, pitch: 0.1, dist: 1.7, who: 3, wear: 'outfit-raccoon-white' },
   'how-boardgame': { enter: 'dice-and-tea', step: 3, view: 3.4, turn: 0.35, pitch: 0.12, dist: 1.9, who: 1, wear: 'outfit-shacket-camel' },
-  'how-shopping': { enter: 'monoroom', step: 3.2, view: 3.3, turn: 0.35, pitch: 0.1, dist: 1.7, who: 1, wear: 'outfit-liner-olive' },
+  'how-shopping': { enter: 'denim-lab', step: 2, view: 3.4, turn: 0.35, pitch: 0.1, dist: 1.9, who: 4, wear: 'outfit-shacket-camel' },
   'how-pet': { enter: 'seoul-forest-park', stand: [-339, 32.5], face: 1.2, view: 0, turn: 0.4, pitch: 0.12, dist: 2.2, pet: true, who: 3, wear: 'outfit-liner-olive' },
   'how-cat': { enter: 'nyang-cat-cafe', step: 2, view: 3.4, turn: 0.35, pitch: 0.16, dist: 2, who: 4, wear: 'outfit-shacket-camel' },
-  'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', view: 0.6, pitch: 0.2, dist: 1.7, who: 1, wear: 'outfit-nordic-red' },
+  'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', grill: true, view: 0.5, pitch: 0.42, dist: 1.5, who: 1, wear: 'outfit-nordic-red' },
 };
 const { ITEMS } = await import('../../src/core/inventory.js');
 const HANBOKS = Object.values((await import('../../src/data/hanbok.js')).HANBOK);
@@ -90,6 +91,12 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
         if (q.pose) __mk.forcePose(q.pose);
         if (!q.ride && !q.fish && !q.still && q.sit == null) window.waving = setInterval(() => me.wave(), 1500);
       }, s);
+      if (s.grill) { // the pork on, half done
+        await p.waitForFunction(() => /🥓/.test(__mk.action() || ''), null, { timeout: 15000 });
+        await p.evaluate(() => __mk.act()); await p.waitForTimeout(1500);
+        await p.evaluate(() => document.querySelector('#grill-strip .gs-actions button.primary').click()); await p.waitForTimeout(2500);
+        await p.evaluate(() => __mk.grillDo('cook', 3));
+      }
       await p.waitForTimeout(4000);
       await p.screenshot({ path: `${out}/${name}.png` });
     } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); }
