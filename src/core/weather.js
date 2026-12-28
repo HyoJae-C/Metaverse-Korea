@@ -24,6 +24,7 @@ export function weatherSpeed(kind, { bike = false, umbrella = false } = {}) {
 export { WEATHER_ICON, WEATHER_SLOT_MS, WEATHER_ODDS, SEASON_ODDS, SEASONS, seasonAt, weatherSettings, weatherAt, rolledWeather } from './weather-roll.js';
 import { WEATHER_ICON, weatherAt, weatherSettings } from './weather-roll.js';
 import { gameHour, SKY_SUN } from './show-clock.js';
+import { setNightHour } from './night-lights.js';
 import { createSunsetSky } from './sunset-sky.js';
 const NIGHT_ICON = { clear: '🌙' };
 
@@ -218,7 +219,8 @@ export class WeatherSystem {
       this.hemi.color.lerp(SUNSET_LIGHT.hemi, sm * 0.6);
       this.ambient.color.lerp(SUNSET_LIGHT.ambient, sm * 0.45);
     }
-    // Lit windows: on from dusk (a few stay dark: the texture says which).
+    // Lit windows: on from dusk, then fewer and fewer (core/night-lights.js).
+    setNightHour(hourNow());
     const glow = Math.max(0, n - 0.15) / 0.85;
     for (const [m, k, b] of glowing) m.emissiveIntensity = b + glow * (k - b);
     for (const [m, k] of dimming) m.color.setScalar(1 - glow * (1 - k));
