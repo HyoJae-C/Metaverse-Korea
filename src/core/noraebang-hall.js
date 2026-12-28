@@ -89,6 +89,7 @@ export function buildNoraebang(store, ROOM, EXIT) {
   const colliders = [], seats = [], visitors = [], spins = [];
   const block = (x, z, sx, sz) => colliders.push({ p: [[x - sx / 2, z - sz / 2], [x + sx / 2, z - sz / 2], [x + sx / 2, z + sz / 2], [x - sx / 2, z + sz / 2]] });
   const b = new Batch();
+  const screens = []; // (each booth's screen, in BOOTHS' order: a song draws its words on its map)
   const plane = (pw, ph, tex, x, y, z, ry, o = {}) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex, ...o }));
     m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
@@ -143,7 +144,7 @@ export function buildNoraebang(store, ROOM, EXIT) {
       block(mid, z - HALF, len, 0.12); block(mid, z + HALF, len, 0.12);
       // The screen, its machine and speakers.
       b.box(0.08, 1.36, 2.3, outer - side * 0.07, 1.62, z, '#0e0b16');
-      screen(2.16, 1.22, SHOWS[i], outer - side * 0.12, 1.62, z, face);
+      screens[i] = screen(2.16, 1.22, SHOWS[i], outer - side * 0.12, 1.62, z, face);
       b.box(0.5, 0.62, 1.7, outer - side * 0.28, 0.31, z, '#17131f'); b.box(0.02, 0.2, 0.9, outer - side * 0.54, 0.4, z, c, { basic: true });
       block(outer - side * 0.28, z, 0.55, 1.8);
       for (const e of [-1, 1]) { b.box(0.34, 0.5, 0.32, outer - side * 0.2, 2.1, z + e * 1.38, '#17131f'); b.add(new THREE.CircleGeometry(0.11, 14), '#5a5468', outer - side * 0.38, 2.05, z + e * 1.38, { ry: face }); }
@@ -249,7 +250,7 @@ export function buildNoraebang(store, ROOM, EXIT) {
   [...visitors, ...(visitors.sit || [])].forEach((v, i) => { v.look = CAST[i % CAST.length]; });
   let t = 0;
   return {
-    scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats, clerk,
+    scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats, clerk, screens,
     animate: (dt) => { t += dt; for (const o of spins) o.rotation.y = t * 0.6; spins.place?.(t); },
     stations: { visitors, patrons: visitors.sit, karaoke: party ? [{ x: 0.8, z: -d / 2 + 2.5 }] : BOOTHS.filter((o) => !o.people).map((o) => ({ x: o.side * (w / 2 - 2.1), z: o.z })) },
   };
