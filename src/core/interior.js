@@ -33,6 +33,7 @@ import { ROOM_SAUNA } from './arctic-bath.js';
 import { buildSkyDeck, ROOM_SKYDECK } from './sky-deck.js';
 import { buildInvestHall, ROOM_INVEST } from './invest-hall.js';
 import { buildDanceHall, ROOM_DANCE } from './dance-hall.js';
+import { buildNoraebang, ROOM_NORAEBANG, ROOM_NORAEBANG_PARTY } from './noraebang-hall.js';
 import { buildGolfRoom, ROOM_GOLF } from './golf-room.js';
 import { buildEscapePress, ROOM_ESCAPE_PRESS } from './escape-press.js';
 import { buildEscapeShaman, ROOM_ESCAPE_SHAMAN } from './escape-shaman.js';
@@ -115,6 +116,7 @@ export const ROOM_SIZES = {
   skydeck: ROOM_SKYDECK, // Modu Sky, the deck at the top of Modu Tower (see sky-deck.js)
   invest: ROOM_INVEST, // 모두증권 in the 63 tower's lobby (see invest-hall.js)
   dance: ROOM_DANCE, // Modu Dance Academy in Hongdae (see dance-hall.js)
+  noraebang: ROOM_NORAEBANG, 'noraebang-party': ROOM_NORAEBANG_PARTY, // the two noraebang (see noraebang-hall.js)
   golf: ROOM_GOLF, // a screen golf room: four bays (see golf-room.js)
   'escape-press': ROOM_ESCAPE_PRESS, // the Euljiro basement escape room (see escape-press.js)
   'escape-shaman': ROOM_ESCAPE_SHAMAN, // Night at the Shrine, Bukchon (see escape-shaman.js)
@@ -298,6 +300,7 @@ export function buildInterior(store) {
   if (store.workshop === 'arctic') return buildArctic(store, ROOM);
   if (store.workshop === 'santaroom') return buildVillageRoom(store, ROOM);
   if (store.workshop === 'skydeck') return buildSkyDeck(store, ROOM, EXIT);
+  if (store.workshop === 'karaoke') return buildNoraebang(store, ROOM, EXIT);
   if (store.workshop === 'golf') return buildGolfRoom(store, ROOM, EXIT);
   if (store.workshop === 'invest') return buildInvestHall(store, ROOM, EXIT);
   if (store.workshop === 'dance') return buildDanceHall(store, ROOM, EXIT);

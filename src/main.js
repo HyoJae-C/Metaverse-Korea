@@ -3446,7 +3446,7 @@ function enterStore(item, walkIn = null) {
   // DDP Hall: visitors already standing round, looking at the design pieces.
   if (built.stations?.visitors && !built.visitorNpcs) {
     built.visitorNpcs = built.stations.visitors.map((s) => {
-      const o = makeNpc($('labels'), '');
+      const o = makeNpc($('labels'), '', s.look && { ...randomLook(), ...s.look });
       o.tag.style.visibility = 'hidden';
       o.ch.root.position.set(s.x, 0, s.z);
       o.ch.root.rotation.y = s.ry;
@@ -3461,7 +3461,7 @@ function enterStore(item, walkIn = null) {
   if (built.stations?.patrons && !built.patronNpcs) {
     built.scene.updateMatrixWorld();
     built.patronNpcs = built.stations.patrons.map((s) => {
-      const o = makeNpc($('labels'), '', s.glow ? { ...randomLook(), glow: Date.now() + 3 * 864e5 } : undefined); // (glow: the skin clinic's customer, core/glow.js)
+      const o = makeNpc($('labels'), '', s.glow ? { ...randomLook(), glow: Date.now() + 3 * 864e5 } : s.look && { ...randomLook(), ...s.look }); // (glow: the skin clinic's customer, core/glow.js)
       o.tag.style.visibility = 'hidden'; // (speech bubbles still show)
       const f = s.sit ? seatFit(built.scene, s) : null;
       o.ch.root.position.set(f?.x ?? s.x, f?.y ?? (s.y || 0), f?.z ?? s.z); // (y: up in the stands at Modu Ballpark)
