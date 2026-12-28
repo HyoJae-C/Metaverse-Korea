@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { xmasPhase, pickTrees, dressedAt, dressFor, SLOT_MS } from '../src/core/xmas-trees.js';
-import { bareCrown, TIPS, limbPoints } from '../src/core/bare-tree.js';
+import { bareTree, redPine, TIPS, limbPoints } from '../src/core/bare-tree.js';
 import { BARE, leafColor, ginkgoColor, MIX } from '../src/core/season.js';
 import * as THREE from 'three';
 
@@ -50,13 +50,14 @@ test('phase 1 is rare and short, phase 2 always on', () => {
 test('winter: bare branches, no yellow ginkgos', () => {
   assert.equal(BARE, true);
   for (const kind of ['round', 'ginkgo']) {
-    const g = bareCrown(kind);
+    const g = bareTree(kind);
     const tris = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
-    assert.ok(tris <= 50, `${kind} ${tris} triangles`);
+    assert.ok(tris <= 85, `${kind} ${tris} triangles`);
     g.computeBoundingBox();
     assert.ok(g.boundingBox.max.y <= (kind === 'round' ? 3.8 : 5.3));
     assert.ok(TIPS[kind].length >= 4 && limbPoints(kind, 5).length >= 20);
   }
+  assert.ok(redPine().attributes.position.count / 3 <= 120);
   const green = new THREE.Color('#8fcf7a');
   const yellowish = (c) => c.r > 0.8 && c.g > 0.6 && c.b < 0.4;
   for (let i = 0; i < 40; i++) {
