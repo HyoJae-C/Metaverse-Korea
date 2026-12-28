@@ -1222,8 +1222,6 @@ export const KO = {
   "tandemRent.chip": "처음 {min}분 {base}, 그다음 1분에 {n}. 내리면 반납돼요 (자전거는 혼자 돌아가요).",
   "tandemRent.returned": "🚲🚲 반납했어요 · {min}분 · 모두 {n}",
   "tandemRent.broke": "🚲🚲 돈이 다 떨어져서 자전거를 반납했어요 · {min}분 · 모두 {n}",
-  "tandemRent.out": "🚲🚲 서울숲을 벗어나서 자전거를 반납했어요 · {min}분 · 모두 {n}",
-  "tandemRent.edge": "빌린 2인 자전거는 서울숲 안에서만 탈 수 있어요",
   "tandemRent.settled": "🚲🚲 지난번 2인 자전거를 자동으로 반납했어요: 추가 요금 {n}",
   "tandemRent.together": "🚲🚲 처음으로 둘이 같이 탔어요! 보너스 {n}",
   "bait.shop": "미끼 가게",

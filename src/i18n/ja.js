@@ -1222,8 +1222,6 @@ export const JA = {
   "tandemRent.chip": "最初の{min}分{base}、その後1分ごとに{n}。降りると返却（自転車はひとりで戻ります）。",
   "tandemRent.returned": "🚲🚲 返却しました · {min}分 · 合計{n}",
   "tandemRent.broke": "🚲🚲 お金が足りなくなったので返却しました · {min}分 · 合計{n}",
-  "tandemRent.out": "🚲🚲 ソウルの森を出たので返却しました · {min}分 · 合計{n}",
-  "tandemRent.edge": "借りた2人乗り自転車はソウルの森の中だけで乗れます",
   "tandemRent.settled": "🚲🚲 前回の2人乗り自転車を自動で返却しました：追加料金{n}",
   "tandemRent.together": "🚲🚲 はじめて2人で乗りました！ボーナス{n}",
   "bait.shop": "エサ屋",

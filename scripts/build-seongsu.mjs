@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { apgujeongBank } from './bike-bank.mjs';
 import { toGame } from '../src/core/seoul-grid.js';
 import { PARK_SPOT as RECURVE_SPOT, FIELD as RECURVE_FIELD } from '../src/core/recurve-site.js';
+import { GATES as FOREST_GATES, LIDS as FOREST_LIDS } from '../src/core/seoul-forest-lid.js';
 import { FORET_H, FORET_OUTLINE, FORET_TOWERS, FORET_DOOR, FORET_SITE, FORET_OFFICE, FORET_HALL, FORET_WALK, FORET_EXIT_WALKS, FORET_GATES, foretAt, foretHedges } from '../src/core/modu-foret-shape.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -126,12 +127,6 @@ const CENTER = [0, 50]; // the middle of the shop streets, between the station a
 // park, not drawn), Gwangnaru-ro and Seoulsup-gil along the north, and a
 // piece of the park lies across Seoulsup-gil. The towers by Seoul Forest
 // Station stand in the corner by Wangsimni-ro that is not park.
-// What is in the park is drawn below in its own old frame (old = world +
-// 130, 154) and moved as one piece by FOREST_SHIFT.
-export const FOREST_SHIFT = [-130, -154];
-const OLD_WEST = -335;
-const shift = ([x, z]) => [r1(x + FOREST_SHIFT[0]), r1(z + FOREST_SHIFT[1])];
-const oldF = ([x, z]) => [r1(x - FOREST_SHIFT[0]), r1(z - FOREST_SHIFT[1])]; // world -> old frame
 const forestE = (z) => r1(wangX(z) - 5); // the forest's east edge at z, Wangsimni-ro's west side
 // The forest's east edge from z0 to z1, one point at each bend of the road.
 const forestEdge = (z0, z1) => {
@@ -217,12 +212,7 @@ const RIVER_SOUTH = [[BRIDGE_X, 705], [400, 699], [350, 690], [300, 681], [250, 
 // The Han River path: 7 m up from the bank, then along the park (Z 14) to Jamsil Bridge.
 const RIVER_PATH = [...RIVER_EDGE.slice(0, -2).map(([x, z]) => [x, r1(z - 7)]), parkAt(123, 14), parkAt(parkX(BRIDGE_X, 14), 14)];
 
-// Paths through Seoul Forest (old frame; moved with the forest below).
-const WALKS = [
-  // From Seongsuil-ro (now Seoulsup-gil) by the forest's corner, round the greenhouse and the rose garden, to the south end.
-  { w: 4, p: [[-185, 65], [-188, 129], [-178, 169], [-196, 216], [-190, 264], [-136, 322]], n: name('서울숲 산책길', 'Seoul Forest Trail', 'ソウルの森散策路', '首尔林步道') },
-  { w: 3, p: [[-206, 194], [-187.6, 194]] }, // Metasequoia Avenue to the trail
-];
+const WALKS = [];
 
 // ── Blocks ────────────────────────────────────────────────────────────────
 // Each block lies between four streets (or an edge) of the grid frame and
@@ -305,8 +295,6 @@ const AREAS = [
   { k: 'park', trees: true, p: FOREST_W },
   // West of WEST: grass from the park down to the river (the region's water).
   { k: 'grass', p: [[PARK_WEST, 52], [-538, 58], [WEST, 94], [WEST, 126], [-491.4, 115], [-537.8, 101.1], [PARK_WEST, 99]] },
-  // Its ponds (water, with blockers below): Seoul Forest Lake, the Mirror Pond, the wetland north of Seoulsup-gil and the small ones.
-  ...SF.ponds.map((w) => ({ k: 'water', p: w.p })),
   // Riverside grass (Han River park): under the forest, then along the river.
   { k: 'grass', p: [...FOREST_EDGE, ...LAND_EDGE, parkAt(parkX(258, 40), 40), parkAt(parkX(BRIDGE_X, 40), 40), ...RIVER_EDGE.slice().reverse()] },
   { k: 'water', p: [...RIVER_EDGE, ...RIVER_SOUTH] }, // Han River
@@ -361,19 +349,11 @@ const PARK_LAWN = [-30, 22]; // the drone show's lawn (x): picnic mats and frisb
 // (the lawn in the street's metres: no trees, the picnic lawn)
 const lawnArea = { k: 'grass', lawn: true, p: [parkAt(-PARK_LAWN[1], 11.4), parkAt(-PARK_LAWN[0], 11.4), parkAt(-PARK_LAWN[0], 1.2), parkAt(-PARK_LAWN[1], 1.2)] };
 AREAS.push(lawnArea);
-// A building placed by hand: the Seoul Forest Culture Center (old frame).
+// Buildings placed by hand.
 const EXTRA = [
-  { h: 6, p: [[-232, 120], [-216, 120], [-216, 132], [-232, 132]], tag: 'forest' }, // Seoul Forest Culture Center (stores.json seoul-forest-culture; door on the north side)
 ];
 const BLOCKERS = [];
 
-// ── Seoul Forest decor ──────────────────────────────────────────────────
-// A round rose garden off the trail, benches along the paths, and ice cream
-// sculptures (art by Yozi, public/models/icecream): one of each flavour, all
-// the same size, each at its own spot in the park.
-// Landmarks are drawn by core/landmarks.js + core/park-art.js; "clear" keeps
-// the park's trees away; the sculptures and benches also get blockers.
-const FOREST_TRAIL = WALKS[0].p;
 const LANDMARKS = [];
 const r2 = (v) => Math.round(v * 100) / 100;
 const faceTo = (x, z, tx, tz) => r2(Math.atan2(tx - x, tz - z));
@@ -387,246 +367,25 @@ function bench(x, z, ry) {
   LANDMARKS.push({ type: 'bench', x: r2(x), z: r2(z), ry: r2(ry), clear: 2.2 });
   BLOCKERS.push({ p: rotBox(x, z, 2.3, 0.6, ry) }); // (core/park-art.js: a 2.2 m bench, three seats)
 }
-const ICE_S = 1.6; // every sculpture this many times the 2.8 m model
-function sculpture(model, x, z, ry, s = ICE_S) {
-  LANDMARKS.push({ type: 'icecream', model, x: r2(x), z: r2(z), ry: r2(ry), s, clear: 2 + s });
-  BLOCKERS.push({ p: rotBox(x, z, 1.25 * s, 1.25 * s, ry) });
-}
-// A point on the trail (segment i, t along it) and its sideways normal.
-function onTrail(i, t, side) {
-  const [x1, z1] = FOREST_TRAIL[i], [x2, z2] = FOREST_TRAIL[i + 1];
-  const len = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
-  const px = x1 + (x2 - x1) * t, pz = z1 + (z2 - z1) * t;
-  return { px, pz, x: px - uz * side, z: pz + ux * side };
-}
-// Rose garden: beds in two rings, cross paths, arches, a sculpture in the middle.
-const GARDEN = { x: -148, z: 280, r: 14 };
-LANDMARKS.push({ type: 'rosegarden', x: GARDEN.x, z: GARDEN.z, r: GARDEN.r, clear: GARDEN.r + 3, label: name('장미정원', 'Rose Garden', 'バラ園', '玫瑰园') });
-WALKS.push({ w: 3, p: [[-175.1, GARDEN.z], [GARDEN.x - GARDEN.r - 0.5, GARDEN.z]] }); // from the trail to the garden's west arch
-sculpture('strawberry', GARDEN.x, GARDEN.z, faceTo(GARDEN.x, GARDEN.z, GARDEN.x - 20, GARDEN.z)); // the garden's middle, facing its path in
-for (let k = 0; k < 4; k++) { // benches in the ring path, on the diagonals, facing the middle
-  const a = Math.PI / 4 + (k * Math.PI) / 2, x = GARDEN.x + Math.cos(a) * 9.1, z = GARDEN.z + Math.sin(a) * 9.1;
-  bench(x, z, faceTo(x, z, GARDEN.x, GARDEN.z));
-}
-// Benches along the trail, facing it, alternating sides.
-[[0, 0.35, 1], [0, 0.75, -1], [1, 0.3, 1], [1, 0.7, -1], [2, 0.25, -1], [2, 0.6, 1], [3, 0.4, 1], [3, 0.8, -1]].forEach(([i, t, side]) => {
-  const p = onTrail(i, t, side * 3.4);
-  bench(p.x, p.z, faceTo(p.x, p.z, p.px, p.pz));
-});
-// The chocolate one greets you at the north end of Metasequoia Avenue (below):
-// at the very front on the right as you walk in from Seoulsup-gil, across the
-// path from the avenue's sign (mirrored), facing the street.
-const AV = { x: -208, z0: 94, z1: 254 }; // Metasequoia Avenue (below)
-sculpture('chocolate', AV.x - 3.4, AV.z0 + 1.6, Math.PI);
-// A grassy hill with wooden stairs up to a look-out deck, south of the
-// culture center (walkable: core/park-art.js hillY). The stairs face
-// Metasequoia Avenue, with a path across to it.
-// A wide flat top with a big round deck, and the soft serve sculpture on it.
-const HILL = { x: -260, z: 242, r: 18, h: 4.5, top: 8.5, deck: 7 };
-LANDMARKS.push({ type: 'hill', x: HILL.x, z: HILL.z, r: HILL.r, h: HILL.h, top: HILL.top, deck: HILL.deck, ry: faceTo(HILL.x, HILL.z, AV.x, HILL.z), clear: HILL.r + 2 });
-LANDMARKS.push({ type: 'icecream', model: 'soft-serve', x: HILL.x, z: HILL.z, y: HILL.h + 0.12, ry: faceTo(HILL.x, HILL.z, AV.x, HILL.z), s: ICE_S, clear: 2 + ICE_S });
-BLOCKERS.push({ p: rotBox(HILL.x, HILL.z, 1.25 * ICE_S, 1.25 * ICE_S, 0) });
-WALKS.push({ w: 3, p: [[AV.x - 2, HILL.z], [HILL.x + HILL.r + 0.5, HILL.z]] }); // from the avenue to the foot of the stairs
-// 소프트콘언덕 (Soft Cone Hill): named after the soft serve on top; a sign by the stairs.
-const HILL_NAME = name('소프트콘언덕', 'Soft Cone Hill', 'ソフトクリームの丘', '甜筒山丘');
-LANDMARKS.find((l) => l.type === 'hill').label = HILL_NAME;
-LANDMARKS.push({ type: 'sign', x: HILL.x + HILL.r + 1.5, z: HILL.z + 3.2, ry: Math.PI / 2, clear: 1.5, title: HILL_NAME,
-  text: name('나무 계단을 올라가면 넓은 전망 데크와 하얀 소프트콘 조각이 있어요. 서울숲이 한눈에 보여요!',
-    'Climb the wooden stairs to a wide look-out deck and the white soft serve sculpture. You can see all of Seoul Forest!',
-    '木の階段を上ると、広い展望デッキと白いソフトクリームの彫刻があります。ソウルの森が一望できます！',
-    '登上木台阶，就是宽敞的观景台和白色甜筒雕塑，可以一览首尔林！') });
-// Metasequoia Avenue: a long straight path north to south through the wood,
-// lined both sides with tall trees in autumn orange (core/park-art.js
-// avenue). Its walk keeps the other trees back ("clear"); the avenue's own
-// trees skip the spots where something else stands (benches, the trail).
+// Seoul Forest itself is a room you go into (core/seoul-forest-room.js, Yozi
+// 2026-12-28): on the street its real ground is a wood with no way in but six
+// gates (core/seoul-forest-lid.js; drawn by game/forest-site.js). The land we
+// added round it stays open: paths to the gates, benches, wildflowers.
 {
-  const AX = AV.x, Z0 = AV.z0, Z1 = AV.z1, OFF = 4.5, GAP = 6;
-  WALKS.push({ w: 4, p: [[AX, Z0 - 32], [AX, Z0]] }); // in from Seoulsup-gil
-  WALKS.push({ w: 4, clear: 5, p: [[AX, Z0], [AX, Z1]], n: name('메타세쿼이아길', 'Metasequoia Avenue', 'メタセコイア並木', '水杉大道') });
-  LANDMARKS.push({ type: 'sign', x: AX + 3.4, z: Z0 + 1.6, ry: Math.PI, clear: 1.5, // at the north end, facing people coming in
-    title: name('메타세쿼이아길', 'Metasequoia Avenue', 'メタセコイア並木', '水杉大道'),
-    text: name('키 큰 메타세쿼이아가 양옆으로 늘어선 숲길이에요. 가을에는 주황빛 나무 터널이 돼요. 길 끝에서 서울숲 스탬프를 찍어 보세요!',
-      'A forest walk lined with tall metasequoia trees, an orange tree tunnel in autumn. Get the Seoul Forest stamp at the far end!',
-      '背の高いメタセコイアが両側に並ぶ森の道。秋にはオレンジ色の木のトンネルに。道の先でソウルの森のスタンプを押してね！',
-      '两旁种满高大水杉的林间小路，秋天会变成橙色的树木隧道。到路尽头盖个首尔林印章吧！') });
-  const avoid = [...LANDMARKS.filter((l) => l.clear && Number.isFinite(l.x)).map((l) => [l.x, l.z, l.clear]), [-194, 184, 3], [-204.6, 246, 1.6]]; // (+ the meeting sign (zones.json A-7), the stamp stand (data/stamps.js))
-  const nearWalk = (x, z) => WALKS.some((w) => w.p.some((q, i) => {
-    const r = w.p[i + 1];
-    if (!r || (w.p[0][0] === AX && w.p.length === 2)) return false;
-    const dx = r[0] - q[0], dz = r[1] - q[1], l2 = dx * dx + dz * dz || 1;
-    const t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / l2));
-    return Math.hypot(q[0] + t * dx - x, q[1] + t * dz - z) < w.w / 2 + 1.5;
-  }));
-  const trees = [];
-  for (let z = Z0 + 3; z < Z1 - 1; z += GAP) {
-    for (const side of [-1, 1]) {
-      const x = AX + side * OFF;
-      if (avoid.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr) || nearWalk(x, z)) continue;
-      trees.push([r2(x), r2(z)]);
-    }
-  }
-  LANDMARKS.push({ type: 'avenue', trees });
-}
-// A butterfly greenhouse on the lawn east of the trail (glass walls, plants,
-// butterflies, the mint chocolate sculpture in the middle), its door on the
-// north side where the path comes in; outside it to the south, a round pond
-// with a fountain and benches to sit by it.
-const GH = { x: -170, z: 239, w: 14, d: 10, door: 2.6 };
-LANDMARKS.push({ type: 'greenhouse', x: GH.x, z: GH.z, w: GH.w, d: GH.d, door: GH.door, clear: 10, label: name('나비 온실', 'Butterfly Greenhouse', '蝶の温室', '蝴蝶温室') });
-WALKS.push({ w: 3, p: [[-193.8, GH.z - GH.d / 2 - 0.5], [GH.x, GH.z - GH.d / 2 - 0.5]] }); // from the trail to the door
-{ // glass walls (the north one with the door gap)
-  const { x, z, w, d, door } = GH, t = 0.3;
-  const wall = (cx, cz, sx, sz) => BLOCKERS.push({ p: rotBox(cx, cz, sx, sz, 0) });
-  wall(x, z + d / 2, w, t); wall(x - w / 2, z, t, d); wall(x + w / 2, z, t, d);
-  const side = (w - door) / 2;
-  wall(x - w / 2 + side / 2, z - d / 2, side, t); wall(x + w / 2 - side / 2, z - d / 2, side, t);
-}
-const POND = { x: GH.x, z: GH.z + GH.d / 2 + 9, r: 5.5 };
-LANDMARKS.push({ type: 'pond', x: POND.x, z: POND.z, r: POND.r, statue: true, clear: POND.r + 3 });
-// The mint chocolate sculpture stands on top of the fountain, turned a quarter to the right (clockwise seen from above).
-LANDMARKS.push({ type: 'icecream', model: 'mint-chocolate', x: POND.x, z: POND.z, y: 1.3, ry: -Math.PI / 2, s: ICE_S, reach: POND.r + 1.5, clear: 2 + ICE_S });
-// Signs (core/park-signs.js): Korean, or the player's language with signs translated.
-LANDMARKS.push({ type: 'sign', x: GH.x + 3.6, z: GH.z - GH.d / 2 - 2.2, ry: Math.PI, clear: 1.5,
-  title: name('나비 온실', 'Butterfly Greenhouse', '蝶の温室', '蝴蝶温室'),
-  text: name('따뜻한 유리 온실 안에서 나비들이 꽃 사이를 날아다녀요. 천천히 걸으며 구경해 보세요. 밖에는 분수 연못이 있어요.',
-    'Butterflies flutter among the flowers in this warm glass house. Walk in slowly and enjoy them. The fountain pond is just outside.',
-    '暖かいガラスの温室で、蝶が花のあいだを飛んでいます。ゆっくり歩いて眺めてね。外には噴水の池があります。',
-    '在温暖的玻璃温室里，蝴蝶在花丛间飞舞。慢慢走，好好欣赏吧。外面还有喷泉池。') });
-BLOCKERS.push({ p: Array.from({ length: 12 }, (_, k) => [r2(POND.x + Math.cos((k * Math.PI) / 6) * (POND.r + 0.3)), r2(POND.z + Math.sin((k * Math.PI) / 6) * (POND.r + 0.3))]) });
-for (const a of [Math.PI * 0.15, Math.PI * 0.5, Math.PI * 0.85]) { // benches round the pond, facing the fountain
-  const bx = POND.x + Math.cos(a) * (POND.r + 2.2), bz = POND.z + Math.sin(a) * (POND.r + 2.2);
-  bench(bx, bz, faceTo(bx, bz, POND.x, POND.z));
-}
-
-// ── The west wood (x WEST…-260) and round the culture center ────────────
-// The river cuts the forest's south-west corner off, so what stood there
-// (the galleries, the hill, two flower gardens) is round the culture center
-// now. A trail from Metasequoia Avenue past the center into the west wood
-// and up to Seoulsup-gil, three small forest galleries (stores.json
-// forest-gallery-1…3, interiors from core/culture.js) and four themed flower
-// gardens (core/park-art.js flowergarden), each with a sign.
-// (from the avenue past the small ponds and under Seongsu Bridge into the
-// wood west of Gosanja-ro, and up to Ttukseom-ro)
-const WEST_TRAIL = [[-206, 226], [-242, 216], [-270, 210], [-295, 206], [-318, 216], [-318, 163.5]];
-WALKS.push({ w: 3, p: WEST_TRAIL, n: name('서쪽 숲길', 'West Wood Trail', '西の森の小道', '西林小径') });
-WALKS.push({ w: 3, p: [[-238, 54], [-238, 145], [-206, 145]] }); // Seoulsup-gil to the avenue, between gallery 3 and the culture center, past the lake
-// Galleries: a 12 × 9 m pavilion each, door on the side facing the trail.
-const GALLERIES = [
-  { id: 'forest-gallery-1', x0: -336, z0: 180, face: 'e', to: [-318, 184.5] },
-  { id: 'forest-gallery-2', x0: -336, z0: 200, face: 'e', to: [-318, 204.5] },
-  { id: 'forest-gallery-3', x0: -262, z0: 96, face: 'e', to: [-238, 100.5], clear: 3 }, // (clear: no tree right of the door hides the sign, Yozi 2026-11-16)
-];
-for (const gl of GALLERIES) {
-  const [w, d] = [12, 9];
-  EXTRA.push({ h: 5.5, p: [[gl.x0, gl.z0], [gl.x0 + w, gl.z0], [gl.x0 + w, gl.z0 + d], [gl.x0, gl.z0 + d]], tag: gl.id });
-  const doorX = gl.face === 'e' ? gl.x0 + w : gl.x0, doorZ = gl.z0 + d / 2;
-  WALKS.push({ w: 2.5, ...(gl.clear ? { clear: gl.clear } : {}), p: [[doorX + (gl.face === 'e' ? 0.5 : -0.5), doorZ], gl.to] }); // door to the trail
-}
-// Flower gardens: round beds of one kind of flower, a path across, a sign.
-const xz = (x, z) => { const [ox, oz] = oldF([x, z]); return { x: ox, z: oz }; }; // (from world metres)
-const FLOWER_GARDENS = [
-  { kind: 'tulip', ...xz(-290, -62), r: 9, ry: -Math.PI / 2, // by Seoul Forest Station (world -290, -62)
-    n: name('튤립 정원', 'Tulip Garden', 'チューリップガーデン', '郁金香花园'),
-    t: name('빨강, 노랑, 분홍 튤립이 줄지어 피어 있어요. 봄 사진 찍기 좋은 곳이에요.', 'Rows of red, yellow and pink tulips. A lovely spot for spring photos.', '赤、黄、ピンクのチューリップが並んで咲いています。春の写真にぴったり。', '红、黄、粉色的郁金香排排开放，很适合拍春天的照片。') },
-  { kind: 'sunflower', ...xz(-289, -22), r: 8, ry: -Math.PI / 2, // (world -289, -22)
-    n: name('해바라기 정원', 'Sunflower Garden', 'ひまわりガーデン', '向日葵花园'),
-    t: name('키 큰 해바라기 사이를 걸어 보세요. 모두 해를 보고 있어요.', 'Walk among the tall sunflowers, all turned to the sun.', '背の高いひまわりの間を歩いてみて。みんな太陽を向いています。', '在高高的向日葵间走走吧，它们都朝着太阳。') },
-  { kind: 'hydrangea', x: -235, z: 282, r: 8, ry: 0.8,
-    n: name('수국 정원', 'Hydrangea Garden', 'アジサイガーデン', '绣球花园'),
-    t: name('파랑, 보라, 분홍 수국이 동그랗게 피어 있어요. 초여름의 서울숲이에요.', 'Round blue, purple and pink hydrangeas: Seoul Forest in early summer.', '青、紫、ピンクのアジサイがまあるく咲いています。初夏のソウルの森。', '蓝、紫、粉色的绣球圆圆地开着，是初夏的首尔林。') },
-  { kind: 'lavender', x: -145, z: 245, r: 8, ry: -0.2, // south-east of the rose garden, off Wangsimni-ro
-    n: name('라벤더 정원', 'Lavender Garden', 'ラベンダーガーデン', '薰衣草花园'),
-    t: name('보랏빛 라벤더 줄 사이로 은은한 향기가 나요. 벤치에 앉아 쉬어 가세요.', 'A soft scent between the purple lavender rows. Sit on the bench and rest a while.', '紫のラベンダーの列からやさしい香り。ベンチでひと休みしてね。', '紫色薰衣草间飘着淡淡的香气，坐在长椅上歇一会儿吧。') },
-];
-for (const fg of FLOWER_GARDENS) {
-  LANDMARKS.push({ type: 'flowergarden', kind: fg.kind, x: fg.x, z: fg.z, r: fg.r, ry: fg.ry, clear: fg.r + 2, label: fg.n });
-  const sx = fg.x + Math.sin(fg.ry) * (fg.r + 1.6), sz = fg.z + Math.cos(fg.ry) * (fg.r + 1.6); // on the garden's path, outside
-  LANDMARKS.push({ type: 'sign', x: r2(sx + Math.cos(fg.ry) * 2.2), z: r2(sz - Math.sin(fg.ry) * 2.2), ry: fg.ry, clear: 1.5, title: fg.n, text: fg.t });
-  const bx = fg.x - Math.sin(fg.ry) * (fg.r + 1.8), bz = fg.z - Math.cos(fg.ry) * (fg.r + 1.8); // a bench at the far end
-  bench(bx, bz, faceTo(bx, bz, fg.x, fg.z));
-}
-
-// The tulip and sunflower gardens stand in the corner by Seoul Forest
-// Station, off the trail; a path in from the station's exits.
-WALKS.push({ w: 3, p: [oldF([-316.5, -62]), oldF([-300.5, -62])] });
-WALKS.push({ w: 3, p: [oldF([-317.4, -22]), oldF([-298.5, -22])] });
-WALKS.push({ w: 3, p: [oldF([-257, 30]), oldF([-270, 33]), oldF([-282, 30]), oldF([-308.5, 15])], n: name('서울숲역 길', 'Station Path', 'ソウルの森駅の道', '首尔林站小路') });
-// The tandem bike rental (game/tandem-rental.js): a kiosk on the Station
-// Path's south side, its counter facing the path, the bikes parked to its
-// east. `clear` keeps the park's trees off it.
-{
-  const [x, z] = oldF([-276, 24]);
-  LANDMARKS.push({ type: 'tandemrental', x, z, ry: 0, clear: 6.5, why: 'by the Station Path, first thing in from Seoul Forest Station' });
-}
-
-// ── The deer meadow and the wildflower patches ─────────────────────────
-// (Given in world metres here; `oldF` turns them into the old frame above.)
-// 꽃사슴 방사장: Seoul Forest's sika deer live in the Eco Forest, the wood
-// west of Gosanja-ro. A wooden fence round a grassy paddock south of the two
-// galleries, a path along its north side to watch from, a bench and a sign.
-// The deer themselves come from core/forest-deer.js (loaded on first sight).
-const DEER_PEN = [[-490, 62], [-456, 62], [-456, 86], [-490, 74]].map(oldF);
-{
-  const [cx, cz] = oldF([-473, 71]);
-  LANDMARKS.push({ type: 'deerpen', x: cx, z: cz, p: DEER_PEN, deer: 5, clear: 16,
-    label: name('꽃사슴 방사장', 'Deer Meadow', 'シカの放牧場', '梅花鹿园') });
-  for (let i = 0; i < DEER_PEN.length; i++) { // the fence (a thin wall each side)
-    const [x1, z1] = DEER_PEN[i], [x2, z2] = DEER_PEN[(i + 1) % DEER_PEN.length];
-    const len = Math.hypot(x2 - x1, z2 - z1);
-    BLOCKERS.push({ p: rotBox((x1 + x2) / 2, (z1 + z2) / 2, len + 0.3, 0.3, Math.atan2(-(z2 - z1), x2 - x1)) });
-  }
-  WALKS.push({ w: 3, p: [oldF([-447.5, 58.8]), oldF([-492, 58.8])], n: name('꽃사슴길', 'Deer Walk', 'シカの小道', '梅花鹿小路') }); // from the West Wood Trail along the fence
-  const [sx, sz] = oldF([-452.5, 61.4]);
-  LANDMARKS.push({ type: 'sign', x: sx, z: sz, ry: Math.PI, clear: 1.5,
-    title: name('꽃사슴 방사장', 'Deer Meadow', 'シカの放牧場', '梅花鹿园'),
-    text: name('서울숲 생태숲에 사는 꽃사슴들이에요. 하얀 점무늬가 예쁘죠? 울타리 밖에서 조용히 지켜봐 주세요.',
-      'The sika deer of Seoul Forest\'s Eco Forest. See their white spots? Please watch quietly from outside the fence.',
-      'ソウルの森の生態林に住むニホンジカです。白い斑点がかわいいでしょう？柵の外から静かに見守ってね。',
-      '住在首尔林生态林里的梅花鹿，白色斑点很可爱吧？请在围栏外安静地观看。') });
-  const [bx, bz] = oldF([-463, 56]);
-  bench(bx, bz, 0); // facing the meadow (east of the pond)
-}
-// Wildflower patches in the open spots between the gardens (core/park-art.js meadow).
-for (const [x, z, r] of [[-422, 80, 6], [-340, 136, 6.5], [-325, -160, 5], [-434, 97, 4.5], [-398, -36, 6], [-404, 4, 5.5], [-275, -125, 7], [-272, -40, 4.5]]) {
-  const [ox, oz] = oldF([x, z]);
-  LANDMARKS.push({ type: 'meadow', x: ox, z: oz, r, clear: r + 1 });
-}
-
-// 가족마당, the Family Lawn, in the park's new west end (FOREST_W): an open
-// round lawn for picnics, wildflowers and benches round it, and a path to it
-// from the end of the West Wood Trail's Ttukseom-ro side.
-{
-  const LAWN = { x: -566, z: 14, r: 17 };
-  const [lx, lz] = oldF([LAWN.x, LAWN.z]);
-  LANDMARKS.push({ type: 'lawn', x: lx, z: lz, clear: LAWN.r + 1 }); // (keeps the trees off; nothing drawn)
-  AREAS.push({ k: 'grass', lawn: true, p: Array.from({ length: 20 }, (_, k) => [r1(LAWN.x + Math.cos((k * Math.PI) / 10) * LAWN.r), r1(LAWN.z + Math.sin((k * Math.PI) / 10) * LAWN.r)]) });
-  WALKS.push({ w: 3, p: [oldF([-492, 58.8]), oldF([-524, 61]), oldF([-545, 44]), oldF([LAWN.x + LAWN.r * 0.7, LAWN.z + LAWN.r * 0.7])], n: name('가족마당길', 'Family Lawn Walk', 'ファミリー広場の道', '家庭草坪小路') }); // on from the Deer Walk
-  const [sx, sz] = oldF([LAWN.x + LAWN.r * 0.7 + 2.5, LAWN.z + LAWN.r * 0.7 + 1]);
-  LANDMARKS.push({ type: 'sign', x: sx, z: sz, ry: 0, clear: 1.5,
-    title: name('가족마당', 'Family Lawn', 'ファミリー広場', '家庭草坪'),
-    text: name('넓은 잔디밭이에요. 돗자리를 펴고 쉬거나 반려동물과 원반 놀이를 해 보세요.',
-      'A wide open lawn. Spread a picnic mat and relax, or play frisbee with your pet.',
-      '広い芝生です。レジャーシートを広げて休んだり、ペットとフリスビーで遊んだりしてね。',
-      '宽阔的草坪。铺开野餐垫休息，或者和宠物玩飞盘吧。') });
-  for (const a of [3.0, 3.8, 4.6, 5.4, 1.6, 2.3]) { // wildflowers round the lawn
-    const [mx, mz] = oldF([LAWN.x + Math.cos(a) * (LAWN.r + 5), LAWN.z + Math.sin(a) * (LAWN.r + 5)]);
-    LANDMARKS.push({ type: 'meadow', x: mx, z: mz, r: 3.2, clear: 4.2 });
-  }
-  for (const a of [0.2, 2.8, 4.3]) { // benches on the lawn's edge, facing in
-    const [bx, bz] = oldF([LAWN.x + Math.cos(a) * (LAWN.r + 1.5), LAWN.z + Math.sin(a) * (LAWN.r + 1.5)]);
-    bench(bx, bz, faceTo(bx, bz, lx, lz));
-  }
-}
-
-// ── Move the forest onto its place ──────────────────────────────────────
-// Everything above was drawn in the forest's old frame: move it as one piece.
-for (const w of WALKS) w.p = w.p.map(shift);
-for (const x of EXTRA) x.p = x.p.map(shift);
-for (const bl of BLOCKERS) bl.p = bl.p.map(shift);
-for (const l of LANDMARKS) {
-  if (Number.isFinite(l.x)) [l.x, l.z] = shift([l.x, l.z]);
-  if (l.trees) l.trees = l.trees.map(shift);
-  if (l.p) l.p = l.p.map(shift);
+  const g = Object.fromEntries(FOREST_GATES.map((q) => [q.id, q.ring.map(r2)]));
+  for (const p of FOREST_LIDS) BLOCKERS.push({ p, forest: 1 });
+  LANDMARKS.push({ type: 'forestlid', x: g.main[0], z: g.main[1], sites: FOREST_LIDS, keepClear: FOREST_GATES.map((q) => [r1(q.ring[0] + q.n[0] * 2), r1(q.ring[1] + q.n[1] * 2), 5]),
+    inside: ['deerpen', 'hill', 'tandemrental', 'forestpond', 'forestroses'], // (what a mission can send you to in there: main.js markOf)
+    label: name('서울숲', 'Seoul Forest', 'ソウルの森', '首尔林') });
+  const why = 'made up: the ways to the gates';
+  WALKS.push({ w: 3, approx: true, why, p: [[-257, 30], [-270, 33], [-282, 30], g.main], n: name('서울숲역 길', 'Station Path', 'ソウルの森駅の道', '首尔林站小路') });
+  WALKS.push({ w: 3, approx: true, why, p: [[-282, 30], [-284, 38], [-291, 47], g.south] });
+  WALKS.push({ w: 3, approx: true, why, p: [[-309, -88.5], [-309, -72], g.north] });
+  WALKS.push({ w: 3, approx: true, why, p: [[-357.8, -103.4], g.wetland] });
+  WALKS.push({ w: 3, approx: true, why, p: [[-488, 118.5], [-506, 96], g.hangang] });
+  WALKS.push({ w: 2.4, approx: true, why, p: [[-259.6, 1.5], [-267, 0.5], [-273.5, -1.9], [-276.2, -7], g.flower] });
+  bench(-275.5, 35.4, Math.PI); bench(-286.4, 33.4, 2.4);
+  for (const [x, z, r] of [[-275, -125, 7], [-272, -40, 4.5], [-290, -62, 6.5], [-296, -38, 5]]) LANDMARKS.push({ type: 'meadow', x, z, r, clear: r + 1 });
 }
 for (const t of FORET_TOWERS) EXTRA.push({ h: FORET_H, custom: true, p: FORET_OUTLINE.map(([x, z]) => foretAt(t, x, z)) }); // (drawn by the landmark: core/modu-foret-model.js)
 // The complex's grounds (Yozi 2026-11-30: tidy, like an apartment complex,
@@ -650,7 +409,6 @@ LANDMARKS.push({ type: 'sign', ...OLD_HOME_SIGN, clear: 1.5, fs: 36,
 // A path from Wangsimni-ro's pavement to the door, and on to tower B and the Station Path (made up: approx).
 WALKS.push({ w: 3, approx: true, why: 'made up: the way in from Wangsimni-ro to the home door', p: [[r1(wangX(FORET_HOME_AT[1]) - 4), FORET_HOME_AT[1]], ...FORET_WALK] });
 for (const p of FORET_EXIT_WALKS) WALKS.push({ w: 2.4, approx: true, why: 'made up: from Seoul Forest Station exit 1 round the office to the home walk', p });
-for (const w of SF.ponds) BLOCKERS.push({ p: w.p });
 // The park itself (game/han-parks.js): at the bank's edge, in its own frame (not part of the forest).
 LANDMARKS.push({ type: 'hanpark', store: 'ttukseom-hangang', x: PARK_X, z: PARK_BANK, ry: +PARK_RY.toFixed(4), bounds: PARK.bounds, layout: PARK.layout });
 BLOCKERS.unshift({ p: [...RIVER_EDGE.map(([x, z]) => [x, z + 2]), ...RIVER_SOUTH] }); // the river
