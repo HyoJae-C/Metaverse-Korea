@@ -126,6 +126,7 @@ export const ES = {
   'game.photo1': 'Hacer un retrato grande',
   'game.photobw': 'Hacer fotos en blanco y negro',
   'game.claw': 'Jugar a la máquina de peluches',
+  'game.claw10': 'Jugar al reto de 10 segundos',
   'game.pocha': 'Atender el puesto',
   'delivery.start': '¡Entrega a {name} en {s} s! Usa una bici para ir más rápido.',
   'delivery.done': '¡Entregado a tiempo! 🪙 +{n}',

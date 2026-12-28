@@ -1627,20 +1627,30 @@ export function buildInterior(store) {
       hr.position.set(0, 2.7, -d / 2 + 0.05);
       scene.add(hr);
     } else if (store.workshop === 'claw') {
-      // A row of claw machines along the back wall.
+      // A row of claw machines along the back wall; the one on the right is
+      // the ten-second machine, with a single giant plushie inside.
       const n = Math.max(2, Math.min(4, Math.floor((w - 2) / 1.6)));
       stations.claw = [];
       for (let i = 0; i < n; i++) {
-        const mx = (i - (n - 1) / 2) * 1.6, mz = -d / 2 + 0.9;
-        box(1.2, 0.9, 1.0, mx, 0.45, mz, store.colors.sign);
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.9), new THREE.MeshLambertMaterial({ color: '#dff4ff', transparent: true, opacity: 0.35 }));
+        const mx = (i - (n - 1) / 2) * 1.6, mz = -d / 2 + 0.9, count = i === n - 1, paint = count ? '#ff7a00' : '#ff1f7a';
+        box(1.2, 0.9, 1.0, mx, 0.45, mz, paint);
+        for (const s of [-1, 1]) for (const q of [-1, 1]) box(0.08, 1.0, 0.08, mx + s * 0.56, 1.4, mz + q * 0.46, '#ffc800');
+        box(1.08, 0.98, 0.04, mx, 1.4, mz - 0.44, '#6a11ff');
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.9), new THREE.MeshLambertMaterial({ color: '#dff4ff', transparent: true, opacity: 0.2, depthWrite: false }));
         glass.position.set(mx, 1.4, mz);
         scene.add(glass);
-        box(1.2, 0.2, 1.0, mx, 2.0, mz, store.colors.sign);
-        for (let k = 0; k < 4; k++) box(0.22, 0.22, 0.22, mx - 0.3 + (k % 2) * 0.5, 1.02, mz - 0.2 + Math.floor(k / 2) * 0.35, ['#ffd36e', '#ff9bb3', '#8fd3c7', '#b9a6f0'][k]);
+        box(1.24, 0.34, 1.04, mx, 2.07, mz, paint);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.28), new THREE.MeshBasicMaterial({ map: labelTexture(count ? '10.00' : '인형뽑기', count ? '#ff7a00' : '#ff1f7a') }));
+        sign.position.set(mx, 2.07, mz + 0.53);
+        scene.add(sign);
+        const toy = (kind, k, x, y, z, ry) => { const p = new THREE.Group(); p.position.set(mx + x, y, mz + z); p.rotation.y = ry; scene.add(p); (stations.clawToys ||= []).push({ group: p, kind, k }); };
+        if (count) toy('plush-bear', 0.46, 0, 0.9, 0, 0);
+        else ['plush-bear', 'plush-tiger', 'plush-rabbit', 'plush-simurugi', 'plush-mandu', 'plush-mongle'].forEach((kind, k) => toy(kind, 0.21, -0.34 + (k % 3) * 0.34, 0.9, k < 3 ? -0.2 : 0.2, (k + i) * 0.9 - 2));
         block(mx, mz, 1.3, 1.1);
-        stations.claw.push({ x: mx, z: mz + 1.1 });
+        stations.claw.push({ x: mx, z: mz + 1.1, count });
       }
+      // (the plushies inside are the machine's own models, a moment later)
+      import('../ui/claw3d-models.js').then((m) => { for (const { group, kind, k } of stations.clawToys) { const p = m.homePlush(kind); p.scale.setScalar(k); group.add(p); } }).catch(() => { /* offline: empty machines */ });
     } else if (store.workshop === 'sauna') {
       // 찜질방: a dome-shaped hot kiln (불가마) on the left, an ice room on
       // the right, and warm wooden platforms with mats in the middle.

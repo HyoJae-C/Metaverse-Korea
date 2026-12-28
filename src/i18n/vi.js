@@ -127,6 +127,7 @@ export const VI = {
   'game.photo1': 'Chụp ảnh chân dung lớn',
   'game.photobw': 'Chụp ảnh đen trắng',
   'game.claw': 'Chơi máy gắp thú',
+  'game.claw10': 'Chơi thử thách 10 giây',
   'game.pocha': 'Bán hàng ở quầy',
   'delivery.start': 'Giao cho {name} trong {s} giây! Đi xe đạp cho nhanh.',
   'delivery.done': 'Giao kịp giờ! 🪙 +{n}',

@@ -130,6 +130,7 @@ export const ZH = {
   "game.photo1": "拍一张大照片",
   "game.photobw": "拍黑白照",
   "game.claw": "玩抓娃娃机",
+  "game.claw10": "玩10秒挑战",
   "game.pocha": "在小摊打工",
   "delivery.start": "{s}秒内送到{name}！骑车更快。",
   "delivery.done": "按时送达！🪙 +{n}",

@@ -1,6 +1,7 @@
 // Furniture for decorating your home: a small catalogue of low-poly pieces.
 // Each piece has a footprint (w × d metres, before rotation) used for
 // collision, and chairs and sofas have a seat you can sit on.
+import { PLUSHIES } from './plushies.js';
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
 import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-shop.js';
@@ -412,31 +413,8 @@ export const FURNITURE = [
   ...[...PLANTS, ...THEME_PLANTS].map(([id, emoji, size, , name, make]) => ({ id, emoji, item: id, size, name, build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z)); } })),
   // Board game sets from the board game café (core/board-game-sets.js): only once bought; the host starts a game at one.
   ...BOARD_SETS.map((s) => ({ id: s.id, emoji: s.emoji, item: s.id, size: s.size, name: s.name, boardgame: s.game, build(g) { s.build((...a) => box(g, ...a)); } })),
-  // Claw machine plushies (core/claw-game.js): only once you own the item.
-  ...[
-    ['plush-simurugi', '😑', '#fbf7f2', '#bfe6dc', { en: 'Simurugi plush', ko: '시무룩이 인형', ja: 'シムルギのぬいぐるみ', zh: '闷闷鬼玩偶' }],
-    ['plush-mongle', '☁️', '#ffffff', '#9fd0f2', { en: 'Mongle plush', ko: '몽글이 인형', ja: 'モングルのぬいぐるみ', zh: '云朵羊玩偶' }],
-    ['plush-bear', '🧸', '#c98b4f', '#f3d9b8', { en: 'Teddy bear', ko: '곰돌이 인형', ja: 'くまのぬいぐるみ', zh: '泰迪熊' }],
-    ['plush-mandu', '🥟', '#fff6e6', '#e8cfa8', { en: 'Mandu plush', ko: '만두 인형', ja: 'マンドゥのぬいぐるみ', zh: '饺子玩偶' }],
-  ].map(([id, emoji, body, accent, name]) => ({
-    id, emoji, item: id, size: [0.5, 0.5], name,
-    build(g) {
-      const ball = (r, x, y, z, c) => {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(c));
-        m.position.set(x, y, z);
-        g.add(m);
-        return m;
-      };
-      ball(0.22, 0, 0.22, 0, body).scale.set(1, 0.9, 0.9); // body
-      ball(0.18, 0, 0.52, 0.02, body); // head
-      for (const s of [-1, 1]) {
-        ball(0.06, 0.13 * s, 0.68, 0, accent); // ears
-        ball(0.07, 0.17 * s, 0.25, 0.12, body); // paws
-        ball(0.025, 0.06 * s, 0.54, 0.17, '#2b2630'); // eyes
-        ball(0.03, 0.1 * s, 0.49, 0.15, '#ffb0a8'); // cheeks
-      }
-    },
-  })),
+  // Claw and ten-second machine plushies (core/plushies.js): only once you own the item.
+  ...Object.entries(PLUSHIES).map(([id, p]) => ({ id, emoji: p.emoji, item: id, size: p.size, name: p.name, build(g) { buildPlush(g, p); } })),
   // The balloon booth's gold medal prize: a little teddy bear with a red bow.
   { id: 'plush-bear-small', emoji: '🧸', item: 'plush-bear-small', size: [0.32, 0.32],
     name: { en: 'Small teddy bear', ko: '작은 곰인형', ja: '小さなくまのぬいぐるみ', zh: '小泰迪熊' },
@@ -584,6 +562,15 @@ const dim = (m) => {
   if (!dimmed.has(m)) { const d = m.clone(); d.color.multiplyScalar(0.32); dimmed.set(m, d); }
   return dimmed.get(m);
 };
+// A plushie: its soft model is downloaded with the first one that stands in a
+// home; two plain balls in its colours until then.
+let plushModels = null;
+function buildPlush(g, p) {
+  const put = () => { const m = plushModels.homePlush(p.kind); m.scale.setScalar(p.k); g.add(m); };
+  if (plushModels) { put(); return; }
+  const wait = [[0.46, 0.45, p.body], [0.42, 1.15, p.body]].map(([r, y, c]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r * p.k, 12, 10), mat(c)); m.position.y = y * p.k; g.add(m); return m; });
+  import('../ui/claw3d-models.js').then((m) => { plushModels = m; wait.forEach((w) => w.removeFromParent()); put(); }).catch(() => { /* offline: the balls stay */ });
+}
 export function buildFurniture(id, { off = false, dress = '' } = {}) {
   const def = furnitureById(id);
   const g = new THREE.Group();
@@ -597,7 +584,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
 const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
-  'plush-simurugi', 'plush-mongle', 'plush-bear', 'plush-mandu', 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave', ...REWARD_PIECES.map((p) => p.id)]);
+  ...Object.keys(PLUSHIES).filter((id) => !PLUSHIES[id].giant), 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave', ...REWARD_PIECES.map((p) => p.id)]);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id) || isDeskFrame(id);
 // The piece's place in a surface's own frame (x right, z front).
 const localTo = (o, x, z) => { const c = Math.cos(o.ry), s = Math.sin(o.ry), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; };

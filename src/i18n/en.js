@@ -129,6 +129,7 @@ export const EN = {
   "game.photo1": "Take a big portrait",
   "game.photobw": "Take black & white photos",
   "game.claw": "Play the claw machine",
+  "game.claw10": "Play the 10-second game",
   "game.pocha": "Work the stall",
   "delivery.start": "Deliver to {name} in {s} s! Grab a bike for speed.",
   "delivery.done": "Delivered in time! 🪙 +{n}",

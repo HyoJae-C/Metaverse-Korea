@@ -127,6 +127,7 @@ export const AR = {
   'game.photo1': 'صورة شخصية كبيرة',
   'game.photobw': 'صور بالأبيض والأسود',
   'game.claw': 'العب آلة المخلب',
+  'game.claw10': 'العب تحدي 10 ثوانٍ',
   'game.pocha': 'اعمل في الكشك',
   'delivery.start': 'وصّل إلى {name} خلال {s} ث! خذ دراجة لتسرع.',
   'delivery.done': 'وصل في الوقت! 🪙 +{n}',

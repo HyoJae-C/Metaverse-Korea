@@ -16,8 +16,9 @@ const bit = (geo, color, [x, y, z], s = [1, 1, 1], t = [0, 0, 0], gloss = false)
   g.userData = { gloss };
   return g;
 };
-const ball = (r, color, at, s, t, gloss) => bit(new THREE.SphereGeometry(r, r > 0.25 ? 30 : 16, r > 0.25 ? 22 : 12), color, at, s, t, gloss);
-const loop = (r, tube, arc, color, at, t, gloss) => bit(new THREE.TorusGeometry(r, tube, 8, 22, arc), color, at, [1, 1, 1], t, gloss);
+let plain = false; // (fewer corners: homePlush)
+const ball = (r, color, at, s, t, gloss) => bit(new THREE.SphereGeometry(r, ...(plain ? (r > 0.25 ? [16, 12] : [8, 6]) : r > 0.25 ? [30, 22] : [16, 12])), color, at, s, t, gloss);
+const loop = (r, tube, arc, color, at, t, gloss) => bit(new THREE.TorusGeometry(r, tube, plain ? 5 : 8, plain ? 12 : 22, arc), color, at, [1, 1, 1], t, gloss);
 const two = (f) => [-1, 1].flatMap(f);
 
 // Eyes with a shine, blushing cheeks and a mouth, on a head at `y` whose front is at z.
@@ -96,6 +97,14 @@ function cloth() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(7, 4);
   return t;
+}
+
+// One that stands in a home: a single light mesh, its shape shared by all of its kind.
+const atHome = {};
+let homeCloth = null;
+export function homePlush(kind) {
+  if (!atHome[kind]) { plain = true; try { const g = atHome[kind] = mergeGeometries(LOOKS[kind]()); g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); } finally { plain = false; } }
+  return new THREE.Mesh(atHome[kind], homeCloth ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 
 // makePlushies(low) → { mesh(kind): a new soft plushie, pose(mesh, body), still(kind), dispose() }

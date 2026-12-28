@@ -53,3 +53,26 @@ test('one that rolls into the chute before the claw goes down is nobody\'s: it g
   assert.equal(sim.bodies.length, 1);
   assert.ok(sim.bodies[0].c[1] > 0);
 });
+
+test('every plushie and giant is an item and a home piece you can have several of, and none can be sold', async () => {
+  const { PLUSHIES, giantOf } = await import('../src/core/plushies.js');
+  const { ITEMS, canHaveMany } = await import('../src/core/inventory.js');
+  const { furnitureById, buildFurniture, isSmall } = await import('../src/core/furniture.js');
+  const { sellableFurniture } = await import('../src/core/used-furniture.js');
+  for (const k of Object.keys(CLAW_KINDS)) assert.ok(PLUSHIES[k] && (k === RARE || PLUSHIES[giantOf(k)]), k);
+  for (const id of Object.keys(PLUSHIES)) {
+    assert.ok(ITEMS[id]?.plush && canHaveMany(id) && furnitureById(id)?.item === id, id);
+    assert.equal(isSmall(id), !PLUSHIES[id].giant, id);
+    assert.equal(Object.keys(ITEMS[id].name).length, 11, id);
+  }
+  const ids = Object.keys(PLUSHIES);
+  assert.deepEqual(sellableFurniture({ inventory: { list: () => ids, count: () => 2 }, items: ITEMS, receipts: { get: () => ({ paid: 1000, op: 'x' }), copies: () => 2 }, canHaveMany, pct: 50 }), []);
+  assert.ok(buildFurniture('plush-bear').children.length > 0);
+  const { homePlush } = await import('../src/ui/claw3d-models.js');
+  for (const [id, p] of Object.entries(PLUSHIES)) {
+    const g = homePlush(p.kind).geometry;
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    assert.ok(Math.abs(b.min.y) < 1e-6 && (b.max.x - b.min.x) * p.k < p.size[0] + 0.1 && (b.max.z - b.min.z) * p.k < p.size[1] + 0.25, `${id} stands on its own floor space`);
+  }
+});

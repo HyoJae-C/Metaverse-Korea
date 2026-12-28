@@ -130,6 +130,7 @@ export const PT = {
   "game.photo1": "Tirar um retrato grande",
   "game.photobw": "Tirar fotos em preto e branco",
   "game.claw": "Jogar na máquina de garra",
+  "game.claw10": "Jogar o desafio de 10 segundos",
   "game.pocha": "Trabalhar na barraca",
   "delivery.start": "Entregue para {name} em {s} s! Pegue uma bicicleta para ir mais rápido.",
   "delivery.done": "Entregue a tempo! 🪙 +{n}",

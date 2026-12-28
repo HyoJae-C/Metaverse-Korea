@@ -5387,14 +5387,12 @@ function boothSpot(st) {
   }
   return [st.x + best, st.z];
 }
-// A prize for your home (claw machine plushies, the balloon booth's bear): true if new.
+// A prize for your home (the balloon booth's bear): true if new.
 const givePrize = (id) => { const added = inventory.add(id); refreshItems(); labelDecor(); return added.length > 0; };
-const clawUi = lazyPanel(() => import('./ui/claw-ui.js').then(({ ClawUI }) => new ClawUI({
-  root: $('claw-panel'),
-  wallet,
-  give: givePrize,
-  itemName: (id) => localName(ITEMS[id]?.name, getLanguage()),
-  onWin: () => { me.play('cheer'); sfx.pop?.(); },
+// The claw and ten-second machines. (game/claw-room.js)
+const clawUi = lazyPanel(() => import('./game/claw-room.js').then(({ createClawRoom }) => createClawRoom({
+  wallet, inventory, receipts, sfx, lowSpec, store: () => interior?.store,
+  onWin: () => { refreshItems(); labelDecor(); me.play('cheer'); },
 })));
 // Arcade: batting cage, shooting galleries and darts. (game/arcade.js)
 const arcadeGame = createArcade({
@@ -7989,7 +7987,8 @@ function updateAction(p, tSec) {
     } else if (nearStation(p, 'watch', 2.6)) {
       next = arcadeGame.camOn() ? null : { key: 'watch', label: '📺 ' + L(ARCADE_OPEN.watch), run: () => openArcade('watch') };
     } else if (nearStation(p, 'claw')) {
-      next = { key: 'claw', label: '🧸 ' + t('game.claw'), run: () => clawUi.show() };
+      const { count } = interior.stations.claw.reduce((a, b) => (Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(p.x - a.x, p.z - a.z) ? b : a));
+      next = { key: count ? 'claw10' : 'claw', label: count ? '⏱️ ' + t('game.claw10') : '🧸 ' + t('game.claw'), run: () => clawUi.show(count) };
     } else if (nearStation(p, 'batting', 1.8)) {
       next = { key: 'batting', label: '⚾ ' + L(ARCADE_OPEN.batting), run: () => openArcade('batting') };
     } else if (nearStation(p, 'bowling', 1.4)) {
@@ -8984,7 +8983,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     choices: () => action?.opts?.map((o) => o.label) || null,
     clerkAt: () => { const c = parkClerk(); return c ? [c.ch.root.position.x, c.ch.root.position.z] : null; },
     productsAt: () => (hanPark() || interior)?.products?.map((pr) => [pr.pos.x, pr.pos.z]) ?? null,
-    act: () => action?.run(),
+    act: () => action?.run(), clawSpots: () => interior?.stations?.claw,
     pick: (i) => (action?.opts ? action.opts[i] : action)?.run(),
     room: () => ({ mode, id: interior?.store?.id ?? null, front: interior?.front?.store?.id ?? null }),
     tags: () => [...others.players.values()].map((q) => q.tag?.style.display !== 'none'), // (other players' name tags on screen)

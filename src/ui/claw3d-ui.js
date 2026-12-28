@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ClawSim, PIT } from '../core/claw3d.js';
 import { CLAW_KINDS, RARE, FULL, fill } from '../core/claw-kinds.js';
+import { PLUSHIES } from '../core/plushies.js';
 import { buildMachine } from './claw3d-machine.js';
 import { makePlushies } from './claw3d-models.js';
 import { clawSound } from './claw3d-sound.js';
@@ -13,35 +14,27 @@ import { getLanguage, localName } from '../core/i18n.js';
 import './claw3d.css';
 
 export const CLAW_TEXT = {
-  start: { en: 'Play\n₩{n}', ko: '한 판\n₩{n}', ja: '1回\n₩{n}', zh: '玩一次\n₩{n}' },
-  again: { en: 'One more\n₩{n}', ko: '한 판 더\n₩{n}', ja: 'もう1回\n₩{n}', zh: '再来一次\n₩{n}' },
-  drop: { en: 'DROP', ko: '내리기', ja: '落とす', zh: '放下' },
-  grab: { en: 'GRAB!', ko: '잡기!', ja: 'つかむ！', zh: '抓！' },
-  side: { en: 'Side view', ko: '옆에서 보기', ja: '横から見る', zh: '从侧面看' },
-  drag: { en: 'Drag to look around', ko: '화면을 끌면 돌려 볼 수 있어', ja: 'ドラッグで見回せるよ', zh: '拖动画面可以转着看' },
-  front: { en: 'Front view', ko: '앞에서 보기', ja: '正面から見る', zh: '从正面看' },
-  shelf: { en: 'My plushies', ko: '뽑은 인형', ja: '取ったぬいぐるみ', zh: '抓到的玩偶' },
-  mix: { en: 'Refill', ko: '다시 채우기', ja: '補充', zh: '重新装满' },
-  hint: { en: 'Move with the stick, then press DROP.', ko: '스틱으로 맞추고 내리기를 눌러.', ja: 'スティックで合わせて「落とす」を押して。', zh: '用摇杆对准，再按“放下”。' },
-  early: { en: 'Press again to grab right there!', ko: '한 번 더 누르면 그 높이에서 바로 잡아!', ja: 'もう一度押すとその高さでつかむ！', zh: '再按一次就在那里抓！' },
-  held: { en: 'Got it… hold on!', ko: '잡았다… 제발!', ja: 'つかんだ…お願い！', zh: '抓住了…拜托！' },
-  lost: { en: 'Aah, so close!', ko: '아악, 아깝다!', ja: 'ああ、惜しい！', zh: '啊，太可惜了！' },
-  miss: { en: 'Nothing this time!', ko: '빈손이다! 다시!', ja: '空っぽ！もう一度！', zh: '空的！再来！' },
-  won: { en: 'You got it!', ko: '뽑았다!', ja: 'ゲット！', zh: '抓到了！' },
-  rare: { en: 'RARE!', ko: '희귀 인형!', ja: 'レア！', zh: '稀有！' },
-  none: { en: 'Nothing yet. Go get one!', ko: '아직 없어. 하나 뽑아 봐!', ja: 'まだないよ。取ってみて！', zh: '还没有。去抓一个吧！' },
-  keep: { en: 'Take it!', ko: '챙기기!', ja: 'もらう！', zh: '收下！' },
-  close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭' },
-};
-export const PLUSH_NAMES = {
-  'plush-bear': { en: 'Teddy bear', ko: '곰돌이', ja: 'くま', zh: '泰迪熊' },
-  'plush-tiger': { en: 'Tiger', ko: '호랑이', ja: 'とら', zh: '老虎' },
-  'plush-rabbit': { en: 'Rabbit', ko: '토끼', ja: 'うさぎ', zh: '兔子' },
-  'plush-simurugi': { en: 'Simurugi', ko: '시무룩이', ja: 'シムルギ', zh: '闷闷鬼' },
-  'plush-mongle': { en: 'Mongle', ko: '몽글이', ja: 'モングル', zh: '云朵羊' },
-  'plush-mandu': { en: 'Mandu', ko: '만두', ja: 'マンドゥ', zh: '饺子' },
-  'plush-bungeo': { en: 'Bungeoppang', ko: '붕어빵', ja: 'プンオパン', zh: '鲫鱼饼' },
-  'plush-haechi': { en: 'Haechi', ko: '해치', ja: 'ヘチ', zh: '獬豸' },
+  start: { en: "Play\n₩{n}", ko: "한 판\n₩{n}", ja: "1回\n₩{n}", zh: "玩一次\n₩{n}", es: "Jugar\n₩{n}", fr: "Jouer\n₩{n}", pt: "Jogar\n₩{n}", id: "Main\n₩{n}", th: "เล่น\n₩{n}", vi: "Chơi\n₩{n}", ar: "العب\n₩{n}" },
+  again: { en: "One more\n₩{n}", ko: "한 판 더\n₩{n}", ja: "もう1回\n₩{n}", zh: "再来一次\n₩{n}", es: "Otra vez\n₩{n}", fr: "Encore\n₩{n}", pt: "De novo\n₩{n}", id: "Lagi\n₩{n}", th: "อีกครั้ง\n₩{n}", vi: "Lần nữa\n₩{n}", ar: "مرة أخرى\n₩{n}" },
+  drop: { en: "DROP", ko: "내리기", ja: "落とす", zh: "放下", es: "BAJAR", fr: "LÂCHER", pt: "DESCER", id: "TURUN", th: "ปล่อยลง", vi: "THẢ", ar: "أنزل" },
+  grab: { en: "GRAB!", ko: "잡기!", ja: "つかむ！", zh: "抓！", es: "¡AGARRA!", fr: "ATTRAPE !", pt: "PEGA!", id: "AMBIL!", th: "คีบ!", vi: "GẮP!", ar: "أمسك!" },
+  side: { en: "Side view", ko: "옆에서 보기", ja: "横から見る", zh: "从侧面看", es: "De lado", fr: "De côté", pt: "De lado", id: "Dari samping", th: "ดูด้านข้าง", vi: "Nhìn bên", ar: "من الجانب" },
+  drag: { en: "Drag to look around", ko: "화면을 끌면 돌려 볼 수 있어요", ja: "ドラッグで見回せます", zh: "拖动画面可以转着看", es: "Arrastra para mirar", fr: "Glisse pour regarder", pt: "Arraste para olhar", id: "Geser untuk melihat", th: "ลากเพื่อหมุนดู", vi: "Kéo để nhìn quanh", ar: "اسحب لتنظر حولك" },
+  front: { en: "Front view", ko: "앞에서 보기", ja: "正面から見る", zh: "从正面看", es: "De frente", fr: "De face", pt: "De frente", id: "Dari depan", th: "ดูด้านหน้า", vi: "Nhìn trước", ar: "من الأمام" },
+  shelf: { en: "My plushies", ko: "뽑은 인형", ja: "取ったぬいぐるみ", zh: "抓到的玩偶", es: "Mis peluches", fr: "Mes peluches", pt: "Minhas pelúcias", id: "Boneka saya", th: "ตุ๊กตาของฉัน", vi: "Thú bông của tôi", ar: "دُماي" },
+  mix: { en: "Refill", ko: "다시 채우기", ja: "補充", zh: "重新装满", es: "Rellenar", fr: "Remplir", pt: "Encher", id: "Isi ulang", th: "เติมใหม่", vi: "Đổ đầy", ar: "أعد الملء" },
+  hint: { en: "Move with the stick, then press DROP.", ko: "스틱으로 맞추고 내리기를 눌러요.", ja: "スティックで合わせて「落とす」を押してください。", zh: "用摇杆对准，再按“放下”。", es: "Mueve la palanca y pulsa BAJAR.", fr: "Vise avec le stick, puis appuie sur LÂCHER.", pt: "Mire com o controle e toque em DESCER.", id: "Arahkan dengan stik, lalu tekan TURUN.", th: "เล็งด้วยจอยแล้วกดปล่อยลง", vi: "Canh bằng cần rồi bấm THẢ.", ar: "حرّك العصا ثم اضغط أنزل." },
+  early: { en: "Press again to grab right there!", ko: "한 번 더 누르면 그 높이에서 바로 잡아요!", ja: "もう一度押すとその高さでつかみます！", zh: "再按一次就在那里抓！", es: "¡Pulsa otra vez para agarrar ahí!", fr: "Appuie encore pour attraper là !", pt: "Toque de novo para pegar ali!", id: "Tekan lagi untuk mengambil di situ!", th: "กดอีกครั้งเพื่อคีบตรงนั้น!", vi: "Bấm lần nữa để gắp ngay đó!", ar: "اضغط مجددًا للإمساك هناك!" },
+  held: { en: "Got it… hold on!", ko: "잡았다… 제발!", ja: "つかんだ…お願い！", zh: "抓住了…拜托！", es: "Lo tengo… ¡aguanta!", fr: "Je l’ai… tiens bon !", pt: "Peguei… segura!", id: "Dapat… tahan!", th: "ได้แล้ว… อย่าหลุดนะ!", vi: "Được rồi… giữ chắc!", ar: "أمسكته… اثبت!" },
+  lost: { en: "Aah, so close!", ko: "아악, 아깝다!", ja: "ああ、惜しい！", zh: "啊，太可惜了！", es: "¡Uy, casi!", fr: "Oh, presque !", pt: "Ah, quase!", id: "Aah, hampir!", th: "โอ๊ย เกือบแล้ว!", vi: "Ôi, suýt nữa!", ar: "آه، كدت!" },
+  miss: { en: "Nothing this time!", ko: "빈손이다! 다시!", ja: "空っぽ！もう一度！", zh: "空的！再来！", es: "¡Nada esta vez!", fr: "Rien cette fois !", pt: "Nada desta vez!", id: "Kosong kali ini!", th: "รอบนี้ไม่ได้อะไร!", vi: "Lần này trượt rồi!", ar: "لا شيء هذه المرة!" },
+  won: { en: "You got it!", ko: "뽑았다!", ja: "ゲット！", zh: "抓到了！", es: "¡Lo lograste!", fr: "Gagné !", pt: "Conseguiu!", id: "Dapat!", th: "ได้แล้ว!", vi: "Trúng rồi!", ar: "ربحت!" },
+  rare: { en: "RARE!", ko: "희귀 인형!", ja: "レア！", zh: "稀有！", es: "¡RARO!", fr: "RARE !", pt: "RARO!", id: "LANGKA!", th: "หายาก!", vi: "HIẾM!", ar: "نادر!" },
+  none: { en: "Nothing yet. Go get one!", ko: "아직 없어요. 하나 뽑아 봐요!", ja: "まだありません。取ってみて！", zh: "还没有。去抓一个吧！", es: "Aún nada. ¡Consigue uno!", fr: "Rien encore. À toi !", pt: "Nada ainda. Pegue uma!", id: "Belum ada. Ayo ambil satu!", th: "ยังไม่มีเลย ไปคีบกัน!", vi: "Chưa có gì. Gắp một con đi!", ar: "لا شيء بعد. اربح واحدة!" },
+  keep: { en: "Take it!", ko: "챙기기!", ja: "もらう！", zh: "收下！", es: "¡Quedármelo!", fr: "Je prends !", pt: "Pegar!", id: "Ambil!", th: "เก็บไว้!", vi: "Nhận!", ar: "خذها!" },
+  home: { en: "It is in your bag. Put it in your home with Decorate.", ko: "가방에 넣었어요. 집에서 꾸미기로 놓을 수 있어요.", ja: "バッグに入れました。家の「模様替え」で置けます。", zh: "已放进背包。在家里点“装饰”就能摆放。", es: "Está en tu bolsa. Ponlo en casa con Decorar.", fr: "C’est dans ton sac. Place-le chez toi avec Décorer.", pt: "Está na sua bolsa. Coloque em casa com Decorar.", id: "Ada di tasmu. Pajang di rumah lewat Dekorasi.", th: "อยู่ในกระเป๋าแล้ว นำไปวางที่บ้านด้วยการตกแต่ง", vi: "Đã vào túi. Đặt ở nhà bằng Trang trí.", ar: "إنها في حقيبتك. ضعها في منزلك عبر التزيين." },
+  poor: { en: "You need ₩{n}.", ko: "₩{n}이 필요해요.", ja: "₩{n}が必要です。", zh: "需要₩{n}。", es: "Necesitas ₩{n}.", fr: "Il te faut ₩{n}.", pt: "Você precisa de ₩{n}.", id: "Kamu butuh ₩{n}.", th: "ต้องใช้ ₩{n}", vi: "Bạn cần ₩{n}.", ar: "تحتاج إلى ₩{n}." },
+  close: { en: "Close", ko: "닫기", ja: "閉じる", zh: "关闭", es: "Cerrar", fr: "Fermer", pt: "Fechar", id: "Tutup", th: "ปิด", vi: "Đóng", ar: "إغلاق" },
 };
 const L = (o) => localName(o, getLanguage());
 const tt = (k, { n = '' } = {}) => L(CLAW_TEXT[k]).replace('{n}', n);
@@ -50,9 +43,10 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
 
 export class Claw3dUI {
   // pay(cost): true if a round may start; onWin(kind); have(): { kind: count }.
-  // swap: { label, run() }: a button to the other machine.
-  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, swap, sfx, lowSpec = false, rand = Math.random }) {
-    Object.assign(this, { root, cost, pay, onWin, have, onClose, swap, lowSpec, rand });
+  // swap: { label, run() }: a button to the other machine. rare: this machine has the rare one.
+  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, swap, sfx, rare = true, lowSpec = false, rand = Math.random }) {
+    Object.assign(this, { root, cost, pay, onWin, have, onClose, swap, rare, lowSpec, rand });
+    this.pocket = false; // (the game: say where the prize went)
     this.sound = clawSound(sfx);
     this.keys = new Set();
   }
@@ -83,7 +77,7 @@ export class Claw3dUI {
     this.stick = { x: 0, y: 0 };
     this.slow = 0; this.frames = 0;
     this.last = performance.now();
-    addEventListener('keydown', this._key); addEventListener('keyup', this._key); addEventListener('blur', this._blur);
+    addEventListener('keydown', this._key, true); addEventListener('keyup', this._key, true); addEventListener('blur', this._blur);
     this._mode();
     const loop = (now) => { this.raf = requestAnimationFrame(loop); this.frame(now); };
     this.raf = requestAnimationFrame(loop);
@@ -92,13 +86,13 @@ export class Claw3dUI {
   _world() {
     this.machine = buildMachine(this.scene, this.lowSpec);
     this.sim = new ClawSim({ kinds: CLAW_KINDS, rand: this.rand });
-    this.sim.pour([...fill(FULL - 1, this.rand), RARE]);
+    this.sim.pour(this.rare ? [...fill(FULL - 1, this.rand), RARE] : fill(FULL, this.rand));
   }
 
   close() {
     if (!this.gl) return;
     cancelAnimationFrame(this.raf);
-    removeEventListener('keydown', this._key); removeEventListener('keyup', this._key); removeEventListener('blur', this._blur);
+    removeEventListener('keydown', this._key, true); removeEventListener('keyup', this._key, true); removeEventListener('blur', this._blur);
     this.sound.stop();
     const drop = (o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } o.skeleton?.dispose(); };
     this.scene.traverse(drop); this.party.traverse(drop); this.back.traverse(drop);
@@ -125,8 +119,11 @@ export class Claw3dUI {
     const top = el('div', 'cw-top'); top.append(this.shelfBtn, swap, mix, x);
     this.pad = el('div', 'cw-pad'); this.knob = el('i'); this.pad.append(this.knob);
     this.big = el('button', 'cw-big');
-    this.big.onpointerdown = (e) => { e.preventDefault(); this.push(); };
-    this.big.onclick = (e) => { if (e.detail === 0) this.push(); }; // (from a keyboard or a reader)
+    // Timing presses count the moment the finger lands. Paying waits for the
+    // click: the game asks "spend it?" first and then plays that click again.
+    let done = false;
+    this.big.onpointerdown = (e) => { e.preventDefault(); done = !this._paying(); if (done) this.push(); };
+    this.big.onclick = (e) => { if (e.isTrusted && e.detail && done) { done = false; return; } this.push(); };
     const bar = el('div', 'cw-bar'); bar.append(this.pad, this.sideBtn, this.big);
     this.card = el('div', 'cw-card'); this.card.hidden = true;
     r.replaceChildren(this.cv, top, this.time, this.say, bar, this.card);
@@ -154,11 +151,14 @@ export class Claw3dUI {
     this.cv.onpointermove = (e) => { if (!from) return; this.wantYaw = Math.max(-1.45, Math.min(1.45, from.yaw - (e.clientX - from.x) * 0.007)); this.wantPitch = Math.max(0.02, Math.min(0.45, from.pitch + (e.clientY - from.y) * 0.004)); this._sideText(); if (this.tip && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) > 40) this._learned(); };
     this.cv.onpointerup = this.cv.onpointercancel = () => { from = null; };
   }
+  // (caught before the game's own keys: your character stays where it is)
   _key = (e) => {
+    if (e.target instanceof HTMLButtonElement && !this.root.contains(e.target)) return; // (the "spend it?" window's buttons)
     const down = e.type === 'keydown';
-    if (KEYS[e.code]) { if (down) this.keys.add(e.code); else this.keys.delete(e.code); e.preventDefault(); e.stopPropagation(); return; }
+    if (KEYS[e.code]) { if (down) this.keys.add(e.code); else this.keys.delete(e.code); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.code !== 'Tab') e.stopImmediatePropagation();
     if (!down || e.repeat) return;
-    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); this.push(); }
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); this.push(); }
     if (e.code === 'KeyV') this.turn();
     if (e.code === 'Escape') { if (!this.card.hidden) this._shut(); else if (this.onClose) this.close(); }
   };
@@ -179,6 +179,8 @@ export class Claw3dUI {
     this.shelfBtn.textContent = tt('shelf') + ' ' + Object.values(this.have?.() || {}).reduce((a, b) => a + b, 0);
     this._sideText();
   }
+
+  _paying() { return this.card.hidden && this.sim.phase === 'idle'; }
 
   push() {
     if (!this.card.hidden) { this._shut(); return; }
@@ -202,8 +204,8 @@ export class Claw3dUI {
     if (all) s.bodies.length = 0;
     const have = {};
     for (const b of s.bodies) have[b.kind] = (have[b.kind] || 0) + 1;
-    const list = fill(FULL - s.bodies.length - (have[RARE] ? 0 : 1), this.rand, have);
-    if (!have[RARE]) list.push(RARE);
+    const add = this.rare && !have[RARE], list = fill(FULL - s.bodies.length - (add ? 1 : 0), this.rand, have);
+    if (add) list.push(RARE);
     s.pour(list, all ? 2.5 : 4.5);
   }
 
@@ -273,6 +275,7 @@ export class Claw3dUI {
     if (this.showing) this._showOff(now, dt);
   }
 
+  _name(kind) { return PLUSHIES[kind].name; }
   _size() { return 1; }
   _busy() { return ['down', 'shut', 'up', 'carry', 'open'].includes(this.sim.phase); }
 
@@ -305,7 +308,7 @@ export class Claw3dUI {
     const rare = CLAW_KINDS[kind].rare;
     const ok = el('button', 'cw-ok', tt('keep')); ok.onclick = () => this._shut();
     this.card.className = 'cw-card win' + (rare ? ' rare' : '');
-    this.card.replaceChildren(el('b', null, tt(rare ? 'rare' : 'won')), el('span', null, L(PLUSH_NAMES[kind])), ok);
+    this.card.replaceChildren(el('b', null, tt(rare ? 'rare' : 'won')), el('span', null, L(this._name(kind))), ...(this.pocket ? [el('small', null, tt('home'))] : []), ok);
     this.card.hidden = false;
     this.root.classList.add('cw-hold');
   }
@@ -341,7 +344,7 @@ export class Claw3dUI {
     for (const k of Object.keys(CLAW_KINDS)) {
       const n = have[k] || 0, f = el('figure', n ? '' : 'no'), im = el('img');
       im.src = this.pics[k]; im.alt = '';
-      f.append(im, el('figcaption', null, n ? L(PLUSH_NAMES[k]) : '???'));
+      f.append(im, el('figcaption', null, n ? L(PLUSHIES[k].name) : '???'));
       if (n > 1) f.append(el('em', null, '×' + n));
       if (CLAW_KINDS[k].rare) f.classList.add('rare');
       grid.append(f);
