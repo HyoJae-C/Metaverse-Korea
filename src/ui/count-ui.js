@@ -68,7 +68,7 @@ export class CountUI extends Claw3dUI {
     this.big.classList.toggle('pay', !run);
     this.big.disabled = this.phase === 'open';
     if (this.phase === 'idle' && !this._left()) this._empty();
-    this.mixBtn.hidden = this.sideBtn.hidden = this.time.hidden = true;
+    this.sideBtn.hidden = this.time.hidden = true;
     this.arrows.style.visibility = this.phase === 'idle' && this._left() ? '' : 'hidden';
     this.swapBtn.hidden = this.phase !== 'idle' || !this.swap;
   }

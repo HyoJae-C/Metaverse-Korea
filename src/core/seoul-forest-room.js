@@ -13,6 +13,7 @@ import { createPlanting, skyDome, paving, grass, rnd } from './garden-kit.js';
 import { buildLandmarks } from './landmarks.js';
 import { hillY } from './park-art.js';
 import { NavGrid } from './nav-grid.js';
+import { MIRROR_MAX, createPondMirror } from './pond-mirror.js';
 import { makeBooth } from './tandem-booth.js';
 import { RACERS, STRIP, makeRacers } from './seoul-forest-racers.js';
 import { WALKS as REAL, LAND, LAKE, WETLAND, ECO_POND } from '../data/seoul-forest-plan.js';
@@ -83,6 +84,8 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   const water = mesh(flat(POND, -0.06), new THREE.MeshLambertMaterial({ color: '#5f98ac', transparent: true, opacity: 0.3, depthWrite: false })); water.name = 'water'; water.renderOrder = 3;
   for (const s of [-1, 1]) { const [x, z] = at(0, s * 1.95 - 0.25); add('box', '#d8d3c8', x, 0.05, z, 15.8, 0.16, 0.3, 0, -A); const [ex, ez] = at(s * 7.75, -0.25); add('box', '#d8d3c8', ex, 0.05, ez, 0.3, 0.16, 4.2, 0, -A); }
   const under = dome.clone(); under.scale.y = -1; scene.add(under); // (the sky in the water: hidden by the ground everywhere else)
+  const phone = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4, [mx, mz] = at(0, -0.25);
+  const mirror = createPondMirror(scene, { x: mx, z: mz, l: 7.6, w: 1.85, ax: CA, az: SA }, { y: -0.06, max: phone ? MIRROR_MAX.phone : MIRROR_MAX.big }); // (whoever stands by it)
   // A metasequoia: a tall narrow cone of feathery sprays. up = -1: its mirror image.
   const meta = (x, z, h, seed, up = 1) => {
     const R = (k) => rnd(seed, k);
@@ -205,7 +208,7 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   const route = (ax, az, bx, bz) => (grid ||= new NavGrid(colliders.map((q) => q.p), WALKS.map(([w, ...c]) => ({ w, p: c.flatMap((v, i) => (i % 2 ? [] : [[v, c[i + 1]]])) })), { minX: -552, minZ: -184, maxX: -258, maxZ: 182 }, { r: 0.5 })).route(ax, az, bx, bz) || [[ax, az], [bx, bz]];
   return {
     scene, products: [], colliders, seats, clerk: null, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: { ...GATES[0] }, noExit: false,
-    gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH, stamp: { id: 'seoul-forest', x: STAMP.at[0], z: STAMP.at[1] }, route }, tandem: true,
+    gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH, stamp: { id: 'seoul-forest', x: STAMP.at[0], z: STAMP.at[1] }, route, mirror }, tandem: true,
     lawns: [{ x0: -369, x1: -346.5, z0: -20, z1: 3 }], floorAt: (x, z) => hillY([HILL], x, z),
     openSky: { hemi, sun, ambient, dome, night, near: 45, far: FAR + 30, at: (p) => cull(p.x, p.z) },
     animate: (dt) => { animate(dt); art.userData.tick(T); }, plantStats: { ...stats, woods: woods.length, edge: edge.length, metas: trunks.length - woods.length },

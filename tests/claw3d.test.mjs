@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ClawSim, PIT, HOME } from '../src/core/claw3d.js';
+import { ClawSim, PIT, HOME, REACH } from '../src/core/claw3d.js';
 import { CLAW_KINDS, RARE, FULL, fill } from '../src/core/claw-kinds.js';
 
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -52,6 +52,23 @@ test('one that rolls into the chute before the claw goes down is nobody\'s: it g
   assert.equal(ev.filter((e) => e.type === 'win').length, 0);
   assert.equal(sim.bodies.length, 1);
   assert.ok(sim.bodies[0].c[1] > 0);
+});
+
+test('none is left where the claw can\'t get it: slopes bring it in from the glass', () => {
+  for (const kind of Object.keys(CLAW_KINDS)) for (const [x, z] of [[2.7, -2.2], [2.7, 2.2], [-2.7, -2.2]]) {
+    const sim = new ClawSim({ kinds: CLAW_KINDS, rand: seeded(5) });
+    sim.add(kind, x, 0.6, z, [0, 0, 0, 1]);
+    run(sim, 4);
+    const [cx, , cz] = sim.bodies[0].c;
+    assert.ok(Math.abs(cx) < REACH.x + 0.65 && Math.abs(cz) < REACH.z + 0.65, `${kind} at ${cx.toFixed(2)}, ${cz.toFixed(2)}`);
+  }
+});
+
+test('one wedged across the chute slips through', () => {
+  const sim = new ClawSim({ kinds: CLAW_KINDS, rand: seeded(5) });
+  sim.add('plush-bungeo', -2.35, 2, 1.9, [0, 0.38, 0, 0.92]);
+  sim.start(); sim.phase = 'open'; sim.phaseT = 0;
+  assert.ok(run(sim, 6).some((e) => e.type === 'win'));
 });
 
 test('every plushie and giant is an item and a home piece you can have several of, and none can be sold', async () => {

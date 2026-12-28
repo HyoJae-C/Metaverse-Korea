@@ -251,6 +251,9 @@ export const WEARABLES = {
   'toy-fan': item('🪭', 0, { toy: 'fan' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Seoul fan', ko: '서울 부채', ja: 'ソウルのうちわ', zh: '首尔团扇' }, { reward: true }),
   'toy-pinwheel': item('🎐', 0, { toy: 'pinwheel' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Pinwheel', ko: '바람개비', ja: '風車', zh: '风车' }, { reward: true }),
   'toy-haechi': item('🦁', 0, { toy: 'haechi' }, { toy: null }, WEAR_DESC.levelToy, { en: 'Haechi plush', ko: '해치 인형', ja: 'ヘチのぬいぐるみ', zh: '獬豸玩偶' }, { reward: true }),
+  // Beside Seongsu Square (game/dalgona-cart.js): for all five shapes out whole, sold nowhere.
+  'acc-dalgona-pin': item('🍯', 0, { head: 'pin-dalgona', hatPatch: null }, { head: null }, WEAR_DESC.dalgonaPin,
+    { en: 'Dalgona hairpin', ko: '달고나 머리핀', ja: 'タルゴナのヘアピン', zh: '椪糖发夹', es: 'Pasador dalgona', fr: 'Barrette dalgona', pt: 'Presilha dalgona', id: 'Jepit rambut dalgona', th: 'กิ๊บติดผมทัลโกนา', vi: 'Kẹp tóc dalgona', ar: 'دبوس شعر دالغونا' }, { reward: true }),
   // Skirts (look.skirt, data/skirts.js): two lengths, many colours and patterns.
   ...Object.fromEntries(Object.entries(SKIRTS).map(([id, sk]) => ['skirt-' + id,
     item('👗', sk.price ?? SKIRT_PRICE[sk.length], { skirt: id }, { skirt: null }, WEAR_DESC.skirt, skirtName(sk))])),

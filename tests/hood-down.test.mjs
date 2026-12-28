@@ -20,8 +20,8 @@ test('every hooded model can put its hood down', () => {
   assert.equal(modelIdOf({ model: 'basic', head: 'cap-red', hoodDown: true }), 'basic');
 });
 
-test('every hat tucks the hair in; only headbands and ribbons do not', () => {
-  const open = new Set(['ribbon', 'ears', 'antlers', 'hiband']);
+test('every hat tucks the hair in; only headbands, ribbons and pins do not', () => {
+  const open = new Set(['ribbon', 'ears', 'antlers', 'hiband', 'pin']);
   for (const a of ACCESSORIES.head) assert.equal(coversCrown(a.id), !open.has(shapeOf(a)), a.id);
 });
 
