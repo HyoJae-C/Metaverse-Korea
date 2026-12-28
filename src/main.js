@@ -909,7 +909,10 @@ const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], all
 for (const d of map.decks || []) collision.addDeck(d);
 const treeCollision = allExits.length || streams.length ? new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.map((e) => footprintOf(e)), streamWalls)) : collision;
 const streamCollision = new CollisionMap(streams.flatMap(streamLowBlockers));
-const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots, treeCrowns } = buildWorld(map, scene, { lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
+const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
+if (!QUARTER) storeData.splice(0, storeData.length, ...storeData.filter((s) => !s.quarter)); // (doors only the new map has)
+if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
+const { bounds, obstacles: lawnObstacles, treeSpots, ginkgoSpots, treeCrowns } = buildWorld(map, scene, { shops: storeData.flatMap((st) => [placeOf(st, region.center, llToLocal), ...(st.doors || []).map((d) => d.at)]).filter(Boolean), lowSpec: lowSpec || !!softwareGL, collision: treeCollision, stairHoles: allExits.map(holeOf), holes: allExits.map(holeOf).concat(streams.flatMap(streamHoles), lakeHoles(map.landmarks)) }); // (a lake set below the ground: core/lakeshore.js)
 // The city's parks and woods are painted a moment later: not part of the wait. (game/base-green.js)
 setTimeout(() => import('./game/base-green.js').then(({ createBaseGreen }) => createBaseGreen({ region, fetchJson: fetchMapFile, map, scene, lowSpec: lowSpec || !!softwareGL })).catch(() => {}), 2500);
 const streamModels = buildStreams(streams, scene);
@@ -942,9 +945,6 @@ const zooGame = {
   sitDown: (s) => sitDown(s), standUp: () => standUp(), seatTaken: (x, z) => others.seatTaken?.(x, z),
 };
 const streetSeats = benchSeats(map.landmarks).concat(edgeSeats(streams)); // park benches (Seoul Forest) and the edge of the water down by a stream
-const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
-if (!QUARTER) storeData.splice(0, storeData.length, ...storeData.filter((s) => !s.quarter)); // (doors only the new map has)
-if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
 // Product descriptions: at the first shop door (game/store-descs.js).
 const storeDescs = createStoreDescs({ url: `${BASE}regions/${regionId}/store-descs.json`, stores: () => storeData });
 const zoneData = (await zonesPromise)?.zones || [];

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowAtNight, dimAtNight } from './weather.js';
 import { drawShape } from './building-shapes.js';
+import { castTypes } from './building-types.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
@@ -163,6 +164,7 @@ export function buildWorld(map, scene, opts = {}) {
   // The base map's big roads, all over the city: in tiles, with plain joints.
   for (const list of tiles(drawn.filter((r) => majors.has(r.k) && r.base), (r) => r.p[r.p.length >> 1])) roadMesh(list, COLORS.roadMajor, ROAD_Y.default + 0.005);
 
+  castTypes(map.buildings, { roads: map.roads, shops: opts.shops }); // (which type of building each is, before anything asks for its wall)
   const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok), lowSpec);
   if (walls) group.add(walls);
   if (roofs) group.add(roofs);
@@ -549,7 +551,8 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     const storeys = storeysOf(top - base);
 
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
-    const wall = (ring, y0, y1, sv0, sv1) => {
+    // own: { side: { layer, u0, u1 } }, the sides that are not the building's usual wall.
+    const wall = (ring, y0, y1, sv0, sv1, own) => {
       let u = 0;
       for (let i = 0; i < ring.length; i++) {
         const [x1, z1] = ring[i];
@@ -562,16 +565,24 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
           // Whole bays along each wall too (windows centred, none cut at a
           // corner); a wall too short for a window is bare.
           v0 = sv0; v1 = sv1;
-          u0 = 0; u1 = baysOf(len) || 0.06;
+          u0 = own?.[i]?.u0 ?? 0; u1 = own?.[i]?.u1 ?? (baysOf(len) || 0.06);
         }
         const s = wPos.length / 3;
         wPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y1, z1);
         wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-        const layer = wallLayer(b, facades[bi], baysOf(len));
+        const layer = own?.[i]?.layer ?? wallLayer(b, facades[bi], baysOf(len));
         for (let k = 0; k < 4; k++) { wCol.push(col.r, col.g, col.b); wKind.push(layer); }
         wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
         u += len;
       }
+    };
+    // A piece of a wall layer anywhere (a sign: core/type-layers.js): four corners, their uv.
+    const quad = (pts, uv, layer) => {
+      const s = wPos.length / 3;
+      for (const q of pts) wPos.push(...q);
+      wUv.push(...uv);
+      for (let k = 0; k < 4; k++) { wCol.push(1, 1, 1); wKind.push(layer); }
+      wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     };
     // A flat roof or terrace, and any other plain-coloured face (a fan from its first corner).
     const flat = (ring, y, hex) => {
@@ -590,7 +601,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ wall, flat, face, quad }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     flat(p, top, roofCol.getHex());
   });

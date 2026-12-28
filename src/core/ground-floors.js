@@ -4,8 +4,8 @@
 // "the proportions look wrong"). Each kind is one more layer of the wall
 // textures, read for the first storey only, so it costs no triangles.
 // 64 units = a bay (0.75 m) across, a storey (0.825 m) up; a person is ~44.
-export const LOBBY = 1, SHOPFRONT = 2, SHUTTER = 3, HOUSE = 4, SIDE = 5, WINDOWS = 6;
-export const GROUNDS = 6;
+export const LOBBY = 1, SHOPFRONT = 2, SHUTTER = 3, HOUSE = 4, SIDE = 5, WINDOWS = 6, BASEMENT = 7;
+export const GROUNDS = 7;
 // A wall's facade number: its layer, and its ground floor in the bits above.
 export const GROUND_SHIFT = 32;
 export const layerOf = (n) => n % GROUND_SHIFT;
@@ -67,6 +67,14 @@ const PAINT = {
     R('#4a4f55', 112.5, y + 32, 4.2, 6.4, 0); R('#9fd0a0', 113.4, y + 33, 2.4, 1.6, 0); // the entry phone
     R('#a9a59d', 79, y + 61.4, 32, 2.6, 0); // the step
   },
+  [BASEMENT](R, y) { // a brick walk-up of the 1980s: half a floor of windows at the ground (반지하), the door up a step
+    R('#b0a99d', 0, y + 45, 128, 19, 1); R('#8f897f', 0, y + 44, 128, 1.4, 1);
+    glass(R, 14, y + 11, 36, 25, '#f1efe9'); R(FRAME, 31.4, y + 12, 1.2, 23, 0); R('#d8d4cc', 12, y + 36, 40, 2.4, 0);
+    for (const x of [10, 36]) { glass(R, x, y + 49, 18, 10, '#d9d5cc'); for (let k = 0; k < 4; k++) R('#5d6268', x + 3 + k * 3.8, y + 50, 0.8, 8, 0); }
+    R('#e4dfd4', 83, y + 8, 26, 50, 0); R('#5a4334', 86, y + 11, 20, 47, 0); R('#7fa9bd', 89, y + 15, 14, 15, 0); R('#4a372b', 89, y + 34, 14, 19, 0); R('#e0c070', 102, y + 32, 1.8, 4, 0);
+    R('#a9a59d', 80, y + 57, 32, 3.4, 0); R('#97938b', 77, y + 60.4, 38, 3.6, 0);
+    R('#c9c6bd', 116, y + 28, 7, 9, 0); R('#9da0a0', 118.6, y + 37, 1.6, 20, 0);
+  },
   [SIDE](R, y) {
     for (const x of [22, 86]) { glass(R, x, y + 16, 20, 14); R('#d8d4cc', x - 2, y + 30, 24, 2, 0); }
     R('#c9c6bd', 52, y + 34, 7, 9, 0); R('#9da0a0', 54.5, y + 43, 1.6, 14, 0); // a gas meter and its pipe
@@ -85,5 +93,6 @@ export const GROUND_LIT = {
   [SHUTTER]: [[90.5, 7.4, 5, 2.6]],
   [HOUSE]: [[18, 19, 28, 22], [87, 19, 16, 44]],
   [SIDE]: [[24, 18, 16, 10]],
+  [BASEMENT]: [[16, 13, 15, 21], [38, 51, 14, 6], [89, 15, 14, 15]],
   [WINDOWS]: [[7, 17, 24, 36], [33, 17, 24, 36], [71, 17, 24, 36], [97, 17, 24, 36]],
 };
