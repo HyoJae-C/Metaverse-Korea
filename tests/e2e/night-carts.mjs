@@ -15,8 +15,8 @@ const mk = (f, ...x) => page.evaluate(([f, x]) => window.__mk[f](...x), [f, x]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const label = async () => [await mk('action'), ...((await mk('choices')) || [])].join('|');
 const until = async (f, ms = 15000, what = '') => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await f(); if (v) return v; await wait(150); } throw new Error('timed out ' + what + ' ' + await label()); };
-// The game's day is three hours from midnight UTC: night is 2:00-3:00 UTC.
-const DAY = Date.UTC(2026, 10, 11, 1, 0), NIGHT = Date.UTC(2026, 10, 11, 2, 40);
+// The game's day is four hours long (core/show-clock.js): a night is 2:00-2:40 UTC.
+const DAY = Date.UTC(2026, 10, 11, 1, 0), NIGHT = Date.UTC(2026, 10, 11, 2, 20);
 let ok = false;
 try {
   await page.clock.setFixedTime(DAY);
