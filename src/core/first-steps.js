@@ -246,7 +246,7 @@ const PAVILION = [-569.2, -90.3], PITCH = [375.5, 800];
 const local = (place, pt, pt2, ...who) => ({ ...step(...who), again: true, place, pt, pt2 });
 const inRoom = (id, at, l) => ({ ...l, room: { id, at } });
 export const PLACES = [
-  inRoom('seoul-forest-park', [-355.6, 85], local('forest', null, null, 'p-pond', '지우담', 'Ji Udam', 10, 'm', 3, { at: 'A-1' }, { model: 'hoodie-orange' }, { ...go({ mark: 'forestpond' }, null, 'pond'), r: 18 })),
+  inRoom('seoul-forest-park', [-339.6, 74], local('forest', null, null, 'p-pond', '지우담', 'Ji Udam', 10, 'm', 3, { at: 'A-1' }, { model: 'hoodie-orange' }, { ...go({ mark: 'forestpond' }, null, 'pond'), r: 18 })),
   inRoom('seoul-forest-park', [-321.4, 33.2], local('forest', [-287.4, 26.4], null, 'p-roses', '장미라', 'Jang Mira', 52, 'f', 6, { at: 'A-7' }, { model: 'coat-camel' }, { ...go({ mark: 'forestroses' }, null, 'roses'), r: 22 })),
   local('eungbong', [-561, -138], [-573, -85], 'p-climb', '마루한', 'Ma Ruhan', 34, 'm', 10, { at: 'A-7' }, { model: 'jacket-olive', head: 'cap-black' }, { ...go({ pt: PAVILION }, null, 'eungbong'), r: 8 }),
   local('eungbong', [-579, -79], null, 'p-view', '반달희', 'Ban Dalhui', 28, 'f', 13, { at: 'A-7' }, { model: 'jacket-cocoa' }, { ...go({ pt: PAVILION }, { night: true }, 'eungbongnight'), r: 8 }),

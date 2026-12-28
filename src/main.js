@@ -4331,10 +4331,10 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
     };
   })),
   getPlayers: () => {
-    const op = openParkHere(); // (an open-air park: where I am on its lawn, in the street's metres)
-    const pos = mode === 'street' ? me.root.position : op ? myPlace() : interior.front.door;
+    const op = openParkHere(), here = mode === 'street' || !!interior?.forest; // (an open-air park: where I am on its lawn, in the street's metres; Seoul Forest's room lies where the map has it)
+    const pos = here ? me.root.position : op ? myPlace() : interior.front.door;
     return {
-      me: { x: pos.x, z: pos.z, ry: mode === 'street' ? me.root.rotation.y : op ? me.root.rotation.y + op.ry : interior.front.group.rotation.y },
+      me: { x: pos.x, z: pos.z, ry: here ? me.root.rotation.y : op ? me.root.rotation.y + op.ry : interior.front.group.rotation.y },
       // Only friends get a dot (by name, like gifts); everyone is still seen on the street.
       others: outdoors() ? others.list().filter((o) => !friendsOnlyMap || !!streetFriend?.(String(o.name ?? '').trim())) : [],
     };
@@ -4386,7 +4386,7 @@ const taxi = lazyPanel(() => import('./game/taxi.js').then(({ createTaxi }) => c
 const rideTaxi = (dest) => taxi.rideTaxi(dest);
 $('map-btn').onclick = () => {
   if (mode === 'store' && (interior?.store?.workshop === 'arctic' || interior?.store?.arcticDoor || interior?.airCabin)) { arctic.showMap(); return; } // (Rovaniemi's own map: game/arctic-map.js)
-  const pos = myPlace();
+  const pos = interior?.forest ? me.root.position : myPlace();
   mapView.show(pos.x, pos.z);
 };
 // Bukchon Hanok Village's information centre (a step of the new player's trip, below), and

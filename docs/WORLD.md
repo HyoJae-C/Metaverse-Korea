@@ -1526,6 +1526,13 @@ night are the street's.
   park by eye, about 4 m out; the six bronze racehorses
   by the main gate (`src/core/seoul-forest-racers.js`) follow photos, and
   some corners are plain woods with no way in.
+- **The galleries** stand where the real park has buildings (A the visitors'
+  centre, B by the lake, C and D side by side south of the greenhouse); a
+  lit room with plain frames shows behind the glass and a stand by the door
+  has the show's name and artist, from `src/data/exhibitions.js` and
+  `src/data/photo-show.js`.
+- **On the town map** (`src/ui/map-room-parks.js`): the room's walks and
+  water, and where you are in it.
 - **Its gates on the street** (`src/game/forest-site.js`): behind each a walk
   goes in under the room's own leafy trees and bends out of sight; no picture
   is hung there. The leafy ones stand only within `GROVE` of a gate.

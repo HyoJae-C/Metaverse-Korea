@@ -69,7 +69,7 @@ await go(...GATES[0].ring);
 await act('🚪');
 await room(FOREST_ID);
 if (part('park')) {
-for (const [n, x, z, yaw] of [['room-pond', -320, 5, 1.2], ['room-avenue', -330, -32.2, 1.25], ['room-lake', -389, -2, -1.9], ['room-deer', DEER.x + 2, DEER.z + 10, 0.2], ['room-hill', -450.5, 27, 1.7], ['room-greenhouse', -372, 72.5, 0.6], ['room-wetland', -351, -113, 0.5], ['room-courts', -346, -44, -0.4]]) { await go(x, z, yaw); await light(n, 150000, 300); }
+for (const [n, x, z, yaw] of [['room-pond', -320, 5, 1.2], ['room-avenue', -330, -32.2, 1.25], ['room-lake', -389, -2, -1.9], ['room-deer', DEER.x + 2, DEER.z + 10, 0.2], ['room-hill', -450.5, 27, 1.7], ['room-greenhouse', -357, 80.4, 2.67], ['room-wetland', -351, -113, 0.5], ['room-courts', -346, -44, -0.4]]) { await go(x, z, yaw); await light(n, 160000, 300); } // (by the lake 154k: 4k more trees' worth where galleries C, D and the greenhouse stood)
 // (someone by the Mirror Pond stands in the water too, while it is in view)
 const inWater = () => page.evaluate(() => { let s = __mk.sky().me.root; while (s.parent) s = s.parent; return s.getObjectByName('pond-mirror').children.filter((c) => c.visible).length; });
 await go(-321.7, 7.4, 2.82); await wait(600);
