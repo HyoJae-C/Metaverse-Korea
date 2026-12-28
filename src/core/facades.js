@@ -17,15 +17,19 @@
 // 4 bays × 4 storeys a layer, about two in three lit.
 import * as THREE from 'three';
 import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
-import { GROUNDS, GROUND_LIT, GROUND_SHIFT, groundOf, paintGround } from './ground-floors.js';
+import { GROUNDS, GROUND_LIT, GROUND_SHIFT, SIDE, groundOf, paintGround } from './ground-floors.js';
 
-export const PLAIN = 0, BRICK = 1, CONCRETE = 2, GLASS = 3, TILE = 4, RIBBON = 5, METAL = 6, STONE = 7, ZINC = 8, STUCCO = 9, MIRROR = 10;
-const KINDS = 11;
+import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR, KINDS, WALLS } from './wall-kinds.js';
+import { moodOf } from './building-moods.js';
+import { TYPE_LAYERS, paintTypeLayer, typeLit } from './type-layers.js';
+import { TYPES, wallOfType } from './building-types.js';
+export { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR };
+
 // A second window for the kinds that have one a bay (Yozi 2026-12-24: more
 // sizes and styles of window): its own layer of the textures, after the
 // kinds'. A building's layer is its kind's or this one.
 const SECOND = { [BRICK]: 11, [CONCRETE]: 12, [TILE]: 13, [METAL]: 14, [STONE]: 15, [ZINC]: 16, [STUCCO]: 17 };
-const LAYERS = 18, ALL = LAYERS + (QUARTER ? GROUNDS : 0); // (then the ground floors, with the size switch: core/ground-floors.js)
+const LAYERS = WALLS + (QUARTER ? TYPE_LAYERS : 0), ALL = LAYERS + (QUARTER ? GROUNDS : 0); // (then the ground floors, with the size switch: core/ground-floors.js)
 
 // The colours a building of each kind can be (its wall; PLAIN keeps world.js's
 // pastels). The first three of each are quiet, for the streets by the
@@ -169,6 +173,7 @@ const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16)
 
 // The kind of wall a building has, and which of the kind's colours: the same
 // every time for the same building (its first corner and its height).
+const PAINTED = new Set([STUCCO, TILE, CONCRETE, RIBBON, METAL]);
 export function facadeOf(b) {
   // (no district: a map on its own, a test. Under 4 m: a park's kiosk or
   // toilets, left as it was. A landmark in its own stone keeps it.)
@@ -180,13 +185,15 @@ export function facadeOf(b) {
   let r = hash(seed) * mix.reduce((s, m) => s + m[1], 0), kind = mix[0][0];
   for (const [k, w] of mix) { if (r < w) { kind = k; break; } r -= w; }
   if (kind === METAL && H > 10) kind = ZINC; // (sheet metal is a low workshop's wall)
+  if (b.ty) kind = wallOfType(b); // (one of its type's: core/building-types.js)
   // A strong plain colour (mustard, teal, coral…) is for one painted, tiled
   // or sheet-metal building in five (STRONG), and never by the palaces.
   const tints = FACADE_TINTS[kind], few = Math.min(CALM, tints.length);
   const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < STRONG;
   const at = loud ? CALM + Math.floor(hash(seed + 2) * (tints.length - CALM)) : Math.floor(hash(seed + 2) * (LOUD.has(kind) || sort === 'calm' ? few : tints.length));
-  const layer = SECOND[kind] && hash(seed + 5) < 0.45 ? SECOND[kind] : kind;
-  return { kind, layer, pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
+  const layer = (b.ty && TYPES[b.ty].layer?.(kind)) || (SECOND[kind] && hash(seed + 5) < 0.45 ? SECOND[kind] : kind);
+  const paint = b.ty && PAINTED.has(kind) && !loud && hash(seed + 8) < 0.72 && moodOf(b)?.paint;
+  return { kind, layer, ...(b.ty && { ground: TYPES[b.ty].ground(hash(seed + 6)) }), pick: Math.floor(hash(seed + 1) * 64), tint: paint ? paint[Math.floor(hash(seed + 9) * paint.length)] : tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
 }
 
 // Every building's wall, in the list's order. Two strongly coloured ones
@@ -195,6 +202,7 @@ export function facadeOf(b) {
 // (the wall's number for the shader: core/ground-floors.js)
 export function wallLayer(b, f, bays) {
   if (!QUARTER || f.kind === PLAIN || b.m) return f.layer;
+  if (f.ground) return f.layer + (bays < 1 ? 0 : bays < 2 ? SIDE : f.ground) * GROUND_SHIFT;
   const H = b.h0 ?? b.h, sort = SORT[b.d];
   const g = groundOf({ bays, tall: H >= 28 || f.kind === GLASS || f.kind === MIRROR || (sort === 'office' && H >= 12), shop: !!b.f, calm: sort === 'calm', r: ((f.pick * 37) % 64) / 64 });
   return f.layer + g * GROUND_SHIFT;
@@ -206,7 +214,7 @@ export function facadesFor(buildings) {
     const f = facadeOf(b);
     if (!f.loud) return f;
     const [x, z] = b.p[0];
-    if (loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < APART * APART)) return { ...f, tint: f.quiet, loud: false };
+    if (b.quiet || (b.quiet = loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < APART * APART))) return { ...f, tint: f.quiet, loud: false };
     loud.push([x, z]);
     return f;
   });
@@ -386,7 +394,8 @@ export function makeFacadeTextures(size = 256) {
   g.scale(size / 128, size / 128); m.scale(size / 128, size / 128);
   const R = (colour, x, y, w, h, tinted) => { g.fillStyle = colour; g.fillRect(x, y, w, h); m.fillStyle = tinted ? '#fff' : '#000'; m.fillRect(x, y, w, h); };
   const second = Object.fromEntries(Object.entries(SECOND).map(([kind, layer]) => [layer, +kind]));
-  for (let l = 0; l < LAYERS; l++) { const k = second[l] ?? l; PAINT[k](R, lcg(k * 977 + 5), l >= KINDS); readInto(g, size, walls, l * size * size * 4, m); }
+  for (let l = WALLS; l < LAYERS; l++) { paintTypeLayer(l, R, g); readInto(g, size, walls, l * size * size * 4, m); }
+  for (let l = 0; l < WALLS; l++) { const k = second[l] ?? l; PAINT[k](R, lcg(k * 977 + 5), l >= KINDS); readInto(g, size, walls, l * size * size * 4, m); }
   for (let l = LAYERS; l < ALL; l++) { paintGround(R, l - LAYERS + 1); readInto(g, size, walls, l * size * size * 4, m); }
   // Lit windows: 4 bays × 4 storeys a layer.
   const half = size, glow = new Uint8Array(half * half * 4 * ALL);
@@ -400,6 +409,17 @@ export function makeFacadeTextures(size = 256) {
     for (let i = 0; i < 16; i++) if (LIT[(i + k * 5) % 16]) { g.fillStyle = i % 3 ? '#ffd98a' : '#fff1cc'; for (let r = 0; r < rects.length; r += 4) g.fillRect((i % 4) * 64 + rects[r], (i >> 2) * 64 + rects[r + 1], rects[r + 2], rects[r + 3]); }
     keepGlow(k);
   });
+  for (let l = WALLS; l < LAYERS; l++) { // (a layer is 2 × 2 bays, its lights 4 × 4: four times over; a sign is lit all over)
+    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) {
+      g.save(); g.translate((i % 2) * 128, (i >> 1) * 128);
+      const lit = typeLit(l);
+      if (!lit) { paintTypeLayer(l, (colour, x, y, w, h) => { g.fillStyle = colour; g.fillRect(x, y, w, h); }, g); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, 128, 128); }
+      else lit.forEach(([x, y, w, h], n) => { if ((n + i * 3) % 4 === 1) return; g.fillStyle = n % 3 ? '#ffd98a' : '#fff1cc'; g.fillRect(x, y, w, h); });
+      g.restore();
+    }
+    keepGlow(l);
+  }
   for (let l = LAYERS; l < ALL; l++) { // (a ground floor: the same on each of the four rows, now and then a bay dark)
     g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 8; i++) GROUND_LIT[l - LAYERS + 1].forEach(([x, y, w, h], n) => {

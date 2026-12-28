@@ -4,6 +4,7 @@
 // every frame before. The tiles share the mesh's own buffers and material:
 // only the order of its triangles is new.
 import * as THREE from 'three';
+import { addFine } from './fine-detail.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
 export function splitMesh(mesh, tile = 120) {
@@ -42,7 +43,10 @@ export function splitMesh(mesh, tile = 120) {
 }
 
 // The city's own (core/world.js, group "world").
-export function splitCity(world, farCull) {
+// buildings: the map's, for the small things on them.
+export function splitCity(world, farCull, buildings = []) {
+  const [walls, roofs] = ['walls', 'roofs'].map((n) => world?.children.find((o) => o.name === n)?.material);
+  if (walls && roofs) addFine(buildings.filter((b) => !b.hanok), world, { walls, roofs, shops: true });
   for (const o of [...(world?.children || [])]) {
     if (!o.isMesh || o.isInstancedMesh || !['walls', 'roofs', 'roads'].includes(o.name)) continue;
     o.geometry.dispose(); // (drawn already as it was: that copy's memory is let go)

@@ -148,6 +148,11 @@ export function villainFor(from, track, cycle) {
   return h % VILLAIN_ONE_IN ? null : VILLAINS[Math.floor(h / VILLAIN_ONE_IN) % VILLAINS.length];
 }
 
+// The ordinary seats' cloth differs a little from train to train (Yozi
+// 2026-12-28), picked by the train's number as above. The looks: core/subway-car.js.
+export const SEAT_LOOKS = 4;
+export const seatLookFor = (from, track, cycle) => (((from * 5 + track * 2 + cycle) % SEAT_LOOKS) + SEAT_LOOKS) % SEAT_LOOKS;
+
 // Riding: stations form a loop in list order (main.js sorts them with
 // loopOrder, so it follows the map). Up goes forward (clockwise), down backward.
 export const STOP_SECONDS = 2.5;
