@@ -569,7 +569,7 @@
       "workshop": "karaoke",
       "size": "noraebang",
       "name": { "ko": "스타 코인노래방", "en": "Star Coin Noraebang", "ja": "スター コインカラオケ", "zh": "星星投币KTV" },
-      "tagline": { "en": "Tap to the beat and beat the room's high score", "ko": "박자 맞춰 탭하고 방 최고 점수에 도전", "ja": "リズムに合わせてタップ、部屋のハイスコアに挑戦", "zh": "跟着节拍点击，挑战房间最高分" },
+      "tagline": { "en": "Sing with your own mic in a glass room of your own", "ko": "나만의 유리방에서 진짜 마이크로 한 곡", "ja": "自分だけのガラスの部屋で、本物のマイクで一曲", "zh": "在专属玻璃小房里，用真麦克风唱一首" },
       "at": [-50.5, -7.6],
       "colors": { "sign": "#3b2a8f", "awning": "#c9b8ff", "accent": "#f4f0ff" },
       "products": []
@@ -3713,8 +3713,7 @@
       "id": "mic-drop-noraebang",
       "category": "play",
       "workshop": "karaoke",
-      "size": "noraebang-party",
-      "layout": "party",
+      "size": "medium",
       "district": "seodaemun",
       "name": { "ko": "마이크드롭 코인노래방", "en": "Mic Drop Coin Noraebang", "ja": "マイクドロップ コインカラオケ", "zh": "麦克风掉落投币KTV" },
       "tagline": { "en": "Sinchon students' favourite: one coin, one song", "ko": "신촌 대학생 단골: 코인 하나에 한 곡", "ja": "新村の学生の定番：コイン1枚で1曲", "zh": "新村大学生的最爱：一枚硬币一首歌" },

@@ -123,6 +123,7 @@ export const ID = {
   'sauna.ice': 'Masuk ke ruang es',
   'emblem.open': 'Hias papan namaku',
   'game.karaoke': 'Bernyanyi (game ritme)',
+  "game.sing": "Bernyanyi (pakai mikrofonku)",
   'game.photo': 'Foto empat potong',
   'game.photo1': 'Foto potret besar',
   'game.photobw': 'Foto hitam putih',

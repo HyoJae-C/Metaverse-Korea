@@ -126,6 +126,7 @@ export const KO = {
   "sauna.towelBack": "🐑 하루가 지나서 양머리 수건이 찜질방에 회수되었어요.",
   "emblem.open": "이름표 꾸미기",
   "game.karaoke": "노래하기 (리듬게임)",
+  "game.sing": "노래하기 (내 마이크)",
   "game.photo": "네 컷 사진 찍기",
   "game.photo1": "사진 한 장 크게 찍기",
   "game.photobw": "흑백 사진 찍기",

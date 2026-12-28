@@ -123,6 +123,7 @@ export const AR = {
   'sauna.ice': 'ادخل غرفة الثلج',
   'emblem.open': 'زيّن بطاقة اسمي',
   'game.karaoke': 'غنِّ (لعبة إيقاع)',
+  "game.sing": "الغناء (بميكروفوني)",
   'game.photo': 'صور من أربع لقطات',
   'game.photo1': 'صورة شخصية كبيرة',
   'game.photobw': 'صور بالأبيض والأسود',

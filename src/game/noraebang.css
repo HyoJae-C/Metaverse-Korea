@@ -1,0 +1,21 @@
+/* Singing at Star Coin Noraebang (game/noraebang.js): the machine's desk
+   under the booth's screen. The street's buttons step aside meanwhile.
+   (A little see-through on purpose: under a fully opaque strip Chromium cut
+   the same height off the top of the 3D view.) */
+.nb-on #hud, .nb-on #labels { visibility: hidden !important; }
+.nb-on #hud * { visibility: hidden !important; }
+.nb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 65; background: rgb(20 52 99 / .97); border-top: 4px solid var(--nb, #38d6ff); color: #fff; padding: 12px 14px max(14px, env(safe-area-inset-bottom)); font: 700 16px/1.4 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
+.nb[hidden], .nb [hidden] { display: none !important; }
+.nb > div { max-width: 860px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.nb button { font: inherit; line-height: 1.2; color: #fff; background: #24549a; border: 0; border-radius: 14px; min-height: 46px; padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 0 #0c2144; touch-action: manipulation; }
+.nb button[aria-pressed=true] { background: #ffd84a; color: #2b1d00; box-shadow: 0 4px 0 #a37a00; }
+.nb button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.nb .nb-go { background: #ff2f86; box-shadow: 0 4px 0 #a01050; font-size: 19px; min-height: 54px; padding: 8px 28px; }
+.nb p { margin: 0; flex-basis: 100%; text-align: center; font-size: 14px; font-weight: 500; }
+.nb .nb-x { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 46px; border-radius: 50%; padding: 0; background: #ff2f86; box-shadow: 0 4px 0 #a01050; }
+.nb-level { width: min(380px, 54vw); height: 20px; border-radius: 10px; background: #0c2144; overflow: hidden; }
+.nb-level i { display: block; height: 100%; width: 0; background: #4fe6ff; }
+.nb-level.on i { background: #7dffb4; }
+.nb label { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.nb input { accent-color: #ff2f86; width: 120px; height: 28px; }
+@media (max-height: 480px) { .nb { padding: 6px 12px 8px; } .nb p:not(.nb-warn) { display: none; } .nb button, .nb .nb-go { min-height: 42px; font-size: 15px; } }
