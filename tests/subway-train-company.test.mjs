@@ -67,3 +67,11 @@ test('a subway villain on about one train in 8, the same one for everyone on it'
   assert.ok(Math.abs(with_ / n - 1 / VILLAIN_ONE_IN) < 0.01, `${with_}/${n}`);
   for (const k of VILLAINS) assert.ok(seen[k] > with_ / VILLAINS.length * 0.8, k);
 });
+
+test('the seats\' colour changes from train to train, the same for everyone on it', async () => {
+  const { seatLookFor, SEAT_LOOKS } = await import('../src/core/subway.js');
+  const seen = new Set();
+  for (let c = 5e6; c < 5e6 + 8; c++) { assert.equal(seatLookFor(3, 1, c), seatLookFor(3, 1, c)); seen.add(seatLookFor(3, 1, c)); }
+  assert.equal(seen.size, SEAT_LOOKS);
+  assert.notEqual(seatLookFor(3, 1, 5e6), seatLookFor(3, 1, 5e6 + 1));
+});

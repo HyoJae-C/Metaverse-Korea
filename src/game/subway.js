@@ -7,7 +7,7 @@ import { localName, getLanguage, t } from '../core/i18n.js';
 import {
   GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
-  drawRouteMap, routeLayout, routeStationAt, villainFor,
+  drawRouteMap, routeLayout, routeStationAt, villainFor, seatLookFor,
 } from '../core/subway.js';
 import { stationMatches } from '../core/station-search.js';
 import { L, fmt } from '../ui/pocha-ui.js';
@@ -40,7 +40,7 @@ export function createSubway(stations, game) {
     st.loop = { stops: stations.map((x) => ({ name: x.name || {}, at: stationAt(x) })), index: i };
   }
   const TRAIN_STORE = {
-    id: 'subway-train', category: 'train', size: 'train', products: [], line: '#5d6470',
+    id: 'subway-train', category: 'train', size: 'train', products: [], line: '#5d6470', stops: stations.map((x) => ({ name: x.name || {} })),
     name: { en: 'Subway train', ko: '지하철', ja: '地下鉄', zh: '地铁' },
     tagline: { en: 'Choose where to get off', ko: '내릴 역을 고르세요', ja: '降りる駅を選んでください', zh: '请选择下车站' },
     colors: { sign: '#5d6470', accent: '#d6dae0', awning: '#5d6470' },
@@ -161,6 +161,9 @@ export function createSubway(stations, game) {
     metro.ghost = ghostTrain(from, t, cycle);
     const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
     game.enterStore({ ...front, store });
+    game.interior.train?.setLine?.(stations[from].line?.color); // (the screens and the map over the doors)
+    game.interior.train?.setDir?.(dir);
+    game.interior.train?.setSeats?.(seatLookFor(from, t, cycle));
     game.interior.front = front; // the map shows you at the station you left
     if (!company) game.goSolo(game.interior.scene); // just you in the car
     // Step in somewhere along the aisle, so two riders don't stand inside each other.
@@ -397,18 +400,18 @@ export function createSubway(stations, game) {
     showProgress(now);
     if (!metro.warned && now >= metro.leaveAt - 1600) { metro.warned = true; game.sfx.doorClose(); }
     if (!metro.departed && moving) { metro.departed = true; game.sfx.depart(); }
-    let led;
+    let led, arriving = false;
     if (!moving) led = `${L(metro.dir > 0 ? METRO_TEXT.up : METRO_TEXT.down)} · ${fmt(L(METRO_TEXT.leaving), { n: Math.ceil((metro.leaveAt - now) / 1000) })}`;
     else if (metro.dest != null) {
       // Chime and "arriving" a couple of seconds before the doors open there.
-      const soon = now >= metro.arriveAt - CHIME_LEAD * 1000;
+      const soon = arriving = now >= metro.arriveAt - CHIME_LEAD * 1000;
       if (soon && !metro.chimed) { metro.chimed = true; game.sfx.arrivalChime(); }
       led = fmt(L(soon ? METRO_TEXT.arriving : METRO_TEXT.moving), { name: stationName(metro.dest) });
     }
     else led = L(METRO_TEXT.pick);
     if (led !== metro.led) {
       metro.led = led;
-      game.interior.train.setLed(led);
+      game.interior.train.setLed(led, arriving);
       $('train-status').textContent = led;
       renderMetro();
     }

@@ -7734,7 +7734,7 @@ const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the fl
   ? { key: 'lie-bed', label: '🛏️ ' + t('home.lie'), run: () => sitDown(seat) }
   : seat.mat
   ? { key: 'lie-mat', label: '🧺 ' + L(MAT_TEXT.lie), run: () => sitDown(seat) }
-  : { key: 'sit', label: (seat.edge ? '🌊 ' : '🪑 ') + t('shop.sit'), run: () => sitDown(seat) }); // 🌊 the edge of a stream
+  : { key: `sit:${seat.x},${seat.z}`, label: (seat.edge ? '🌊 ' : '🪑 ') + t('shop.sit'), run: () => sitDown(seat) }); // 🌊 the edge of a stream (the key names the seat: along a row of seats the button must move on to the next one)
 // On a picnic mat you can also sit up, facing the foot of the mat.
 const matSitAct = (seat) => ({ key: 'sit-mat', label: seat.bed ? '🪑 ' + t('shop.sit') : '🧺 ' + L(MAT_TEXT.sit), run: () => sitDown({ ...seat, lie: false }) });
 const lookAct = (pr) => ({ key: 'look:' + pr.product.id, label: '👀 ' + t('shop.look', { name: localName(pr.product.name, getLanguage()) }), run: () => shop.openProduct(pr.product) });
