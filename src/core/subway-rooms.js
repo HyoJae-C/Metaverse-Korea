@@ -9,7 +9,7 @@ import { mat, glass, signMesh, signTexture, nameBoardTexture, directionSignTextu
 const PLAT_X = [-8.5, 25.5];
 const DOOR_PITCH = 4.25, DOOR_HALF = 1.0; // screen doors: one pair every 4.25 m, as wide as the train's doors
 const PSD_H = 2.5; // the screen doors' glass; the lit header is above it
-const ROUTE_PILLAR_X = -1.6; // the route map pillar on the platform, between two benches
+const ROUTE_PILLAR_X = -1.6; // the route map pillar on the platform, facing you as you come through the gates
 
 // ---------- The station hall ----------
 
@@ -259,7 +259,7 @@ export function buildStation(store, ROOM) {
   // Platform: benches back to back down the middle (sit facing a track),
   // pillars, the station name and which way each track goes.
   const seats = [];
-  for (const x of [ROUTE_PILLAR_X - 3.6, ROUTE_PILLAR_X + 3.6, 11, 21]) {
+  for (const x of [ROUTE_PILLAR_X + 3.6, 11, 21]) { // (none between the gates and the route map: it stood in the way of reading it, Yozi 2026-12-28)
     for (const s of [-1, 1]) {
       for (const k of [0, 1, 2]) box(2.4, 0.05, 0.14, x, 0.415, s * (0.13 + k * 0.16), '#b98350'); // slats
       box(0.08, 0.39, 0.95, x + s * 1.0, 0.195, 0, '#5d6470');
@@ -315,8 +315,8 @@ export function buildStation(store, ROOM) {
       directionSignTexture([`◀ 나가는 곳 · Exit ${sub.exits.map((e, i) => e.n ?? i + 1).join(', ')}`, '계단 위로 · stairs up to the street'], null, line));
   }
 
-  // Route map on a slim pillar on the platform, between the first two
-  // benches (bench, map, bench), a board on each face along the walk. Walk up
+  // Route map on a slim pillar on the platform, before the first bench, a
+  // board on each face along the walk. Walk up
   // to it to see it up close (subway.routeMap).
   let setSignLang, routeMap = null;
   const loop = store.loop;
