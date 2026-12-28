@@ -143,7 +143,7 @@ export class PlushBookUI {
     this.holder.add(this.toy);
     this.grow = 1;
     this.spot.position.set(...balance(k)); this.spot.visible = false;
-    this.turn.rotation.y = -0.35; this.speed = 0.5; this.age = 0;
+    this.turn.rotation.y = POSE[k] ?? -0.35; this.speed = 0.5; this.age = 0;
     let from = null;
     cv.onpointerdown = (e) => { from = e.clientX; cv.setPointerCapture(e.pointerId); };
     cv.onpointermove = (e) => { if (from == null) return; const d = (e.clientX - from) * 0.012; from = e.clientX; this.turn.rotation.y += d; this.speed = Math.max(-6, Math.min(6, d * 40)); };
