@@ -16,7 +16,7 @@ export function nextTip(rand = Math.random) {
 // and coming out has a short one too. A new big room is added here by its
 // `workshop` or `category`; its card is its name and tagline, and its picture
 // public/loading/<store id>.webp.
-export const PLACES = new Set(['themegarden', 'greenhouse', 'gocheok', 'dome', 'zoo', 'zoo-sea', 'themepark', 'aquarium', 'museum', 'memorial', 'opera', 'concert', 'icerink', 'ddp-hall']);
+export const PLACES = new Set(['themegarden', 'greenhouse', 'seoulforest', 'gocheok', 'dome', 'zoo', 'zoo-sea', 'themepark', 'aquarium', 'museum', 'memorial', 'opera', 'concert', 'icerink', 'ddp-hall']);
 export const isPlace = (s) => !!s && !s.open && !s.hanpark && (PLACES.has(s.workshop) || PLACES.has(s.category));
 
 // Resolves once the page draws steadily again: three frames in a row without

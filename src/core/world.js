@@ -180,7 +180,7 @@ export function buildWorld(map, scene, opts = {}) {
     // A landmark with its own grounds ("site": an outline, e.g. Modumodu Foret's complex) plants its own.
     for (const l of map.landmarks || []) for (const c of l.keepClear || []) clear.push(c); // (and its ways in: [x, z, r] kept open)
     for (const spot of TRUCK_SPOTS) clear.push(truckClear(spot)); // (where the bungeoppang truck parks in the snow: core/bungeo-truck.js)
-    for (const l of map.landmarks || []) if (l.site) clear.push((x, z, r) => pointInPolygon(x, z, l.site) || l.site.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < (r + 2) ** 2));
+    for (const site of (map.landmarks || []).flatMap((l) => (l.type === 'forestlid' ? l.sites : l.site ? [l.site] : []))) clear.push((x, z, r) => pointInPolygon(x, z, site) || site.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < (r + 2) ** 2));
     // Namsan and the streets up to it (Yozi 2026-11-17: as few trees as can
     // be on the way to its trail): none within 40 m of the hill's foot.
     for (const l of map.landmarks || []) {

@@ -51,9 +51,8 @@ export function olympicPark(map, data) {
   map.buildings.push({ d, custom: true, h: pool.h * pool.sc[1], h0: pool.h, p: rect(...plot, 0, w, deep) });
   const poi = map.pois.find((p) => p.name?.ko === '올림픽공원 수영장'); if (poi) [poi.x, poi.z] = plot;
   const whole = map.pois.find((p) => p.name?.ko === '올림픽공원'); if (whole) [whole.x, whole.z] = data.free.ring;
-  // The rose garden, as Seoul Forest's: drawn at the size its people see.
-  const roses = find('rosegarden');
-  if (roses) map.landmarks.push({ ...roses, x: data.garden[0], z: data.garden[1], label: { ko: '장미광장', en: 'Rose Plaza', ja: 'バラ広場', zh: '玫瑰广场' } });
+  // The rose garden: drawn at the size its people see.
+  map.landmarks.push({ type: 'rosegarden', d, r: 14, clear: 17 * PEOPLE_Q, sc: [PEOPLE_Q, PEOPLE_Q], x: data.garden[0], z: data.garden[1], label: { ko: '장미광장', en: 'Rose Plaza', ja: 'バラ広場', zh: '玫瑰广场' } });
   map.quarterTroupe = data.free.ring.slice(0, 2);
   for (const h of data.halls) if (h.k !== 'pool') walls.push(h.p);
   for (const a of data.art) walls.push(post(a[0], a[1], 0.35));

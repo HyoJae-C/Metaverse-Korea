@@ -421,9 +421,10 @@ body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
   display: flex; align-items: center; gap: 10px;
   background: var(--ink); color: var(--cream); border-radius: 999px; padding: 6px 8px 6px 14px;
   font-weight: 800; font-size: 14px; white-space: nowrap; box-shadow: var(--shadow);
-  max-width: calc(100vw - 32px);
+  width: max-content; max-width: calc(100vw - 32px);
 }
 .guide-arrow { display: block; flex: none; color: #ffd36e; }
+#guide-text { min-width: 0; white-space: normal; line-height: 1.25; } /* (a long favour takes two lines on a phone, and the buttons stay) */
 .guide-auto { flex: none; min-height: 30px; padding: 0 10px; border-radius: 15px; background: rgba(255, 255, 255, 0.18); color: inherit; font-weight: 800; font-size: 13px; white-space: nowrap; }
 .guide-auto.on { background: #ffd36e; color: #4a3f35; }
 .guide-x { background: rgba(255, 255, 255, 0.15); border-radius: 50%; width: 26px; height: 26px; color: inherit; }
@@ -1562,7 +1563,7 @@ body.shooting #hud > :not(.photo-count):not(.emote-wheel):not(#emotes) { visibil
    the banner is there, and the product card shows the time instead. */
 @media (max-width: 480px) {
   .top-right .rent-chip { position: absolute; top: calc(100% + 6px); right: 0; }
-  .in-store .top-right .rent-chip { display: none; }
+  .in-store .top-right .rent-chip:not(.tandem-chip) { display: none; }
 }
 
 /* Name tag emblems and colours (core/emblems.js) */
