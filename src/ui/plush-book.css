@@ -1,0 +1,66 @@
+/* The plushie book (ui/plush-book-ui.js): a lit show cabinet, strong colours. */
+.pb { position: fixed; inset: 0; z-index: 75; background: #2a0a66; color: #fff; font: 800 15px/1.35 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.pb[hidden], .pb [hidden] { display: none !important; }
+.pb button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.pb button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pb *, .pb *::before { box-sizing: border-box; }
+.pb h2, .pb h3, .pb p { margin: 0; }
+.pb-page { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 max(10px, calc(50% - 380px)) max(20px, env(safe-area-inset-bottom)); }
+.pb-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 4px 12px; background: #2a0a66; }
+.pb-head h2 { font-size: 24px; letter-spacing: -.02em; }
+.pb-sum { padding: 2px 14px; border-radius: 16px; background: #ffe100; color: #3a0a86; font-variant-numeric: tabular-nums; }
+.pb-sum b { font-size: 20px; }
+.pb .pb-x { margin-left: auto; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #ff1f7a; box-shadow: 0 4px 0 #a30b4a; }
+.pb-shelf { margin-bottom: 14px; border-radius: 18px; background: var(--c); box-shadow: 0 6px 0 rgba(0, 0, 0, .28); overflow: hidden; }
+.pb-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 4px 0; background: linear-gradient(rgba(20, 0, 60, .42), rgba(20, 0, 60, .1)); }
+.pb .pb-toy { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0 2px 7px; min-width: 0; font-size: 13px; line-height: 1.2; }
+.pb-toy img { width: 100%; max-width: 128px; aspect-ratio: 1; display: block; filter: drop-shadow(0 5px 3px rgba(20, 0, 60, .4)); transition: transform .15s; }
+.pb-toy:hover img { transform: translateY(-4px); }
+.pb-toy:active img { transform: scale(.94); }
+.pb-toy span { word-break: keep-all; text-align: center; text-shadow: 0 1px 2px rgba(20, 0, 60, .55); }
+.pb-toy.no img { filter: brightness(0) opacity(.42); }
+.pb-toy.no span { opacity: .75; }
+.pb-toy.rare:not(.no)::before { content: ""; position: absolute; inset: 2px 6% 26px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 244, 150, .75), rgba(255, 244, 150, 0) 68%); }
+.pb-toy.rare > * { position: relative; }
+.pb-toy .pb-crown { position: absolute; top: 0; left: 6px; width: 24px; }
+.pb-crown svg, .pb-facts svg { display: block; width: 100%; fill: #ffe100; stroke: #7a4a00; stroke-width: 1.6; stroke-linejoin: round; }
+.pb-toy em { position: absolute; top: 0; right: 6px; font-style: normal; font-size: 13px; color: #ffe100; text-shadow: 0 1px 2px #1c0050; }
+.pb-lip { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 10px; background: #fff; color: #2a0a66; }
+.pb-lip div { flex: 1; min-width: 0; }
+.pb-lip b { display: block; font-size: 17px; line-height: 1.2; }
+.pb-lip small { display: block; font-size: 12px; font-weight: 600; color: #5c4a80; }
+.pb-n { flex: none; padding: 3px 10px; border-radius: 12px; background: var(--c); color: #fff; font-size: 16px; font-variant-numeric: tabular-nums; }
+.pb-gold { flex: none; width: 50px; height: 50px; filter: brightness(0) opacity(.2); }
+.pb-gold.got { filter: none; }
+.pb-shelf.full .pb-lip { background: #ffe100; }
+.pb-shelf.later { opacity: .8; }
+.pb-shelf.later .pb-row { padding: 12px 6px; gap: 6px; }
+.pb-shelf.later .pb-toy { justify-content: center; min-height: 46px; padding: 4px 2px; border-radius: 12px; background: rgba(20, 0, 60, .3); }
+.pb-shelf.later .pb-toy::before { display: none; }
+.pb-shelf.later .rare { background: #ffe100; color: #3a0a86; } .pb-shelf.later .rare span { text-shadow: none; }
+/* taken out */
+.pb-out { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 36%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 52%) var(--c); }
+.pb-top { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 14px 0; }
+.pb-no { font-size: 18px; text-shadow: 0 1px 3px rgba(20, 0, 60, .5); }
+.pb-rank { padding: 3px 12px; border-radius: 12px; background: rgba(42, 10, 102, .8); }
+.pb-rank.level { background: #fff; color: #1c3fc4; } .pb-rank.few { background: #6a11ff; } .pb-rank.rare { background: #ffe100; color: #3a0a86; }
+.pb-stage { position: relative; flex: 1; min-height: 120px; }
+.pb-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.pb .pb-arrow { position: absolute; top: 50%; left: 10px; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; background: rgba(42, 10, 102, .8); font-size: 28px; line-height: 1; }
+.pb .pb-arrow:last-child { left: auto; right: 10px; }
+.pb-card { width: min(560px, 100%); margin: 0 auto; padding: 18px 20px max(22px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: #fff; color: #2a0a66; }
+.pb-card h3 { font-size: 26px; line-height: 1.2; }
+.pb-card p { margin-top: 6px; font-size: 16px; font-weight: 600; line-height: 1.5; word-break: keep-all; text-wrap: pretty; }
+.pb-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pb-facts span { display: flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 14px; background: #efe8ff; font-size: 14px; }
+.pb-facts svg { width: 20px; }
+.pb-facts .king { background: #fff0a8; } .pb-facts .king.no { background: #f0edf5; color: #655a7a; } .pb-facts .king.no svg { fill: #fff; stroke: #8a80a0; }
+.pb .pb-weigh { width: 100%; min-height: 50px; margin-top: 14px; border-radius: 25px; background: #6a11ff; color: #fff; box-shadow: 0 4px 0 #3a0a9c; font-size: 17px; }
+.pb .pb-weigh.on { background: #ff1030; box-shadow: 0 4px 0 #970018; }
+.pb-where { word-break: keep-all; margin-top: 12px; font-size: 16px; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .pb-out { display: grid; grid-template: auto 1fr / 1fr minmax(280px, 42%); }
+  .pb-top { grid-column: 1 / -1; } .pb-stage { min-height: 0; }
+  .pb-card { border-radius: 26px 0 0 0; overflow-y: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .pb-toy img { transition: none; } }
