@@ -162,6 +162,7 @@ export function createSubway(stations, game) {
     const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
     game.enterStore({ ...front, store });
     game.interior.train?.setLine?.(stations[from].line?.color); // (the screens and the map over the doors)
+    game.interior.train?.setDir?.(dir);
     game.interior.train?.setSeats?.(seatLookFor(from, t, cycle));
     game.interior.front = front; // the map shows you at the station you left
     if (!company) game.goSolo(game.interior.scene); // just you in the car
@@ -399,18 +400,18 @@ export function createSubway(stations, game) {
     showProgress(now);
     if (!metro.warned && now >= metro.leaveAt - 1600) { metro.warned = true; game.sfx.doorClose(); }
     if (!metro.departed && moving) { metro.departed = true; game.sfx.depart(); }
-    let led;
+    let led, arriving = false;
     if (!moving) led = `${L(metro.dir > 0 ? METRO_TEXT.up : METRO_TEXT.down)} · ${fmt(L(METRO_TEXT.leaving), { n: Math.ceil((metro.leaveAt - now) / 1000) })}`;
     else if (metro.dest != null) {
       // Chime and "arriving" a couple of seconds before the doors open there.
-      const soon = now >= metro.arriveAt - CHIME_LEAD * 1000;
+      const soon = arriving = now >= metro.arriveAt - CHIME_LEAD * 1000;
       if (soon && !metro.chimed) { metro.chimed = true; game.sfx.arrivalChime(); }
       led = fmt(L(soon ? METRO_TEXT.arriving : METRO_TEXT.moving), { name: stationName(metro.dest) });
     }
     else led = L(METRO_TEXT.pick);
     if (led !== metro.led) {
       metro.led = led;
-      game.interior.train.setLed(led);
+      game.interior.train.setLed(led, arriving);
       $('train-status').textContent = led;
       renderMetro();
     }

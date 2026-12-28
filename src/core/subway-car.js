@@ -13,10 +13,12 @@ const DOOR_W = 1.4, BENCH = 4.5, CORNER = 2.45; // 2 corners + 4 doors + 3 bench
 const DOOR_X = [-8.85, -2.95, 2.95, 8.85], BENCH_X = [-5.9, 0, 5.9], CORNER_X = CAR.w / 2 - CORNER / 2;
 const DOOR_H = 2.15, SILL = 1.0, WIN_TOP = 1.92, SEAT_Y = 0.4, SEAT_D = 0.52;
 const RAIL = 1.08, RAIL_Y = 2.28; // the handles' rail: over the front of the seats
-// The ordinary seats of different trains: [cloth, dots, handles]. Grey with
-// yellow handles and blue with red ones are from the photos; the other two
-// are shades of them.
-const LOOKS = [['#9a9fa8', '#e9b93a', '#f2cf1d'], ['#2f5fb8', '#5d86d2', '#a5473c'], ['#7f8da3', '#d5dbe6', '#f2cf1d'], ['#3c5078', '#7f95bf', '#e8e9ea']];
+// The ordinary seats of different trains: [cloth, dots, handles, hanging
+// boards]. Grey with yellow handles, blue with red ones and navy with white
+// ones are from the photos; blue-grey is a shade of them. The blue and navy
+// trains are the older kind, with LED boards hanging from the ceiling
+// instead of screens over the doors.
+const LOOKS = [['#9a9fa8', '#e9b93a', '#f2cf1d', false], ['#2f5fb8', '#5d86d2', '#a5473c', true], ['#7f8da3', '#d5dbe6', '#f2cf1d', false], ['#33487a', '#6d84b5', '#e8e9ea', true]];
 const PINK = '#c21f7d', PANEL = '#eceef1', STEEL = '#c3c8cf';
 
 export function buildTrainCar(store, ROOM) {
@@ -229,7 +231,27 @@ export function buildTrainCar(store, ROOM) {
     t.colorSpace = THREE.SRGBColorSpace;
     return { c, g: c.getContext('2d'), t };
   };
-  const led = canvasTex(768, 64), lcd = canvasTex(640, 200);
+  const led = canvasTex(768, 64), lcd = canvasTex(640, 200), bezel = canvasTex(4, 4), screens = [];
+  bezel.g.fillStyle = '#22262c'; bezel.g.fillRect(0, 0, 4, 4);
+  // The boards hanging over the aisle, read from both ways: a small picture
+  // and an LED panel. Coming into a station it says which side to get off.
+  const hung = new THREE.Group();
+  const boards = [-1, 1].map((look) => ({ look, ...canvasTex(640, 176) })); // look: which way along x its reader faces
+  for (const x of [-5.9, 0, 5.9]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.4, 1.4), mat('#17191d'));
+    b.position.set(x, 2.68, 0);
+    hung.add(b);
+    for (const q of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.05), steel); r.position.set(x, 2.94, q); hung.add(r); }
+    for (const { look, t } of boards) {
+      const m = signMesh(t, 1.32, 0.363);
+      m.position.set(x - look * 0.085, 2.68, 0);
+      m.rotation.y = -look * Math.PI / 2;
+      hung.add(m);
+    }
+  }
+  mergeStatic(hung);
+  hung.visible = false;
+  scene.add(hung);
   for (const s of [-1, 1]) {
     const m = signMesh(led.t, 2.4, 0.2);
     m.position.set(s * (w / 2 - 0.05), 2.45, 0);
@@ -237,10 +259,10 @@ export function buildTrainCar(store, ROOM) {
     scene.add(m);
     for (const x of DOOR_X) {
       if (x === s * DOOR_X[3]) continue;
-      panel(1.24, 0.42, x, 2.67, s, '#22262c', 0.03);
-      sign(lcd.t, 1.18, 0.37, x, 2.67, s, 0.04);
+      screens.push(sign(bezel.t, 1.24, 0.42, x, 2.67, s, 0.03), sign(lcd.t, 1.18, 0.37, x, 2.67, s, 0.04));
     }
   }
+  let arriving = false, dir = 1; // dir: which way along x the train runs (the platform is on its left)
   let ledText = '', line = store.line || '#00a84d';
   const draw = () => {
     let g = led.g;
@@ -258,6 +280,23 @@ export function buildTrainCar(store, ROOM) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(ledText, 320, 92, 600);
     lcd.t.needsUpdate = true;
+    if (!hung.visible) return;
+    for (const { look, g: b, t } of boards) {
+      b.fillStyle = '#08090b'; b.fillRect(0, 0, 640, 176);
+      b.fillStyle = ADS[0][0]; b.fillRect(10, 14, 176, 148);
+      b.textAlign = 'center'; b.textBaseline = 'middle';
+      b.fillStyle = '#ffffff'; b.font = '900 34px system-ui, sans-serif'; b.fillText('모두서울', 98, 78, 160);
+      b.font = '700 18px system-ui, sans-serif'; b.fillText('MODU SEOUL', 98, 114, 160);
+      if (arriving) {
+        const left = look === dir, a = left ? '◀ ' : '', z = left ? '' : ' ▶';
+        b.fillStyle = '#5dff5a'; b.font = '800 58px system-ui, sans-serif'; b.fillText(`${a}내리실 문${z}`, 414, 58, 420);
+        b.fillStyle = '#ff7a2e'; b.font = '800 44px system-ui, sans-serif'; b.fillText(`${a}EXIT${z}`, 414, 126, 420);
+      } else { b.fillStyle = '#5dff5a'; b.font = '800 48px system-ui, sans-serif'; b.fillText(ledText, 414, 90, 420); }
+      b.fillStyle = 'rgba(8,9,11,0.55)'; // the gaps between the LEDs
+      for (let q = 196; q < 640; q += 5) b.fillRect(q, 0, 1.4, 176);
+      for (let q = 0; q < 176; q += 5) b.fillRect(196, q, 444, 1.4);
+      t.needsUpdate = true;
+    }
   };
   draw();
 
@@ -265,18 +304,26 @@ export function buildTrainCar(store, ROOM) {
   function animate(dt) {
     if (!moving) return;
     for (const l of lights) {
-      l.position.x -= dt * 22;
-      if (l.position.x < -w / 2) l.position.x += w;
+      l.position.x -= dir * dt * 22;
+      if (Math.abs(l.position.x) > w / 2) l.position.x = -Math.sign(l.position.x) * w / 2;
     }
   }
-  mergeStatic(scene, lights);
+  mergeStatic(scene, [...lights, hung]);
   return {
     scene, products: [], colliders, seats, clerk: null, turntable: null, stations: { patrons }, room: ROOM,
     exit: { x: 1e4, z: 1e4 }, animate,
     train: {
-      setLed: (txt) => { ledText = txt; draw(); },
-      // Which of the LOOKS this train's ordinary seats and handles have.
-      setSeats: (n) => { const [base, dots, handles] = LOOKS[n % LOOKS.length]; cloth.grey.draw(base, dots); handleM.color.set(handles); },
+      setLed: (txt, soon = false) => { ledText = txt; arriving = soon; draw(); },
+      setDir: (v) => { dir = v; },
+      // Which of the LOOKS this train has.
+      setSeats: (n) => {
+        const [base, dots, handles, boardsUp] = LOOKS[n % LOOKS.length];
+        cloth.grey.draw(base, dots);
+        handleM.color.set(handles);
+        hung.visible = boardsUp;
+        for (const o of screens) o.visible = !boardsUp;
+        draw();
+      },
       setMoving: (m) => { moving = m; },
       // The line of the station you boarded at (the same car is reused for every ride).
       setLine: (c) => { if (c && c !== line) { line = c; map.draw(c); draw(); } },
