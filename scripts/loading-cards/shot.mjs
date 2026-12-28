@@ -8,48 +8,86 @@ import { useFakeRealtime } from '../../tests/e2e/fake-realtime.mjs';
 const [, , out, ...only] = process.argv;
 // enter: the room; step: metres in from its door, or stand: [x, z]; view: where the camera is
 // seen from the character (0: the way in, so it looks deep into the room); turn: how far they turn off the camera.
-const LOOK = { outfit: 'raccoon-white' };
+const PET = 'pet-shiba';
+// wear: an item's look (core/inventory.js) or a hanbok's; sit: on the nearest seat with that key ('' any); pose, held, pet.
 export const SHOTS = {
   'seoul-botanic-garden': { enter: 'seoul-botanic-garden', step: 5, view: 3.5, turn: 0.35, pitch: 0.12, dist: 2.2 },
   'seoul-botanic-greenhouse': { enter: 'seoul-botanic-greenhouse', step: 9, view: 3.4, turn: 0.35, pitch: 0.1, dist: 2.9 },
   'gocheok-sky-dome': { enter: 'gocheok-sky-dome', stand: [0, 24], face: 0, view: 0, turn: 0.4, pitch: 0.05, dist: 2.8, held: 'lightstick' },
   'cgp-zoo': { enter: 'cgp-zoo', pen: [4, -11], view: 3.5, turn: 0.35, pitch: 0.16, dist: 2.5 },
+  'seoul-another-dome': { enter: 'seoul-another-dome', step: 4, view: 3.4, turn: 0.35, pitch: 0.1, dist: 2.8 },
+  'another-land': { enter: 'another-land', step: 6, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-nordic-red' },
+  'national-museum': { enter: 'national-museum', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shacket-camel' },
+  'war-memorial': { enter: 'war-memorial', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, still: true, wear: 'outfit-liner-olive' },
+  'konext-aquarium': { enter: 'konext-aquarium', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shell-teal' },
+  'arts-opera-theater': { enter: 'arts-opera-theater', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-nordic-red' },
+  'arts-concert-hall': { enter: 'arts-concert-hall', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shacket-camel' },
+  'mokdong-ice-rink': { enter: 'mokdong-ice-rink', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-raccoon-white' },
+  'ddp-hall': { enter: 'ddp-hall', step: 4, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.8, wear: 'outfit-shell-teal' },
   'how-bike': { spot: 'ttukseom-hangang', ride: true, view: 0.7, turn: 0.7, pitch: 0.1, dist: 3 },
   'how-fishing': { spot: 'ttukseom-hangang', fish: true, view: -0.9, turn: -0.9, pitch: 0.12, dist: 2.6 },
+  'how-map': { door: 'monoroom', out: 3, view: 0.5, turn: 0.4, pitch: 0.08, dist: 2.8, wear: 'outfit-shell-teal' },
+  'how-book': { enter: 'chaekmaru-library', sit: '', pose: 'read', view: 0.5, pitch: 0.2, dist: 2.2, wear: 'outfit-shacket-camel' },
+  'how-hanbok': { door: 'gahoe-hanbok', out: 3, view: 0.4, turn: 0.3, pitch: 0.08, dist: 2.6, hanbok: 0 },
+  'how-karaoke': { enter: 'star-noraebang', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.4, wear: 'outfit-nordic-red' },
+  'how-escape': { enter: 'myeongdong-study-escape', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.14, dist: 2.4, wear: 'outfit-liner-olive' },
+  'how-bowling': { enter: 'strike-lane-bowling', step: 3, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.6, wear: 'outfit-shell-teal' },
+  'how-claw': { enter: 'lucky-claw', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.4, wear: 'outfit-raccoon-white' },
+  'how-boardgame': { enter: 'dice-and-tea', step: 1.5, view: 3.4, turn: 0.35, pitch: 0.14, dist: 2.4, wear: 'outfit-shacket-camel' },
+  'how-shopping': { enter: 'monoroom', step: 1.2, view: 3.4, turn: 0.35, pitch: 0.12, dist: 2.3, wear: 'outfit-raccoon-white' },
+  'how-pet': { door: 'monoroom', out: 4, view: 0.4, turn: 0.3, pitch: 0.14, dist: 2.6, pet: true },
+  'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', view: 0.6, pitch: 0.25, dist: 2.4, wear: 'outfit-nordic-red' },
 };
+const { ITEMS } = await import('../../src/core/inventory.js');
+const HANBOKS = Object.values((await import('../../src/data/hanbok.js')).HANBOK);
+const list = Object.entries(SHOTS).filter(([n]) => !only.length || only.includes(n));
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-await Promise.all(Object.entries(SHOTS).filter(([n]) => !only.length || only.includes(n)).map(async ([name, s]) => {
+// Four players at a time, each taking the next picture on the list.
+await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
   const ctx = await b.newContext({ viewport: { width: 1000, height: 750 } });
-  await useFakeRealtime(ctx, name);
+  await useFakeRealtime(ctx, 'cards' + n);
   await ctx.addInitScript(() => { // midday
-    const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + 115 * 60000 - now, RD = Date;
+    const CYC = 240 * 60000, O = 7 * 3600000, now = Date.now(), off = Math.floor((now - O) / CYC) * CYC + O + 100 * 60000 - now, RD = Date;
     window.Date = class extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } };
   });
   const p = await ctx.newPage();
-  p.on('pageerror', (e) => console.log('ERR', name, e.message));
+  p.on('pageerror', (e) => console.log('ERR', e.message));
   await p.goto(`http://localhost:4173/?debug&weather=clear&room=e2e${Math.random().toString(36).slice(2, 8)}`);
   await p.click('#next-btn'); await p.fill('#nickname', 'Alice'); await p.click('#start-btn', { timeout: 90000 });
   await p.waitForSelector('#hud:not([hidden])', { timeout: 90000 });
   if (await p.isVisible('#welcome-panel')) await p.click('#welcome-close');
-  await p.evaluate((l) => __mk.setLook(l), LOOK);
-  if (s.enter) { await p.evaluate((id) => __mk.enter(id), s.enter); await p.waitForFunction((id) => __mk.room().id === id, s.enter, { timeout: 60000 }); }
-  if (s.spot) { await p.evaluate((id) => __mk.enter(id), s.spot); await p.waitForTimeout(6000); }
-  if (s.fish) await p.evaluate(() => { const [x, z] = __mk.spots()[0]; __mk.goto(x, z); }).catch((e) => console.log(e.message));
-  await p.waitForTimeout(3000);
-  if (s.fish) { console.log('action', await p.evaluate(() => __mk.action())); await p.evaluate(() => __mk.act()); }
-  if (s.ride) await p.evaluate(() => __mk.ride(true));
-  await p.evaluate((q) => {
-    let [x, z, ry] = __mk.me();
-    if (q.pen) { const pen = __mk.pens?.find((o) => o.pet) || { x: 92, z: 20 }; x = pen.x + q.pen[0]; z = pen.z + q.pen[1]; ry = 0; } else if (q.stand) { [x, z] = q.stand; ry = q.face; } else if (q.step) { x += Math.sin(ry) * q.step; z += Math.cos(ry) * q.step; }
-    const yaw = ry + q.view, me = __mk.sky().me;
-    if (!q.fish) __mk.goto(x, z, yaw - q.turn);
-    __mk.cam({ yaw, pitch: q.pitch, dist: q.dist });
-    if (q.held) me.setHeld(q.held);
-    if (!q.ride && !q.fish) setInterval(() => me.wave(), 1500);
-  }, s);
   await p.addStyleTag({ content: '#hud,#labels,#fade,body > *:not(#scene):not(#app){visibility:hidden!important} #scene{visibility:visible!important}' });
-  await p.waitForTimeout(6000);
-  await p.screenshot({ path: `${out}/${name}.png` });
+  const own = await p.evaluate(() => __mk.look());
+  while (list.length) {
+    const [name, s] = list.shift();
+    try {
+      await p.evaluate(() => { clearInterval(window.waving); __mk.forcePose(null); __mk.sky().me.setHeld(null); if (__mk.riding()) __mk.ride(false); if (__mk.room().mode === 'store') __mk.leave(); });
+      const wear = s.hanbok != null ? HANBOKS[s.hanbok].wear : ITEMS[s.wear]?.wear;
+      await p.evaluate(([l, w]) => __mk.setLook({ ...l, ...w }), [own, wear || {}]);
+      if (s.enter) { await p.evaluate((id) => { __mk.enter(id); }, s.enter); await p.waitForFunction((id) => __mk.room().id === id, s.enter, { timeout: 60000 }); }
+      if (s.spot) { await p.evaluate((id) => __mk.enter(id), s.spot); await p.waitForTimeout(6000); }
+      if (s.door) { await p.evaluate(([id, d]) => { const [x, z, ry] = __mk.doorOf(id); __mk.goto(x + Math.sin(ry) * d, z + Math.cos(ry) * d, ry); }, [s.door, s.out]); await p.waitForTimeout(6000); }
+      if (s.fish) await p.evaluate(() => { const [x, z] = __mk.spots()[0]; __mk.goto(x, z); });
+      await p.waitForTimeout(2500);
+      if (s.fish) await p.evaluate(() => __mk.act());
+      if (s.ride) await p.evaluate(() => __mk.ride(true));
+      if (s.pet) await p.evaluate((id) => __mk.givePet(id), PET);
+      await p.evaluate((q) => {
+        let [x, z, ry] = __mk.me();
+        if (q.pen) { x = 92 + q.pen[0]; z = 20 + q.pen[1]; ry = 0; } else if (q.stand) { [x, z] = q.stand; ry = q.face; } else if (q.step) { x += Math.sin(ry) * q.step; z += Math.cos(ry) * q.step; }
+        const me = __mk.sky().me;
+        if (q.sit != null) { __mk.sitNear(x, z, q.sit); ry = __mk.me()[2]; }
+        const yaw = ry + q.view;
+        if (!q.fish && q.sit == null) __mk.goto(x, z, yaw - q.turn);
+        __mk.cam({ yaw, pitch: q.pitch, dist: q.dist });
+        if (q.held) me.setHeld(q.held);
+        if (q.pose) __mk.forcePose(q.pose);
+        if (!q.ride && !q.fish && !q.still && q.sit == null) window.waving = setInterval(() => me.wave(), 1500);
+      }, s);
+      await p.waitForTimeout(4000);
+      await p.screenshot({ path: `${out}/${name}.png` });
+    } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); }
+  }
   await ctx.close();
 }));
 await b.close();
