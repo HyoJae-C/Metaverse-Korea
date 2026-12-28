@@ -19,7 +19,8 @@ const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, 
 const star = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); };
 
 // count: the ten-second machine instead (ui/count-ui.js): a trapdoor and a clock, no claw.
-export function buildMachine(scene, low, { count = false } = {}) {
+// count: the ten-second machine. bed: 'bars' | 'stack' | 'push' | 'cut', whose insides are ui/claw-beds.js's; arm: it has a claw.
+export function buildMachine(scene, low, { count = false, bed = null, arm = !count, name = count ? '10초 뽑기' : '인형뽑기' } = {}) {
   const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, ...more });
   const add = (geo, m, shadow = false) => { const o = new THREE.Mesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, m); o.receiveShadow = true; o.castShadow = shadow; scene.add(o); return o; };
   const pink = std('#ff1f7a', { roughness: 0.22 }), yellow = std('#ffc800', { roughness: 0.25 }), chrome = std('#f4f7ff', { metalness: 1, roughness: 0.16 });
@@ -33,13 +34,13 @@ export function buildMachine(scene, low, { count = false } = {}) {
   });
   const floorMat = new THREE.MeshStandardMaterial({ map: rays, roughness: 0.6 });
   const doors = [];
-  if (count) {
+  if (bed) { /* (ui/claw-beds.js lays its own) */ } else if (count) {
     const T = TRAP / 2;
     add([-1, 1].flatMap((s) => [boxAt(W, 0.1, D / 2 - T, 0, -0.05, s * (D / 2 + T) / 2), boxAt(W / 2 - T, 0.1, TRAP, s * (W / 2 + T) / 2, -0.05, 0)]), floorMat);
     for (const s of [-1, 1]) { const o = add(boxAt(T, 0.12, TRAP, -s * T / 2, 0, 0), s < 0 ? yellow : std('#ff2020')); o.position.set(s * T, -0.06, 0); doors.push(o); }
     add(new THREE.PlaneGeometry(TRAP, TRAP).rotateX(-Math.PI / 2).translate(0, -0.085, 0), glow('#16003a')); // (the dark below)
   } else add([boxAt(W / 2 - CHUTE.x, 0.1, D, (CHUTE.x + W / 2) / 2, -0.05, 0), boxAt(CHUTE.x + W / 2, 0.1, CHUTE.z + D / 2, (CHUTE.x - W / 2) / 2, -0.05, (CHUTE.z - D / 2) / 2)], floorMat);
-  if (!count) { // the slopes along the glass
+  if (!count && !bed) { // the slopes along the glass
     const slope = (len, turn, x, z) => new THREE.PlaneGeometry(len, SLOPE * Math.SQRT2).rotateX(-Math.PI / 4).rotateY(turn).translate(x, SLOPE / 2, z);
     const e = SLOPE / 2;
     add([slope(W, 0, 0, -D / 2 + e), slope(D, -Math.PI / 2, W / 2 - e, 0), slope(CHUTE.z + D / 2, Math.PI / 2, -W / 2 + e, (CHUTE.z - D / 2) / 2), slope(W / 2 - CHUTE.x, Math.PI, (CHUTE.x + W / 2) / 2, D / 2 - e)], std('#8a2bff', { roughness: 0.3 }));
@@ -60,7 +61,7 @@ export function buildMachine(scene, low, { count = false } = {}) {
   // The chute: clear walls with a bright rim, a dark hole and a glowing arrow.
   const clear = new THREE.MeshStandardMaterial({ color: '#c9f4ff', transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false });
   const cw = CHUTE.x + W / 2, cd = D / 2 - CHUTE.z, cx = CHUTE.x - cw / 2, cz = CHUTE.z + cd / 2;
-  if (!count) {
+  if (!count && !bed) {
   const pane = add([boxAt(0.07, CHUTE.h, cd, CHUTE.x, CHUTE.h / 2, cz), boxAt(cw, CHUTE.h, 0.07, cx, CHUTE.h / 2, CHUTE.z)], clear);
   pane.receiveShadow = false; pane.renderOrder = 2;
   add([boxAt(0.13, 0.12, cd, CHUTE.x, CHUTE.h, cz), boxAt(cw + 0.06, 0.12, 0.13, cx + 0.03, CHUTE.h, CHUTE.z)], glow('#ffe100', 1.1));
@@ -69,13 +70,16 @@ export function buildMachine(scene, low, { count = false } = {}) {
 
   // The cabinet: base, corner posts, roof and sign.
   const bw = W + 0.9, bd = D + 0.9;
-  add([boxAt(bw - cw - 0.45, 3.1, bd, cw / 2 + 0.225, -1.65, 0), boxAt(cw + 0.45, 3.1, bd - cd - 0.45, -bw / 2 + (cw + 0.45) / 2, -1.65, -(cd + 0.45) / 2), boxAt(bw, 2.4, bd, 0, -4.4, 0),
+  if (bed) { // hollow: a prize box all the way across, open to look into
+    add([-1, 1].map((s) => boxAt(0.45, 3.1, bd, s * (W / 2 + 0.225), -1.65, 0)).concat(boxAt(W, 3.1, 0.45, 0, -1.65, -D / 2 - 0.225), boxAt(bw, 2.4, bd, 0, -4.4, 0), boxAt(W, 0.6, 0.4, 0, -0.4, bd / 2 - 0.2)), pink);
+    add([-1, 1].map((s) => boxAt(0.06, 3, D, s * (W / 2 - 0.03), -1.55, 0)).concat(boxAt(W, 3, 0.06, 0, -1.55, -D / 2 + 0.03), boxAt(W, 0.06, D, 0, -3, 0)), std('#3b1170', { roughness: 0.8 }));
+  } else add([boxAt(bw - cw - 0.45, 3.1, bd, cw / 2 + 0.225, -1.65, 0), boxAt(cw + 0.45, 3.1, bd - cd - 0.45, -bw / 2 + (cw + 0.45) / 2, -1.65, -(cd + 0.45) / 2), boxAt(bw, 2.4, bd, 0, -4.4, 0),
     boxAt(cw + 0.45, 0.75, 0.4, -bw / 2 + (cw + 0.45) / 2, -0.475, bd / 2 - 0.2), boxAt(0.4, 3.1, cd + 0.45, -bw / 2 + 0.2, -1.65, bd / 2 - (cd + 0.45) / 2)], pink);
   add([-1, 1].flatMap((x) => [-1, 1].map((z) => boxAt(0.4, H + 0.7, 0.4, x * (W / 2 + 0.24), H / 2, z * (D / 2 + 0.24)))), yellow, true);
   add(boxAt(bw + 0.2, 0.5, bd + 0.2, 0, H + 0.6, 0), pink);
   add(boxAt(bw + 0.24, 0.16, bd + 0.24, 0, H + 0.3, 0), yellow);
   add([boxAt(bw + 0.1, 0.12, 0.1, 0, 0, bd / 2), boxAt(0.1, 0.12, bd, bw / 2, 0, 0), boxAt(0.1, 0.12, bd, -bw / 2, 0, 0)], yellow);
-  const name = count ? '10초 뽑기' : '인형뽑기';
+
   const sign = paint(1024, 300, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, '#6a11ff'); g.addColorStop(0.5, '#ff1493'); g.addColorStop(1, '#ff7a00');
@@ -103,14 +107,21 @@ export function buildMachine(scene, low, { count = false } = {}) {
   add([boxAt(W - 2.6, 0.35, 1.1, 1.1, -0.75, bd / 2 + 0.5)], std('#6a11ff', { roughness: 0.3 }));
   const bx = count ? 1.1 : 2.2, bk = count ? 1.7 : 1; // (its only control, so a big one)
   const stick = new THREE.Group();
-  stick.visible = !count;
+  stick.visible = arm || bed === 'push';
   stick.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 10).translate(0, 0.37, 0), chrome), new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14).translate(0, 0.82, 0), std('#ffe100', { roughness: 0.15 })));
   stick.position.set(0.1, -0.6, bd / 2 + 0.55);
   scene.add(stick);
   add(new THREE.CylinderGeometry(0.42 * bk, 0.46 * bk, 0.14, 28).translate(bx, -0.52, bd / 2 + 0.55), chrome);
   const button = add(new THREE.CylinderGeometry(0.33 * bk, 0.33 * bk, 0.22, 28).translate(bx, -0.38, bd / 2 + 0.55), std('#ff2020', { emissive: '#ff0000', emissiveIntensity: 0.5, roughness: 0.2 }));
+  if (bed) {
+    const door = add(boxAt(W, 2.2, 0.06, 0, -1.85, bd / 2), clear);
+    door.receiveShadow = false; door.renderOrder = 4;
+    add([boxAt(W, 0.12, 0.16, 0, -0.72, bd / 2), boxAt(W, 0.12, 0.16, 0, -3, bd / 2)], glow('#19e6ff', 1.1));
+  } else {
   add([boxAt(cw - 0.1, 1.7, 0.08, cx, -1.85, bd / 2)], std('#2a0a52', { transparent: true, opacity: 0.55, roughness: 0.1 }));
   add([boxAt(cw + 0.1, 0.12, 0.16, cx, -0.95, bd / 2), boxAt(cw + 0.1, 0.12, 0.16, cx, -2.75, bd / 2), boxAt(0.12, 1.9, 0.16, cx - cw / 2, -1.85, bd / 2), boxAt(0.12, 1.9, 0.16, cx + cw / 2, -1.85, bd / 2)], glow('#19e6ff', 1.1));
+
+  }
 
   // Glass: hardly there, with slanting streaks of light.
   const shine = paint(256, 256, (c) => { c.fillStyle = '#fff'; for (const [x, w, a] of [[30, 34, 0.8], [80, 12, 0.6], [190, 22, 0.5]]) { c.globalAlpha = a; c.beginPath(); c.moveTo(x + 60, 0); c.lineTo(x + 60 + w, 0); c.lineTo(x + w - 60, 256); c.lineTo(x - 60, 256); c.fill(); } });
@@ -179,7 +190,7 @@ export function buildMachine(scene, low, { count = false } = {}) {
     claw.add(root);
     return f;
   });
-  if (count) for (const o of [beam, cart]) o.visible = false;
+  if (!arm) for (const o of [beam, cart]) o.visible = false;
   else scene.add(cable, coil, claw);
 
   const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), lean = new THREE.Matrix4(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), col = new THREE.Color();

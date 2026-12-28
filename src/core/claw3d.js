@@ -37,8 +37,9 @@ export const GRIP = { shut: 75, lift: 32, carry: 3, w: 0.5 };
 export class ClawSim {
   // kinds: { id: { balls: [[x, y, z, r]…], mass, stuffing: how heavy each ball is filled (1 = cotton) } }
   // chute: false = a plain floor; `trap` true opens the floor (core/count-game.js).
-  constructor({ kinds, rand = Math.random, grip = GRIP, chute = true }) {
-    this.chute = chute; this.trap = false;
+  // home: where the claw rests and lets go; low: how far down its hub goes.
+  constructor({ kinds, rand = Math.random, grip = GRIP, chute = true, home = HOME, low = LOW }) {
+    this.chute = chute; this.trap = false; this.home = home; this.low = low;
     this.kinds = kinds; this.rand = rand; this.grip = grip;
     this.bodies = [];
     this.nextId = 1;
@@ -47,9 +48,9 @@ export class ClawSim {
     this.phase = 'idle'; // idle aim down shut up carry open
     this.phaseT = 0;
     this.claw = {
-      cx: HOME.x, cz: HOME.z, vx: 0, vz: 0, // the carriage on its rails
+      cx: home.x, cz: home.z, vx: 0, vz: 0, // the carriage on its rails
       sx: 0, sz: 0, ux: 0, uz: 0, // how far the claw hangs off it, swinging
-      x: HOME.x, y: TOP, z: HOME.z, px: HOME.x, py: TOP, pz: HOME.z,
+      x: home.x, y: TOP, z: home.z, px: home.x, py: TOP, pz: home.z,
       th: [OPEN, OPEN, OPEN], pth: [OPEN, OPEN, OPEN], om: [0, 0, 0],
       press: 0,
       R: [1, 0, 0, 0, 1, 0, 0, 0, 1], pR: [1, 0, 0, 0, 1, 0, 0, 0, 1], // how it leans, hanging off the carriage (columns)
@@ -152,7 +153,7 @@ export class ClawSim {
       }
       case 'down':
         c.y -= 3.1 * h * (c.press > 0.5 ? 0.45 : 1);
-        if (c.y <= LOW || c.press > 1) { c.y = Math.max(c.y, LOW); this.shut(); }
+        if (c.y <= this.low || c.press > 1) { c.y = Math.max(c.y, this.low); this.shut(); }
         break;
       case 'shut':
         open = false; motor = g.shut;
@@ -165,13 +166,13 @@ export class ClawSim {
         break;
       case 'carry':
         open = false; motor = g.carry;
-        if (go(HOME.x, HOME.z, 2.3) < 0.04 && this.phaseT > 0.5 && Math.hypot(c.sx, c.sz) < 0.12) this.to('open');
+        if (go(this.home.x, this.home.z, 2.3) < 0.04 && this.phaseT > 0.5 && Math.hypot(c.sx, c.sz) < 0.12) this.to('open');
         break;
       case 'open':
         // (one still on its way down the chute is waited for: it is won)
         if (this.phaseT > 1.7 && !(this.chute && this.phaseT < 5 && this.bodies.some((b) => this._over(b)))) { this.to('idle'); this.events.push({ type: 'done', caught: this.caught, lifted: this.bodies.some((b) => b.lifted) }); }
         break;
-      default: go(HOME.x, HOME.z, 2);
+      default: go(this.home.x, this.home.z, 2);
     }
     // the carriage: quick to start and stop, and the claw swings under it
     const ax = clamp((tx - c.vx) / h, 11), az = clamp((tz - c.vz) / h, 11);

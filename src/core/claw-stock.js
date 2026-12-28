@@ -10,11 +10,15 @@ export function createStock({ key, full, storage = null, every = RESTOCK_MS, now
   let mem = {};
   const all = () => { if (!storage) return mem; try { return JSON.parse(storage.getItem(KEY) || '{}') || {}; } catch { return mem; } };
   const slot = () => Math.floor(now() / every);
-  const save = (kinds) => { mem = { ...all(), [key]: { h: slot(), kinds } }; try { storage?.setItem(KEY, JSON.stringify(mem)); } catch { /* storage blocked: this visit only */ } return kinds; };
-  const list = () => { const s = all()[key]; return s?.h === slot() && Array.isArray(s.kinds) ? s.kinds : save(full()); };
+  const save = (kinds, at) => { mem = { ...all(), [key]: { h: slot(), kinds, ...(at && { at }) } }; try { storage?.setItem(KEY, JSON.stringify(mem)); } catch { /* storage blocked: this visit only */ } return kinds; };
+  const fresh = () => { const s = all()[key]; return s?.h === slot() && Array.isArray(s.kinds) ? s : null; };
+  const list = () => fresh()?.kinds ?? save(full());
   return {
     slot, list,
-    take(kind) { const l = [...list()], i = l.indexOf(kind); if (i >= 0) { l.splice(i, 1); save(l); } },
+    take(kind) { const l = [...list()], i = l.indexOf(kind); if (i >= 0) { l.splice(i, 1); save(l, fresh()?.at); } },
+    // how they lie (any JSON), for a machine whose rounds build on each other
+    note(at) { save(list(), at); },
+    noted: () => fresh()?.at,
     wait: () => every - (now() % every), // ms until it is filled again
   };
 }

@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PIT } from '../src/core/claw3d.js';
+import { LedgeSim, LEDGE } from '../src/core/ledge-sim.js';
+import { StackSim, STACK_FULL } from '../src/core/stack-sim.js';
+import { PushSim, BALLS } from '../src/core/push-sim.js';
+import { BarsSim, midKinds } from '../src/core/bars-sim.js';
+import { CutSim, RIBBON, width } from '../src/core/cut-sim.js';
+import { createStock } from '../src/core/claw-stock.js';
+import { CLAW_KINDS } from '../src/core/claw-kinds.js';
+
+const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+const run = (sim, sec) => { const out = []; for (let i = 0; i < sec * 60; i++) { sim.step(1 / 60); out.push(...sim.events.splice(0)); } return out; };
+const make = (seed = 3) => { const s = new LedgeSim({ kinds: CLAW_KINDS, rand: seeded(seed) }); s.trap = true; return s; };
+const BACK = Object.keys(CLAW_KINDS).filter((k) => !CLAW_KINDS[k].rare);
+
+test('plushies dropped on the shelf stay on it', () => {
+  const sim = make();
+  for (let i = 0; i < 12; i++) sim.add(BACK[i % BACK.length], (i % 4) * 1.5 - 2.2, 1 + i * 0.4, -2 + (i % 3) * 1.1);
+  assert.equal(run(sim, 5).filter((e) => e.type === 'win').length, 0);
+  for (const b of sim.bodies) {
+    assert.ok(b.p.every(Number.isFinite));
+    assert.ok(b.c[1] > 0 && b.c[2] < LEDGE.z && Math.abs(b.c[0]) < PIT.w / 2, `${b.kind} ${b.c}`);
+  }
+});
+
+test('one leaning on the lip stays; one pushed over it is won, once', () => {
+  const sim = make();
+  sim.add('plush-bear', 0, 0.1, LEDGE.z - 1, [0, 0, 0, 1]);
+  run(sim, 2);
+  assert.equal(sim.bodies.length, 1);
+  sim.gate = false;
+  sim.add('plush-bear', 0, 1.5, LEDGE.z + 0.8, [0, 0, 0, 1]);
+  assert.equal(run(sim, 4).filter((e) => e.type === 'win').length, 1);
+  assert.equal(sim.bodies.length, 1);
+});
+
+test('the gate holds the heap until the first round', () => {
+  const sim = new StackSim({ kinds: CLAW_KINDS, rand: seeded(8) });
+  sim.heap(Array.from({ length: STACK_FULL }, (_, i) => BACK[i % BACK.length]));
+  assert.equal(run(sim, 5).filter((e) => e.type === 'win').length, 0);
+  assert.equal(sim.bodies.length, STACK_FULL);
+});
+
+test('the pusher: a round is three balls, and balls that fall are nobody\'s prize', () => {
+  const sim = new PushSim({ kinds: CLAW_KINDS, rand: seeded(4) });
+  assert.ok(sim.start());
+  let dropped = 0;
+  const seen = [];
+  for (let i = 0; i < 1500 && sim.phase !== 'idle'; i++) { if (sim.press()) dropped++; sim.step(1 / 60); seen.push(...sim.events.splice(0)); }
+  assert.equal(dropped, BALLS);
+  assert.ok(seen.some((e) => e.type === 'done'));
+  assert.ok(!seen.some((e) => e.type === 'win'));
+});
+
+test('bars: laid across they stay up; one turned along them falls through', () => {
+  for (const kind of BACK) {
+    const sim = new BarsSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(6) });
+    sim.lay(kind);
+    run(sim, 3);
+    assert.equal(sim.bodies.length, 1, kind);
+  }
+  const sim = new BarsSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(6), bars: { z: [-1.6, 1.6] } });
+  sim.add('plush-bear', 0, 3, 0, [0, 0, 0, 1]);
+  assert.equal(run(sim, 4).filter((e) => e.type === 'win').length, 1);
+});
+
+test('scissors: a miss cuts nothing, a near miss leaves a strip, the middle drops it', () => {
+  const sim = new CutSim({ kinds: midKinds(CLAW_KINDS), rand: seeded(2) }), r = sim.hang('plush-bear', 0);
+  const cutAt = (x) => { sim.start(); sim.x = x; sim.to('shut'); return run(sim, 5); };
+  cutAt(1);
+  assert.equal(width(r), RIBBON.w);
+  cutAt(0.12);
+  assert.ok(width(r) > 0 && width(r) < RIBBON.w && r.body);
+  assert.equal(cutAt(-0.05).filter((e) => e.type === 'win').length, 1);
+});
+
+test('a machine remembers how things lie, but only until the hour strikes', () => {
+  let t = 0;
+  const s = createStock({ key: 'a', full: () => ['x', 'y'], every: 1000, now: () => t });
+  s.note([1, 2]);
+  s.take('x');
+  assert.deepEqual([s.list(), s.noted()], [['y'], [1, 2]]);
+  t = 1000;
+  assert.deepEqual([s.list(), s.noted()], [['x', 'y'], undefined]);
+});

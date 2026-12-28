@@ -46,6 +46,8 @@
 .cw-grid .no { background: #3b1170; }
 .cw-grid .no img { filter: brightness(0); opacity: .55; }
 .cw-grid em { position: absolute; top: 6px; right: 8px; font-style: normal; color: #ffe100; }
+/* one button is all it takes (the scissors) */
+.cw-one .cw-bar { justify-content: center; }
 @media (min-width: 700px) { .cw-count .cw-say { bottom: 40px; } }
 @media (max-width: 480px) { .cw .cw-chip { padding: 0 12px; font-size: 15px; } .cw-grid { gap: 6px; font-size: 13px; } .cw-pad, .cw .cw-big { width: 122px; height: 122px; } .cw .cw-side { position: absolute; right: 0; bottom: 140px; } .cw-say { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); } .cw .cw-big { font-size: 22px; } .cw .cw-big.pay { font-size: 19px; } }
 @media (max-height: 480px) { .cw-say { bottom: 24px; } .cw-time { top: 12px; } .cw-pad, .cw .cw-big { width: 112px; height: 112px; } .cw .cw-side { order: 3; position: absolute; right: 0; bottom: 126px; } .cw-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; } .cw-card.win { padding-top: 14px; } .cw-card.win b { font-size: 44px; } }

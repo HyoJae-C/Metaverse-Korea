@@ -262,6 +262,7 @@ export class Claw3dUI {
     if (this.wide !== w || this.tall !== h) { this.wide = w; this.tall = h; this.gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const seen = new Set();
     for (const b of s.bodies) {
+      if (b.kind === 'ball') continue; // (ui/claw-beds.js draws those)
       let m = this.meshes.get(b.id);
       if (!m) { m = this.toys.mesh(b.kind); this.meshes.set(b.id, m); this.scene.add(m); }
       this.toys.pose(m, b, this._size()); seen.add(b.id);
@@ -271,10 +272,10 @@ export class Claw3dUI {
     // the camera: the whole box while aiming, close on the claw while it works
     const busy = this._busy(), k = 1 - Math.exp(-dt * 5), k2 = 1 - Math.exp(-dt * 2.6);
     this.yaw += (this.wantYaw - this.yaw) * k; this.pitch += (this.wantPitch - this.pitch) * k;
-    this.zoom += ((busy ? 0.72 : 1) - this.zoom) * k2;
+    this.zoom += ((busy ? 0.72 : this._near()?.zoom ?? 1) - this.zoom) * k2;
     const tall = cam.aspect < 0.85;
     this.look.x += ((busy ? c.x * 0.55 : 0) - this.look.x) * k2;
-    this.look.y += ((busy ? Math.max(1.6, c.y - 1.7) : tall ? 2.5 : 3.55) - this.look.y) * k2;
+    this.look.y += ((busy ? Math.max(1.6, c.y - 1.7) : this._near()?.y ?? (tall ? 2.5 : 3.55)) - this.look.y) * k2;
     this.look.z += ((busy ? c.z * 0.55 : 0) - this.look.z) * k2;
     const half = Math.tan((cam.fov * Math.PI) / 360), far = Math.max((PIT.w / 2 + 0.75) / (half * cam.aspect), 5.35 / half) * this.zoom + PIT.d / 2;
     cam.position.set(this.look.x + Math.sin(this.yaw) * Math.cos(this.pitch) * far, this.look.y + Math.sin(this.pitch) * far, this.look.z + Math.cos(this.yaw) * Math.cos(this.pitch) * far);
@@ -287,6 +288,7 @@ export class Claw3dUI {
   _name(kind) { return PLUSHIES[kind].name; }
   _stocked(kind) { return kind; }
   _size() { return 1; }
+  _near() { return null; } // { zoom, y }: a machine looked at from closer by
   _busy() { return ['down', 'shut', 'up', 'carry', 'open'].includes(this.sim.phase); }
 
   // ---- the prize, held up ----
