@@ -25,7 +25,7 @@ export const SHOTS = {
   'arts-opera-theater': { enter: 'arts-opera-theater', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 4, wear: 'outfit-raccoon-white' },
   'arts-concert-hall': { enter: 'arts-concert-hall', step: 4.5, view: 3.35, turn: 0.35, pitch: 0.1, dist: 2.2, who: 1, wear: 'outfit-shell-teal' },
   'mokdong-ice-rink': { enter: 'mokdong-ice-rink', stand: [0, 2], face: 0, view: 0.5, turn: 0.4, pitch: 0.1, dist: 2.6, who: 2, wear: 'outfit-nordic-red' },
-  'ddp-hall': { enter: 'ddp-hall', stand: [-6, -4], face: 0, view: 0, turn: 0.35, pitch: 0.12, dist: 2.2, who: 3, wear: 'outfit-shell-teal' },
+  'ddp-hall': { enter: 'ddp-hall', show: 'sky', stand: [0, 9.5], face: 0, view: 0.2, turn: 0.2, pitch: 0.08, dist: 2, who: 1, wear: 'outfit-shell-teal' },
   'seoul-forest-park': { enter: 'seoul-forest-park', stand: [-330, -31.9], face: 1.23, view: 0, turn: 0.4, pitch: 0.06, dist: 2.4, who: 1, wear: 'outfit-shacket-camel' },
   'seoul-forest-park-2': { enter: 'seoul-forest-park', stand: [-471, 34.5], face: 1.57, view: 0.1, turn: 0.4, pitch: 0.14, dist: 2.4, who: 2, wear: 'outfit-nordic-red' },
   'seoul-forest-park-3': { enter: 'seoul-forest-park', stand: [-300, 17.5], face: 1.25, view: 0, turn: 0.35, pitch: 0.14, dist: 2.6, who: 3, wear: 'outfit-shell-teal' },
@@ -44,6 +44,7 @@ export const SHOTS = {
   'how-cat': { enter: 'nyang-cat-cafe', step: 2, view: 3.4, turn: 0.35, pitch: 0.16, dist: 2, who: 4, wear: 'outfit-shacket-camel' },
   'how-bbq': { enter: 'dwaejimaru-bbq', sit: 'grill', grill: true, view: 0.5, pitch: 0.42, dist: 1.5, who: 1, wear: 'outfit-nordic-red' },
 };
+const { poseAt } = await import('../../src/core/runway-poses.js');
 const { ITEMS } = await import('../../src/core/inventory.js');
 const HANBOKS = Object.values((await import('../../src/data/hanbok.js')).HANBOK);
 const list = Object.entries(SHOTS).filter(([n]) => !only.length || only.includes(n));
@@ -67,10 +68,11 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
   while (list.length) {
     const [name, s] = list.shift();
     try {
-      await p.evaluate(() => { clearInterval(window.waving); __mk.forcePose(null); __mk.sky().me.setHeld(null); if (__mk.riding()) __mk.ride(false); if (__mk.room().mode === 'store') __mk.leave(); });
+      await p.evaluate(() => { clearInterval(window.waving); __mk.forcePose(null); __mk.sky().me.setHeld(null); __mk.sky().me.setMoves?.(null); if (__mk.riding()) __mk.ride(false); if (__mk.room().mode === 'store') __mk.leave(); });
       const wear = s.hanbok != null ? HANBOKS[s.hanbok].wear : ITEMS[s.wear]?.wear;
       await p.evaluate(([l, w]) => __mk.setLook({ ...l, ...w }), [own, { ...CAST[s.who || 0], ...wear }]);
       if (s.enter) { await p.evaluate((id) => { __mk.enter(id); }, s.enter); await p.waitForFunction((id) => __mk.room().id === id, s.enter, { timeout: 60000 }); }
+      if (s.show) { await p.evaluate(() => __mk.runwayRoom()); await p.waitForFunction(() => __mk.room().id !== 'ddp-hall', null, { timeout: 60000 }); }
       if (s.spot) { await p.evaluate((id) => __mk.enter(id), s.spot); await p.waitForTimeout(6000); }
       if (s.door) { await p.evaluate(([id, d]) => { const [x, z, ry] = __mk.doorOf(id); __mk.goto(x + Math.sin(ry) * d, z + Math.cos(ry) * d, ry); }, [s.door, s.out]); await p.waitForTimeout(6000); }
       if (s.go) { await p.evaluate(([x, z]) => __mk.goto(x, z, 0), s.go); await p.waitForTimeout(8000); }
@@ -89,8 +91,9 @@ await Promise.all([0, 1, 2, 3].slice(0, list.length).map(async (n) => {
         __mk.cam({ yaw, pitch: q.pitch, dist: q.dist });
         if (q.held) me.setHeld(q.held);
         if (q.pose) __mk.forcePose(q.pose);
-        if (!q.ride && !q.fish && !q.still && q.sit == null) window.waving = setInterval(() => me.wave(), 1500);
+        if (!q.ride && !q.fish && !q.still && !q.show && q.sit == null) window.waving = setInterval(() => me.wave(), 1500);
       }, s);
+      if (s.show) await p.evaluate((m) => { clearInterval(window.waving); __mk.sky().me.setMoves(() => m); }, poseAt(s.show, 0.8)); // a photo pose on the catwalk
       if (s.grill) { // the pork on, half done
         await p.waitForFunction(() => /🥓/.test(__mk.action() || ''), null, { timeout: 15000 });
         await p.evaluate(() => __mk.act()); await p.waitForTimeout(1500);
