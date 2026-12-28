@@ -2280,7 +2280,7 @@ const shop = new ShopUI({
     $('revert-look').hidden = false;
     shop.toast(t('shop.tried'));
   },
-  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : arctic.exit() ? null : leaveStore()), // (in an escape game: "give up?" first)
+  onExit: () => (subway.metro ? metroGetOff() : escapeRoom.loaded && escapeRoom.askQuit() ? null : arctic.exit() ? null : walkOutOf()), // (in an escape game: "give up?" first)
   // Perfume tester: see the effect once next to you, for free. Only you see
   // it, and no scent stays on.
   onSniff: (product) => {
@@ -2992,7 +2992,8 @@ const interiorCache = createRoomCache({
 });
 const roomFor = (store) => interiorCache.room(store);
 // Walking into a room not built yet: a game tip covers the build (game/tips.js).
-const roomTips = createRoomTips({ $, enterStore: (it) => enterStore(it), built: (store) => !!interiorCache.get(store.id) });
+const roomTips = createRoomTips({ $, enterStore: (it) => enterStore(it), built: (store) => !!interiorCache.get(store.id), shops: () => storefronts.items.map((i) => i.store) });
+const walkOutOf = () => roomTips.pass(interior?.store, null, () => leaveStore()); // (a big room: a short cover on the way out)
 // Textures not drawn for a minute leave the GPU (game/gpu-janitor.js): far
 // districts and kept rooms stop holding a phone's memory.
 const gpuJanitor = createGpuJanitor({ roots: () => [scene, ...[...interiorCache.values()].map((b) => b.scene)] });
@@ -6795,11 +6796,11 @@ const xmasMarket = createXmasMarket({
 const botanic = createBotanicNear({
   scene, landmarks: map.landmarks, store: (id) => storeData.find((s) => s.id === id), collision, seats: streetSeats, weather, coverScene, snow: snowUniform, darkness: () => darkness(), t,
   get interior() { return mode === 'store' ? interior : null; }, fronts: (id) => storefronts.items.filter((i) => i.store.id === id),
-  enterInner: (store) => { const front = interior.front; standUp(); enterStore({ ...front, store, parkFront: front }); hauntFade(); },
+  enterInner: (store) => roomTips.pass(interior.store, store, () => { const front = interior.front; standUp(); return enterStore({ ...front, store, parkFront: front }); }),
   riding: () => riding, rent: (p) => tandemRent.act(p), sculpture: (l) => sculptureAct(l), // (in Seoul Forest: game/forest-park.js)
   // Out by another gate than the one I came in by: the street seen the way I walk out.
-  leaveBy: (item) => { interior.front = item; if (doorCam) doorCam.yaw = undefined; leaveStore(); },
-  backTo: (front, at) => { standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } enterStore(front); const d = at(interior); moveMeTo(interior.scene, d.x, d.z, d.ry); hauntFade(); },
+  leaveBy: (item) => roomTips.pass(interior.store, null, () => { interior.front = item; if (doorCam) doorCam.yaw = undefined; leaveStore(); }),
+  backTo: (front, at) => roomTips.pass(interior.store, front.store, async () => { standUp(); if (clerk) { clerk.tag.style.display = 'none'; clerk.bubble?.remove(); clerk.bubble = null; } await enterStore(front); const d = at(interior); moveMeTo(interior.scene, d.x, d.z, d.ry); }),
 });
 // Seonjeongneung's visitors (game/seonjeongneung-near.js): people at the tombs and on the paths.
 const royalTombs = createSeonjeongneungNear({ landmarks: map.landmarks, scene, makeNpc: (name) => makeNpc($('labels'), name) });
@@ -7606,7 +7607,7 @@ function hi5Action(o) {
 // Street actions that can be next to each other (a shop door with people at
 // it, the guide among a crowd): built in one place so the chooser can list
 // them all, not only the one the button shows first.
-const storeAct = (it) => (warmInterior(), storeDescs.load(), { key: 'enter:' + it.store.id, label: '🚪 ' + t('shop.enter', { name: localName(it.store.name, getLanguage()) }), run: () => roomTips.enter(it) });
+const storeAct = (it) => (warmInterior(), roomTips.warm(it.store), storeDescs.load(), { key: 'enter:' + it.store.id, label: '🚪 ' + t('shop.enter', { name: localName(it.store.name, getLanguage()) }), run: () => roomTips.enter(it) });
 const visitAct = (it) => ({ key: 'visit:' + it.store.id, label: '🏘️ ' + t('home.goVisit'), run: () => homeVisits().then((hv) => hv.openList(it), () => {}) });
 const boardAt = (p) => { let best = null, d = 1.8; for (const q of noticeBoards) { const e = Math.hypot(p.x - q.x, p.z - q.z); if (e < d) { d = e; best = q; } } return best; }; // (the nearest: they stand close together)
 const boardAct = (b) => (b.board === 'news'
@@ -7870,7 +7871,7 @@ function updateAction(p, tSec) {
     } else if (!interior.noExit && interior.front?.parkFront && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) {
       next = { key: 'haunt-out', label: '🚪 ' + L(interior.store.back || (interior.store.workshop === 'runway' ? roomKit().RUNWAY_TEXT.toHall : interior.confession ? roomKit().CONFESSION_TEXT.back : HAUNT_TEXT.back)), run: () => backToPark() };
     } else if (!interior.noExit && !interior.store.open && Math.hypot(p.x - ex.x, p.z - ex.z) < 1.6) { // (an open park: walk off the lawn)
-      next = { key: 'exit', label: '🚪 ' + t('shop.leave'), run: () => leaveStore() };
+      next = { key: 'exit', label: '🚪 ' + t('shop.leave'), run: walkOutOf };
     } else if (interior.iceRink && iceRink.action()) {
       next = iceRink.action(); // on the ice: jump, and call the landing
     } else if (!seated && nearPeerMeal(p)) {
@@ -8930,6 +8931,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     templeLanterns, // lanterns on Jogyesa's canopy (game/temple-lanterns-near.js)
     cityHall, // Seoul Plaza's people (game/city-hall-near.js)
     wallet, // (tests stand in for the server: wallet.s, wallet.client)
+    warmDoor: (id) => roomTips.warm(storefronts.get(id).store),
     enterDoor: (id) => roomTips.enter(storefronts.get(id)), // (through the door: a tip while a new room is built)
     stage: () => interior?.stageShow?.state ?? null, // the Opera Theater's show (core/stage-show.js)
     speed01: () => speed01, // 0 idle, about 0.5 walking, over 0.55 the run animation

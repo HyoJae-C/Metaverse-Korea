@@ -1,0 +1,27 @@
+/* The cover on the way in and out of a big room (game/loading-cards.js). */
+.room-loading.cards { padding: 0; background: #1b3a6b; }
+.room-loading.cards > p { display: none; }
+.load-card { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: load-card 0.25s ease-out forwards; }
+@keyframes load-card { to { opacity: 1; } }
+.load-name { padding: 24px; color: #fff; font: 600 clamp(24px, 5vw, 38px)/1.2 var(--font-display); text-align: center; }
+div.load-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(18px, 4vh, 36px); padding: 24px max(24px, env(safe-area-inset-left)); color: #fff; }
+.load-card.here { background: linear-gradient(115deg, #0a8f5b 62%, #056240 62.2%); }
+.load-card.how { background: linear-gradient(115deg, #1257d6 62%, #0a3796 62.2%); }
+.load-pic { width: min(86vw, 640px, 74vh); aspect-ratio: 4 / 3; border: 6px solid #fff; border-radius: 26px; overflow: hidden; transform: rotate(-1.5deg); box-shadow: 0 10px 0 #0003; background: #0002; }
+.load-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.load-words { display: grid; gap: 8px; justify-items: center; max-width: min(88vw, 620px); text-align: center; }
+.load-words small { padding: 5px 14px; border-radius: 99px; background: #ffe14a; color: #2b2b33; font-size: 15px; font-weight: 800; }
+.load-words strong { font: 600 clamp(28px, 5vw, 42px)/1.15 var(--font-display); text-shadow: 0 3px 0 #0004; }
+.load-words p { margin: 0; padding: 0; background: none; color: #fff; font-size: clamp(16px, 2.4vw, 20px); font-weight: 700; line-height: 1.45; text-wrap: balance; }
+.load-card.how p { font: 600 clamp(22px, 3.6vw, 30px)/1.35 var(--font-display); text-shadow: 0 2px 0 #0004; }
+.load-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #ffe14a00, #ffe14a, #ffe14a00) 0 0 / 50% 100% no-repeat; animation: load-bar 1.1s linear infinite; }
+@keyframes load-bar { from { transform: translateX(-50%); } to { transform: translateX(100%); } }
+.room-loading.going { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+/* A phone held upright: the picture nearly square, its middle. */
+@media (max-aspect-ratio: 3/4) { .load-pic { aspect-ratio: 1; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  div.load-card { flex-direction: row; gap: 28px; }
+  .load-pic { width: min(44vw, 90vh); flex: none; }
+  .load-words { justify-items: start; text-align: start; }
+  .load-words p { text-align: start; }
+}
