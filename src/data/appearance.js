@@ -228,6 +228,7 @@ export const ACCESSORIES = {
     { id: 'flatcap-brown', shape: 'flatcap', emoji: '🧢', color: 0x7a5638 },
     { id: 'flatcap-navy', shape: 'flatcap', emoji: '🧢', color: 0x2f3a5c },
     { id: 'ribbon-red', shape: 'ribbon', emoji: '🎀', color: 0xe0405a },
+    { id: 'pin-dalgona', shape: 'pin', emoji: '🍯', color: 0xf39a14 }, // all five shapes at the dalgona cart (game/dalgona-cart.js)
     // Modu Ballpark's team caps (the team shop).
     ...TEAM_LIST.map((t) => ({ id: 'cap-' + t.id, shape: 'cap', emoji: '🧢', color: parseInt(t.color.slice(1), 16) })),
     // Animal-ear headbands from Nyang Meong To Pan (core/animal-wear.js):

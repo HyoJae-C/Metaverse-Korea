@@ -169,6 +169,7 @@ import { createHanParks } from './game/han-parks.js';
 import { createNightCarts } from './game/night-carts.js';
 import { whyNoTaxi } from './core/taxi.js';
 import { createBungeoTruck } from './game/bungeo-truck.js';
+import { createDalgonaCart } from './game/dalgona-cart.js';
 import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
 import { createZooSounds } from './game/zoo-sounds.js';
@@ -3814,7 +3815,7 @@ function leaveStore(walkOut = false) {
   tarot.tarotUi.close();
   tarot.leaveTarotLine(true);
   gymSpot = null; // (you leave by the door, not off the bench)
-  for (const g of [pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui, cameraKit.ui]) if (g.open) g.close();
+  for (const g of [pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, dalgonaCart.ui, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, museumUi, loveLockUi, wishUi, templeLanterns.ui, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, weeklyTitles.ui, cameraKit.ui]) if (g.open) g.close();
   beautyUi.close();
   listenBar.stop(); // (puts the café's music back first)
   liveStage.leave(); // (tells the room the song is over, while still in it)
@@ -4721,7 +4722,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, sizeVote, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, dalgonaCart.ui, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, sizeVote, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -6773,6 +6774,13 @@ const bungeoTruck = createBungeoTruck({
   toast: (m) => shop.toast(m), stationName: (id) => localName(subwayStations.find((st) => st.id === id)?.name, getLanguage()),
   local: (names) => L(names), outText: (station) => t('bungeo.out', { station }),
 });
+// The dalgona handcart beside Seongsu Square (game/dalgona-cart.js).
+const dalgonaCart = createDalgonaCart({
+  scene, collision, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, signLang: () => (signsTranslated ? getLanguage() : null),
+  night: () => 1 - (1 - darkness()) * (1 - (weather.nightMix || 0)), greet: (list, p, lines) => greetAtStalls(p, list, lines), say: (o, line) => say(o, $('labels'), line),
+  local: (names) => L(names), get wallet() { return wallet; }, inventory, receipts, sfx, lowSpec, handReady, hold: (h) => holdNew(h),
+  wearPin: (id) => { if (!isWorn(ITEMS[id], myLook)) outfitAction(id, true); }, won: () => me.play('cheer'), refreshItems: () => refreshItems(),
+});
 // The Christmas markets (game/xmas-market.js): booths, a tree and a reindeer
 // carousel on Gwanghwamun Square for a few weeks in December.
 const xmasMarket = createXmasMarket({
@@ -7675,6 +7683,7 @@ function moreActions(p, door) {
     if (!seated) out.push(...fishContest.acts(p)); // a fishing contest with a friend in the park
     if (!seated) out.push(...nightCarts.actions(p)); // a night food cart's counter
     if (!seated) out.push(...bungeoTruck.actions(p)); // the bungeoppang truck's
+    const dgc = !seated && !riding && dalgonaCart.act(p); if (dgc) out.push(dgc); // the dalgona cart
     if (!seated && santaHunt?.act(p)) out.push(santaHunt.act(p)); // Santa, at Christmas
     if (!seated && escapeRoom.loaded && escapeRoom.streetAction(p)) out.push(escapeRoom.streetAction(p)); // an escape game out on the street (the Moon of Seoul's van)
     if (!seated) out.push(...xmasMarket.actions(p)); // a Christmas market booth
@@ -7795,6 +7804,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && escapeRoom.loaded && escapeRoom.streetAction(p)) next = escapeRoom.streetAction(p); // an escape game out on the street
     else if (!riding && !seated && santaHunt?.act(p)) next = santaHunt.act(p); // Santa walking by (game/santa-hunt.js)
     else if (!riding && !seated && bungeoTruck.actions(p).length) next = bungeoTruck.actions(p)[0]; // the bungeoppang truck
+    else if (!riding && !seated && dalgonaCart.act(p)) next = dalgonaCart.act(p); // the dalgona cart
     else if (!riding && !seated && xmasMarket.actions(p).length) next = xmasMarket.actions(p)[0]; // a Christmas market booth
     else if (!riding && !seated && squareTree?.acts(p).length) next = squareTree.acts(p)[0]; // the square's tree: hang an ornament
     else if (seated?.street) next = { key: 'stand', label: '🧍 ' + t('shop.stand'), run: () => standUp() }; // a park bench
@@ -8375,6 +8385,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') hanParks.update(dt, p); // Han River parks laid on the street
   if (mode === 'street') nightCarts.update(dt, p); // the night food carts (Myeongdong)
   if (mode === 'street') bungeoTruck.update(dt, p); // the bungeoppang truck, in the snow
+  if (mode === 'street') dalgonaCart.update(dt, p);
   if (mode === 'street' && escapeRoom.loaded) escapeRoom.streetUpdate(dt, p); // an escape game out on the street
   if (mode === 'street') xmasMarket.update(dt, p); // the Christmas markets, in December
   if (mode === 'street') botanic.update(p); // Seoul Botanic Park: its glass and its lid
@@ -8710,6 +8721,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of hanParks.staffNear(p)) placeLabels(o, camera, w, h); // (a park's clerk and sellers)
   if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
   if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
+  if (mode === 'street') for (const o of dalgonaCart.staffNear()) placeLabels(o, camera, w, h);
   if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
   sizeVote?.update(dt, p, mode === 'street');
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
@@ -8887,7 +8899,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     myName: () => nickname,
     nightCarts: () => nightCarts.sites.map((o) => ({ built: !!o.built, shown: o.shown, spots: o.spots })),
     santa: () => santaHunt?.state() || null, santaCard: () => santaHunt?.preview({ pet: true, um: true, umOk: true }),
-    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), xmasMarket: () => xmasMarket.state(),
+    bungeoTruck: () => bungeoTruck.state(), bungeoPin: (i) => bungeoTruck.pinTo(i), dalgona: () => dalgonaCart.state(), dalgonaUi: () => dalgonaCart.ui, xmasMarket: () => xmasMarket.state(),
     mapView: () => mapView,
     chatState: () => ({ privateChannel: !!net?.chatReady, user: !!cloud.user, guest: !!cloud.guest }),
     near: () => others.players.size, // people in my area cells (not the global count)
