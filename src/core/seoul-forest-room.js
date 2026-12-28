@@ -5,8 +5,7 @@
 // one where big roads really cut it. Walks and waters are the real ones at
 // 1/4 (data/seoul-forest-plan.js, OpenStreetMap); where things stand follows
 // the park's own guide map and an aerial photo. Made up: every single tree
-// and flower, the lamps and benches, the gate's sign, and the horses' looks
-// (waiting for photos). The room is in the city's own metres.
+// and flower, the lamps and benches and the gate's sign. The room is in the city's own metres.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from './three-kit.js';
@@ -14,6 +13,7 @@ import { createPlanting, skyDome, paving, grass, rnd } from './garden-kit.js';
 import { buildLandmarks } from './landmarks.js';
 import { hillY } from './park-art.js';
 import { makeBooth } from './tandem-booth.js';
+import { RACERS, STRIP, makeRacers } from './seoul-forest-racers.js';
 import { WALKS as REAL, LAND, LAKE, WETLAND, ECO_POND } from '../data/seoul-forest-plan.js';
 import { GATES, inPoly as inside, segDist as segD, edgeDist as edgeD } from './seoul-forest-lid.js';
 import { BOOTH, CLEAR, DECKS, GALLERIES, HILL, ITEMS, buildForestPlaces, deckRails } from './seoul-forest-places.js';
@@ -98,25 +98,23 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
   for (let i = 0; i < 21; i++) { const x = -372 + i * 2.6, z = -44.2 + i * 0.76; for (const o of [-3.1, 3.1]) { const X = x - o * 0.28, Z = z + o * 0.96; if (offWalk(X, Z) > 0.25) { meta(X, Z, 9 + rnd(i, o) * 1.8, 100 + n++); trunks.push([X, Z, 0.35]); } } }
 
   // --- The plaza: fountain, horses, the gate ------------------------------------------
-  const jets = []; for (let i = 0; i < 15; i++) jets.push(at(12 + (i % 5) * 1.7, -1.9 + Math.floor(i / 5) * 1.9));
-  { const [x, z] = at(15.4, 0); add('box', '#bcd3da', x, 0.03, z, 9.2, 0.09, 6, 0, -A); }
+  const jets = []; for (let i = 0; i < 15; i++) jets.push(at(10.8 + (i % 5) * 1.7, -1.9 + Math.floor(i / 5) * 1.9));
+  { const [x, z] = at(14.2, 0); add('box', '#bcd3da', x, 0.03, z, 9.2, 0.09, 6, 0, -A); }
   const jet = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.13, 1, 6, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: '#e9f8ff', transparent: true, opacity: 0.72, depthWrite: false }), jets.length), m4 = new THREE.Matrix4(); jet.frustumCulled = false; scene.add(jet);
   let T = 0; const animate = (dt) => { T += dt; jets.forEach(([x, z], i) => { const h = 0.35 + 1.5 * Math.max(0, Math.sin(T * 1.6 + (i % 5) * 0.7 + Math.floor(i / 5) * 1.3)); jet.setMatrixAt(i, m4.makeScale(1, h, 1).setPosition(x, 0.07, z)); }); jet.instanceMatrix.needsUpdate = true; }; animate(0);
-  // (stand-ins until there is a photo of the real group)
-  const horse = (t, v, k) => {
-    const [x, z] = at(t, v), c = ['#a37a55', '#b58a62', '#92694a'][k], o = (f, y, s = 0) => [x + CA * f - SA * s, 0.45 + y, z + SA * f + CA * s];
-    const b = (p, q, w) => bar(c, p, q, w, 'stem');
-    b(o(-0.62, 1.05), o(0.6, 1.12), 0.27); add('ball', c, ...o(-0.62, 1.07), 0.31, 0.31, 0.31); add('ball', c, ...o(0.6, 1.12), 0.29, 0.3, 0.29);
-    b(o(0.68, 1.2), o(1.12, 1.78), 0.15); b(o(1.05, 1.8), o(1.5, 1.6), 0.11); add('ball', c, ...o(1.08, 1.78), 0.15, 0.15, 0.15);
-    for (const s of [-1, 1]) { b(o(0.62, 1, s * 0.15), o(1.0 + s * 0.16, 0.62, s * 0.15), 0.075); b(o(1.0 + s * 0.16, 0.62, s * 0.15), o(0.86 + s * 0.3, 0.14, s * 0.15), 0.05); b(o(-0.66, 0.95, s * 0.15), o(-0.92 - s * 0.14, 0.55, s * 0.15), 0.085); b(o(-0.92 - s * 0.14, 0.55, s * 0.15), o(-1.22 - s * 0.16, 0.06, s * 0.15), 0.05); }
-    b(o(-0.9, 1.15), o(-1.45, 0.95), 0.07);
-  };
-  { const [x, z] = at(25.5, 0); add('box', '#b9b3a6', x, 0.24, z, 5.6, 0.42, 3.4, 0, -A); add('box', '#cfc9bc', x, 0.44, z, 5.3, 0.06, 3.1, 0, -A); }
-  horse(24.6, -0.95, 0); horse(26.2, 0.05, 1); horse(24.9, 1.05, 2);
+  // The racehorses (core/seoul-forest-racers.js) on their strip of grass: tall grasses along its edge, a low rope, lights in the grass.
+  const RUN = 24.6, spot = (u, w) => at(RUN + u, w), hl = STRIP.l / 2, hw = STRIP.w / 2;
+  mesh(flat([[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([u, w]) => spot(u, w)), 0.066), lam({ map: lawn }));
+  { const m = makeRacers(), [x, z] = spot(0, 0); m.position.set(x, 0.07, z); m.rotation.y = -A; scene.add(m); }
+  { const posts = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) posts.push([-hl + 0.1 + i * (STRIP.l - 0.2) / 5, s * (hw - 0.1)]);
+    const top = ([u, w], y) => { const [x, z] = spot(u, w); return [x, y, z]; }, rope = (a, b) => { const mid = top([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0.36); bar('#e8e2d2', top(a, 0.46), mid, 0.018, 'stem'); bar('#e8e2d2', mid, top(b, 0.46), 0.018, 'stem'); };
+    posts.forEach((q, i) => { bar('#7a5f48', top(q, 0), top(q, 0.52), 0.05, 'stem'); if (i > 1) rope(posts[i - 2], q); }); rope(posts[0], posts[1]); rope(posts[10], posts[11]);
+    for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, [x, z] = spot(-hl + 0.4 + rnd(i, 81) * (STRIP.l - 0.8), s * (hw - 0.3 - rnd(i, 82) * 0.25)); P.tuft(i % 3 ? 'plumes' : 'daisies', i % 3 ? '#dcc592' : '#ffffff', x, z, i % 3 ? 0.75 : 0.5); }
+    for (const [u, w] of [[4.7, -0.7], [1.9, 1.3], [-1.2, -1.5]]) { const [x, z] = spot(u, w); add('box', '#8d9094', x, 0.2, z, 0.34, 0.3, 0.26, 0, -A); } }
   // The gate: a low stone with the park's name either side of the way in.
   const sign = canvasTex(512, 128, (g) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#2f6b3c'; g.textAlign = 'center'; g.font = '700 58px Pretendard, sans-serif'; g.fillText('서울숲', 256, 66); g.font = '600 26px Pretendard, sans-serif'; g.fillText('SEOUL FOREST', 256, 105); });
   for (const s of [-1, 1]) { const [x, z] = at(33.4, s * 7.2), g = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.05, 0.5), [lam({ color: '#cfcabd' }), lam({ color: '#cfcabd' }), lam({ color: '#dcd8cc' }), lam({ color: '#cfcabd' }), lam({ map: sign }), lam({ map: sign })]); g.position.set(x, 0.55, z); g.rotation.y = -A - Math.PI / 2; scene.add(g); colliders.push({ p: rect(x, z, 4.3, 0.6, -A - Math.PI / 2) }); P.bush(...at(33.4, s * 10.2), 1.3, ['#ffb3cd', '#ffd6e4', '#ff94b8'], 'blossoms'); }
-  colliders.push({ p: rect(...at(25.5, 0), 5.6, 3.4, -A) }, { p: rect(...at(0, -0.25), 15.6, 4, -A) });
+  colliders.push({ p: rect(...at(RUN, 0), STRIP.l, STRIP.w, -A), low: true }, { p: rect(...at(0, -0.25), 15.6, 4, -A) });
 
   // A round-headed tree, no two quite alike. up = -1: its image in the Mirror Pond.
   const leafy = (x, z, h, s, C, k, up = 1) => {
@@ -176,8 +174,8 @@ export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' 
 
   // Soft shade on the ground under every tree.
   const shadeTex = canvasTex(64, 64, (g) => { const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(28,52,30,0.42)'); c.addColorStop(0.6, 'rgba(28,52,30,0.26)'); c.addColorStop(1, 'rgba(28,52,30,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); });
-  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false }), trunks.length + edge.length), sm = new THREE.Matrix4();
-  [...trunks, ...edge].forEach(([x, z], i) => { const d = 4.2 + rnd(i, 31) * 1.2; shade.setMatrixAt(i, sm.makeScale(d, 1, d).setPosition(x + 0.4, 0.075, z + 0.3)); });
+  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false }), trunks.length + edge.length + RACERS.length), sm = new THREE.Matrix4();
+  [...trunks, ...edge, ...RACERS.map(([u, w]) => { const [x, z] = spot(u, w); return [x - 0.4, z - 0.3]; })].forEach(([x, z], i) => { const d = 4.2 + rnd(i, 31) * 1.2; shade.setMatrixAt(i, sm.makeScale(d, 1, d).setPosition(x + 0.4, 0.075, z + 0.3)); });
   shade.renderOrder = 1; scene.add(shade);
 
   { const b = makeBooth(), s = Math.sin(BOOTH.ry), c = Math.cos(BOOTH.ry), box = (u, w, d, low) => colliders.push({ p: rect(BOOTH.x + u * c, BOOTH.z - u * s, w, d, BOOTH.ry), low }); b.position.set(BOOTH.x, 0, BOOTH.z); b.rotation.y = BOOTH.ry; scene.add(b); box(0, 2.4, 1.8); box(3.1, 2.6, 2.6, true); }

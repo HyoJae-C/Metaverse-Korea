@@ -1523,8 +1523,9 @@ night are the street's.
   what is drawn from where you stand), `src/core/seoul-forest-places.js` (the
   deer meadow, the hill, the greenhouse, the fountain, the roses, signs, the
   stamp and the four galleries' fronts). What stands where follows the real
-  park by eye, about 4 m out; the horse statues are stand-ins until we have a
-  photo, and some corners are plain woods with no way in.
+  park by eye, about 4 m out; the six bronze racehorses
+  by the main gate (`src/core/seoul-forest-racers.js`) follow photos, and
+  some corners are plain woods with no way in.
 - **Inside it** (`src/game/forest-park.js`): the gates (you can leave by
   another one), the four galleries (rooms of their own, `inside` in
   stores.json, back out at their own door), the sculptures, and the tandem
