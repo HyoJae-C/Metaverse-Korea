@@ -211,7 +211,10 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
       else if (!c.meshes && d < near) { near = d; best = c; }
       else if (!c.meshes && !c.far && d < off) { off = d; faint = c; }
     }
-    if (best) build(best);
+    // (its types one look, its walls the next: together they were a frame of 8 ms)
+    const next = best || faint;
+    if (next && !next.lifted) typed(next);
+    else if (best) build(best);
     else if (faint) sketch(faint);
   }
   return { update, stats, get ready() { return !!index; } };
