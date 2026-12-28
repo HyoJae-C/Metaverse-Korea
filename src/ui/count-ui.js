@@ -5,6 +5,7 @@ import { ClawSim } from '../core/claw3d.js';
 import { CLAW_KINDS, RARE } from '../core/claw-kinds.js';
 import { LIMIT, BIG, judge, clockText } from '../core/count-game.js';
 import { getLanguage, localName } from '../core/i18n.js';
+import { waitText } from '../core/claw-stock.js';
 import { PLUSHIES, giantOf } from '../core/plushies.js';
 import { buildMachine } from './claw3d-machine.js';
 import { Claw3dUI, CLAW_TEXT } from './claw3d-ui.js';
@@ -31,9 +32,13 @@ export class CountUI extends Claw3dUI {
     this.door = 0;
     this._put();
   }
+  // One giant at a time, whichever kind you pick.
+  _full() { return ['giant']; }
+  _stocked() { return 'giant'; }
   _put() {
+    this.slot = this.stock.slot();
     this.sim.bodies.length = 0; this.sim.trap = false;
-    this.sim.add(KINDS[this.pick], 0, 3.4, 0, [0, 0, 0, 1]);
+    if (this._left()) this.sim.add(KINDS[this.pick], 0, 3.4, 0, [0, 0, 0, 1]);
   }
   _page() {
     super._page();
@@ -50,11 +55,10 @@ export class CountUI extends Claw3dUI {
     }
     this.pad.before(arrows);
   }
-  choose(d) { if (this.phase !== 'idle') return; this.pick = (this.pick + d + KINDS.length) % KINDS.length; this._put(); this.sound.drop(); }
+  choose(d) { if (this.phase !== 'idle' || !this._left()) return; this.pick = (this.pick + d + KINDS.length) % KINDS.length; this._put(); this.sound.drop(); }
   // (closed while it falls: it is yours all the same)
-  close() { if (this.gl && this.phase === 'open' && !this.won.length) { this.won.push(KINDS[this.pick]); this.onWin?.(KINDS[this.pick]); } this.root.classList.remove('cw-count'); super.close(); }
+  close() { if (this.gl && this.phase === 'open' && !this.won.length) { this.won.push(KINDS[this.pick]); this.stock.take('giant'); this.onWin?.(KINDS[this.pick]); } this.root.classList.remove('cw-count'); super.close(); }
   turn() {}
-  refill() {}
   shelf() { if (this.phase === 'idle') { const p = this.sim.phase; this.sim.phase = 'idle'; super.shelf(); this.sim.phase = p; } }
 
   _mode() {
@@ -63,19 +67,21 @@ export class CountUI extends Claw3dUI {
     this.big.textContent = run ? say(COUNT_TEXT, 'stop') : say(CLAW_TEXT, this.played ? 'again' : 'start', this.cost.toLocaleString('en-US'));
     this.big.classList.toggle('pay', !run);
     this.big.disabled = this.phase === 'open';
+    if (this.phase === 'idle' && !this._left()) this._empty();
     this.mixBtn.hidden = this.sideBtn.hidden = this.time.hidden = true;
-    this.arrows.style.visibility = this.phase === 'idle' ? '' : 'hidden';
+    this.arrows.style.visibility = this.phase === 'idle' && this._left() ? '' : 'hidden';
     this.swapBtn.hidden = this.phase !== 'idle' || !this.swap;
   }
 
-  _paying() { return this.card.hidden && this.phase === 'idle'; }
+  _idle() { return this.phase === 'idle'; }
+  _empty() { super._empty(); this.machine.clock(waitText(this.stock.wait()), '#19e6ff'); }
 
   // at: when the finger landed (a hundredth counts here, and a busy phone hands the tap over later than that).
   push(at) {
     const late = performance.now(), now = late - at >= 0 && late - at < 250 ? at : late;
     if (!this.card.hidden) { this._shut(); return; }
     if (this.phase === 'idle') {
-      if (now - (this.stopAt || -1e9) < 500 || !this.pay(this.cost)) return; // (a double tap on STOP must not start again)
+      if (now - (this.stopAt || -1e9) < 500 || !this._left() || !this.pay(this.cost)) return; // (a double tap on STOP must not start again)
       this.played = true; this.won = [];
       this.phase = 'run'; this.from = now;
       this.pressAt = now;
@@ -104,7 +110,7 @@ export class CountUI extends Claw3dUI {
       this.machine.clock(clockText(t), t > 9 ? '#ffe100' : '#19e6ff');
       // (no tick or wobble each second: following the beat made it easy, Yozi 2026-12-28)
       if (t >= LIMIT) this._stop(LIMIT);
-    } else if (!this.played) this.machine.clock('10.00', '#ffe100');
+    } else if (!this.played && this._left()) this.machine.clock('10.00', '#ffe100');
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.door += ((this.phase === 'open' ? 1 : 0) - this.door) * Math.min(1, dt * 14);
     this.machine.drop(this.door);

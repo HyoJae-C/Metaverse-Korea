@@ -72,6 +72,7 @@ try {
   const saved = await page.evaluate(() => ['mk.items', 'mk.paid'].map((k) => localStorage.getItem(k) || Object.keys(localStorage).join()));
   assert.match(saved[0], /plush-giant-bear/, 'the giant is mine');
   assert.match(saved[1], /plush-giant-bear/, 'with a receipt');
+  assert.equal(await page.isDisabled('.cw-big'), true, 'empty until the hour strikes');
   await page.tap('.cw-x');
   assert.deepEqual(errors, []);
   console.log('claw: ok');

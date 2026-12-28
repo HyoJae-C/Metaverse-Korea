@@ -27,6 +27,7 @@ export function createClawRoom({ wallet, inventory, receipts, sfx, lowSpec, stor
     };
     const made = new (count ? CountUI : Claw3dUI)({
       root, sfx, lowSpec, onWin: keep,
+      stock: { key: `${store()?.id}:${count ? 'count' : 'claw'}`, storage: globalThis.localStorage },
       rare: store()?.id === RARE_SHOP,
       have: () => Object.fromEntries(Object.keys(CLAW_KINDS).map((k) => [k, inventory.count(count ? giantOf(k) : k)]).filter(([, n]) => n)),
       onClose: () => { ui = null; },

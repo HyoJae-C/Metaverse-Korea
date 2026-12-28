@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ClawSim, PIT } from '../core/claw3d.js';
 import { CLAW_KINDS, RARE, FULL, fill } from '../core/claw-kinds.js';
+import { createStock, waitText } from '../core/claw-stock.js';
 import { PLUSHIES } from '../core/plushies.js';
 import { buildMachine } from './claw3d-machine.js';
 import { makePlushies } from './claw3d-models.js';
@@ -22,7 +23,9 @@ export const CLAW_TEXT = {
   drag: { en: "Drag to look around", ko: "화면을 끌면 돌려 볼 수 있어요", ja: "ドラッグで見回せます", zh: "拖动画面可以转着看", es: "Arrastra para mirar", fr: "Glisse pour regarder", pt: "Arraste para olhar", id: "Geser untuk melihat", th: "ลากเพื่อหมุนดู", vi: "Kéo để nhìn quanh", ar: "اسحب لتنظر حولك" },
   front: { en: "Front view", ko: "앞에서 보기", ja: "正面から見る", zh: "从正面看", es: "De frente", fr: "De face", pt: "De frente", id: "Dari depan", th: "ดูด้านหน้า", vi: "Nhìn trước", ar: "من الأمام" },
   shelf: { en: "My plushies", ko: "뽑은 인형", ja: "取ったぬいぐるみ", zh: "抓到的玩偶", es: "Mis peluches", fr: "Mes peluches", pt: "Minhas pelúcias", id: "Boneka saya", th: "ตุ๊กตาของฉัน", vi: "Thú bông của tôi", ar: "دُماي" },
-  mix: { en: "Refill", ko: "다시 채우기", ja: "補充", zh: "重新装满", es: "Rellenar", fr: "Remplir", pt: "Encher", id: "Isi ulang", th: "เติมใหม่", vi: "Đổ đầy", ar: "أعد الملء" },
+  mix: { en: "Mix up", ko: "섞기", ja: "まぜる", zh: "打乱", es: "Mezclar", fr: "Mélanger", pt: "Misturar", id: "Aduk", th: "คละใหม่", vi: "Xáo trộn", ar: "اخلط" },
+  empty: { en: "New ones\nin {n}", ko: "{n} 뒤에\n채워요", ja: "{n}後に\n補充", zh: "{n}后\n补货", es: "Más en\n{n}", fr: "Retour\ndans {n}", pt: "Mais em\n{n}", id: "Isi lagi\n{n}", th: "เติมใน\n{n}", vi: "Thêm sau\n{n}", ar: "بعد\n{n}" },
+  gone: { en: "All gone! New plushies come every hour.", ko: "다 뽑았어요! 1시간마다 새 인형이 와요.", ja: "全部取った！1時間ごとに補充されます。", zh: "全抓完啦！每小时补货一次。", es: "¡No queda nada! Llegan más cada hora.", fr: "Tout est parti ! De nouvelles arrivent chaque heure.", pt: "Acabou! Chegam novas a cada hora.", id: "Habis! Boneka baru datang tiap jam.", th: "หมดแล้ว! ตุ๊กตาใหม่มาทุกชั่วโมง", vi: "Hết rồi! Mỗi giờ có thú bông mới.", ar: "نفدت! تصل دمى جديدة كل ساعة." },
   hint: { en: "Move with the stick, then press DROP.", ko: "스틱으로 맞추고 내리기를 눌러요.", ja: "スティックで合わせて「落とす」を押してください。", zh: "用摇杆对准，再按“放下”。", es: "Mueve la palanca y pulsa BAJAR.", fr: "Vise avec le stick, puis appuie sur LÂCHER.", pt: "Mire com o controle e toque em DESCER.", id: "Arahkan dengan stik, lalu tekan TURUN.", th: "เล็งด้วยจอยแล้วกดปล่อยลง", vi: "Canh bằng cần rồi bấm THẢ.", ar: "حرّك العصا ثم اضغط أنزل." },
   early: { en: "Press again to grab right there!", ko: "한 번 더 누르면 그 높이에서 바로 잡아요!", ja: "もう一度押すとその高さでつかみます！", zh: "再按一次就在那里抓！", es: "¡Pulsa otra vez para agarrar ahí!", fr: "Appuie encore pour attraper là !", pt: "Toque de novo para pegar ali!", id: "Tekan lagi untuk mengambil di situ!", th: "กดอีกครั้งเพื่อคีบตรงนั้น!", vi: "Bấm lần nữa để gắp ngay đó!", ar: "اضغط مجددًا للإمساك هناك!" },
   held: { en: "Got it… hold on!", ko: "잡았다… 제발!", ja: "つかんだ…お願い！", zh: "抓住了…拜托！", es: "Lo tengo… ¡aguanta!", fr: "Je l’ai… tiens bon !", pt: "Peguei… segura!", id: "Dapat… tahan!", th: "ได้แล้ว… อย่าหลุดนะ!", vi: "Được rồi… giữ chắc!", ar: "أمسكته… اثبت!" },
@@ -44,8 +47,10 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
 export class Claw3dUI {
   // pay(cost): true if a round may start; onWin(kind); have(): { kind: count }.
   // swap: { label, run() }: a button to the other machine. rare: this machine has the rare one.
-  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, swap, sfx, rare = true, lowSpec = false, rand = Math.random }) {
+  // stock: { key, storage, every }: where what is left in it is kept (core/claw-stock.js).
+  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, swap, sfx, rare = true, stock = {}, lowSpec = false, rand = Math.random }) {
     Object.assign(this, { root, cost, pay, onWin, have, onClose, swap, rare, lowSpec, rand });
+    this.stock = createStock({ key: 'claw', ...stock, full: () => this._full() });
     this.pocket = false; // (the game: say where the prize went)
     this.sound = clawSound(sfx);
     this.keys = new Set();
@@ -86,8 +91,11 @@ export class Claw3dUI {
   _world() {
     this.machine = buildMachine(this.scene, this.lowSpec);
     this.sim = new ClawSim({ kinds: CLAW_KINDS, rand: this.rand });
-    this.sim.pour(this.rare ? [...fill(FULL - 1, this.rand), RARE] : fill(FULL, this.rand));
+    this._put();
   }
+  _full() { return this.rare ? [...fill(FULL - 1, this.rand), RARE] : fill(FULL, this.rand); }
+  // What is left, dropped in afresh.
+  _put() { this.slot = this.stock.slot(); this.sim.bodies.length = 0; this.sim.pour(this.stock.list(), 2.5); }
 
   close() {
     if (!this.gl) return;
@@ -114,7 +122,7 @@ export class Claw3dUI {
     x.hidden = !this.onClose;
     this.sideBtn = el('button', 'cw-chip cw-side'); this.sideBtn.onclick = () => this.turn();
     this.shelfBtn = el('button', 'cw-chip'); this.shelfBtn.onclick = () => this.shelf();
-    const mix = this.mixBtn = el('button', 'cw-chip', tt('mix')); mix.onclick = () => this.refill(true);
+    const mix = this.mixBtn = el('button', 'cw-chip', tt('mix')); mix.onclick = () => this._put();
     const swap = this.swapBtn = el('button', 'cw-chip cw-swap', this.swap?.label); swap.hidden = !this.swap; swap.onclick = () => this.swap.run();
     const top = el('div', 'cw-top'); top.append(this.shelfBtn, swap, mix, x);
     this.pad = el('div', 'cw-pad'); this.knob = el('i'); this.pad.append(this.knob);
@@ -175,19 +183,20 @@ export class Claw3dUI {
     this.big.classList.toggle('pay', p === 'idle');
     this.big.disabled = !['idle', 'aim', 'down'].includes(p);
     this.time.hidden = p !== 'aim';
+    if (this._idle() && !this._left()) this._empty();
     this.mixBtn.hidden = p !== 'idle'; this.swapBtn.hidden = p !== 'idle' || !this.swap;
     this.shelfBtn.textContent = tt('shelf') + ' ' + Object.values(this.have?.() || {}).reduce((a, b) => a + b, 0);
     this._sideText();
   }
 
-  _paying() { return this.card.hidden && this.sim.phase === 'idle'; }
+  _idle() { return this.sim.phase === 'idle'; }
+  _paying() { return this.card.hidden && this._idle(); }
 
   push() {
     if (!this.card.hidden) { this._shut(); return; }
     const s = this.sim;
     if (s.phase === 'idle') {
-      if (!this.pay(this.cost)) return;
-      if (s.bodies.length < 17) this.refill();
+      if (!this._left() || !this.pay(this.cost)) return;
       s.start(); this.played = true; this.won = [];
       this.sound.coin(); this.tell(tt('hint'));
     } else {
@@ -198,15 +207,16 @@ export class Claw3dUI {
     this._mode();
   }
 
-  // Top the machine up; all: take everything out first.
-  refill(all = false) {
-    const s = this.sim;
-    if (all) s.bodies.length = 0;
-    const have = {};
-    for (const b of s.bodies) have[b.kind] = (have[b.kind] || 0) + 1;
-    const add = this.rare && !have[RARE], list = fill(FULL - s.bodies.length - (add ? 1 : 0), this.rand, have);
-    if (add) list.push(RARE);
-    s.pour(list, all ? 2.5 : 4.5);
+  _left() { return this.stock.list().length; }
+  // Between rounds: filled again when the hour strikes, and the wait shown while it is empty.
+  _restock() {
+    if (!this.card.hidden) return;
+    if (this.slot !== this.stock.slot()) { this._put(); this.tell(''); this._mode(); } else if (!this._left()) this._empty();
+  }
+  _empty() {
+    this.big.textContent = tt('empty', { n: waitText(this.stock.wait()) });
+    this.big.disabled = true;
+    if (!this.say.textContent) this.tell(tt('gone'));
   }
 
   // ---- each picture ----
@@ -223,6 +233,7 @@ export class Claw3dUI {
     if (this.card.hidden || s.phase !== 'aim') s.step(dt, { x: this.stick.x * cs + this.stick.y * sn, z: this.stick.y * cs - this.stick.x * sn });
     for (const e of s.events.splice(0)) this._event(e);
     if (s.phase !== was) this._mode();
+    if (now - (this.checked || 0) > 500 && this._idle()) { this.checked = now; this._restock(); }
     if (s.phase === 'aim') { const n = Math.ceil(s.secondsLeft); this.time.textContent = n; this.time.classList.toggle('hurry', n <= 5); if (n !== sec && n <= 5) this.sound.tick(); }
     const v = Math.hypot(c.vx, c.vz) / 2.7;
     this.sound.motor(s.phase === 'down' || s.phase === 'up' ? 0.9 : v > 0.06 ? 0.35 + v * 0.4 : 0, s.phase === 'down' ? 0.85 : s.phase === 'up' ? 1.25 : 1);
@@ -239,7 +250,7 @@ export class Claw3dUI {
     if (e.type === 'shut') { this.sound.shut(); this.tell(''); }
     if (e.type === 'lift') { this.sound.lift(); this.tell(tt('held')); }
     if (e.type === 'lost') { this.lostAt = this.sim.t; }
-    if (e.type === 'win') { this.won.push(e.kind); this.onWin?.(e.kind); this.sound.win(); this.tell(''); this._prize(e.kind); }
+    if (e.type === 'win') { this.won.push(e.kind); this.stock.take(this._stocked(e.kind)); this.onWin?.(e.kind); this.sound.win(); this.tell(''); this._prize(e.kind); }
     if (e.type === 'done') {
       if (!e.caught) { this.sound.lost(); this.tell(tt(e.lifted ? 'lost' : 'miss'), true); }
       this._mode();
@@ -276,6 +287,7 @@ export class Claw3dUI {
   }
 
   _name(kind) { return PLUSHIES[kind].name; }
+  _stocked(kind) { return kind; }
   _size() { return 1; }
   _busy() { return ['down', 'shut', 'up', 'carry', 'open'].includes(this.sim.phase); }
 
