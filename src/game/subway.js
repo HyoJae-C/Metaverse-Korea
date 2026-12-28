@@ -7,7 +7,7 @@ import { localName, getLanguage, t } from '../core/i18n.js';
 import {
   GATE_X, TRACKS as METRO_TRACKS, DOOR_Z, STOP_SECONDS, FARE, HEADWAY, lineAhead, stopsBetween,
   streetStairs, hallStairsAt, outsideOf, ENTER_AT, HALL_EXIT_AT, stationAt, createReentry, stationName as withStationSuffix,
-  drawRouteMap, routeLayout, routeStationAt, villainFor,
+  drawRouteMap, routeLayout, routeStationAt, villainFor, seatLookFor,
 } from '../core/subway.js';
 import { stationMatches } from '../core/station-search.js';
 import { L, fmt } from '../ui/pocha-ui.js';
@@ -161,7 +161,8 @@ export function createSubway(stations, game) {
     metro.ghost = ghostTrain(from, t, cycle);
     const store = company ? { ...TRAIN_STORE, netRoom: `subway-train-${from}-${t}-${cycle}` } : TRAIN_STORE;
     game.enterStore({ ...front, store });
-    game.interior.train?.setLine?.(stations[from].line?.color); // (poles, door edges and the map over the doors)
+    game.interior.train?.setLine?.(stations[from].line?.color); // (the screens and the map over the doors)
+    game.interior.train?.setSeats?.(seatLookFor(from, t, cycle));
     game.interior.front = front; // the map shows you at the station you left
     if (!company) game.goSolo(game.interior.scene); // just you in the car
     // Step in somewhere along the aisle, so two riders don't stand inside each other.

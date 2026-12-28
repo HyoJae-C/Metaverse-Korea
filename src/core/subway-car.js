@@ -1,17 +1,23 @@
 // Inside a Seoul subway car (split from core/subway-rooms.js, and like it only
-// downloaded with the rooms). Laid out like the real ones: four doors a side,
-// long benches of six between them, three priority seats at each corner (12 a
-// car), two pink seats kept for expectant mothers, straps, racks, screens and
-// the line map over the doors. Poles and door edges are in the line's colour.
+// downloaded with the rooms). After photos Yozi sent (2026-12-28): four doors
+// a side, seven-seat benches between them with moulded white ends, bent steel
+// poles, yellow handles on a rail over the seats, ads along the top, three
+// priority seats at each corner (12 a car), and two pink seats a car for
+// expectant mothers, at both ends of one middle bench.
 import * as THREE from 'three';
 import { mat, signMesh, signTexture } from './subway.js';
 import { mergeStatic } from './merge-static.js';
 
-export const CAR = { w: 22, d: 3.4, h: 3 };
-const DOOR_W = 1.4, BENCH = 3.9, CORNER = 2.35; // 2 corners + 4 doors + 3 benches = CAR.w
-const DOOR_X = [-7.95, -2.65, 2.65, 7.95], BENCH_X = [-5.3, 0, 5.3], CORNER_X = CAR.w / 2 - CORNER / 2;
-const DOOR_H = 2.15, SILL = 0.95, WIN_TOP = 1.95, SEAT_Y = 0.4, SEAT_D = 0.5;
-const PINK = '#f08fb0', SEAT = '#4d5a6b', PRIORITY = '#a3474f', PANEL = '#eceef1', STEEL = '#c3c8cf';
+export const CAR = { w: 24, d: 3.4, h: 3 };
+const DOOR_W = 1.4, BENCH = 4.5, CORNER = 2.45; // 2 corners + 4 doors + 3 benches = CAR.w
+const DOOR_X = [-8.85, -2.95, 2.95, 8.85], BENCH_X = [-5.9, 0, 5.9], CORNER_X = CAR.w / 2 - CORNER / 2;
+const DOOR_H = 2.15, SILL = 1.0, WIN_TOP = 1.92, SEAT_Y = 0.4, SEAT_D = 0.52;
+const RAIL = 1.08, RAIL_Y = 2.28; // the handles' rail: over the front of the seats
+// The ordinary seats of different trains: [cloth, dots, handles]. Grey with
+// yellow handles and blue with red ones are from the photos; the other two
+// are shades of them.
+const LOOKS = [['#9a9fa8', '#e9b93a', '#f2cf1d'], ['#2f5fb8', '#5d86d2', '#a5473c'], ['#7f8da3', '#d5dbe6', '#f2cf1d'], ['#3c5078', '#7f95bf', '#e8e9ea']];
+const PINK = '#c21f7d', PANEL = '#eceef1', STEEL = '#c3c8cf';
 
 export function buildTrainCar(store, ROOM) {
   const { w, d, h } = ROOM;
@@ -34,9 +40,10 @@ export function buildTrainCar(store, ROOM) {
     o.rotation.y = s > 0 ? Math.PI : 0;
     return o;
   };
-  const accent = new THREE.MeshLambertMaterial({ color: store.line || '#00a84d' }); // the line's colour (setLine)
+  const steel = mat('#c9ced5');
   const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const pole = (x, z, y0 = 0, y1 = h, c = accent, r = 0.022) => add(new THREE.CylinderGeometry(r, r, y1 - y0, 8), x, (y0 + y1) / 2, z, c);
+  // A bent steel pole through points [x, y, metres from the wall] on side s.
+  const pole = (s, pts, rad = 0.022) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, out]) => new THREE.Vector3(x, y, s * (d / 2 - out))), false, 'catmullrom', 0.3), 14, rad, 7), 0, 0, 0, steel);
   const bar = (len, x, y, z, c = STEEL, r = 0.018) => { add(new THREE.CylinderGeometry(r, r, len, 8), x, y, z, c).rotation.z = Math.PI / 2; };
 
   // Floor (speckled vinyl) and a ceiling with two rows of light panels and
@@ -49,38 +56,60 @@ export function buildTrainCar(store, ROOM) {
   for (let x = -w / 2 + 0.6; x < w / 2; x += 1.2) down(0.05, 0.36, x, h - 0.015, 0, '#8d939c');
   for (const s of [-1, 1]) for (let x = -w / 2 + 1.1; x < w / 2; x += 2.2) down(1.9, 0.2, x, h - 0.02, s * 0.62, lamp);
 
-  const seats = [], straps = [];
-  const bench = (x, len, n, s, colors) => {
-    const cw = len / n, zBack = s * (d / 2 - 0.04), zMid = s * (d / 2 - SEAT_D / 2);
-    box(len, 0.07, SEAT_D - 0.04, x, SEAT_Y - 0.085, zMid, STEEL); // frame, clear of the floor
-    box(len, SEAT_Y - 0.12, 0.06, x, (SEAT_Y - 0.12) / 2, s * (d / 2 - 0.1), '#9aa1ab');
+  const seats = [], straps = [], cloth = {};
+  const handleM = new THREE.MeshLambertMaterial({ color: LOOKS[0][2] });
+  const kinds = { grey: [], pink: [], priority: [] }; // [x, side, width] of each seat
+  // A wall on side s with a rounded window in it (facing in, like panel).
+  const wall = (len, x, s, winW) => {
+    const shape = new THREE.Shape([[-len / 2, 0], [len / 2, 0], [len / 2, h], [-len / 2, h]].map(([a, b]) => new THREE.Vector2(a, b)));
+    shape.holes.push(rounded(winW, SILL, WIN_TOP, 0.13));
+    add(new THREE.ShapeGeometry(shape, 5), x, 0, s * (d / 2), PANEL).rotation.y = s > 0 ? Math.PI : 0;
+    const rim = new THREE.Shape(rounded(winW + 0.1, SILL - 0.05, WIN_TOP + 0.05, 0.17).getPoints(5));
+    rim.holes.push(rounded(winW, SILL, WIN_TOP, 0.13));
+    add(new THREE.ShapeGeometry(rim, 5), x, 0, s * (d / 2 - 0.012), '#fbfcfd').rotation.y = s > 0 ? Math.PI : 0;
+  };
+  const bench = (x, len, n, s, kind, winW) => {
+    const cw = len / n;
+    // It hangs off the wall: a steel beam under the seats, nothing on the floor.
+    box(len - 0.1, 0.08, 0.3, x, 0.27, s * (d / 2 - 0.2), '#7d848e');
     for (let k = 0; k < n; k++) {
-      const cx = x - len / 2 + (k + 0.5) * cw, c = colors(k);
-      box(cw - 0.03, 0.05, SEAT_D - 0.06, cx, SEAT_Y - 0.025, zMid, c);
-      box(cw - 0.03, 0.46, 0.07, cx, SEAT_Y + 0.29, zBack, c);
+      const cx = x - len / 2 + (k + 0.5) * cw;
+      kinds[kind(k)].push([cx, s, cw]);
       seats.push({ x: cx, z: s * (d / 2 - 0.3), ry: s > 0 ? Math.PI : 0, stand: [cx, s * (d / 2 - 1.1)] });
     }
     block(x - len / 2, s > 0 ? d / 2 - SEAT_D : -d / 2, x + len / 2, s > 0 ? d / 2 : -d / 2 + SEAT_D);
-    // Window: wall under and over it, a dark frame, and see-through glass.
-    panel(len, SILL, x, SILL / 2, s, PANEL);
-    panel(len, h - WIN_TOP, x, (h + WIN_TOP) / 2, s, PANEL);
-    for (const y of [SILL, WIN_TOP]) panel(len, 0.05, x, y, s, '#4a515c', 0.01);
-    for (const e of [-1, 1]) panel(0.12, WIN_TOP - SILL, x + e * (len / 2 - 0.06), (SILL + WIN_TOP) / 2, s, PANEL);
-    // Luggage rack over the window: three rails on brackets.
-    for (const k of [0, 1, 2]) bar(len - 0.1, x, 2.08, s * (d / 2 - 0.08 - k * 0.12));
-    for (const e of [-1, 0, 1]) box(0.03, 0.04, 0.32, x + e * (len / 2 - 0.1), 2.06, s * (d / 2 - 0.16), STEEL);
-  };
-  const glassM = new THREE.MeshLambertMaterial({ color: '#cfe6ee', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
-  for (const s of [-1, 1]) {
-    for (const x of BENCH_X) {
-      // The seat next to the door on the middle bench: pink, for expectant mothers.
-      bench(x, BENCH, 6, s, (k) => (x === 0 && k === (s > 0 ? 0 : 5) ? PINK : SEAT));
-      for (const e of [-1, 1]) guard(x + e * BENCH / 2, s);
-    }
+    wall(len, x, s, winW);
     for (const e of [-1, 1]) {
-      bench(e * CORNER_X, CORNER, 3, s, () => PRIORITY);
-      guard(e * (CORNER_X - CORNER / 2), s);
+      const ex = x + e * (len / 2 - 0.03);
+      const end = add(sideGeo, ex, 0, s * d / 2, '#f4f4f1'); // the moulded end
+      end.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+      if (Math.abs(ex) > w / 2 - 0.1) continue; // (against the car's end wall)
+      pole(s, [[ex, 1.95, 0.01], [ex, 1.93, 0.16], [ex, 1.65, 0.4], [ex, 1.1, 0.53], [ex, 0.45, 0.55]]);
+      pole(s, [[ex, 0.98, 0.01], [ex, 0.96, 0.53]], 0.018);
     }
+    // The rail for the handles, turned in to the wall at both ends, on white
+    // brackets from the ceiling; from it two poles down to the seats' front.
+    const rl = len / 2 - 0.25, out = d / 2 - RAIL;
+    pole(s, [[x - rl, RAIL_Y, 0.02], [x - rl, RAIL_Y, out - 0.12], [x - rl + 0.12, RAIL_Y, out], [x + rl - 0.12, RAIL_Y, out], [x + rl, RAIL_Y, out - 0.12], [x + rl, RAIL_Y, 0.02]], 0.02);
+    for (const e of n > 3 ? [-1.45, 0, 1.45] : [0]) pole2(x + e, s);
+    if (n > 3) for (const e of [-1, 1]) pole(s, [[x + e * cw, RAIL_Y, out], [x + e * cw, 1.95, out + 0.1], [x + e * cw, 1.2, out + 0.06], [x + e * cw, 0.4, SEAT_D + 0.01]]);
+    for (const k of [0, 1]) bar(len - 0.6, x, 2.12, s * (d / 2 - 0.12 - k * 0.14)); // luggage rack
+    const m = n > 3 ? 8 : 4;
+    for (let k = 0; k < m; k++) straps.push([x + (k - (m - 1) / 2) * ((2 * rl - 0.5) / (m - 1)), s * RAIL]);
+  };
+  const pole2 = (x, s) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[h, 0.42], [2.75, 0.45], [2.45, 0.56], [RAIL_Y, d / 2 - RAIL]].map(([y, out]) => new THREE.Vector3(x, y, s * (d / 2 - out)))), 8, 0.032, 6), 0, 0, 0, '#f4f4f1');
+  // The white moulded end of a bench, seen from the side (u: out from the wall).
+  const sideGeo = (() => {
+    const p = new THREE.Shape();
+    p.moveTo(0, 0.2); p.lineTo(0, 0.95); p.quadraticCurveTo(0.2, 0.93, 0.36, 0.72);
+    p.quadraticCurveTo(0.58, 0.5, 0.57, 0.38); p.quadraticCurveTo(0.54, 0.24, 0.36, 0.2); p.lineTo(0, 0.2);
+    const g = new THREE.ExtrudeGeometry(p, { depth: 0.06, bevelEnabled: false, curveSegments: 6 });
+    return g.translate(0, 0, -0.03);
+  })();
+  for (const s of [-1, 1]) {
+    // Two pink seats a car: both ends of the middle bench on one side.
+    for (const x of BENCH_X) bench(x, BENCH, 7, s, (k) => (x === 0 && s > 0 && (k === 0 || k === 6) ? 'pink' : 'grey'), 2.7);
+    for (const e of [-1, 1]) bench(e * CORNER_X, CORNER, 3, s, () => 'priority', 1.2);
     for (const x of DOOR_X) {
       for (const e of [-1, 1]) {
         const cx = x + e * DOOR_W / 4, lw = DOOR_W / 2;
@@ -89,30 +118,43 @@ export function buildTrainCar(store, ROOM) {
         panel(lw, DOOR_H - 1.75, cx, (DOOR_H + 1.75) / 2, s, '#b4bac3');
         panel(0.12, 0.95, x + e * 0.06, 1.275, s, '#b4bac3');
         panel(0.12, 0.95, x + e * (lw - 0.06), 1.275, s, '#b4bac3');
-        panel(0.05, DOOR_H, x + e * (lw - 0.025), DOOR_H / 2, s, accent, 0.012); // the door's edge
+        panel(0.03, DOOR_H, x + e * (lw - 0.015), DOOR_H / 2, s, '#8b929c', 0.012);
       }
       panel(0.02, DOOR_H, x, DOOR_H / 2, s, '#30343b', 0.012);
       panel(DOOR_W, h - DOOR_H, x, (h + DOOR_H) / 2, s, PANEL);
     }
-    bar(w - 0.6, 0, 2.3, s * 0.72);
-    for (let x = -w / 2 + 0.9; x < w / 2 - 0.5; x += 0.44) if (!DOOR_X.some((q) => Math.abs(q - x) < 0.5)) straps.push([x, s * 0.72]);
   }
-  // The clear panel and the coloured pole between a bench and the door.
-  function guard(x, s) {
-    pole(x, s * (d / 2 - SEAT_D - 0.04));
-    const g = box(0.02, 0.75, SEAT_D - 0.04, x, 0.85, s * (d / 2 - SEAT_D / 2), glassM);
-    g.renderOrder = 1;
-  }
-  // Straps: a band and a ring, all in two draw calls.
+  // The seats: one moulded shape (a back curving into the seat), covered in
+  // grey cloth with yellow dots, magenta, or the priority seats' red.
   {
-    const band = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 0.26, 0.012), mat('#e4e6ea'), straps.length);
-    const ring = new THREE.InstancedMesh(new THREE.TorusGeometry(0.075, 0.014, 6, 14), mat('#f6f6f4'), straps.length);
+    const p = new THREE.Shape();
+    p.moveTo(0.02, 0.32); p.lineTo(0.02, 0.96); p.quadraticCurveTo(0.07, 0.98, 0.09, 0.93);
+    p.lineTo(0.13, 0.52); p.quadraticCurveTo(0.15, SEAT_Y + 0.005, 0.24, SEAT_Y);
+    p.lineTo(0.47, SEAT_Y); p.quadraticCurveTo(SEAT_D, SEAT_Y - 0.01, SEAT_D, 0.35); p.lineTo(0.48, 0.32); p.lineTo(0.02, 0.32);
+    const geo = new THREE.ExtrudeGeometry(p, { depth: 1, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -0.5);
+    const at = new THREE.Object3D();
+    for (const [kind, list] of Object.entries(kinds)) {
+      const o = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: (cloth[kind] = clothTexture(kind)).tex }), list.length);
+      list.forEach(([x, s, cw], k) => {
+        at.position.set(x, 0, s * d / 2);
+        at.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        at.scale.set(1, 1, cw - 0.014);
+        at.updateMatrix();
+        o.setMatrixAt(k, at.matrix);
+      });
+      scene.add(o);
+    }
+  }
+  // Handles: a band and a three-cornered grip, in two draw calls.
+  {
+    const band = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 0.24, 0.016), handleM, straps.length);
+    const grip = new THREE.InstancedMesh(new THREE.TorusGeometry(0.085, 0.016, 6, 3).rotateZ(Math.PI / 2), handleM, straps.length);
     const m = new THREE.Matrix4();
     straps.forEach(([x, z], k) => {
-      band.setMatrixAt(k, m.makeTranslation(x, 2.17, z));
-      ring.setMatrixAt(k, m.makeTranslation(x, 1.97, z));
+      band.setMatrixAt(k, m.makeTranslation(x, RAIL_Y - 0.12, z));
+      grip.setMatrixAt(k, m.makeTranslation(x, RAIL_Y - 0.31, z));
     });
-    scene.add(band, ring);
+    scene.add(band, grip);
   }
   // One glass for all the windows a side, and the tunnel wall behind it.
   for (const s of [-1, 1]) {
@@ -129,15 +171,35 @@ export function buildTrainCar(store, ROOM) {
     end(0.05, 0.4, 1.05, 0.42, '#30343b', 0.035);
   }
 
-  // Signs: over the priority corners and the pink seats.
-  const sign = (tex, sw, sh, x, y, s, off = 0.02) => { const m = signMesh(tex, sw, sh); m.position.set(x, y, s * (d / 2 - off)); m.rotation.y = s > 0 ? Math.PI : 0; scene.add(m); };
+  // Signs, ads (the game's own) along the top, and the line map over each door.
+  const sign = (tex, sw, sh, x, y, s, off = 0.02, tilt = 0) => {
+    const m = signMesh(tex, sw, sh);
+    m.position.set(x, y, s * (d / 2 - off));
+    m.rotation.set(tilt, s > 0 ? Math.PI : 0, 0, 'YXZ');
+    scene.add(m);
+    return m;
+  };
   const prio = signTexture('교통약자석', 'Priority seats', { bg: '#a3474f', fg: '#ffffff', w: 384, h: 96 });
-  const mom = signTexture('임산부 배려석', 'For expectant mothers', { bg: PINK, fg: '#4a1f30', w: 384, h: 96 });
+  const band = adTexture(1536, 160, ADS), poster = adTexture(256, 208, ADS.slice(0, 1)), poster2 = adTexture(256, 208, ADS.slice(1, 2));
+  const mom = momTexture(false), momFloor = momTexture(true);
   const map = lineMapTexture(store);
   for (const s of [-1, 1]) {
-    for (const e of [-1, 1]) sign(prio, 1.1, 0.275, e * CORNER_X, 2.45, s);
-    sign(mom, 0.9, 0.225, s > 0 ? -BENCH / 2 + 0.5 : BENCH / 2 - 0.5, 2.45, s);
-    for (const x of DOOR_X) sign(map.tex, 1.36, 0.255, x, 2.36, s);
+    for (const x of BENCH_X) {
+      sign(band, BENCH - 0.1, 0.46, x, 2.64, s, 0.13, 0.35);
+      for (const e of [-1, 1]) {
+        const ax = x + e * (BENCH / 2 - 0.44);
+        panel(0.66, 0.54, ax, 1.7, s, '#aeb4bd', 0.012);
+        sign(e * s > 0 ? poster : poster2, 0.6, 0.48, ax, 1.7, s);
+      }
+    }
+    for (const e of [-1, 1]) sign(prio, 1.1, 0.275, e * CORNER_X, 2.6, s, 0.1, 0.35);
+    for (const x of DOOR_X) sign(map.tex, 1.3, 0.244, x, 2.3, s);
+  }
+  for (const e of [-1, 1]) {
+    sign(mom, 0.6, 0.4, e * (BENCH / 2 - 0.44), 1.21, 1);
+    const f = signMesh(momFloor, 0.62, 0.42);
+    f.rotation.set(-Math.PI / 2, 0, Math.PI); f.position.set(e * (BENCH / 2 - 0.32), 0.008, d / 2 - 0.85);
+    scene.add(f);
   }
 
   // A few passengers already riding (Yozi 2026-12-01): some sitting on the
@@ -150,7 +212,7 @@ export function buildTrainCar(store, ROOM) {
     const [st] = seats.splice(k, 1);
     patrons.push({ x: st.x, z: st.z, ry: st.ry, sit: true });
   }
-  for (const [x, z, ry, act] of [[-2.95, 0.75, -Math.PI / 2, null], [2.95, -0.75, Math.PI / 2, 'listen']]) {
+  for (const [x, z, ry, act] of [[-3.3, 0.7, -Math.PI / 2, null], [3.3, -0.7, Math.PI / 2, 'listen']]) {
     patrons.push({ x, z, ry, act });
     block(x - 0.25, z - 0.25, x + 0.25, z + 0.25);
   }
@@ -159,7 +221,7 @@ export function buildTrainCar(store, ROOM) {
   const lights = [], lightM = new THREE.MeshBasicMaterial({ color: '#ffd28a' });
   for (let k = 0; k < 6; k++) for (const s of [-1, 1]) lights.push(box(0.7, 0.1, 0.05, -w / 2 + k * (w / 6), 1.7, s * (d / 2 + 0.75), lightM));
 
-  // The LED strip over both end doors, and six screens (three a side, over the benches): next stop.
+  // The LED strip over both end doors, and six screens (three a side, over the doors' line maps): next stop.
   const canvasTex = (cw, ch) => {
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
@@ -173,9 +235,10 @@ export function buildTrainCar(store, ROOM) {
     m.position.set(s * (w / 2 - 0.05), 2.45, 0);
     m.rotation.y = -s * Math.PI / 2;
     scene.add(m);
-    for (const x of BENCH_X) {
-      panel(1.36, 0.46, x + (x ? 0 : s * 0.3), 2.5, s, '#22262c', 0.08);
-      sign(lcd.t, 1.28, 0.4, x + (x ? 0 : s * 0.3), 2.5, s, 0.085);
+    for (const x of DOOR_X) {
+      if (x === s * DOOR_X[3]) continue;
+      panel(1.24, 0.42, x, 2.67, s, '#22262c', 0.03);
+      sign(lcd.t, 1.18, 0.37, x, 2.67, s, 0.04);
     }
   }
   let ledText = '', line = store.line || '#00a84d';
@@ -212,9 +275,11 @@ export function buildTrainCar(store, ROOM) {
     exit: { x: 1e4, z: 1e4 }, animate,
     train: {
       setLed: (txt) => { ledText = txt; draw(); },
+      // Which of the LOOKS this train's ordinary seats and handles have.
+      setSeats: (n) => { const [base, dots, handles] = LOOKS[n % LOOKS.length]; cloth.grey.draw(base, dots); handleM.color.set(handles); },
       setMoving: (m) => { moving = m; },
       // The line of the station you boarded at (the same car is reused for every ride).
-      setLine: (c) => { if (c && c !== line) { line = c; accent.color.set(c); map.draw(c); draw(); } },
+      setLine: (c) => { if (c && c !== line) { line = c; map.draw(c); draw(); } },
     },
   };
 }
@@ -253,13 +318,93 @@ function floorTexture(w, d) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#a9aeb5'; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#989da3'; g.fillRect(0, 0, 128, 128);
   let r = 7;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(60,68,80,0.3)'; g.fillRect(rnd() * 127, rnd() * 127, 2, 2); }
+  for (let i = 0; i < 260; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(60,68,80,0.16)'; g.fillRect(rnd() * 127, rnd() * 127, 2, 2); }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(w, d);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// A rounded window's outline, centred on x = 0.
+function rounded(width, y0, y1, r) {
+  const p = new THREE.Path(), x = width / 2;
+  p.moveTo(-x + r, y0); p.lineTo(x - r, y0); p.quadraticCurveTo(x, y0, x, y0 + r);
+  p.lineTo(x, y1 - r); p.quadraticCurveTo(x, y1, x - r, y1);
+  p.lineTo(-x + r, y1); p.quadraticCurveTo(-x, y1, -x, y1 - r);
+  p.lineTo(-x, y0 + r); p.quadraticCurveTo(-x, y0, -x + r, y0);
+  return p;
+}
+
+function canvasOf(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return [t, c.getContext('2d')];
+}
+
+// Seat cloth, 0.5 m a tile. draw(base, dots) recolours it (the ordinary seats).
+function clothTexture(kind) {
+  const [t, g] = canvasOf(128, 128);
+  const draw = (base, dots) => {
+    let r = 23;
+    const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    if (kind === 'grey') {
+      g.fillStyle = 'rgba(255,255,255,0.10)';
+      for (let i = 0; i < 60; i++) g.fillRect(rnd() * 124, rnd() * 124, 4, 4);
+      g.fillStyle = dots;
+      for (let i = 0; i < 13; i++) { g.beginPath(); g.arc(6 + rnd() * 116, 6 + rnd() * 116, 2.4, 0, Math.PI * 2); g.fill(); }
+    } else {
+      g.fillStyle = dots;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) g.fillRect(i * 21.3 + (j % 2 ? 14 : 4), j * 21.3 + 6, 4, 9);
+    }
+    t.needsUpdate = true;
+  };
+  draw(...{ grey: LOOKS[0], pink: [PINK, 'rgba(255,190,226,0.55)'], priority: ['#a3474f', 'rgba(255,225,215,0.28)'] }[kind]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return { tex: t, draw };
+}
+
+// The game's own ads: [background, title, line below, title colour].
+const ADS = [
+  ['#d6246e', '모두서울', 'MODU SEOUL · Seoul in your browser', '#ffffff'],
+  ['#2b4fc4', '친구랑 타면 두 배 재밌다', 'Better with a friend', '#ffe14d'],
+  ['#f0a21c', '오늘은 어느 역에 내릴까?', 'Where to today?', '#3a2400'],
+];
+function adTexture(w, h, ads) {
+  const [t, g] = canvasOf(w, h), aw = w / ads.length;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  ads.forEach(([bg, title, sub, ink], i) => {
+    const x = i * aw;
+    g.fillStyle = bg; g.fillRect(x, 0, aw, h);
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    g.beginPath(); g.arc(x + aw * 0.9, h * 0.1, h * 0.5, 0, Math.PI * 2); g.arc(x + aw * 0.06, h, h * 0.34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = ink; g.font = `900 ${Math.min(h * 0.32, aw * 0.13)}px system-ui, sans-serif`; g.fillText(title, x + aw / 2, h * 0.4, aw * 0.9);
+    g.fillStyle = '#ffffff'; g.font = `700 ${Math.min(h * 0.17, aw * 0.075)}px system-ui, sans-serif`; g.fillText(sub, x + aw / 2, h * 0.75, aw * 0.9);
+  });
+  return t;
+}
+
+// The pink notices at the expectant mothers' seats: on the wall and the floor.
+function momTexture(floor) {
+  const [t, g] = canvasOf(240, 160);
+  g.fillStyle = floor ? '#e0307f' : '#cdb3b8'; g.fillRect(0, 0, 240, 160);
+  if (!floor) { g.fillStyle = PINK; g.beginPath(); g.arc(120, 62, 52, 0, Math.PI * 2); g.fill(); g.beginPath(); g.roundRect(14, 100, 212, 50, 10); g.fill(); }
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (floor) { g.font = '900 34px system-ui, sans-serif'; g.fillText('임산부 먼저', 120, 62, 220); g.font = '700 19px system-ui, sans-serif'; g.fillText('For expectant mothers', 120, 108, 220); return t; }
+  // A plain figure with a round tummy and a heart.
+  g.beginPath(); g.arc(114, 32, 10, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.roundRect(105, 45, 17, 46, 8); g.fill();
+  g.beginPath(); g.arc(124, 64, 14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = PINK; g.font = '900 17px system-ui, sans-serif'; g.fillText('♥', 126, 65);
+  g.fillStyle = '#ffffff'; g.font = '900 27px system-ui, sans-serif'; g.fillText('임산부 배려석', 120, 117, 200);
+  g.font = '600 14px system-ui, sans-serif'; g.fillText('For expectant mothers', 120, 139, 200);
   return t;
 }
