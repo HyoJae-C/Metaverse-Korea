@@ -11,8 +11,10 @@
 import { BRICK, CONCRETE, TILE, STONE, STUCCO, GLASS, MIRROR, PLAIN, storeysOf, baysOf } from './facades.js';
 import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
-import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, typeSeed } from './building-types.js';
-import { STAIR, TRADES, WORKSHOP_TRADES, signAt, bladeAt } from './type-layers.js';
+import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
+import { drawThings } from './street-things.js';
+import { moodOf } from './building-moods.js';
+import { STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 const OLD = new Set([BRICK, CONCRETE, TILE, STONE, STUCCO]); // (the walls of a house or a walk-up)
@@ -47,20 +49,48 @@ export function facing(p, fm) {
   if (fm) for (let i = 0; i < p.length; i++) { const c = p[(i + 1) % p.length], d = Math.hypot((p[i][0] + c[0]) / 2 - fm[0], (p[i][1] + c[1]) / 2 - fm[1]); if (d < best) { best = d; k = i; } }
   return [...p.slice(k), ...p.slice(0, k)];
 }
+// A neighbourhood's own trades between the ones found anywhere.
+const mixed = new Map();
+function localTrades(mood) {
+  if (!mixed.has(mood)) { const own = mood?.trades ? tradesNamed(mood.trades) : []; mixed.set(mood, own.length ? SHOP_TRADES.filter((i) => !own.includes(i)).slice(0, 13).flatMap((i, k) => (k % 2 ? [i] : [own[(k / 2) % own.length], i])) : SHOP_TRADES); }
+  return mixed.get(mood);
+}
 // The same for a building with a type (core/building-types.js); p: facing().
 function typeShape(b, p, f, storeys) {
   const seed = typeSeed(b), r = (k) => hash(seed + 200 + k), quad = p.length === 4, T = b.ty, s = {};
   const front = lenOf(p[0], p[1]), deep = quad ? Math.min(lenOf(p[1], p[2]), lenOf(p[3], p[0])) : 0, short = quad ? Math.min(front, deep, lenOf(p[2], p[3])) : 0;
   const bays = baysOf(front), sign = f.ground === SHOPFRONT || f.ground === SHUTTER;
-  if (sign && bays >= 2) s.signs = { ground: !b.gs, up: T === SHOPS ? 0.8 : 0, from: b.gs ? 2 : 1, blade: T === SHOPS && !b.gs && storeys >= 3 && r(1) < 0.65 ? Math.floor(r(2) * 4) : -1, n: T === NEW || T === WORKS ? 1 : 3, works: T === WORKS, seed };
+  const own = { [BATH]: 'bath', [CHURCH]: 'church', [CAFE]: 'cafe', [PARKING]: 'parking', [ACADEMY]: 'academy', [CLINIC]: 'clinic' }[T];
+  if (T === CORNER && b.co) { // the corner on the crossing cut off, a face of its own there
+    const k = p.findIndex((c) => c === b.co || lenOf(c, b.co) < 0.01), n = p.length, d = Math.min(1.1 * BAY_M, 0.36 * Math.min(lenOf(p[k], p[(k + 1) % n]), lenOf(p[k], p[(k + n - 1) % n])));
+    if (k === 0 || k === 1) {
+      const to = (q) => mix(p[k], q, d / lenOf(p[k], q)), ring = [...p.slice(0, k), to(p[(k + n - 1) % n]), to(p[(k + 1) % n]), ...p.slice(k + 1)];
+      s.ring = k ? ring : [...ring.slice(1), ring[0]];
+    }
+  }
+  if (sign && bays >= 2) s.signs = { ground: !b.gs, up: T === SHOPS ? 0.8 : T === ACADEMY || T === CLINIC ? 1 : T === CORNER ? (moodOf(b)?.quiet ? 0 : 0.45) : 0, from: b.gs ? 2 : 1, blade: T === CLINIC && !b.gs ? 1 : (T === SHOPS || T === CORNER) && !b.gs && storeys >= 3 && r(1) < 0.65 ? Math.floor(r(2) * 4) : -1, n: T === MARKET ? 9 : T === NEW || T === WORKS || own ? 1 : 3, trades: TRADES_OF[T === WORKS ? 'works' : own] || localTrades(moodOf(b)), top: T === ROOMS ? TRADES_OF.rooms[0] : -1, seed };
+  if (own && !s.signs && !b.gs) s.signs = { ground: true, up: 0, from: 1, blade: -1, n: 1, trades: TRADES_OF[own], top: -1, seed };
+  if (T === PARKING && s.signs) s.signs.top = TRADES_OF.parking[0];
   if (quad && (T === OLDSHOP || T === WORKS) && short > 1.6 * ST && short < 16 * ST) {
     const works = T === WORKS;
     s.gable = { rise: Math.min((works ? 1.15 : 0.8) * ST, short * (works ? 0.36 : 0.28)), colour: works ? [0x5b6066, 0x7a8288, 0x8f4636, 0x4f6f86][Math.floor(r(3) * 4)] : GABLES[Math.floor(r(3) * GABLES.length)] };
     return s;
   }
-  s.parapet = (T === OFFICE ? 0.14 : T === NEW ? 0.12 : 0.2 + 0.14 * r(4)) * ST;
+  if (quad && T === CHURCH) { s.gable = { rise: Math.min(1.7 * ST, front * 0.55), colour: 0x4d545c, end: true }; s.spire = true; return s; }
+  if (quad && T === CAFE) { s.gable = { rise: Math.min(0.75 * ST, short * 0.3), colour: [0x474d55, 0x6b4a3a, 0x3f5560][Math.floor(r(3) * 3)] }; return s; }
+  if (quad && T === ROWS) {
+    if (short < 9 * ST) s.gable = { rise: Math.min(0.7 * ST, short * 0.24), colour: [0xb5523a, 0x8f4636, 0x3f7078][Math.floor(r(3) * 3)] };
+    s.balcony = { deep: 0.22 * ST, from: 1, to: storeys, side: 0, a: 0.1, w: 0.32, twin: 0.58 };
+    return s;
+  }
+  s.parapet = (T === OFFICE || T === CENTER ? 0.14 : T === NEW ? 0.12 : 0.2 + 0.14 * r(4)) * ST;
   if (!quad) return s;
   const hut = () => { if (short > 2.8 * ST) s.hut = { u: r(5) < 0.5 ? 0 : 1, v: 1 }; };
+  if (T === CORNER && !s.ring) hut();
+  if (T === MARKET || T === ACADEMY || T === ROOMS || T === CLINIC) hut();
+  if (T === BATH) s.chimney = { u: r(5) < 0.5 ? 0.14 : 0.86, v: 0.5, h: (3 + r(6)) * ST };
+  if (T === PARKING || T === CENTER) { const q = inset(p, 0.9 * ST); if (q && T === CENTER) s.crown = { q, h: 0.7 * ST }; }
+  if (T === PENT) { s.green = r(5) < 0.7; s.room = { u: r(6) < 0.5 ? 0.3 : 0.7, w: 0.5 * front, d: 0.5 * deep }; if (r(9) < 0.6) s.tank = { colour: TANKS[Math.floor(r(10) * TANKS.length)], u: s.room.u < 0.5 ? 0.82 : 0.18, v: 0.7 }; }
   if (T === SHOPS) { hut(); if (!b.gs && bays >= 3) s.stairBay = r(6) < 0.5 ? 1 : 2; }
   if (T === VILLA) {
     if (storeys >= 4 && short > 3 * ST) { const q = inset(p, 0.55 * ST); if (q) s.step = { up: 1, q }; }
@@ -117,26 +147,30 @@ export function shapeOf(b, p, f, storeys, free = false) {
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const at = (q, u, v) => mix(mix(q[0], q[1], u), mix(q[3], q[2], u), v); // (a point inside a four-cornered roof)
 
+// (E.fine: what follows is small, and is made only near you: game/fine-detail.js)
 // The signs along the front: over the ground floor's shops, on each floor
 // above, and one hung out from the wall at the corner. Quads of the wall mesh.
 function drawSigns(E, s, { on, fl, base, sh, storeys }) {
   const g = s.signs, r = (k) => hash(g.seed + 400 + k), m = fl / Math.max(1, baysOf(fl));
   const from = s.stairBay === 1 ? m : 0, to = s.stairBay === 2 ? fl - m : fl, wide = to - from;
-  const trades = g.works ? WORKSHOP_TRADES : TRADES.map((_, i) => i).filter((i) => i !== WORKSHOP_TRADES[0]);
-  const step = [1, 3, 5, 7][Math.floor(r(1) * 4)]; // (17 or 2 trades: no name twice until all are up)
+  const trades = g.trades;
+  const step = [1, 3, 5, 7][Math.floor(r(1) * 4)]; // (as many trades as there are: no name twice until all are up)
   let k = Math.floor(r(0) * trades.length);
-  const board = (a, w, y, h) => {
-    const [layer, u0, v0, u1, v1] = signAt(trades[k % trades.length]), o = 0.045; k += step;
+  const board = (a, w, y, h, one = -1) => {
+    const [layer, u0, v0, u1, v1] = signAt(one >= 0 ? one : trades[k % trades.length]), o = 0.045; k += trades.length % step ? step : 1;
     E.quad([on(a, o, y), on(a + w, o, y), on(a + w, o, y + h), on(a, o, y + h)], [u0, v0, u1, v0, u1, v1, u0, v1], layer);
     E.face([on(a, 0, y + h), on(a, o, y + h), on(a + w, o, y + h), on(a + w, 0, y + h)], 0x6d7278);
     E.face([on(a, 0, y), on(a, o, y), on(a + w, o, y), on(a + w, 0, y)], 0x4a4f55);
   };
+  E.fine?.(true);
   const row = (n, y, h, share, salt) => {
     n = Math.max(1, n); const cell = wide / n, w = Math.min(cell * 0.9, h * (4.6 + 2.4 * r(salt + 7)));
     for (let i = 0; i < n; i++) if (r(salt + i) < share) board(from + cell * i + (cell - w) / 2, w, y, h);
   };
   if (g.ground) row(Math.min(g.n, Math.round(wide / (2.2 * BAY_M))), base + sh * 0.795, 0.2 * ST, 1, 10);
   if (g.up) for (let f = g.from; f < Math.min(storeys, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), base + f * sh + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);
+  E.fine?.(false);
+  if (g.top >= 0 && storeys >= 3) { const h = 0.34 * ST, w = Math.min(wide * 0.8, h * 5.5); board(from + (wide - w) / 2, w, base + sh * (storeys - 0.18) - h / 2, h, g.top); }
   if (g.blade >= 0) {
     const [layer, u0, v0, u1, v1] = bladeAt(g.blade), a = s.stairBay === 1 ? 0.05 : fl - 0.05, y = base + sh * 1.15, h = 1.3 * ST, o0 = 0.05, o1 = o0 + h / 4, t = 0.03;
     const uv = [u0, v0, u1, v0, u1, v1, u0, v1];
@@ -154,8 +188,9 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   if (b.ty) p = facing(p, b.fm);
   const storeys = storeysOf(top - base), s = shapeOf(b, p, f, storeys, free), sh = (top - base) / storeys;
   if (!s) return false;
+  if (s.ring) p = s.ring;
   const shade = (hex, k) => ((Math.min(255, ((hex >> 16) & 255) * k) | 0) << 16) | ((Math.min(255, ((hex >> 8) & 255) * k) | 0) << 8) | (Math.min(255, (hex & 255) * k) | 0);
-  const rim = (ring, y, h, hex = shade(wallHex, 0.93)) => { for (let i = 0; i < ring.length; i++) { const a = ring[i], c = ring[(i + 1) % ring.length]; E.face([[a[0], y, a[1]], [c[0], y, c[1]], [c[0], y + h, c[1]], [a[0], y + h, a[1]]], hex); } };
+  const rim = (ring, y, h, hex = shade(wallHex, 0.93)) => { E.fine?.(true); for (let i = 0; i < ring.length; i++) { const a = ring[i], c = ring[(i + 1) % ring.length]; E.face([[a[0], y, a[1]], [c[0], y, c[1]], [c[0], y + h, c[1]], [a[0], y + h, a[1]]], hex); } E.fine?.(false); };
   const box = (c, ax, w, d, y, h, side, lid) => { // (ax: unit vector along w)
     const px = [-ax[1], ax[0]], k = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [c[0] + (ax[0] * i * w) / 2 + (px[0] * j * d) / 2, c[1] + (ax[1] * i * w) / 2 + (px[1] * j * d) / 2]);
     for (let i = 0; i < 4; i++) { const a = k[i], e = k[(i + 1) % 4]; E.face([[a[0], y, a[1]], [e[0], y, e[1]], [e[0], y + h, e[1]], [a[0], y + h, a[1]]], shade(side, i % 2 ? 0.86 : 1)); }
@@ -166,7 +201,11 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   // The front's own line: along it (0…1), out from the wall.
   const F0 = p[0], F1 = p[1], fl = lenOf(F0, F1), fx = [(F1[0] - F0[0]) / fl, (F1[1] - F0[1]) / fl], fo = [-fx[1], fx[0]];
   const on = (m, o, y) => [F0[0] + fx[0] * m + fo[0] * o, y, F0[1] + fx[1] * m + fo[1] * o]; // (m: metres along)
+  const fine = (on) => E.fine?.(on);
   if (s.signs) drawSigns(E, s, { on, fl, base, sh, storeys });
+  fine(true);
+  const props = b.ty && !b.gs && !s.piloti && !s.stairs && !s.spire && moodOf(b)?.props, seed = props && typeSeed(b);
+  if (props) drawThings(props, { r: (k) => hash(seed + 900 + k), fl, bays: baysOf(fl), put: (m, o, w, d, y, h, side, lid) => { const c = on(m, o, 0); box([c[0], c[2]], fx, w, d, base + y, h, side, lid); } });
   if (s.stairs) { // up the front to the first floor's own door
     const run = 1.5 * ST, wide = 0.3 * ST, n = 6, m0 = s.stairs > 0 ? 0.06 * ST : fl - 0.06 * ST, dir = s.stairs, end = m0 + dir * run;
     const L = (m, o, y) => on(m, o, y);
@@ -185,18 +224,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     E.face([L(d0, 0.012, base + sh), L(d1, 0.012, base + sh), L(d1, 0.012, base + sh * 1.72), L(d0, 0.012, base + sh * 1.72)], 0x59402f);
   }
 
-  if (s.gable) {
-    E.wall(p, base, top, 0, storeys);
-    // The ridge runs the long way: between the middles of the two short sides.
-    const l0 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l1 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
-    const q = l0 < l1 ? p : [p[1], p[2], p[3], p[0]]; // (q0-q1 and q2-q3: the short sides)
-    const m0 = mix(q[0], q[1], 0.5), m1 = mix(q[2], q[3], 0.5), y = top + s.gable.rise, P = (c, h) => [c[0], h, c[1]];
-    E.face([P(q[1], top), P(q[2], top), P(m1, y), P(m0, y)], s.gable.colour);
-    E.face([P(q[3], top), P(q[0], top), P(m0, y), P(m1, y)], shade(s.gable.colour, 0.88));
-    E.face([P(q[0], top), P(q[1], top), P(m0, y)], shade(wallHex, 0.95));
-    E.face([P(q[2], top), P(q[3], top), P(m1, y)], shade(wallHex, 0.95));
-    return true;
-  }
+  fine(false);
 
   let roof = p, mid = top, foot = base, v0 = 0;
   if (s.piloti) { // the ground floor open for parking: a dark core, a post at each corner
@@ -204,25 +232,50 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     E.flat(p, foot, 0x9a9da1);
     rim(s.piloti.core, base, sh, 0x6d7278);
     for (const c of s.piloti.posts) box(c, [1, 0], 0.17 * ST, 0.17 * ST, base, sh, shade(wallHex, 0.9), 0);
+    fine(true);
     for (const [u, k] of s.piloti.cars || []) { // nose in, side by side
       const c = at(p, u, 0.33), l = Math.min(1.05, lenOf(p[1], p[2]) * 0.5), hex = [0xf2f3f4, 0x2c3035, 0x9aa1a8, 0x2f5f9e, 0xb23a35][k];
       box(c, fo, l, 0.44, base + 0.04, 0.19, hex, shade(hex, 1.05)); box(c, fo, l * 0.52, 0.38, base + 0.23, 0.13, 0x3d4a55, shade(hex, 0.96));
     }
   }
+  fine(!!s.balcony);
   if (s.balcony) { // along the middle of its longest wall, one a storey
     let k = 0, best = 0;
     if (s.balcony.side == null) for (let i = 0; i < 4; i++) { const l = Math.hypot(p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1]); if (l > best) { best = l; k = i; } }
-    const a = mix(p[k], p[(k + 1) % 4], s.balcony.a ?? 0.24), c = mix(p[k], p[(k + 1) % 4], s.balcony.w ? s.balcony.a + s.balcony.w : 0.76), dx = (c[0] - a[0]), dz = (c[1] - a[1]), l = Math.hypot(dx, dz) || 1;
-    const o = [(-dz / l) * s.balcony.deep, (dx / l) * s.balcony.deep], a2 = [a[0] + o[0], a[1] + o[1]], c2 = [c[0] + o[0], c[1] + o[1]];
-    for (let n = s.balcony.from; n < Math.min(s.balcony.to, s.balcony.from + 6); n++) {
-      const y = base + n * sh - 0.1 * ST, h = 0.3 * ST, P = (q, yy) => [q[0], yy, q[1]];
-      E.face([P(a2, y), P(c2, y), P(c2, y + h), P(a2, y + h)], shade(wallHex, 0.98));
-      E.face([P(a, y), P(a2, y), P(a2, y + h), P(a, y + h)], shade(wallHex, 0.9));
-      E.face([P(c2, y), P(c, y), P(c, y + h), P(c2, y + h)], shade(wallHex, 0.9));
-      E.face([P(a, y), P(c, y), P(c2, y), P(a2, y)], shade(wallHex, 0.72));
-      E.face([P(a, y + h), P(a2, y + h), P(c2, y + h), P(c, y + h)], shade(wallHex, 0.97));
+    for (const from of [s.balcony.a ?? 0.24, s.balcony.twin]) {
+      if (from == null) continue;
+      const a = mix(p[k], p[(k + 1) % 4], from), c = mix(p[k], p[(k + 1) % 4], from + (s.balcony.w ?? 0.52)), dx = (c[0] - a[0]), dz = (c[1] - a[1]), l = Math.hypot(dx, dz) || 1;
+      const o = [(-dz / l) * s.balcony.deep, (dx / l) * s.balcony.deep], a2 = [a[0] + o[0], a[1] + o[1]], c2 = [c[0] + o[0], c[1] + o[1]];
+      for (let n = s.balcony.from; n < Math.min(s.balcony.to, s.balcony.from + 6); n++) {
+        const y = base + n * sh - 0.1 * ST, h = 0.3 * ST, P = (q, yy) => [q[0], yy, q[1]];
+        E.face([P(a2, y), P(c2, y), P(c2, y + h), P(a2, y + h)], shade(wallHex, 0.98));
+        E.face([P(a, y), P(a2, y), P(a2, y + h), P(a, y + h)], shade(wallHex, 0.9));
+        E.face([P(c2, y), P(c, y), P(c, y + h), P(c2, y + h)], shade(wallHex, 0.9));
+        E.face([P(a, y), P(c, y), P(c2, y), P(a2, y)], shade(wallHex, 0.72));
+        E.face([P(a, y + h), P(a2, y + h), P(c2, y + h), P(c, y + h)], shade(wallHex, 0.97));
+      }
     }
   }
+  fine(false);
+  if (s.gable) {
+    E.wall(p, base, top, 0, storeys);
+    // The ridge runs the long way: between the middles of the two short sides.
+    const l0 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l1 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
+    const q = l0 < l1 || s.gable.end ? p : [p[1], p[2], p[3], p[0]]; // (q0-q1 and q2-q3: the short sides)
+    const m0 = mix(q[0], q[1], 0.5), m1 = mix(q[2], q[3], 0.5), y = top + s.gable.rise, P = (c, h) => [c[0], h, c[1]];
+    E.face([P(q[1], top), P(q[2], top), P(m1, y), P(m0, y)], s.gable.colour);
+    E.face([P(q[3], top), P(q[0], top), P(m0, y), P(m1, y)], shade(s.gable.colour, 0.88));
+    E.face([P(q[0], top), P(q[1], top), P(m0, y)], shade(wallHex, 0.95));
+    E.face([P(q[2], top), P(q[3], top), P(m1, y)], shade(wallHex, 0.95));
+    if (s.spire) { // a bell tower on the front of the ridge, a cross on it
+      const c = at(p, 0.5, 0.14), w = Math.min(0.9 * ST, fl * 0.3), y0 = top + s.gable.rise * 0.45, h = 1.2 * ST, y1 = y0 + h, k = box(c, fx, w, w, y0, h, shade(wallHex, 0.98), 0), tip = [c[0], y1 + 1.1 * ST, c[1]];
+      for (let i = 0; i < 4; i++) E.face([P(k[i], y1), P(k[(i + 1) % 4], y1), tip], shade(0x4d545c, i % 2 ? 0.88 : 1));
+      box(c, fx, 0.07 * ST, 0.07 * ST, tip[1] - 0.05, 0.62 * ST, 0xf4f1ea, 0xf4f1ea); box(c, fx, 0.36 * ST, 0.07 * ST, tip[1] + 0.3 * ST, 0.08 * ST, 0xf4f1ea, 0xf4f1ea);
+    }
+    return true;
+  }
+
+  fine(false);
   if (s.step) {
     mid = top - s.step.up * sh; // (whole storeys of the wall's own height)
     E.wall(p, foot, mid, v0, storeys - s.step.up);
@@ -248,12 +301,25 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
       E.face([P(0, base), P(0.24, base), P(0.24, top), P(0, top)], s.flats.colour);
     }
   } else E.wall(p, foot, top, v0, storeys);
-  E.flat(roof, top, roofHex);
+  E.flat(roof, top, s.green ? 0x5f9a6c : roofHex);
   if (s.parapet) rim(roof, top, s.parapet);
 
   const ax = (() => { const dx = roof[1][0] - roof[0][0], dz = roof[1][1] - roof[0][1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })();
+  if (s.chimney) { // the bathhouse's own: up from the ground at the back, a white band near its top
+    const c = at(roof, s.chimney.u, 0.84), w = 0.46 * ST;
+    box(c, ax, w, w, top, s.chimney.h, 0xa9583f, 0x3a3230);
+    box(c, ax, w * 1.06, w * 1.06, top + s.chimney.h * 0.74, s.chimney.h * 0.1, 0xf0ece2, 0);
+  }
+  if (s.room) { // one room on the roof, let on its own
+    const c = at(roof, s.room.u, 0.6), h = 0.85 * ST, k = box(c, ax, s.room.w, s.room.d, top, h, 0xe9e1d0, 0x7d6a58), a = k[2], e = k[3];
+    for (const [t0, t1, y0, y1, hex] of [[0.14, 0.4, 0, 0.7, 0x59402f], [0.54, 0.88, 0.32, 0.72, 0x7fa6ba]]) for (const [q0, q1, sg] of [[a, e, 1], [k[1], k[0], -1]]) {
+      const P = (t, y) => { const m = mix(q0, q1, t); return [m[0] - ax[1] * 0.012 * sg, top + h * y, m[1] + ax[0] * 0.012 * sg]; };
+      E.face([P(t0, y0), P(t1, y0), P(t1, y1), P(t0, y1)], hex);
+    }
+  }
   if (s.crown) box(at(s.crown.q, 0.5, 0.5), ax, Math.hypot(s.crown.q[1][0] - s.crown.q[0][0], s.crown.q[1][1] - s.crown.q[0][1]), Math.hypot(s.crown.q[2][0] - s.crown.q[1][0], s.crown.q[2][1] - s.crown.q[1][1]), top, s.crown.h, 0xb4b8bc, 0x9aa0a6);
   let tankAt = s.tank && at(roof, s.tank.u, s.tank.v), tankY = top;
+  fine(true);
   if (s.hut) {
     const w = 1.3 * ST, d = 1.05 * ST, h = 0.95 * ST;
     const l0 = Math.hypot(roof[1][0] - roof[0][0], roof[1][1] - roof[0][1]), l1 = Math.hypot(roof[3][0] - roof[0][0], roof[3][1] - roof[0][1]);
@@ -264,11 +330,13 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     E.face([[dc[0] - ax[0] * hw, top, dc[1] - ax[1] * hw], [dc[0] + ax[0] * hw, top, dc[1] + ax[1] * hw], [dc[0] + ax[0] * hw, top + 0.66 * ST, dc[1] + ax[1] * hw], [dc[0] - ax[0] * hw, top + 0.66 * ST, dc[1] - ax[1] * hw]], 0x4a5058);
     if (s.tank) { tankAt = [c[0] - ax[0] * w * 0.14, c[1] - ax[1] * w * 0.14]; tankY = top + h; } // (the tank stands on the stair tower)
   }
+  fine(true);
   if (s.tank) {
     const r = 0.3 * ST, h = 0.5 * ST, y = tankY + 0.07 * ST, ring = [];
     for (let i = 0; i < 6; i++) ring.push([tankAt[0] + Math.cos((i * Math.PI) / 3) * r, tankAt[1] + Math.sin((i * Math.PI) / 3) * r]);
     for (let i = 0; i < 6; i++) { const a = ring[i], c = ring[(i + 1) % 6]; E.face([[a[0], y, a[1]], [c[0], y, c[1]], [c[0], y + h, c[1]], [a[0], y + h, a[1]]], shade(s.tank.colour, 0.82 + 0.18 * Math.abs(Math.cos((i * Math.PI) / 3 + 0.5)))); }
     E.face(ring.map(([x, z]) => [x, y + h, z]), shade(s.tank.colour, 1.06));
   }
+  fine(false);
   return true;
 }

@@ -20,6 +20,7 @@ import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
 import { GROUNDS, GROUND_LIT, GROUND_SHIFT, SIDE, groundOf, paintGround } from './ground-floors.js';
 
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR, KINDS, WALLS } from './wall-kinds.js';
+import { moodOf } from './building-moods.js';
 import { TYPE_LAYERS, paintTypeLayer, typeLit } from './type-layers.js';
 import { TYPES, wallOfType } from './building-types.js';
 export { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR };
@@ -172,6 +173,7 @@ const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16)
 
 // The kind of wall a building has, and which of the kind's colours: the same
 // every time for the same building (its first corner and its height).
+const PAINTED = new Set([STUCCO, TILE, CONCRETE, RIBBON, METAL]);
 export function facadeOf(b) {
   // (no district: a map on its own, a test. Under 4 m: a park's kiosk or
   // toilets, left as it was. A landmark in its own stone keeps it.)
@@ -190,7 +192,8 @@ export function facadeOf(b) {
   const loud = LOUD.has(kind) && sort !== 'calm' && hash(seed + 3) < STRONG;
   const at = loud ? CALM + Math.floor(hash(seed + 2) * (tints.length - CALM)) : Math.floor(hash(seed + 2) * (LOUD.has(kind) || sort === 'calm' ? few : tints.length));
   const layer = (b.ty && TYPES[b.ty].layer?.(kind)) || (SECOND[kind] && hash(seed + 5) < 0.45 ? SECOND[kind] : kind);
-  return { kind, layer, ...(b.ty && { ground: TYPES[b.ty].ground(hash(seed + 6)) }), pick: Math.floor(hash(seed + 1) * 64), tint: tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
+  const paint = b.ty && PAINTED.has(kind) && !loud && hash(seed + 8) < 0.72 && moodOf(b)?.paint;
+  return { kind, layer, ...(b.ty && { ground: TYPES[b.ty].ground(hash(seed + 6)) }), pick: Math.floor(hash(seed + 1) * 64), tint: paint ? paint[Math.floor(hash(seed + 9) * paint.length)] : tints[at], loud, quiet: tints[Math.floor(hash(seed + 2) * few)] };
 }
 
 // Every building's wall, in the list's order. Two strongly coloured ones
@@ -211,7 +214,7 @@ export function facadesFor(buildings) {
     const f = facadeOf(b);
     if (!f.loud) return f;
     const [x, z] = b.p[0];
-    if (loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < APART * APART)) return { ...f, tint: f.quiet, loud: false };
+    if (b.quiet || (b.quiet = loud.some(([lx, lz]) => (lx - x) ** 2 + (lz - z) ** 2 < APART * APART))) return { ...f, tint: f.quiet, loud: false };
     loud.push([x, z]);
     return f;
   });

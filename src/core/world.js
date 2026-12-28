@@ -165,7 +165,7 @@ export function buildWorld(map, scene, opts = {}) {
   for (const list of tiles(drawn.filter((r) => majors.has(r.k) && r.base), (r) => r.p[r.p.length >> 1])) roadMesh(list, COLORS.roadMajor, ROAD_Y.default + 0.005);
 
   castTypes(map.buildings, { roads: map.roads, shops: opts.shops }); // (which type of building each is, before anything asks for its wall)
-  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok), lowSpec);
+  const { walls, roofs } = makeBuildings(map.buildings.filter((b) => !b.hanok), lowSpec, {}, QUARTER ? 'big' : 'all'); // (the rest: game/fine-detail.js)
   if (walls) group.add(walls);
   if (roofs) group.add(roofs);
   // (Bukchon's hanok are built when you first walk in: core/enclosure.js, main.js)
@@ -518,9 +518,14 @@ export function makeRibbons(roads, color, y) {
 }
 
 // mats: { walls, roofs } to wear (another call's; game/quarter-fill.js), else its own.
-export function makeBuildings(buildings, lowSpec = false, mats = {}) {
+// shops: true if shops' doors may stand on these buildings. part: 'big' (walls
+// and roofs) or 'fine' (the small things on them, made only near you:
+// game/fine-detail.js), else all.
+export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all') {
   const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [];
   const rPos = [], rIdx = [], rCol = [];
+  let small = false;
+  const skip = () => part === (small ? 'big' : 'fine');
   const roofCol = new THREE.Color(), faceCol = new THREE.Color();
   const col = new THREE.Color();
 
@@ -553,6 +558,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
     // own: { side: { layer, u0, u1 } }, the sides that are not the building's usual wall.
     const wall = (ring, y0, y1, sv0, sv1, own) => {
+      if (skip()) return;
       let u = 0;
       for (let i = 0; i < ring.length; i++) {
         const [x1, z1] = ring[i];
@@ -578,6 +584,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     };
     // A piece of a wall layer anywhere (a sign: core/type-layers.js): four corners, their uv.
     const quad = (pts, uv, layer) => {
+      if (skip()) return;
       const s = wPos.length / 3;
       for (const q of pts) wPos.push(...q);
       wUv.push(...uv);
@@ -586,6 +593,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
     };
     // A flat roof or terrace, and any other plain-coloured face (a fan from its first corner).
     const flat = (ring, y, hex) => {
+      if (skip()) return;
       const tris = THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, -z)), []);
       const s = rPos.length / 3;
       faceCol.setHex(hex);
@@ -593,6 +601,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
       for (const [a, bb, c] of tris) rIdx.push(s + a, s + c, s + bb);
     };
     const face = (pts, hex) => {
+      if (skip()) return;
       const s = rPos.length / 3;
       faceCol.setHex(hex);
       for (const [x, y, z] of pts) { rPos.push(x, y, z); rCol.push(faceCol.r, faceCol.g, faceCol.b); }
@@ -601,7 +610,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}) {
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face, quad }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     flat(p, top, roofCol.getHex());
   });
