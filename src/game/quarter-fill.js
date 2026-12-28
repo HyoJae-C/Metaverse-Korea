@@ -14,10 +14,6 @@ import { bareCrown } from '../core/bare-tree.js';
 import { BARE, leafHash } from '../core/season.js';
 import { STOREY_M, TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
-import { MOODS } from '../core/building-moods.js';
-import { castTypes } from '../core/building-types.js';
-import { addFine, dropFine, updateFine } from './fine-detail.js';
-import { moodAt } from './street-moods.js';
 import { createPlaces } from './quarter-places.js';
 import { paintGround } from './quarter-ground.js';
 
@@ -86,8 +82,6 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
   const city = scene.getObjectByName('world')?.children || [];
   mats ||= Object.fromEntries(['walls', 'roofs'].map((n) => [n, city.find((o) => o.name === n)?.material]));
   const laneMat = new THREE.MeshLambertMaterial({ color: COLORS.road, polygonOffset: true, polygonOffsetFactor: -1 });
-  const laneMats = new Map(); // (each kind of neighbourhood has its own paving)
-  const laneOf = (mood) => { if (!laneMats.has(mood)) { const m = laneMat.clone(); m.color.setHex(MOODS[mood].lane); laneMats.set(mood, m); } return laneMats.get(mood); };
   const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true }), lawnMats = LAWNS.map(([color]) => new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -1 }));
   let kinds = null; // the trees' two meshes, made with the first tree
   let index = null, have = new Set(), last = -1;
@@ -95,19 +89,11 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
   paintGround(scene);
   const stats = { cells: 0, buildings: 0 };
 
-  // The cell's buildings, each with its type: the streets of the neighbourhood it is in.
-  function typed(c) {
-    if (c.lifted) return c.lifted;
-    c.lifted = c.list.map((b) => lift(b, groundY));
-    for (const b of c.lifted) b.mood = moodAt(b.p[0][0], b.p[0][1]);
-    castTypes(c.lifted, { roads: c.lanes, near: true });
-    return c.lifted;
-  }
   function build(c) {
-    typed(c);
-    const { walls, roofs } = makeBuildings(c.lifted, lowSpec, mats, 'big');
+    c.lifted ||= c.list.map((b) => lift(b, groundY));
+    const { walls, roofs } = makeBuildings(c.lifted, lowSpec, mats);
     const lanes = makeRibbons(c.lanes.filter((r) => !r.p.some(([x, z]) => groundY(x, z) > 0.05)), COLORS.road, LANE_Y); // (a hill has its own ground: no flat lane through it)
-    if (lanes) { lanes.name = 'lanes'; lanes.material.dispose(); lanes.material = laneOf(moodAt(c.x, c.z)); }
+    if (lanes) { lanes.name = 'lanes'; lanes.material.dispose(); lanes.material = laneMat; }
     const lawns = c.lawns.map((list, i) => {
       const m = makeFlatPolys(list, LAWNS[i][0], LAWNS[i][1]);
       if (m) { m.name = 'lawn'; m.material.dispose(); m.material = lawnMats[i]; }
@@ -116,7 +102,6 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     c.meshes = [walls, roofs, lanes, ...lawns].filter(Boolean);
     for (const m of c.meshes) { m.name = 'fill-' + m.name; m.matrixAutoUpdate = false; m.receiveShadow = !lowSpec; }
     scene.add(...c.meshes);
-    c.fine = addFine(c.lifted, scene, mats, lowSpec);
     stats.cells++; stats.buildings += c.list.length;
   }
   // The trees come nearer than the walls do: small, and many.
@@ -144,10 +129,10 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
   }
   // From afar: the tall ones alone.
   function sketch(c) {
-    const tall = typed(c).filter((b) => b.h >= TALL);
+    const tall = c.list.filter((b) => b.h >= TALL).map((b) => lift(b, groundY));
     c.far = [];
     if (!tall.length) return;
-    const { walls, roofs } = makeBuildings(tall, lowSpec, mats, 'big');
+    const { walls, roofs } = makeBuildings(tall, lowSpec, mats);
     c.far = [walls, roofs].filter(Boolean);
     for (const m of c.far) { m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
     scene.add(...c.far);
@@ -157,7 +142,6 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     c.far = null;
   }
   function drop(c) {
-    dropFine(c.fine);
     for (const m of c.meshes) { m.removeFromParent(); m.geometry.dispose(); }
     c.meshes = null;
     stats.cells--; stats.buildings -= c.list.length;
@@ -191,7 +175,6 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
   let then = 0;
   // Every frame: at most one cell is made or planted, the nearest first.
   function update(p, now = performance.now()) {
-    updateFine(p);
     made.update(p, Math.min(0.1, (now - then) / 1000));
     then = now;
     if (!index || now - last < 50) return;
@@ -211,10 +194,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
       else if (!c.meshes && d < near) { near = d; best = c; }
       else if (!c.meshes && !c.far && d < off) { off = d; faint = c; }
     }
-    // (its types one look, its walls the next: together they were a frame of 8 ms)
-    const next = best || faint;
-    if (next && !next.lifted) typed(next);
-    else if (best) build(best);
+    if (best) build(best);
     else if (faint) sketch(faint);
   }
   return { update, stats, get ready() { return !!index; } };
