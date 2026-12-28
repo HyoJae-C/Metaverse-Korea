@@ -1450,6 +1450,19 @@ Nambusunhwan-ro in front of the gate.
   (`stations.stage.load`).
 
 
+## The cover on the way into a big room
+
+`src/game/tips.js` covers the screen while a room is built. Small shops show
+one tip. The big rooms (`PLACES` there) show cards from
+`src/game/loading-cards.js`, 2 s each: what to do there (the store's name and
+tagline), how something works (a tip), a clothes ad. How many you see is only
+how long it takes; the cover goes when the page draws steadily. Coming out, or
+back into a room still kept, it is a short cover with the name, and a card only
+if it takes over 0.45 s. **A new big room**: add its `workshop` to `PLACES`,
+and a picture `public/loading/<store id>.webp` (800×600,
+`scripts/loading-cards/shot.mjs`) with its id in `PICTURES`. Check:
+`tests/e2e/loading-cards.mjs`.
+
 ## Seoul Botanic Park (Magok, Gangseo-gu)
 
 `scripts/build-magok.mjs` writes `districts/magok.json` from OpenStreetMap
