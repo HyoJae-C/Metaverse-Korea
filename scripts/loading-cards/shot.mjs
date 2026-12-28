@@ -34,7 +34,6 @@ export const SHOTS = {
   'how-map': { door: 'monoroom', out: 3, view: 0.5, turn: 0.4, pitch: 0.08, dist: 2.4, who: 1, wear: 'outfit-shell-teal' },
   'how-book': { enter: 'chaekmaru-library', sit: '', pose: 'read', view: 0.5, pitch: 0.25, dist: 1.6, who: 1, wear: 'outfit-shacket-camel' },
   'how-hanbok': { go: [-1737.5, -927], face: 0, view: 0, turn: 0.3, pitch: 0.04, dist: 2.4, who: 1, hanbok: 1 },
-  'how-karaoke': { enter: 'star-noraebang', step: 2.2, view: 3.3, turn: 0.35, pitch: 0.1, dist: 1.9, who: 3, wear: 'outfit-nordic-red' },
   'how-escape': { enter: 'myeongdong-study-escape', step: 2, view: 3.4, turn: 0.35, pitch: 0.1, dist: 1.8, who: 2, wear: 'outfit-liner-olive' },
   'how-bowling': { enter: 'strike-lane-bowling', step: 5, view: 3.3, turn: 0.35, pitch: 0.12, dist: 2, who: 1, wear: 'outfit-shell-teal' },
   'how-claw': { enter: 'lucky-claw', stand: [-0.6, -1.4], face: 0, view: 0.1, turn: 0.35, pitch: 0.1, dist: 1.7, who: 3, wear: 'outfit-raccoon-white' },
