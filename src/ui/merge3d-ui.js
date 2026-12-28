@@ -19,7 +19,7 @@ export class Merge3dRound extends MergeRound {
     const r = this.gl = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true });
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const s = this.scene = new THREE.Scene();
-    this.cam = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+    this.cam = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
     s.add(new THREE.HemisphereLight(0xffffff, 0x0a3a44, 1.5));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(-3, 9, 4);
@@ -29,6 +29,36 @@ export class Merge3dRound extends MergeRound {
       m.rotation.x = -Math.PI / 2;
       return m;
     };
+    // Round the table: the store's floor and shelves, so no part of the picture
+    // is empty (Yozi 2026-12-28: "여백은 다른 게임은 어떻게 처리하지").
+    s.fog = new THREE.Fog(0x063a44, 38, 80);
+    const floor = flat(80, 80, 0x0a4a55);
+    floor.position.set(0, -0.42, -BOX_H / 2);
+    s.add(floor);
+    for (let i = -8; i <= 8; i++) { const seam = flat(0.05, 80, 0xffffff, 0.06); seam.position.set(i * 3, -0.41, -BOX_H / 2); s.add(seam); const cross = flat(80, 0.05, 0xffffff, 0.06); cross.position.set(0, -0.41, -BOX_H / 2 + i * 3); s.add(cross); }
+    const wood = new THREE.MeshStandardMaterial({ color: 0x0e7c86, roughness: 0.7 }), boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const packs = COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }));
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    // a run of shelves, `len` long, facing +z (turned by ry), with rows of packs
+    const shelves = (x, z, len, ry = 0) => {
+      const g = new THREE.Group();
+      const back = new THREE.Mesh(boxGeo, wood); back.scale.set(len, 5.4, 0.3); back.position.set(0, 2.3, -0.5); g.add(back);
+      for (let row = 0; row < 4; row++) {
+        const board = new THREE.Mesh(boxGeo, wood); board.scale.set(len, 0.14, 1.1); board.position.set(0, 0.3 + row * 1.25, 0); g.add(board);
+        for (let px = -len / 2 + 0.5; px < len / 2 - 0.3;) {
+          const w = 0.5 + rnd() * 0.5, h = 0.5 + rnd() * 0.5;
+          const pack = new THREE.Mesh(boxGeo, packs[Math.floor(rnd() * packs.length)]);
+          pack.scale.set(w, h, 0.6); pack.position.set(px + w / 2, 0.37 + row * 1.25 + h / 2, 0.05); g.add(pack);
+          px += w + 0.12;
+        }
+      }
+      g.position.set(x, -0.42, z); g.rotation.y = ry;
+      s.add(g);
+    };
+    shelves(0, -BOX_H - 3.2, 22);
+    shelves(-BOX_W / 2 - 4.2, -BOX_H / 2 - 1, BOX_H + 6, Math.PI / 2);
+    shelves(BOX_W / 2 + 4.2, -BOX_H / 2 - 1, BOX_H + 6, -Math.PI / 2);
     const table = new THREE.Mesh(new THREE.BoxGeometry(BOX_W, 0.4, BOX_H), new THREE.MeshStandardMaterial({ color: 0x0b5d6b, roughness: 0.6 }));
     table.position.set(0, -0.2, -BOX_H / 2);
     s.add(table);
@@ -80,8 +110,8 @@ export class Merge3dRound extends MergeRound {
   _at(e) {
     if (!this.cam) return BOX_W / 2;
     const b = this.cv.getBoundingClientRect(), px = ((e.clientX - b.left) / b.width) * 2 - 1;
-    const unit = new THREE.Vector3(1, 0, 0).project(this.cam).x - new THREE.Vector3(0, 0, 0).project(this.cam).x;
-    return px / (unit || 1) + BOX_W / 2;
+    const mid = new THREE.Vector3(0, 0, 0).project(this.cam).x, unit = new THREE.Vector3(1, 0, 0).project(this.cam).x - mid;
+    return (px - mid) / (unit || 1) + BOX_W / 2;
   }
 
   stop() {
@@ -103,15 +133,33 @@ export class Merge3dRound extends MergeRound {
       this.sizeW = w; this.sizeH = h;
       this.gl.setSize(w, h, false);
       this.cam.aspect = w / h;
-      // the whole table in view whatever the shape: back off until its near corners fit
-      const fit = () => {
-        this.cam.lookAt(0, 0, -BOX_H * 0.42);
+      // The biggest table that fits: its far wall under the words on top (when the
+      // picture lies behind them), its near end at the bottom of the picture.
+      const box = cv.getBoundingClientRect(), under = this.nextEl.getBoundingClientRect();
+      const behind = getComputedStyle(this.boxEl).position === 'fixed' && under.right > box.left + box.width * 0.4;
+      const top = behind ? 1 - 2 * ((under.bottom + 10 - box.top) / box.height) : 0.9;
+      // (words down the left side instead: the table keeps to the right of them)
+      const words = this.wrapEl.querySelector('.m3-top')?.getBoundingClientRect();
+      const side = !behind && words && words.right < box.left + box.width * 0.6 ? words.right + 16 - box.left : 0;
+      const wide = 0.98 * (1 - side / box.width);
+      this.cam.clearViewOffset();
+      const P = (x, y, z) => new THREE.Vector3(x, y, z).project(this.cam);
+      let best = null;
+      for (const look of [0.3, 0.45, 0.6, 0.75, 0.9, 1.1]) for (let y = 3; y <= 30; y += 0.5) for (let z = 1.5; z <= 16; z += 0.5) {
+        if (y / (z + BOX_H * look) > 1.5) continue; // (not straight down: it should still look 3D)
+        this.cam.position.set(0, y, z);
+        this.cam.lookAt(0, 0, -BOX_H * look);
         this.cam.updateMatrixWorld();
-        const near = new THREE.Vector3(BOX_W / 2 + 0.45, 0, 0.5).project(this.cam), far = new THREE.Vector3(BOX_W / 2 + 0.45, RAIL + 0.9, -BOX_H - 0.3).project(this.cam);
-        return Math.abs(near.x) < 0.97 && near.y > -0.95 && far.y < 0.95 && Math.abs(far.x) < 0.97;
-      };
-      this.cam.position.set(0, 3.4, 2.4);
-      for (let i = 0; i < 80 && !fit(); i++) { this.cam.position.y += 0.2; this.cam.position.z += 0.24; }
+        const near = P(BOX_W / 2 + 0.45, 0, 0), front = P(0, 0, 0.9), far = P(BOX_W / 2 + 0.45, RAIL + 0.9, -BOX_H - 0.3);
+        if (Math.abs(near.x) > wide || Math.abs(far.x) > wide || front.y < -0.97 || far.y > top) continue;
+        const score = (far.y - front.y) + near.x * 0.5; // tall on the screen first, then wide
+        if (!best || score > best.score) best = { score, y, z, look };
+      }
+      best ||= { y: 12, z: 9, look: 0.42 };
+      this.cam.position.set(0, best.y, best.z);
+      this.cam.lookAt(0, 0, -BOX_H * best.look);
+      if (side) this.cam.setViewOffset(w, h, -side / 2, 0, w, h);
+      this.cam.updateMatrixWorld();
     }
     const warn = this.st.over / FULL_MS;
     this.line.material.color.set(warn > 0 ? 0xff4646 : 0xffffff);
