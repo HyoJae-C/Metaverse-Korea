@@ -37,7 +37,9 @@ const wait = (ms) => page.waitForTimeout(ms);
 const shot = async (name) => { if (S) await page.screenshot({ path: `${S}/${name}.png` }); };
 const here = () => page.evaluate(() => { const q = __mk.outside(); return [q.x, q.z]; });
 const pose = () => page.evaluate(() => { const p = __mk.sky().me.root.position; return [p.x, p.y, p.z]; });
-const act = async (text) => { await page.waitForFunction((t) => (document.getElementById('action-btn')?.textContent || '').includes(t), text, { timeout: 15000 }); await page.click('#action-btn'); };
+const has = (t) => (__mk.choices() || []).some((l) => l.includes(t)) || (document.getElementById('action-btn')?.textContent || '').includes(t);
+// (someone strolling past makes the button a list: pick from it)
+const act = async (text) => { await page.waitForFunction(has, text, { timeout: 15000 }); if (!await page.evaluate((t) => { const i = (__mk.choices() || []).findIndex((l) => l.includes(t)); if (i >= 0) __mk.pick(i); return i >= 0; }, text)) await page.click('#action-btn'); };
 const room = (id) => page.waitForFunction((k) => (k ? __mk.room().id === k : __mk.room().mode === 'street'), id, { timeout: 30000 });
 const go = (x, z, yaw = null, dist = 7) => page.evaluate(([a, b, y, d]) => { __mk.goto(a, b, 0); if (y !== null) { __mk.cam({ yaw: y, pitch: 0.24, dist: d }); __mk.face(y + Math.PI); } }, [x, z, yaw, dist]);
 const light = async (name, tris, calls) => { await wait(1800); const r = await page.evaluate(() => __mk.renderInfo()); console.log(name, r.frameTris, r.calls); assert(r.frameTris < tris && r.calls < calls, `${name} stays light`); await shot(name); };
@@ -114,7 +116,8 @@ assert(await riding() === 0 && await page.evaluate(() => localStorage.getItem('m
 // One left open (the page closed after 45 minutes): settled on the next load.
 await page.evaluate(() => localStorage.setItem('mktandem.rent', JSON.stringify({ start: Date.now() - 50 * 60000, seen: Date.now() - 5 * 60000 })));
 const c0 = await coins();
-await page.reload(); // (a returning player goes straight in)
+await page.reload();
+await page.click('#start-btn', { timeout: 40000 }).catch(() => {}); // (a returning player has only the start button)
 await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await wait(3000);
 assert(c0 - await coins() === 1500 && await page.evaluate(() => localStorage.getItem('mktandem.rent')) === null, 'a rental left open is settled');
