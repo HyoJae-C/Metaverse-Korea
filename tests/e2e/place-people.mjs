@@ -4,7 +4,7 @@
 // by step round the track, the night view at the game's night), then they pay.
 //   npx vite preview --port 4173 &   (after npm run build)
 //   node tests/e2e/place-people.mjs http://localhost:4173/ [folder for screenshots]
-//   (ONLY=p-pond,p-roses: only these)
+//   (ONLY=p-pond,p-roses: only these; AGAIN=1: Seoul Forest's two, out and in again before they pay)
 import { chromium } from 'playwright';
 import { FOREST_ID, GATES } from '../../src/core/seoul-forest-lid.js';
 
@@ -43,10 +43,10 @@ try {
     return p && { i: p.i, st: q.state(p.i).st, n: q.state(p.i).n, spot: tp.spotOf(p), task: q.task(p.i), ready: q.ready(p.i) };
   }, id);
   const go = async (x, z) => { await page.evaluate(([x, z]) => window.__mk.goto(x, z), [x, z]); };
-  const talk = async (id, name) => {
+  const talk = async (id, name, spot) => { // (spot: where they stand inside a room)
     const p = await at(id);
     must(p, id + ': not on the list');
-    await go(p.spot[0] + 0.7, p.spot[1] + 0.5);
+    { const [x, z] = spot || p.spot; await go(x + 0.7, z + 0.5); }
     await page.waitForFunction((name) => { const b = document.getElementById('action-btn'); return !b.hidden && (b.textContent.includes(name) || (window.__mk.choices() || []).some((l) => l.includes(name))); }, name, { timeout: 60000 }).catch(async () => { throw new Error(`${id}: no 💬 button (${await page.textContent('#action-btn')}) ${JSON.stringify(await page.evaluate((i) => window.__mk.people().debug(i), p.i))}`); });
     if (shots) await page.screenshot({ path: `${shots}/${id}-${p.st}${p.ready ? 'r' : ''}.png` });
     await page.evaluate((name) => { const i = (window.__mk.choices() || []).findIndex((l) => l.includes(name)); if (i >= 0) window.__mk.pick(i); else document.getElementById('action-btn').click(); }, name); // (by a gate the button is a list)
@@ -76,6 +76,15 @@ try {
       await page.evaluate(() => document.getElementById('guide-auto').click());
       await page.waitForFunction((id) => { const q = window.__mk.people().quest, p = q.people.find((x) => x.story === id); return q.ready(p.i); }, id, { timeout: 150000 }).catch(async () => { throw new Error(`${id}: auto-walk did not get there (${JSON.stringify(await page.evaluate(() => window.__mk.outside()))} ${await page.textContent('#guide-text')})`); });
       await page.setViewportSize({ width: 640, height: 480 });
+      if (process.env.AGAIN) { // out and in again: still waiting inside, and the guide leads to them
+        await page.evaluate(() => window.__mk.leave()); await sleep(1500);
+        must(await page.evaluate((name) => ![...document.querySelectorAll('.name-tag, .nametag, .label')].some((e) => e.offsetParent && e.textContent.includes(name)), name), id + ': also on the street');
+        await page.evaluate((id) => window.__mk.enter(id), FOREST_ID);
+        await page.waitForFunction((name) => !document.getElementById('guide').hidden && document.getElementById('guide-text').textContent.includes(name), name, { timeout: 60000 }).catch(() => { throw new Error(id + ': no guide back to them'); });
+      }
+      const [x, z] = await page.evaluate(([id, room]) => { const q = window.__mk.people().quest; return q.spotIn(q.people.find((x) => x.story === id).i, room); }, [id, FOREST_ID]);
+      await talk(id, name, [x, z]);
+      must((await at(id)).st === 2, id + ': not paid inside');
       await page.evaluate(() => window.__mk.leave());
       must(await page.evaluate(() => document.getElementById('guide').hidden), id + ': the guide stayed on the street');
     } else if (task.e === 'at') {
@@ -101,7 +110,7 @@ try {
       }
       await wait(id, 'the lap');
     }
-    await talk(id, name);
+    if (!task.to?.mark) await talk(id, name);
     must((await at(id)).st === 2, id + ': not paid');
     if (task.if?.night) await clock(false);
     console.log('  ✓', name);

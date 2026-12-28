@@ -130,6 +130,7 @@ export const JA = {
   "game.photo1": "大きな写真を1枚撮る",
   "game.photobw": "モノクロ写真を撮る",
   "game.claw": "クレーンゲームで遊ぶ",
+  "game.claw10": "10秒チャレンジをする",
   "game.pocha": "屋台で働く",
   "delivery.start": "{name}まで{s}秒以内に配達！自転車が速いです。",
   "delivery.done": "配達成功！🪙 +{n}",

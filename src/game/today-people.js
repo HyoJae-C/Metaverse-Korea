@@ -93,6 +93,10 @@ export async function createTodayPeople(game) {
       const l = task.e === 'stamp' ? game.roomStamp?.(task.id) : task.e === 'at' && task.to?.mark && game.landmark?.(task.to.mark);
       if (l && !l.inside && (task.e === 'stamp' || game.roomHas?.(l))) return { kind: 'people', id: p.i, x: l.x, z: l.z, label: taskText(task, p), room: true };
     }
+    for (const p of quest.people) { // (done already: to whoever waits in there to pay)
+      const at = quest.ready(p.i) && quest.spotIn(p.i, game.storeId());
+      if (at) return { kind: 'people', id: p.i, x: at[0], z: at[1], label: label(p), room: true };
+    }
     return null;
   }
   const nearestFor = (task, me) => (task.t === 'did' || task.t === 'give' || task.to ? placeFor(task) : null) || nearestKind(kindOf(task), me.x, me.z);
@@ -893,7 +897,7 @@ export async function createTodayPeople(game) {
       // (someone by a park's way in or a landmark is shown where they stand,
       // not at their meeting zone's middle: Ttukseom's people are not in
       // Seoul Forest, 2026-12-18)
-      const spot = home || by || whereOf(p).near || whereOf(p).pt ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
+      const spot = (st.st && game.storeId() && quest.spotIn(p.i, game.storeId())) || home || by || whereOf(p).near || whereOf(p).pt ? spotOf(p) : st.st === 0 ? [z.x, z.z] : at ? [at.x, at.z] : spotOf(p);
       const dest = goal ? { kind: 'people', id: p.i, x: goal.x, z: goal.z, label: placeName(goal) }
         : it ? { kind: it.store ? 'store' : 'people', id: it.store || p.i, x: it.x, z: it.z, label: it.name ? localName(it.name, getLanguage()) : taskText(task, p) }
           : { kind: 'people', id: p.i, x: spot[0], z: spot[1], label: st.st === 0 ? `${label(p)} · ${place}` : label(p) };
@@ -998,18 +1002,19 @@ export async function createTodayPeople(game) {
       if (storeId === 'seoul-forest-park') checkArrivals(p, true);
       // (someone of the story line who stands in this shop: by the door, where you came in)
       for (const person of quest.people) {
-        if (homeOf(person) !== storeId || quest.going(person.i)) continue;
+        const own = quest.spotIn(person.i, storeId); // (their own place in there: Seoul Forest)
+        if ((!own && homeOf(person) !== storeId) || quest.going(person.i)) continue;
         spotOf(person);
         let n = npcs.get(person.i);
         if (n && n.spotKey !== person.spotKey) { drop(person.i); n = null; }
-        if (n?.home === storeId) continue;
         const room = game.roomScene();
+        if (n?.home === storeId && (!room || n.ch.root.parent === room)) continue; // (a room made anew: into it)
         if (!room) continue;
         n ||= build(person);
         n.room = storeId; n.home = storeId; n.seat = null;
         room.add(n.ch.root);
-        const [hx, hz] = game.roomSpot?.(p.x, p.z) || [p.x + 1.5, p.z - 1.2];
-        n.ch.root.position.set(hx, 0, hz);
+        const [hx, hz] = own || game.roomSpot?.(p.x, p.z) || [p.x + 1.5, p.z - 1.2];
+        n.ch.root.position.set(hx, game.roomFloor?.(hx, hz) || 0, hz);
         n.ch.root.rotation.y = Math.atan2(p.x - hx, p.z - hz);
       }
       for (const n of npcs.values()) {

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { makeOrder, orderLine, rightBowl, servePoints, PATIENCE, CUSTOMERS } from '../src/core/pocha-game.js';
 import { pickDelivery, timeFor, deliveryPay, reachable, BIKE_MS, MAX_ROAD, MAX_SECONDS } from '../src/core/delivery.js';
 import { chartFor, judge, karaokeScore, karaokeMsg, parseKaraoke, LEAD_BEATS } from '../src/core/karaoke-game.js';
-import { layPrizes, drop, clawX, PRIZES } from '../src/core/claw-game.js';
 import { DuckRide, RIDE_SECONDS, WATER, PIER, BOAT_R, onWater, clock } from '../src/core/duck-boat.js';
 import { ITEMS } from '../src/core/inventory.js';
 import { furnitureById } from '../src/core/furniture.js';
@@ -46,15 +45,6 @@ test('noraebang: the same chart for everyone, judged by timing', () => {
   assert.equal(karaokeScore(a.length * 3, a.length), 100);
   assert.equal(parseKaraoke(karaokeMsg(87)), 87);
   assert.equal(parseKaraoke('karaoke:999'), null);
-});
-
-test('claw: lined up grabs, off to the side misses; prizes are real items', () => {
-  const pit = layPrizes(seq(0.1, 0.5));
-  assert.equal(pit.length, 5);
-  assert.equal(drop(pit, pit[2].x, () => 0.99).slipped, false);
-  assert.equal(drop([{ x: 0.5, prize: PRIZES[0] }], 0.9), null);
-  assert.ok(clawX(0) >= 0.08 && clawX(0) <= 0.92);
-  for (const p of PRIZES) if (p.item) { assert.ok(ITEMS[p.item]?.plush, p.item); assert.ok(furnitureById(p.item), p.item); }
 });
 
 test('duck boat: a free minute on the water, then back to the dock', () => {

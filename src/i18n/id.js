@@ -127,6 +127,7 @@ export const ID = {
   'game.photo1': 'Foto potret besar',
   'game.photobw': 'Foto hitam putih',
   'game.claw': 'Main mesin capit',
+  'game.claw10': 'Main tantangan 10 detik',
   'game.pocha': 'Jaga warung',
   'delivery.start': 'Antar ke {name} dalam {s} detik! Pakai sepeda biar cepat.',
   'delivery.done': 'Terantar tepat waktu! 🪙 +{n}',
