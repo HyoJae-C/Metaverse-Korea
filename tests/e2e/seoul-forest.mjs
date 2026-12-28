@@ -47,7 +47,7 @@ const light = async (name, tris, calls) => { await wait(1800); const r = await p
 // The street by the main gate, then in by each gate and out by the next.
 await go(GATES[0].ring[0] + GATES[0].n[0] * 3, GATES[0].ring[1] + GATES[0].n[1] * 3, GATES[0].face, 8);
 await page.waitForFunction(() => !!__mk.botanic?.forest, null, { timeout: 30000 });
-await light('street-main-gate', 185000, 330);
+await light('street-main-gate', 195000, 330); // (real trees behind the gate, not a picture; passers-by come and go)
 for (let i = 0; i < GATES.length && part('gates'); i++) {
   const g = GATES[i], out = GATES[(i + 1) % GATES.length];
   await go(...g.ring);
@@ -70,6 +70,12 @@ await act('🚪');
 await room(FOREST_ID);
 if (part('park')) {
 for (const [n, x, z, yaw] of [['room-pond', -320, 5, 1.2], ['room-avenue', -330, -32.2, 1.25], ['room-lake', -389, -2, -1.9], ['room-deer', DEER.x + 2, DEER.z + 10, 0.2], ['room-hill', -450.5, 27, 1.7], ['room-greenhouse', -372, 72.5, 0.6], ['room-wetland', -351, -113, 0.5], ['room-courts', -346, -44, -0.4]]) { await go(x, z, yaw); await light(n, 150000, 300); }
+// (someone by the Mirror Pond stands in the water too, while it is in view)
+const inWater = () => page.evaluate(() => { let s = __mk.sky().me.root; while (s.parent) s = s.parent; return s.getObjectByName('pond-mirror').children.filter((c) => c.visible).length; });
+await go(-321.7, 7.4, 2.82); await wait(600);
+assert(await inWater() > 0, 'you in the Mirror Pond');
+await go(-340, -10, 0.66); await wait(600); // (away, and looking away: a visitor stands by it)
+assert(await inWater() === 0, 'and nobody while it is out of view');
 await go(STAMP.at[0] + Math.sin(STAMP.ry), STAMP.at[1] + Math.cos(STAMP.ry));
 await page.waitForFunction(() => /Stamp|stamp/.test(document.getElementById('action-btn')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 assert(/stamp/i.test(await page.evaluate(() => document.getElementById('action-btn')?.textContent || '')), 'the stamp stand');

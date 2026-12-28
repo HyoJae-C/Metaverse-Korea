@@ -23,6 +23,7 @@ function part(g, geo, color, x, y, z, sx = 1, sy = 1, sz = 1) {
 export function makeAnimal(kind, color, accent, scale = 1, opts = {}) {
   const a = buildAnimal(kind, color, accent, scale, opts);
   a.root.userData.noSnow = true;
+  a.root.userData.animal = true; // (core/pond-mirror.js: seen in still water)
   // Santa's reindeer (inventory.js pet-rudolph): antlers and a red nose of
   // its own, always on (core/companion.js leaves them on off the sleigh).
   if (opts.rudolph && a.head) { a.rudolph = makePetRudolph(a.head); a.head.add(a.rudolph); }

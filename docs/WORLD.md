@@ -1526,6 +1526,12 @@ night are the street's.
   park by eye, about 4 m out; the six bronze racehorses
   by the main gate (`src/core/seoul-forest-racers.js`) follow photos, and
   some corners are plain woods with no way in.
+- **Its gates on the street** (`src/game/forest-site.js`): behind each a walk
+  goes in under the room's own leafy trees and bends out of sight; no picture
+  is hung there. The leafy ones stand only within `GROVE` of a gate.
+- **The Mirror Pond** (`src/core/pond-mirror.js`): whoever stands by it, pets
+  too, is drawn once more upside down under the water (one person: about 15
+  draws, 18k triangles). You first, then the nearest; 2 on a phone, 6 else.
 - **Inside it** (`src/game/forest-park.js`): the gates (you can leave by
   another one), the four galleries (rooms of their own, `inside` in
   stores.json, back out at their own door), the sculptures, and the tandem
