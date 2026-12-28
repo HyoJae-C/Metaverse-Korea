@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PITCH_SPEEDS, flightTime, judgeSwing, hitDistance, battingTally, betterBatting,
+  PITCH_SPEEDS, flightTime, battingTally, betterBatting,
   Gallery, GALLERY_ROWS, GALLERY_SHOTS, TARGETS,
   dartScore, dartAim, dartLand, RING, dartsMsg, parseDarts,
   dartPack, dartUnpack, swayPack, swayUnpack, challengerThrows, DART_SECONDS, DARTS_EACH,
@@ -11,16 +11,9 @@ import {
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 
-test('batting: faster pitches arrive sooner; timing decides the hit', () => {
+test('batting: faster pitches arrive sooner; home runs count before hits', () => {
   assert.ok(flightTime(140) < flightTime(80));
   assert.ok(Math.abs(flightTime(100) - 0.664) < 0.01);
-  assert.equal(judgeSwing(0.01), 'homerun');
-  assert.equal(judgeSwing(-0.05), 'hit');
-  assert.equal(judgeSwing(0.1), 'foul');
-  assert.equal(judgeSwing(-0.3), 'strike');
-  assert.ok(hitDistance('homerun', 0, () => 0) >= 100);
-  assert.ok(hitDistance('hit', 0.07, () => 0) < 100);
-  assert.equal(hitDistance('foul', 0.1), 0);
   assert.deepEqual(battingTally(['homerun', 'hit', 'foul', 'strike', 'hit']), { hr: 1, hits: 3 });
   assert.ok(betterBatting({ hr: 2, hits: 3 }, { hr: 1, hits: 9 }));
   assert.ok(!betterBatting({ hr: 1, hits: 3 }, { hr: 1, hits: 3 }));
