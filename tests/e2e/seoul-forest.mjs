@@ -117,7 +117,7 @@ assert(await riding() === 0 && await page.evaluate(() => localStorage.getItem('m
 await page.evaluate(() => localStorage.setItem('mktandem.rent', JSON.stringify({ start: Date.now() - 50 * 60000, seen: Date.now() - 5 * 60000 })));
 const c0 = await coins();
 await page.reload();
-await page.click('#start-btn', { timeout: 40000 }).catch(() => {}); // (a returning player has only the start button)
+await page.click('#next-btn', { timeout: 40000 }).catch(() => {}); // (a returning player goes straight in)
 await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await wait(3000);
 assert(c0 - await coins() === 1500 && await page.evaluate(() => localStorage.getItem('mktandem.rent')) === null, 'a rental left open is settled');
