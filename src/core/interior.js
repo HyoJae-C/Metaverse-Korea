@@ -1391,11 +1391,11 @@ export function buildInterior(store) {
         spot.position.set(0, h - 0.5, sz);
         scene.add(spot);
       }
-      // Where the walk starts, so nobody misses it: a sign over the arch
+      // Where the walk starts, so nobody misses it: a sign on the arch
       // (seen from the door), a glowing ring on the floor at the start, and
       // arrows from the door to the runway's end.
-      const startSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.69), new THREE.MeshBasicMaterial({ map: labelTexture('▼ 런웨이 시작 · START ▼', '#c2185b') }));
-      startSign.position.set(0, 5, -d / 2 + 0.5);
+      const startSign = new THREE.Mesh(new THREE.PlaneGeometry(3.35, 0.55), new THREE.MeshBasicMaterial({ map: labelTexture('▼ 런웨이 시작 · START ▼', '#c2185b') }));
+      startSign.position.set(0, 4.1, -d / 2 + 0.74); // (on the arch's beam: the room's name is on the wall above)
       scene.add(startSign);
       const ringMat = new THREE.MeshBasicMaterial({ color: '#ff4f9a', transparent: true, opacity: 0.8, depthWrite: false });
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32).rotateX(-Math.PI / 2), ringMat);
