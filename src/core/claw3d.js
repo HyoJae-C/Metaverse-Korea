@@ -26,9 +26,10 @@ const LOW = 1.92; // the hub's lowest: the tips just clear the floor
 const SHAPE = 0.16; // how hard a plushie springs back to its shape, each substep
 const MU_PLUSH = 0.45, MU_FLOOR = 0.6, MU_WALL = 0.15, MU_FINGER = 0.6; // (the rubber inside a finger; its back and edges are slick)
 // The motor: hard while shutting, weak on the way across. By a bot
-// (2026-12-28), 120 rounds each: over a free one's centre of mass 42% caught and 22%
-// dropped on the way; 6 cm off it 12% and 18%.
-export const GRIP = { shut: 75, lift: 36, carry: 10, w: 0.5 };
+// (2026-12-29), 240 rounds each: over a free one's centre of mass 22% caught
+// and 32% dropped on the way; 6 cm off it 9% and 25%. (lift 36, carry 10 was
+// 42% and 12%: Yozi asked for twice as hard.)
+export const GRIP = { shut: 75, lift: 32, carry: 3, w: 0.5 };
 
 export class ClawSim {
   // kinds: { id: { balls: [[x, y, z, r]…], mass, stuffing: how heavy each ball is filled (1 = cotton) } }
