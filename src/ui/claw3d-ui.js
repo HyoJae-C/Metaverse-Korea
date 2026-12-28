@@ -49,8 +49,9 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
 
 export class Claw3dUI {
   // pay(cost): true if a round may start; onWin(kind); have(): { kind: count }.
-  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, sfx, lowSpec = false, rand = Math.random }) {
-    Object.assign(this, { root, cost, pay, onWin, have, onClose, lowSpec, rand });
+  // swap: { label, run() }: a button to the other machine.
+  constructor({ root, cost = 1000, pay = () => true, onWin, have, onClose, swap, sfx, lowSpec = false, rand = Math.random }) {
+    Object.assign(this, { root, cost, pay, onWin, have, onClose, swap, lowSpec, rand });
     this.sound = clawSound(sfx);
     this.keys = new Set();
   }
@@ -73,11 +74,9 @@ export class Claw3dUI {
     s.environmentIntensity = 0.38;
     room.dispose(); pm.dispose();
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
-    this.machine = buildMachine(s, this.lowSpec);
     this.toys = makePlushies(this.lowSpec);
     this.meshes = new Map();
-    this.sim = new ClawSim({ kinds: CLAW_KINDS, rand: this.rand });
-    this.sim.pour([...fill(FULL - 1, this.rand), RARE]);
+    this._world();
     this._stage();
     this.yaw = this.wantYaw = 0; this.pitch = this.wantPitch = 0.2; this.zoom = 1; this.look = new THREE.Vector3(0, 2.6, 0);
     this.stick = { x: 0, y: 0 };
@@ -87,6 +86,12 @@ export class Claw3dUI {
     this._mode();
     const loop = (now) => { this.raf = requestAnimationFrame(loop); this.frame(now); };
     this.raf = requestAnimationFrame(loop);
+  }
+
+  _world() {
+    this.machine = buildMachine(this.scene, this.lowSpec);
+    this.sim = new ClawSim({ kinds: CLAW_KINDS, rand: this.rand });
+    this.sim.pour([...fill(FULL - 1, this.rand), RARE]);
   }
 
   close() {
@@ -115,7 +120,8 @@ export class Claw3dUI {
     this.sideBtn = el('button', 'cw-chip cw-side'); this.sideBtn.onclick = () => this.turn();
     this.shelfBtn = el('button', 'cw-chip'); this.shelfBtn.onclick = () => this.shelf();
     const mix = this.mixBtn = el('button', 'cw-chip', tt('mix')); mix.onclick = () => this.refill(true);
-    const top = el('div', 'cw-top'); top.append(this.shelfBtn, mix, x);
+    const swap = this.swapBtn = el('button', 'cw-chip cw-swap', this.swap?.label); swap.hidden = !this.swap; swap.onclick = () => this.swap.run();
+    const top = el('div', 'cw-top'); top.append(this.shelfBtn, swap, mix, x);
     this.pad = el('div', 'cw-pad'); this.knob = el('i'); this.pad.append(this.knob);
     this.big = el('button', 'cw-big');
     this.big.onpointerdown = (e) => { e.preventDefault(); this.push(); };
@@ -161,7 +167,7 @@ export class Claw3dUI {
     this.big.classList.toggle('pay', p === 'idle');
     this.big.disabled = !['idle', 'aim', 'down'].includes(p);
     this.time.hidden = p !== 'aim';
-    this.mixBtn.hidden = p !== 'idle';
+    this.mixBtn.hidden = p !== 'idle'; this.swapBtn.hidden = p !== 'idle' || !this.swap;
     this.shelfBtn.textContent = tt('shelf') + ' ' + Object.values(this.have?.() || {}).reduce((a, b) => a + b, 0);
     this._sideText();
   }
@@ -239,13 +245,12 @@ export class Claw3dUI {
     for (const b of s.bodies) {
       let m = this.meshes.get(b.id);
       if (!m) { m = this.toys.mesh(b.kind); this.meshes.set(b.id, m); this.scene.add(m); }
-      this.toys.pose(m, b); seen.add(b.id);
+      this.toys.pose(m, b, this._size()); seen.add(b.id);
     }
     for (const [id, m] of this.meshes) if (!seen.has(id)) { this.scene.remove(m); m.skeleton.dispose(); this.meshes.delete(id); }
-    const aim = s.phase === 'aim' || s.phase === 'down' ? s.heightAt(c.x, c.z) : null;
-    this.machine.draw(c, now, { stick: this.stick, down: now - (this.pressAt || -1e9) < 160, aim, party: this.showing, yaw: this.yaw });
+    this.machine.draw(c, now, { stick: this.stick, down: now - (this.pressAt || -1e9) < 160, party: this.showing, yaw: this.yaw });
     // the camera: the whole box while aiming, close on the claw while it works
-    const busy = ['down', 'shut', 'up', 'carry', 'open'].includes(s.phase), k = 1 - Math.exp(-dt * 5), k2 = 1 - Math.exp(-dt * 2.6);
+    const busy = this._busy(), k = 1 - Math.exp(-dt * 5), k2 = 1 - Math.exp(-dt * 2.6);
     this.yaw += (this.wantYaw - this.yaw) * k; this.pitch += (this.wantPitch - this.pitch) * k;
     this.zoom += ((busy ? 0.72 : 1) - this.zoom) * k2;
     const tall = cam.aspect < 0.85;
@@ -259,6 +264,9 @@ export class Claw3dUI {
     this.gl.render(this.scene, cam);
     if (this.showing) this._showOff(now, dt);
   }
+
+  _size() { return 1; }
+  _busy() { return ['down', 'shut', 'up', 'carry', 'open'].includes(this.sim.phase); }
 
   // ---- the prize, held up ----
   _stage() {
@@ -304,9 +312,9 @@ export class Claw3dUI {
     o.t += dt;
     if (cam.aspect !== this.cam.aspect) { cam.aspect = this.cam.aspect; cam.position.z = cam.aspect < 0.8 ? 11.5 : 9; cam.updateProjectionMatrix(); }
     const k = Math.min(1, o.t / 0.5), back = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
-    o.m.scale.setScalar(Math.max(0.01, back) * 1.15);
+    o.m.scale.setScalar(Math.max(0.01, back) * 1.15 * (o.big || 1));
     o.m.rotation.set(0, Math.sin(o.t * 1.5) * 0.55 + (1 - k) * 7, 0);
-    o.m.position.set(0, -1.15 + Math.abs(Math.sin(o.t * 3.4)) * 0.14, 0);
+    o.m.position.set(0, -1.15 * (o.big || 1) + Math.abs(Math.sin(o.t * 3.4)) * 0.14, 0);
     this.rays.rotation.z = o.t * 0.25;
     const M = new THREE.Matrix4(), E = new THREE.Euler(), q = new THREE.Quaternion(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
     o.seeds.forEach(([a, sp, up, spin], i) => { const t = o.t % 3.4; v.set(Math.cos(a) * sp * t * 0.55, -1.5 + up * t * 1.25 - 2.6 * t * t, Math.sin(a) * 1.5); M.compose(v, q.setFromEuler(E.set(spin + t * 6, spin * 2 + t * 4, 0)), one); this.bits.setMatrixAt(i, M); });

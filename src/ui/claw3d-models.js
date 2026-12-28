@@ -132,13 +132,13 @@ export function makePlushies(low = false) {
       return m;
     },
     // Put its bones where the physics has the balls.
-    pose(m, body) {
+    pose(m, body, size = 1) {
       const q = Q.set(...body.q), p = body.p;
-      m.skeleton.bones.forEach((b, i) => b.matrixWorld.compose(V.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]), q, ONE));
+      m.skeleton.bones.forEach((b, i) => b.matrixWorld.compose(V.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]), q, S.setScalar(size)));
     },
     // A plain one that keeps its shape (the prize shown off, the pictures on the shelf).
     still(kind) { return new THREE.Mesh(geometry(kind), [fabric, gloss]); },
     dispose() { Object.values(made).forEach((g) => g.dispose()); fabric.dispose(); gloss.dispose(); weave.dispose(); },
   };
 }
-const Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+const Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();

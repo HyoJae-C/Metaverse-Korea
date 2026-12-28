@@ -44,3 +44,12 @@ test('time running out drops the claw; it comes home', () => {
   assert.equal(sim.phase, 'idle');
   assert.ok(Math.hypot(sim.claw.x - HOME.x, sim.claw.z - HOME.z) < 0.2);
 });
+
+test('one that rolls into the chute before the claw goes down is nobody\'s: it goes back in', () => {
+  const sim = new ClawSim({ kinds: CLAW_KINDS, rand: seeded(2) });
+  sim.add('plush-bear', HOME.x, 1, HOME.z);
+  const ev = run(sim, 4);
+  assert.equal(ev.filter((e) => e.type === 'win').length, 0);
+  assert.equal(sim.bodies.length, 1);
+  assert.ok(sim.bodies[0].c[1] > 0);
+});

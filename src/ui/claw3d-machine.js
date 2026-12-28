@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PIT, CHUTE, FINGER, FINGER_TURN } from '../core/claw3d.js';
 
+export const TRAP = 4.6; // the ten-second machine's trapdoor, square
 const W = PIT.w, D = PIT.d, H = PIT.h;
 const paint = (w, h, draw) => {
   const c = document.createElement('canvas');
@@ -17,7 +18,8 @@ const paint = (w, h, draw) => {
 const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const star = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); };
 
-export function buildMachine(scene, low) {
+// count: the ten-second machine instead (ui/count-ui.js): a trapdoor and a clock, no claw.
+export function buildMachine(scene, low, { count = false } = {}) {
   const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, ...more });
   const add = (geo, m, shadow = false) => { const o = new THREE.Mesh(Array.isArray(geo) ? mergeGeometries(geo) : geo, m); o.receiveShadow = true; o.castShadow = shadow; scene.add(o); return o; };
   const pink = std('#ff1f7a', { roughness: 0.22 }), yellow = std('#ffc800', { roughness: 0.25 }), chrome = std('#f4f7ff', { metalness: 1, roughness: 0.16 });
@@ -30,7 +32,13 @@ export function buildMachine(scene, low) {
     for (let i = -8; i < 16; i += 2) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64 + 64, 0); c.lineTo(i * 64 + 64 + 512, h); c.lineTo(i * 64 + 512, h); c.fill(); }
   });
   const floorMat = new THREE.MeshStandardMaterial({ map: rays, roughness: 0.6 });
-  add([boxAt(W / 2 - CHUTE.x, 0.1, D, (CHUTE.x + W / 2) / 2, -0.05, 0), boxAt(CHUTE.x + W / 2, 0.1, CHUTE.z + D / 2, (CHUTE.x - W / 2) / 2, -0.05, (CHUTE.z - D / 2) / 2)], floorMat);
+  const doors = [];
+  if (count) {
+    const T = TRAP / 2;
+    add([-1, 1].flatMap((s) => [boxAt(W, 0.1, D / 2 - T, 0, -0.05, s * (D / 2 + T) / 2), boxAt(W / 2 - T, 0.1, TRAP, s * (W / 2 + T) / 2, -0.05, 0)]), floorMat);
+    for (const s of [-1, 1]) { const o = add(boxAt(T, 0.12, TRAP, -s * T / 2, 0, 0), s < 0 ? yellow : std('#ff2020')); o.position.set(s * T, -0.06, 0); doors.push(o); }
+    add(new THREE.PlaneGeometry(TRAP, TRAP).rotateX(-Math.PI / 2).translate(0, -0.085, 0), glow('#16003a')); // (the dark below)
+  } else add([boxAt(W / 2 - CHUTE.x, 0.1, D, (CHUTE.x + W / 2) / 2, -0.05, 0), boxAt(CHUTE.x + W / 2, 0.1, CHUTE.z + D / 2, (CHUTE.x - W / 2) / 2, -0.05, (CHUTE.z - D / 2) / 2)], floorMat);
   const wall = paint(1024, 1024, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#5b17e8'); g.addColorStop(0.55, '#b414e0'); g.addColorStop(1, '#ff2f8e');
@@ -40,17 +48,19 @@ export function buildMachine(scene, low) {
     c.globalAlpha = 1;
     [[130, 160, 46, '#ffe100'], [880, 230, 60, '#19e6ff'], [240, 420, 28, '#ffffff'], [790, 480, 34, '#ffe100'], [110, 600, 40, '#19e6ff'], [920, 700, 30, '#fff']].forEach(([x, y, r, k]) => { c.fillStyle = k; star(c, x, y, r); });
     c.textAlign = 'center'; c.font = '900 150px "Black Han Sans", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; c.lineJoin = 'round';
-    ['모두', '뽑기'].forEach((s, i) => { c.lineWidth = 34; c.strokeStyle = '#3a0a86'; c.strokeText(s, w / 2, 300 + i * 165); c.fillStyle = i ? '#19e6ff' : '#ffe100'; c.fillText(s, w / 2, 300 + i * 165); });
+    if (!count) ['모두', '뽑기'].forEach((s, i) => { c.lineWidth = 34; c.strokeStyle = '#3a0a86'; c.strokeText(s, w / 2, 300 + i * 165); c.fillStyle = i ? '#19e6ff' : '#ffe100'; c.fillText(s, w / 2, 300 + i * 165); });
   });
   add(new THREE.PlaneGeometry(W, H + 0.4).translate(0, H / 2, -D / 2 + 0.005), new THREE.MeshStandardMaterial({ map: wall, roughness: 0.5, emissive: '#ffffff', emissiveMap: wall, emissiveIntensity: 0.25 }));
 
   // The chute: clear walls with a bright rim, a dark hole and a glowing arrow.
   const clear = new THREE.MeshStandardMaterial({ color: '#c9f4ff', transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false });
   const cw = CHUTE.x + W / 2, cd = D / 2 - CHUTE.z, cx = CHUTE.x - cw / 2, cz = CHUTE.z + cd / 2;
+  if (!count) {
   const pane = add([boxAt(0.07, CHUTE.h, cd, CHUTE.x, CHUTE.h / 2, cz), boxAt(cw, CHUTE.h, 0.07, cx, CHUTE.h / 2, CHUTE.z)], clear);
   pane.receiveShadow = false; pane.renderOrder = 2;
   add([boxAt(0.13, 0.12, cd, CHUTE.x, CHUTE.h, cz), boxAt(cw + 0.06, 0.12, 0.13, cx + 0.03, CHUTE.h, CHUTE.z)], glow('#ffe100', 1.1));
   add([boxAt(0.06, 2.6, cd, CHUTE.x, -1.35, cz), boxAt(cw, 2.6, 0.06, cx, -1.35, CHUTE.z), boxAt(cw, 0.06, cd, cx, -2.6, cz)], std('#3b1170', { roughness: 0.8 }));
+  }
 
   // The cabinet: base, corner posts, roof and sign.
   const bw = W + 0.9, bd = D + 0.9;
@@ -60,14 +70,15 @@ export function buildMachine(scene, low) {
   add([boxAt(bw + 0.2, 0.5, bd + 0.2, 0, H + 0.6, 0)], pink);
   add(boxAt(bw + 0.24, 0.16, bd + 0.24, 0, H + 0.3, 0), yellow);
   add([boxAt(bw + 0.1, 0.12, 0.1, 0, 0, bd / 2), boxAt(0.1, 0.12, bd, bw / 2, 0, 0), boxAt(0.1, 0.12, bd, -bw / 2, 0, 0)], yellow);
+  const name = count ? '10초 뽑기' : '인형뽑기';
   const sign = paint(1024, 300, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0);
     g.addColorStop(0, '#6a11ff'); g.addColorStop(0.5, '#ff1493'); g.addColorStop(1, '#ff7a00');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 190px "Black Han Sans", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; c.lineJoin = 'round';
-    c.lineWidth = 40; c.strokeStyle = '#38007a'; c.strokeText('인형뽑기', w / 2, h / 2 + 8);
-    c.lineWidth = 16; c.strokeStyle = '#ffffff'; c.strokeText('인형뽑기', w / 2, h / 2 + 8);
-    c.fillStyle = '#ffd900'; c.fillText('인형뽑기', w / 2, h / 2 + 8);
+    c.lineWidth = 40; c.strokeStyle = '#38007a'; c.strokeText(name, w / 2, h / 2 + 8);
+    c.lineWidth = 16; c.strokeStyle = '#ffffff'; c.strokeText(name, w / 2, h / 2 + 8);
+    c.fillStyle = '#ffd900'; c.fillText(name, w / 2, h / 2 + 8);
   });
   add(boxAt(bw + 0.2, 2.2, 1, 0, H + 1.95, D / 2), pink);
   add(new THREE.PlaneGeometry(bw - 0.35, 1.8).translate(0, H + 1.95, D / 2 + 0.51), new THREE.MeshBasicMaterial({ map: sign }));
@@ -85,12 +96,14 @@ export function buildMachine(scene, low) {
 
   // The front: control shelf with a stick and a button that really move, the prize door.
   add([boxAt(W - 2.6, 0.35, 1.1, 1.1, -0.75, bd / 2 + 0.5)], std('#6a11ff', { roughness: 0.3 }));
+  const bx = count ? 1.1 : 2.2, bk = count ? 1.7 : 1; // (its only control, so a big one)
   const stick = new THREE.Group();
+  stick.visible = !count;
   stick.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.75, 10).translate(0, 0.37, 0), chrome), new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14).translate(0, 0.82, 0), std('#ffe100', { roughness: 0.15 })));
   stick.position.set(0.1, -0.6, bd / 2 + 0.55);
   scene.add(stick);
-  add(new THREE.CylinderGeometry(0.42, 0.46, 0.14, 24).translate(2.2, -0.52, bd / 2 + 0.55), chrome);
-  const button = add(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 24).translate(2.2, -0.38, bd / 2 + 0.55), std('#ff2020', { emissive: '#ff0000', emissiveIntensity: 0.5, roughness: 0.2 }));
+  add(new THREE.CylinderGeometry(0.42 * bk, 0.46 * bk, 0.14, 28).translate(bx, -0.52, bd / 2 + 0.55), chrome);
+  const button = add(new THREE.CylinderGeometry(0.33 * bk, 0.33 * bk, 0.22, 28).translate(bx, -0.38, bd / 2 + 0.55), std('#ff2020', { emissive: '#ff0000', emissiveIntensity: 0.5, roughness: 0.2 }));
   add([boxAt(cw - 0.1, 1.7, 0.08, cx, -1.85, bd / 2)], std('#2a0a52', { transparent: true, opacity: 0.55, roughness: 0.1 }));
   add([boxAt(cw + 0.1, 0.12, 0.16, cx, -0.95, bd / 2), boxAt(cw + 0.1, 0.12, 0.16, cx, -2.75, bd / 2), boxAt(0.12, 1.9, 0.16, cx - cw / 2, -1.85, bd / 2), boxAt(0.12, 1.9, 0.16, cx + cw / 2, -1.85, bd / 2)], glow('#19e6ff', 1.1));
 
@@ -161,21 +174,35 @@ export function buildMachine(scene, low) {
     claw.add(root);
     return f;
   });
-  scene.add(cable, coil, claw);
+  if (count) for (const o of [beam, cart]) o.visible = false;
+  else scene.add(cable, coil, claw);
 
-  // Where the claw points: a ring of light on whatever is right below.
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff0050', transparent: true, opacity: 0.85, depthTest: false }));
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16).rotateX(-Math.PI / 2), ring.material);
-  ring.add(dot);
-  ring.renderOrder = dot.renderOrder = 4;
-  scene.add(ring);
-
-  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), col = new THREE.Color();
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), lean = new THREE.Matrix4(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), col = new THREE.Color();
   const BULB = ['#ffe100', '#ff2f8e', '#19e6ff', '#ffffff'];
   let beat = -1;
+  // The clock on the ten-second machine's back wall.
+  let face = null, faceText = '';
+  if (count) {
+    const c = document.createElement('canvas');
+    c.width = 640; c.height = 200;
+    face = { c, t: new THREE.CanvasTexture(c) };
+    face.t.colorSpace = THREE.SRGBColorSpace;
+    add(boxAt(5.9, 1.95, 0.25, 0, 5.45, -D / 2 + 0.14), yellow);
+    add(new THREE.PlaneGeometry(5.6, 1.75).translate(0, 5.45, -D / 2 + 0.275), new THREE.MeshBasicMaterial({ map: face.t }));
+  }
+  const clock = (text, color) => {
+    if (!face || faceText === text + color) return;
+    faceText = text + color;
+    const x = face.c.getContext('2d');
+    x.fillStyle = '#16003a'; x.fillRect(0, 0, 640, 200);
+    x.font = '900 170px ui-monospace, "SF Mono", Menlo, Consolas, monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.shadowColor = color; x.shadowBlur = 26; x.fillStyle = color; x.fillText(text, 320, 108);
+    face.t.needsUpdate = true;
+  };
   return {
-    lamp,
-    draw(c, now, { stick: s, down, aim, party, yaw }) {
+    lamp, clock,
+    drop: (k) => doors.forEach((d, i) => { d.rotation.z = (i ? 1 : -1) * 1.5 * k; }),
+    draw(c, now, { stick: s, down, party, yaw }) {
       for (const o of others) o.visible = Math.abs(yaw) < 0.3 || Math.sign(o.position.x) !== Math.sign(yaw); // (not between you and the glass)
       beam.position.z = c.cz; cart.position.set(c.cx, 0, c.cz);
       dir.set(c.cx - c.x, H - 0.1 - c.y - 0.6, c.cz - c.z);
@@ -183,13 +210,11 @@ export function buildMachine(scene, low) {
       cable.scale.y = dir.length();
       cable.quaternion.setFromUnitVectors(up, dir.normalize());
       claw.position.set(c.x, c.y, c.z);
-      claw.quaternion.copy(cable.quaternion);
+      claw.quaternion.setFromRotationMatrix(lean.makeBasis(vx.fromArray(c.R, 0), vy.fromArray(c.R, 3), vz.fromArray(c.R, 6))); // (just as the physics has it)
       coil.position.set(c.x, c.y + 0.74, c.z); coil.rotation.x = Math.PI / 2;
       fingers.forEach((f, i) => { f.rotation.z = c.th[i]; });
       stick.rotation.set(s.y * 0.4, 0, -s.x * 0.4);
       button.position.y = down ? -0.1 : 0;
-      ring.visible = aim != null;
-      if (aim != null) { ring.position.set(c.x, aim + 0.03, c.z); ring.scale.setScalar(1 + Math.sin(now / 160) * 0.08); }
       const b = Math.floor(now / (party ? 70 : 190));
       if (b !== beat) { beat = b; at.forEach((_, i) => bulbs.setColorAt(i, col.set(BULB[((i >> 1) + b) % 4]).multiplyScalar(((i >> 1) + b) % 2 ? 1 : 0.55))); bulbs.instanceColor.needsUpdate = true; }
     },

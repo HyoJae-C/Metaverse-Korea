@@ -24,15 +24,17 @@ const SUB = 1 / 480, GRAV = 30;
 const TOP = PIT.h - 0.9; // the hub's height while it travels
 const LOW = 1.92; // the hub's lowest: the tips just clear the floor
 const SHAPE = 0.16; // how hard a plushie springs back to its shape, each substep
-const MU_PLUSH = 0.45, MU_FLOOR = 0.6, MU_WALL = 0.15, MU_FINGER = 0.75;
-// The motor: hard while shutting, weak on the way across. By a bot, 90 rounds each
-// (2026-12-28): aimed at the middle of a free one 41% caught and 30% dropped on
-// the way; aimed badly 17% and 22%.
+const MU_PLUSH = 0.45, MU_FLOOR = 0.6, MU_WALL = 0.15, MU_FINGER = 0.6; // (the rubber inside a finger; its back and edges are slick)
+// The motor: hard while shutting, weak on the way across. By a bot
+// (2026-12-28), 120 rounds each: over a free one's centre of mass 42% caught and 22%
+// dropped on the way; 6 cm off it 12% and 18%.
 export const GRIP = { shut: 75, lift: 36, carry: 10, w: 0.5 };
 
 export class ClawSim {
-  // kinds: { id: { balls: [[x, y, z, r]…], mass } }
-  constructor({ kinds, rand = Math.random, grip = GRIP }) {
+  // kinds: { id: { balls: [[x, y, z, r]…], mass, stuffing: how heavy each ball is filled (1 = cotton) } }
+  // chute: false = a plain floor; `trap` true opens the floor (core/count-game.js).
+  constructor({ kinds, rand = Math.random, grip = GRIP, chute = true }) {
+    this.chute = chute; this.trap = false;
     this.kinds = kinds; this.rand = rand; this.grip = grip;
     this.bodies = [];
     this.nextId = 1;
@@ -46,13 +48,14 @@ export class ClawSim {
       x: HOME.x, y: TOP, z: HOME.z, px: HOME.x, py: TOP, pz: HOME.z,
       th: [OPEN, OPEN, OPEN], pth: [OPEN, OPEN, OPEN], om: [0, 0, 0],
       press: 0,
+      R: [1, 0, 0, 0, 1, 0, 0, 0, 1], pR: [1, 0, 0, 0, 1, 0, 0, 0, 1], // how it leans, hanging off the carriage (columns)
     };
     this.events = []; // { type: 'thud' | 'shut' | 'win' | 'lost' | 'lift' | 'done', … } taken by the picture
   }
 
   add(kind, x, y, z, q) {
     const k = this.kinds[kind], n = k.balls.length;
-    const r3 = k.balls.map((b) => b[3] ** 2), sum = r3.reduce((a, b) => a + b, 0);
+    const r3 = k.balls.map((b, i) => b[3] ** 2 * (k.stuffing?.[i] ?? 1)), sum = r3.reduce((a, b) => a + b, 0);
     const m = r3.map((v) => (v / sum) * k.mass);
     const c = [0, 1, 2].map((i) => k.balls.reduce((a, b, j) => a + b[i] * m[j], 0) / k.mass);
     const b = { id: this.nextId++, kind, n, q: q || randQuat(this.rand), c: [x, y, z], middle: c, m, r: k.balls.map((p) => p[3]), rest: new Float64Array(n * 3), p: new Float64Array(n * 3), o: new Float64Array(n * 3), v: new Float64Array(n * 3), far: 0, lifted: false };
@@ -171,6 +174,12 @@ export class ClawSim {
     c.uz += (-k * c.sz - held * c.uz) * h - (c.vz - oz) * 0.55;
     c.sx += c.ux * h; c.sz += c.uz * h;
     c.x = c.cx + c.sx; c.z = c.cz + c.sz;
+    // it leans along its cable: up = towards the carriage
+    const l = Math.hypot(c.sx, L, c.sz), ux = -c.sx / l, uy = L / l, uz = -c.sz / l, e = 1 / (1 + uy), P = c.pR;
+    c.pR = c.R; c.R = P;
+    P[0] = 1 - ux * ux * e; P[1] = -ux; P[2] = -ux * uz * e;
+    P[3] = ux; P[4] = uy; P[5] = uz;
+    P[6] = -ux * uz * e; P[7] = -uz; P[8] = 1 - uz * uz * e;
     for (let f = 0; f < 3; f++) {
       c.pth[f] = c.th[f];
       if (open) c.om[f] += ((OPEN - c.th[f]) * 220 - c.om[f] * 24) * h;
@@ -257,20 +266,23 @@ export class ClawSim {
           if (y < 0 && this.phase === 'down') c.press += (0.3 * -y) / d;
         }
       }
+      // the ball as the leaning claw sees it
+      const R = c.R, P = c.pR, wx = b.p[I] - c.x, wy = b.p[I + 1] - c.y, wz = b.p[I + 2] - c.z;
+      const dx = R[0] * wx + R[1] * wy + R[2] * wz, v = R[3] * wx + R[4] * wy + R[5] * wz, dz = R[6] * wx + R[7] * wy + R[8] * wz;
       for (let f = 0; f < 3; f++) {
         const ca = Math.cos(FINGER_TURN[f]), sa = Math.sin(FINGER_TURN[f]);
-        // the ball in the finger's plane: u out, v up, s sideways
-        const dx = b.p[I] - c.x, dz = b.p[I + 2] - c.z, u = dx * ca + dz * sa, s = -dx * sa + dz * ca, v = b.p[I + 1] - c.y;
+        // in the finger's plane: u out, v up, s sideways
+        const u = dx * ca + dz * sa, s = -dx * sa + dz * ca;
         if (Math.abs(s) > r + FINGER.r) continue;
         const C = Math.cos(c.th[f]), S = Math.sin(c.th[f]), [pu, pv] = FINGER.pivot;
         // nearest point of the finger (three straight bits), as it hangs now
-        let bd = 1e9, bu = 0, bv = 0, lu = 0, lv = 0, au = 0, av = 0;
+        let bd = 1e9, bu = 0, bv = 0, lu = 0, lv = 0, au = 0, av = 0, eu0 = 0, ev0 = 0;
         for (let k = 0; k < FINGER.pts.length; k++) {
           const lx = FINGER.pts[k][0] - pu, ly = FINGER.pts[k][1] - pv, wu = pu + lx * C - ly * S, wv = pv + lx * S + ly * C;
           if (k) {
             const eu = wu - au, ev = wv - av, t = Math.min(1, Math.max(0, ((u - au) * eu + (v - av) * ev) / (eu * eu + ev * ev)));
             const qu = au + eu * t, qv = av + ev * t, d2 = (u - qu) ** 2 + (v - qv) ** 2;
-            if (d2 < bd) { bd = d2; bu = qu; bv = qv; const p0 = FINGER.pts[k - 1], p1 = FINGER.pts[k]; lu = p0[0] + (p1[0] - p0[0]) * t - pu; lv = p0[1] + (p1[1] - p0[1]) * t - pv; }
+            if (d2 < bd) { bd = d2; bu = qu; bv = qv; eu0 = eu; ev0 = ev; const p0 = FINGER.pts[k - 1], p1 = FINGER.pts[k]; lu = p0[0] + (p1[0] - p0[0]) * t - pu; lv = p0[1] + (p1[1] - p0[1]) * t - pv; }
           }
           au = wu; av = wv;
         }
@@ -281,17 +293,22 @@ export class ClawSim {
         const lam = pen / (wp + jac * jac * wf);
         c.th[f] -= jac * wf * lam;
         const push = wp * lam;
-        const nx = nu * ca - ns * sa, nz = nu * sa + ns * ca;
-        b.p[I] += nx * push; b.p[I + 1] += nv * push; b.p[I + 2] += nz * push;
+        // back to the world
+        const ax = nu * ca - ns * sa, az = nu * sa + ns * ca;
+        const nx = R[0] * ax + R[3] * nv + R[6] * az, ny = R[1] * ax + R[4] * nv + R[7] * az, nz = R[2] * ax + R[5] * nv + R[8] * az;
+        b.p[I] += nx * push; b.p[I + 1] += ny * push; b.p[I + 2] += nz * push;
         if (nv < -0.6 && this.phase === 'down') c.press += Math.min(0.02, push * 2);
-        // rubbing against the finger, which moves too
+        // rubbing against the finger, which moves too. Only its inside grips: a
+        // plushie caught by a finger's back or edge slides off
+        const el = Math.hypot(eu0, ev0) || 1, inside = Math.max(0, (nu * ev0 - nv * eu0) / el);
+        if (inside < 0.35) continue;
         const C0 = Math.cos(c.pth[f]), S0 = Math.sin(c.pth[f]), u0 = pu + lu * C0 - lv * S0, v0 = pv + lu * S0 + lv * C0;
-        const fu = bu - u0, fv = bv - v0;
-        let tx = b.p[I] - b.o[I] - (c.x - c.px + fu * ca), ty = b.p[I + 1] - b.o[I + 1] - (c.y - c.py + fv), tz = b.p[I + 2] - b.o[I + 2] - (c.z - c.pz + fu * sa);
-        const tn = tx * nx + ty * nv + tz * nz;
-        tx -= tn * nx; ty -= tn * nv; tz -= tn * nz;
+        const tip = (M, U, V, k) => M[k] * U * ca + M[3 + k] * V + M[6 + k] * U * sa;
+        let tx = b.p[I] - b.o[I] - (c.x - c.px + tip(R, bu, bv, 0) - tip(P, u0, v0, 0)), ty = b.p[I + 1] - b.o[I + 1] - (c.y - c.py + tip(R, bu, bv, 1) - tip(P, u0, v0, 1)), tz = b.p[I + 2] - b.o[I + 2] - (c.z - c.pz + tip(R, bu, bv, 2) - tip(P, u0, v0, 2));
+        const tn = tx * nx + ty * ny + tz * nz;
+        tx -= tn * nx; ty -= tn * ny; tz -= tn * nz;
         const t = Math.hypot(tx, ty, tz);
-        if (t > 1e-9) { const k = Math.min(1, (MU_FINGER * push) / t); b.p[I] -= tx * k; b.p[I + 1] -= ty * k; b.p[I + 2] -= tz * k; }
+        if (t > 1e-9) { const k = Math.min(1, (MU_FINGER * inside * push) / t); b.p[I] -= tx * k; b.p[I + 1] -= ty * k; b.p[I + 2] -= tz * k; }
       }
     }
   }
@@ -309,9 +326,9 @@ export class ClawSim {
       flat(0, -W, 1, MU_WALL); flat(0, W, -1, MU_WALL);
       flat(2, -D, 1, MU_WALL); flat(2, D, -1, MU_WALL);
       const x = p[I], y = p[I + 1], z = p[I + 2], inX = x < CHUTE.x, inZ = z > CHUTE.z;
-      if (!(inX && inZ)) flat(1, 0, 1, MU_FLOOR);
+      if (!this.trap && !(this.chute && inX && inZ)) flat(1, 0, 1, MU_FLOOR);
       // the chute's two thin walls (round tops): each a slab standing on the floor
-      if (y < CHUTE.h + r) {
+      if (this.chute && y < CHUTE.h + r) {
         if (z > CHUTE.z - r) this._slab(b, I, r, 0, CHUTE.x, 2, CHUTE.z);
         if (x < CHUTE.x + r) this._slab(b, I, r, 2, CHUTE.z, 0, CHUTE.x);
       }
@@ -347,6 +364,8 @@ export class ClawSim {
       if (up && b.lifted && !b.gone && !near) { b.gone = true; this.events.push({ type: 'lost', kind: b.kind }); }
       if (b.c[1] < -2.2) {
         this.bodies.splice(i, 1);
+        // (rolled in by itself while the machine was filling up: nobody's prize, back on the pile)
+        if (!this.trap && (this.phase === 'idle' || this.phase === 'aim')) { this.pour([b.kind], 4.5); continue; }
         this.caught = (this.caught || 0) + 1;
         this.events.push({ type: 'win', kind: b.kind, id: b.id });
       }
@@ -354,15 +373,6 @@ export class ClawSim {
     if (this.phase === 'aim') for (const b of this.bodies) b.gone = false;
   }
 
-  // How high the pile is right under (x, z): where the aiming light falls.
-  heightAt(x, z) {
-    let y = 0;
-    for (const b of this.bodies) for (let i = 0; i < b.n; i++) {
-      const d2 = (b.p[i * 3] - x) ** 2 + (b.p[i * 3 + 2] - z) ** 2, r2 = b.r[i] ** 2;
-      if (d2 < r2) y = Math.max(y, b.p[i * 3 + 1] + Math.sqrt(r2 - d2));
-    }
-    return y;
-  }
 }
 
 const TMP_A = new Float64Array(9), TMP_R = new Float64Array(9);
