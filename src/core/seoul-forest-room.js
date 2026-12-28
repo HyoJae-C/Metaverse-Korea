@@ -1,27 +1,30 @@
-// A draft (not wired in): Seoul Forest as a room of its own, laid out like the
-// real park. So far its front part: the main gate, the plaza, the Mirror Pond
-// between its metasequoias, the Family Lawn, the lake and the ginkgo wood.
-// Walks and waters are the real ones at 1/4 (data/seoul-forest-plan.js,
-// OpenStreetMap); where things stand follows the park's own guide map and an
-// aerial photo. Made up: every single tree and flower, the lamps and benches,
-// the gate's sign, and the horses' looks (waiting for photos).
+// Seoul Forest's room: the park you go into from its six gates on the street
+// (core/seoul-forest-lid.js), laid out as the real one: the main gate and its
+// plaza, the Mirror Pond between its metasequoias, the Family Lawn, the lake,
+// the ginkgo wood, the deer, the learning park and the wetland, joined into
+// one where big roads really cut it. Walks and waters are the real ones at
+// 1/4 (data/seoul-forest-plan.js, OpenStreetMap); where things stand follows
+// the park's own guide map and an aerial photo. Made up: every single tree
+// and flower, the lamps and benches, the gate's sign, and the horses' looks
+// (waiting for photos). The room is in the city's own metres.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from './three-kit.js';
 import { createPlanting, skyDome, paving, grass, rnd } from './garden-kit.js';
-import { WALKS as REAL, LAKE, EDGE } from '../data/seoul-forest-plan.js';
+import { buildLandmarks } from './landmarks.js';
+import { hillY } from './park-art.js';
+import { WALKS as REAL, LAND, LAKE, WETLAND, ECO_POND } from '../data/seoul-forest-plan.js';
+import { GATES, inPoly as inside, segDist as segD, edgeDist as edgeD } from './seoul-forest-lid.js';
+import { BOOTH, CLEAR, DECKS, GALLERIES, HILL, ITEMS, buildForestPlaces, deckRails } from './seoul-forest-places.js';
 
 // The plaza's axis: from the Mirror Pond's middle (t = 0) out to the main gate
 // (t = 36); v is across it, to the south.
 const A = 0.318, CA = Math.cos(A), SA = Math.sin(A), MID = [-323.5, 9.6];
 export const at = (t, v) => [MID[0] + t * CA - v * SA, MID[1] + t * SA + v * CA];
 const local = (x, z) => [(x - MID[0]) * CA + (z - MID[1]) * SA, -(x - MID[0]) * SA + (z - MID[1]) * CA];
-export const GATE = { x: at(35, 0)[0], z: at(35, 0)[1], ry: Math.atan2(-CA, -SA) };
-// The small gate by the tulip beds: a real footway comes in here from the
-// side street (OSM way 398355706).
-export const SIDE_GATE = { x: -279, z: -12.4, ry: Math.atan2(-0.93, -0.36) };
-const GATES = [GATE, SIDE_GATE];
-const PARK = EDGE.filter(([x, z]) => z > -66 && x > -424);
+const PARK = LAND[0], WOODS = LAND.slice(1), PONDS = [LAKE, WETLAND, ECO_POND];
+const inPark = (x, z) => inside(x, z, PARK) && !WOODS.some((p) => inside(x, z, p));
+const toEdge = (x, z) => Math.min(...LAND.map((p) => edgeD(x, z, p)));
 const LAWN = [[-362, -23], [-348, -27], [-338, -26], [-344, -7], [-349, 4.5], [-363, 8], [-365.5, 4], [-370, -4], [-372, -12], [-374, -20], [-370, -25]];
 const STAGE = [-368.5, -17];
 const LOOK = {
@@ -29,16 +32,12 @@ const LOOK = {
   green: { lawn: '#83c762', trees: [['#6fb552', '#86c763', '#5aa348'], ['#8cc860', '#a4d873', '#74b652'], ['#5da850', '#79bd5f', '#4a9443'], ['#7cbf58', '#98d06c', '#66ab4a'], ['#4f9a4c', '#66ae58', '#3f863f']], meta: ['#5fa84e', '#79bd5c', '#4b9444', '#8cca68'], ginkgo: ['#94cc58', '#aada70', '#7cb84a'] },
 };
 
-const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
-const inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
-const edgeD = (x, z, p) => p.reduce((d, a, i) => { const b = p[(i + 1) % p.length]; return Math.min(d, segD(x, z, ...a, ...b)); }, Infinity);
-// The walks we draw: the real ones inside the park, narrow among the flower
-// gardens; the one along the Mirror Pond stands 2.6 m further off, for its width.
+// The walks we draw: the real ones, narrow among the flower gardens; the one along the Mirror Pond stands 2.6 m further off, for its width.
 const inBeds = (x, z) => { const [t, v] = local(x, z); return t > 6 && t < 36 && v > -19 && v < 20; };
 const WALKS = REAL.flatMap(([w, ...c]) => {
   const out = []; let cur = [], beds = 0;
   const end = () => { if (cur.length > 1) out.push([w < 3 && beds === cur.length ? 1.15 : Math.min(w, 3.2), ...cur.flat()]); cur = []; beds = 0; };
-  for (let i = 0; i < c.length; i += 2) { let x = c[i], z = c[i + 1]; if (!inside(x, z, PARK) && edgeD(x, z, PARK) > 2) { end(); continue; } const [t, v] = local(x, z); if (Math.abs(t) < 12 && v < 1 && v > -3) [x, z] = at(t, -4); if (inBeds(x, z)) beds++; cur.push([x, z]); }
+  for (let i = 0; i < c.length; i += 2) { let x = c[i], z = c[i + 1];  const [t, v] = local(x, z); if (Math.abs(t) < 12 && v < 1 && v > -3) [x, z] = at(t, -4); if (inBeds(x, z)) beds++; cur.push([x, z]); }
   end();
   return out;
 });
@@ -46,12 +45,18 @@ const WALKS = REAL.flatMap(([w, ...c]) => {
 const near = new Map();
 for (const [w, ...c] of WALKS) for (let i = 2; i < c.length; i += 2) { const s = [w, c[i - 2], c[i - 1], c[i], c[i + 1]], q = (v) => Math.floor(v / 8); for (let X = q(Math.min(s[1], s[3])) - 1; X <= q(Math.max(s[1], s[3])) + 1; X++) for (let Z = q(Math.min(s[2], s[4])) - 1; Z <= q(Math.max(s[2], s[4])) + 1; Z++) { const k = X + ',' + Z; if (!near.has(k)) near.set(k, []); near.get(k).push(s); } }
 export const offWalk = (x, z) => { let d = 8; for (const [w, ...s] of near.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []) d = Math.min(d, segD(x, z, ...s) - w / 2); return d; };
+const round = (x, z, q, n = 14) => Array.from({ length: n }, (_, k) => [x + Math.cos((k / n) * 6.283) * q, z + Math.sin((k / n) * 6.283) * q]);
+const rect = (x, z, w, d, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); };
+const clear = (x, z, more) => CLEAR.some(([a, b, q]) => Math.hypot(x - a, z - b) < q + more);
+const BRIDGE = [[-388, -1.6], [-371.5, -7.2]]; // over the lake's waist
+const offDeck = (x, z) => { let d = segD(x, z, ...BRIDGE[0], ...BRIDGE[1]) - 1.2; for (const p of DECKS) for (let i = 1; i < p.length; i++) d = Math.min(d, segD(x, z, ...p[i - 1], ...p[i]) - 1.4); return d; };
+const FAR = 85; // m: trees further than this aren't drawn (the haze is thick there)
 const PLAZA = [[8.2, -5.4], [44, -5.4], [44, 5.4], [8.2, 5.4]].map(([t, v]) => at(t, v));
 
-export function buildSeoulForest({ season = 'autumn' } = {}) {
+export function buildSeoulForest(store = null, ROOM = null, { season = 'autumn' } = {}) {
   const S = LOOK[season], scene = new THREE.Scene();
-  const dome = skyDome(scene, { radius: 170, trees: season === 'autumn' ? '#c9b48e' : '#a9cdb0' }); dome.position.set(-345, 0, 0); dome.updateMatrix();
-  scene.fog = new THREE.Fog('#e4eff2', 55, 175);
+  const dome = skyDome(scene, { radius: 170, trees: season === 'autumn' ? '#c9b48e' : '#a9cdb0' }); 
+  scene.fog = new THREE.Fog('#e4eff2', 45, FAR + 30); scene.background = new THREE.Color('#bfe3ff');
   const hemi = new THREE.HemisphereLight('#f6fcff', season === 'autumn' ? '#b09a62' : '#8fae6a', 1.8), ambient = new THREE.AmbientLight('#ffffff', 0.2), sun = new THREE.DirectionalLight('#ffe6b8', 1.8);
   sun.position.set(-22, 24, 18); scene.add(hemi, ambient, sun);
   const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; scene.add(m); return m; };
@@ -61,8 +66,8 @@ export function buildSeoulForest({ season = 'autumn' } = {}) {
   // --- Ground, with the Mirror Pond cut out of it -----------------------------------
   const flat = (p, y, hole) => { const s = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))); if (hole) s.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z)))); const g = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0), q = g.attributes.position; for (let i = 0; i < q.count; i++) g.attributes.uv.setXY(i, q.getX(i) / 3, q.getZ(i) / 3); return g; };
   const lawn = grass(S.lawn); lawn.wrapS = lawn.wrapT = THREE.RepeatWrapping;
-  const pondC = at(0, 0), POND = [[-7.6, -2.1], [7.6, -2.1], [7.6, 1.6], [-7.6, 1.6]].map(([t, v]) => at(t, v)); // (OSM: about 13 x 1.9 m; a little wider here, to see the trees in it)
-  mesh(flat([[-530, -190], [-170, -190], [-170, 190], [-530, 190]], 0, POND), lam({ map: lawn }));
+  const POND = [[-7.6, -2.1], [7.6, -2.1], [7.6, 1.6], [-7.6, 1.6]].map(([t, v]) => at(t, v)); // (OSM: about 13 x 1.9 m; a little wider here, to see the trees in it)
+  mesh(flat([[-760, -390], [-60, -390], [-60, 360], [-760, 360]], 0, POND), lam({ map: lawn }));
   const bright = grass(season === 'autumn' ? '#b9c768' : '#98d66e'); bright.wrapS = bright.wrapT = THREE.RepeatWrapping;
   mesh(flat(LAWN, 0.02), lam({ map: bright }));
   const strips = WALKS.map(([w, ...c], n) => { const p = []; for (let i = 0; i < c.length; i += 2) p.push([c[i], c[i + 1]]); const pos = [], uv = [], idx = []; p.forEach(([x, z], i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2; const y = 0.03 + (n % 9) * 0.0025; pos.push(x + nx, y, z + nz, x - nx, y, z - nz); uv.push((x + nx) / 3, (z + nz) / 3, (x - nx) / 3, (z - nz) / 3); if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; });
@@ -75,14 +80,14 @@ export function buildSeoulForest({ season = 'autumn' } = {}) {
   // --- The Mirror Pond: the trees beside it, upside down under the water --------------
   const water = mesh(flat(POND, -0.06), new THREE.MeshLambertMaterial({ color: '#5f98ac', transparent: true, opacity: 0.3, depthWrite: false })); water.name = 'water'; water.renderOrder = 3;
   for (const s of [-1, 1]) { const [x, z] = at(0, s * 1.95 - 0.25); add('box', '#d8d3c8', x, 0.05, z, 15.8, 0.16, 0.3, 0, -A); const [ex, ez] = at(s * 7.75, -0.25); add('box', '#d8d3c8', ex, 0.05, ez, 0.3, 0.16, 4.2, 0, -A); }
-  const under = dome.clone(); under.scale.y = -1; under.updateMatrix(); scene.add(under); // (the sky in the water: hidden by the ground everywhere else)
+  const under = dome.clone(); under.scale.y = -1; scene.add(under); // (the sky in the water: hidden by the ground everywhere else)
   // A metasequoia: a tall narrow cone of feathery sprays. up = -1: its mirror image.
   const meta = (x, z, h, seed, up = 1) => {
     const R = (k) => rnd(seed, k);
     bar('#7a5240', [x, 0, z], [x, up * h * 0.9, z], 0.17, 'trunk');
     for (let i = 0; i < 66; i++) { const t = i / 66, a = i * 2.4 + R(1) * 6, q = (0.7 + rnd(seed, i + 60) * 0.75) * (1 - t) ** 0.8 + 0.1, s = 1.6 * (1 - t * 0.6); add('feather', S.meta[i % 4], x + Math.cos(a) * q, up * (h * 0.19 + t * h * 0.8), z + Math.sin(a) * q, s, s * 0.85, s, 0, Math.PI / 2 - a, 0, 0.25 + rnd(seed, i) * 0.6); }
   };
-  const blocks = [], trunks = [];
+  const colliders = [], seats = [], trunks = [];
   let n = 0;
   for (let t = -9; t <= 9.1; t += 2.6) for (const v of [-6.6, 6.4]) {
     const [x, z] = at(t, v); if (offWalk(x, z) < 0.25) continue;
@@ -109,7 +114,8 @@ export function buildSeoulForest({ season = 'autumn' } = {}) {
   horse(24.6, -0.95, 0); horse(26.2, 0.05, 1); horse(24.9, 1.05, 2);
   // The gate: a low stone with the park's name either side of the way in.
   const sign = canvasTex(512, 128, (g) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#2f6b3c'; g.textAlign = 'center'; g.font = '700 58px Pretendard, sans-serif'; g.fillText('서울숲', 256, 66); g.font = '600 26px Pretendard, sans-serif'; g.fillText('SEOUL FOREST', 256, 105); });
-  for (const s of [-1, 1]) { const [x, z] = at(33.4, s * 7.2), g = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.05, 0.5), [lam({ color: '#cfcabd' }), lam({ color: '#cfcabd' }), lam({ color: '#dcd8cc' }), lam({ color: '#cfcabd' }), lam({ map: sign }), lam({ map: sign })]); g.position.set(x, 0.55, z); g.rotation.y = -A - Math.PI / 2; scene.add(g); blocks.push([x, z, 2.1]); P.bush(...at(33.4, s * 10.2), 1.3, ['#ffb3cd', '#ffd6e4', '#ff94b8'], 'blossoms'); }
+  for (const s of [-1, 1]) { const [x, z] = at(33.4, s * 7.2), g = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.05, 0.5), [lam({ color: '#cfcabd' }), lam({ color: '#cfcabd' }), lam({ color: '#dcd8cc' }), lam({ color: '#cfcabd' }), lam({ map: sign }), lam({ map: sign })]); g.position.set(x, 0.55, z); g.rotation.y = -A - Math.PI / 2; scene.add(g); colliders.push({ p: rect(x, z, 4.3, 0.6, -A - Math.PI / 2) }); P.bush(...at(33.4, s * 10.2), 1.3, ['#ffb3cd', '#ffd6e4', '#ff94b8'], 'blossoms'); }
+  colliders.push({ p: rect(...at(25.5, 0), 5.6, 3.4, -A) }, { p: rect(...at(0, -0.25), 15.6, 4, -A) });
 
   // A round-headed tree, no two quite alike. up = -1: its image in the Mirror Pond.
   const leafy = (x, z, h, s, C, k, up = 1) => {
@@ -126,47 +132,78 @@ export function buildSeoulForest({ season = 'autumn' } = {}) {
 
   // --- Four flower gardens, north and south of the plaza -------------------------------
   const BEDS = [[[11, -17.5, 21.6, -6.4], 'tulips', ['#ff5a76', '#ffd04a', '#ffffff', '#ff9a56']], [[22.2, -17.5, 33, -6.4], 'daisies', ['#ffc21f', '#ffb000', '#ffd84a']], [[8, 6.4, 18.6, 18.5], 'spikes', ['#8f74e6', '#a98cf0', '#7a63d8']], [[19.4, 6.4, 28.5, 18.5], 'blossoms', ['#7ba2ee', '#9fb8f7', '#b494ec', '#f3a6cf']]];
-  BEDS.forEach(([[t0, v0, t1, v1], kind, C], b) => { let i = b * 5000; const step = kind === 'blossoms' ? 1.5 : 0.62; for (let t = t0; t < t1; t += step) for (let v = v0; v < v1; v += step) { i++; const [x, z] = at(t + (rnd(i, 1) - 0.5) * 0.25, v + (rnd(i, 2) - 0.5) * 0.25), d = offWalk(x, z); if (d < (kind === 'blossoms' ? 0.75 : 0.3) || !inside(x, z, PARK)) continue; const c = C[Math.floor((v - v0) / 1.3) % C.length]; if (kind === 'blossoms') P.bush(x, z, 0.95, [c, C[(i + 1) % 4]], 'blossoms'); else P.tuft(kind, c, x, z, kind === 'daisies' ? 1.05 : 0.8); } });
+  BEDS.forEach(([[t0, v0, t1, v1], kind, C], b) => { let i = b * 5000; const step = kind === 'blossoms' ? 1.5 : 0.62; for (let t = t0; t < t1; t += step) for (let v = v0; v < v1; v += step) { i++; const [x, z] = at(t + (rnd(i, 1) - 0.5) * 0.25, v + (rnd(i, 2) - 0.5) * 0.25), d = offWalk(x, z); if (d < (kind === 'blossoms' ? 0.75 : 0.3) || !inPark(x, z)) continue; const c = C[Math.floor((v - v0) / 1.3) % C.length]; if (kind === 'blossoms') P.bush(x, z, 0.95, [c, C[(i + 1) % 4]], 'blossoms'); else P.tuft(kind, c, x, z, kind === 'daisies' ? 1.05 : 0.8); } });
 
   // --- The lake, a bridge over its waist, the ginkgo wood ------------------------------
   const tex = canvasTex(256, 256, (g) => { g.fillStyle = '#7dc3d6'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,0.3)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(rnd(i, 2) * 256, rnd(i, 3) * 256, 6 + rnd(i, 4) * 12, 1.2, 0, 0, 7); g.stroke(); } }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(0.25, 0.25);
   mesh(flat(LAKE, 0.05), lam({ map: tex })).name = 'water';
-  LAKE.forEach((a, k) => { const b = LAKE[(k + 1) % LAKE.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let q = 0; q < l; q += 0.8) { const x = a[0] + (b[0] - a[0]) * q / l, z = a[1] + (b[1] - a[1]) * q / l; add('rock', ['#a9a598', '#c0bbad', '#8f8c80'][n % 3], x, 0.05, z, 0.4 + r() * 0.25, 0.2 + r() * 0.12, 0.36, 0, r() * 6, 0, r()); if (n++ % 4 === 0 && offWalk(x, z) > 0.5) P.tuft('plumes', '#e4d7ae', x, z, 1.4); } });
-  { const a = [-388, -1.6], b = [-371.5, -7.2], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let q = 0; q < l; q += 0.42) add('box', q % 0.84 < 0.42 ? '#c99b69' : '#b58857', a[0] + ux * q, 0.2, a[1] + uz * q, 0.36, 0.1, 2.4, 0, ry, 0, r()); for (const s of [-1, 1]) { const cx = (a[0] + b[0]) / 2 - uz * s * 1.15, cz = (a[1] + b[1]) / 2 + ux * s * 1.15; add('box', '#8f6a44', cx, 0.98, cz, l, 0.08, 0.09, 0, ry); for (let q = 0; q <= l; q += 1.6) add('box', '#8f6a44', a[0] + ux * q - uz * s * 1.15, 0.58, a[1] + uz * q + ux * s * 1.15, 0.09, 0.8, 0.09, 0, ry); } }
-  for (let x = -420; x < -402; x += 3.1) for (let z = -38; z < 14; z += 3.1) { n++; const X = x + (rnd(n, 1) - 0.5) * 1.3, Z = z + (rnd(n, 2) - 0.5) * 1.3; if (offWalk(X, Z) < 0.7 || !inside(X, Z, PARK) || edgeD(X, Z, PARK) < 0.8) continue; const h = 4.6 + rnd(n, 3) * 1.6; bar('#8a7766', [X, 0, Z], [X, h, Z], 0.2, 'trunk'); P.crown('clump', S.ginkgo, X, h, Z, 1.25, 2.1, 1.25, 38, 1.2, -0.8); trunks.push([X, Z, 0.35]); if (season === 'autumn') for (let k = 0; k < 7; k++) add('pad', S.ginkgo[k % 3], X + (r() - 0.5) * 4, 0.085, Z + (r() - 0.5) * 4, 0.24, 1, 0.2, 0, r() * 6, 0, 0.8); }
+  for (const p of PONDS.slice(1)) mesh(flat(p, 0.05), lam({ map: tex })).name = 'water';
+  PONDS.forEach((pond, w) => pond.forEach((a, k) => { const b = pond[(k + 1) % pond.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let q = 0; q < l; q += w ? 1.3 : 0.9) { const x = a[0] + (b[0] - a[0]) * q / l, z = a[1] + (b[1] - a[1]) * q / l; if (offDeck(x, z) < 0.4) continue; if (w !== 1 || n % 3 === 0) add('rock', ['#a9a598', '#c0bbad', '#8f8c80'][n % 3], x, 0.05, z, 0.4 + r() * 0.25, 0.2 + r() * 0.12, 0.36, 0, r() * 6, 0, r()); if (n++ % (w === 1 ? 1 : 4) === 0 && offWalk(x, z) > 0.5) P.tuft('plumes', w === 1 && n % 2 ? '#c8b06e' : '#e4d7ae', x, z, w === 1 ? 1.7 : 1.4); } }));
+  for (let i = 0; i < 70; i++) { const x = -360 + rnd(i, 71) * 34, z = -152 + rnd(i, 72) * 36; if (inside(x, z, WETLAND) && offDeck(x, z) > 0.5) { if (i % 2) P.tuft('plumes', '#cdb877', x, z, 1.5); else add('pad', '#5f9a48', x, 0.08, z, 1.1, 1, 1.1, 0, r() * 6, 0, 0.6); } }
+  { const [a, b] = BRIDGE, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let q = 0; q < l; q += 0.42) add('box', q % 0.84 < 0.42 ? '#c99b69' : '#b58857', a[0] + ux * q, 0.2, a[1] + uz * q, 0.36, 0.1, 2.4, 0, ry, 0, r()); for (const s of [-1, 1]) { const cx = (a[0] + b[0]) / 2 - uz * s * 1.15, cz = (a[1] + b[1]) / 2 + ux * s * 1.15; add('box', '#8f6a44', cx, 0.98, cz, l, 0.08, 0.09, 0, ry); for (let q = 0; q <= l; q += 1.6) add('box', '#8f6a44', a[0] + ux * q - uz * s * 1.15, 0.58, a[1] + uz * q + ux * s * 1.15, 0.09, 0.8, 0.09, 0, ry); } }
+  for (let x = -420; x < -402; x += 3.1) for (let z = -38; z < 14; z += 3.1) { n++; const X = x + (rnd(n, 1) - 0.5) * 1.3, Z = z + (rnd(n, 2) - 0.5) * 1.3; if (offWalk(X, Z) < 0.7 || !inPark(X, Z) || toEdge(X, Z) < 0.8 || clear(X, Z, 0)) continue; const h = 4.6 + rnd(n, 3) * 1.6; bar('#8a7766', [X, 0, Z], [X, h, Z], 0.2, 'trunk'); P.crown('clump', S.ginkgo, X, h, Z, 1.25, 2.1, 1.25, 38, 1.2, -0.8); trunks.push([X, Z, 0.35]); if (season === 'autumn') for (let k = 0; k < 7; k++) add('pad', S.ginkgo[k % 3], X + (r() - 0.5) * 4, 0.085, Z + (r() - 0.5) * 4, 0.24, 1, 0.2, 0, r() * 6, 0, 0.8); }
 
   // --- The wood round the lawn, and a hedge of trees along the park's edge ---------------
-  const busy = (x, z) => { const [t, v] = local(x, z); return (t > -10 && t < 8 && Math.abs(v) < 8.5) || (t >= 6 && t < 36 && v > -19 && v < 20) || (inside(x, z, LAWN)) || edgeD(x, z, LAWN) < 1.2 || inside(x, z, LAKE) || edgeD(x, z, LAKE) < 1.6 || (x < -401 && z > -40) || Math.hypot(x - STAGE[0], z - STAGE[1]) < 6; };
-  const woods = [];
+  const wet = (x, z) => PONDS.some((p) => inside(x, z, p) || edgeD(x, z, p) < 1.6);
+  const busy = (x, z) => { const [t, v] = local(x, z); return (t > -10 && t < 8 && Math.abs(v) < 8.5) || (t >= 6 && t < 36 && v > -19 && v < 20) || (inside(x, z, LAWN)) || edgeD(x, z, LAWN) < 1.2 || wet(x, z) || clear(x, z, 0) || offDeck(x, z) < 1 || (x < -401 && x > -421 && z > -40 && z < 15) || Math.hypot(x - STAGE[0], z - STAGE[1]) < 6; };
+  const woods = [], edge = [];
   const plant = (x, z, gap, big) => { if (woods.some(([a, b]) => Math.hypot(x - a, z - b) < gap) || trunks.some(([a, b]) => Math.hypot(x - a, z - b) < gap * 0.8)) return; const k = woods.length, kind = S.trees[Math.floor(rnd(k, 5) * 5)]; woods.push([x, z]); trunks.push([x, z, 0.35]); const h = (2.6 + rnd(k, 1) * 1.5) * big, s = (1.25 + rnd(k, 2) * 0.65) * big, [t, v] = local(x, z); leafy(x, z, h, s, kind, k); if (t < -8 && t > -50 && Math.abs(v) < 14) leafy(x, z, h, s, kind, k, -1); if (season === 'autumn' && k % 2) for (let i = 0; i < 9; i++) add('pad', kind[i % 3], x + (r() - 0.5) * 5, 0.085, z + (r() - 0.5) * 5, 0.22, 1, 0.17, 0, r() * 6, 0, 0.7); };
-  for (let i = 0; i < 2600; i++) { const x = -424 + rnd(i, 11) * 146, z = -66 + rnd(i, 12) * 126; if (!inside(x, z, PARK) || offWalk(x, z) < 0.9 || busy(x, z)) continue; if (z < -46 && x > -368) continue; plant(x, z, 4.3, 1); }
-  PARK.forEach((a, k) => { const b = PARK[(k + 1) % PARK.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; for (let q = 0; q < l; q += 3.6) for (const out of [2, 6]) { const s = inside(a[0] + (b[0] - a[0]) * 0.5 + nx, a[1] + (b[1] - a[1]) * 0.5 + nz, PARK) ? -1 : 1, x = a[0] + (b[0] - a[0]) * q / l + nx * out * s, z = a[1] + (b[1] - a[1]) * q / l + nz * out * s; if (Math.hypot(x - GATE.x, z - GATE.z) < 8 || Math.hypot(x - SIDE_GATE.x, z - SIDE_GATE.z) < 4.5 || inside(x, z, PARK)) continue; plant(x + (r() - 0.5), z + (r() - 0.5), 3.1, 1.05); } });
+  for (let i = 0; i < 9000; i++) { const x = -549 + rnd(i, 11) * 277, z = -181 + rnd(i, 12) * 331; if (!inPark(x, z) || offWalk(x, z) < 0.9 || busy(x, z)) continue; plant(x, z, x < -425 || z < -105 || z > 62 ? 5.2 : 4.3, 1); }
+  // Past the edge: two rows of rounder, simpler trees, all round (and into the woods with no way in).
+  LAND.forEach((ring, h) => ring.forEach((a, k) => { const b = ring[(k + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, s = inPark((a[0] + b[0]) / 2 + nx * 0.6, (a[1] + b[1]) / 2 + nz * 0.6) ? -1 : 1; for (let q = 0; q < l; q += 3.4) for (const out of [2, 5.6]) { const x = a[0] + (b[0] - a[0]) * q / l + nx * out * s, z = a[1] + (b[1] - a[1]) * q / l + nz * out * s; if (GATES.some((g) => Math.hypot(x - g.x + Math.sin(g.ry) * 4, z - g.z + Math.cos(g.ry) * 4) < (g.id === 'main' ? 11 : 6.5)) || inPark(x, z) || edge.some(([c, d]) => Math.hypot(x - c, z - d) < 2.6)) continue; edge.push([x, z]); const i = edge.length, C = S.trees[Math.floor(rnd(i, 5) * 5)], H = 2.4 + rnd(i, 1) * 1.6 + (out > 3 ? 0.8 : 0), w = 1.7 + rnd(i, 2) * 0.6; bar('#6f5a48', [x, 0, z], [x, H, z], 0.17, 'trunk'); add('ball', C[2], x, H + 0.7, z, w * 0.8, w * 0.85, w * 0.8, 0, i, 0, 0.2); P.crown('clump', C, x, H + 0.7, z, w * 0.92, w, w * 0.92, out > 3 ? 14 : 24, 1.5 * w * 0.75, -0.8); } }));
   for (const [x, z] of [[-352, -12], [-358.5, -2.5]]) leafy(x, z, 3.4, 2, S.trees[1], 900 + x), trunks.push([x, z, 0.4]);
-  for (let i = 0; i < 520; i++) { const x = -400 + rnd(i, 21) * 118, z = -44 + rnd(i, 22) * 96, d = offWalk(x, z); if (d < 0.35 || d > 1.3 || busy(x, z) || !inside(x, z, PARK)) continue; P.tuft(['daisies', 'plumes', 'spikes'][i % 3], ['#ffffff', '#e9dcb8', '#a98cf0'][i % 3], x, z, i % 3 === 1 ? 1.2 : 0.7); }
+  for (let i = 0; i < 2600; i++) { const x = -549 + rnd(i, 21) * 277, z = -181 + rnd(i, 22) * 331, d = offWalk(x, z); if (d < 0.35 || d > 1.3 || busy(x, z) || !inPark(x, z)) continue; P.tuft(['daisies', 'plumes', 'spikes'][i % 3], ['#ffffff', '#e9dcb8', '#a98cf0'][i % 3], x, z, i % 3 === 1 ? 1.2 : 0.7); }
 
   // --- The Family Lawn's stage (a white canopy), mats, benches, lamps ----------------------
-  { const g = new THREE.SphereGeometry(4.6, 18, 6, 0, Math.PI, 0, Math.PI / 2).scale(1, 0.82, 0.9), c = mesh(g, lam({ color: '#fbfbf7', side: THREE.DoubleSide })); c.position.set(STAGE[0], 0.4, STAGE[1]); c.rotation.y = 1.9 + Math.PI; c.updateMatrix(); add('disc', '#d9cbb0', STAGE[0], 0, STAGE[1], 4.8, 0.42, 4.8); blocks.push([...STAGE, 4.8]); }
-  const mats = [[-353, -19, 0.4, '#ff8fa8'], [-347.5, -15, -0.5, '#7fb8ff'], [-355.5, -7, 1.1, '#ffd05a'], [-349, -3, 0.1, '#8fd19a'], [-362, 1.5, -0.7, '#c3a3f2']];
-  for (const [x, z, ry, c] of mats) { add('box', c, x, 0.05, z, 2.3, 0.04, 1.7, 0, ry, 0, 0.6); add('box', '#ffffff', x, 0.065, z, 1.9, 0.03, 0.22, 0, ry, 0, 0.7); add('box', '#b98552', x + Math.cos(ry) * 0.75, 0.2, z - Math.sin(ry) * 0.75, 0.5, 0.28, 0.34, 0, ry); }
+  { const g = new THREE.SphereGeometry(4.6, 18, 6, 0, Math.PI, 0, Math.PI / 2).scale(1, 0.82, 0.9), c = mesh(g, lam({ color: '#fbfbf7', side: THREE.DoubleSide })); c.position.set(STAGE[0], 0.4, STAGE[1]); c.rotation.y = 1.9 + Math.PI; c.updateMatrix(); add('disc', '#d9cbb0', STAGE[0], 0, STAGE[1], 4.8, 0.42, 4.8); colliders.push({ p: round(...STAGE, 4.9) }); }
   const benches = [], lamps = [];
-  { let i = 0; for (const [w, ...c] of WALKS) if (w > 2) for (let k = 2; k < c.length; k += 2) { const l = Math.hypot(c[k] - c[k - 2], c[k + 1] - c[k - 1]), nx = -(c[k + 1] - c[k - 1]) / l, nz = (c[k] - c[k - 2]) / l; for (let q = 1; q < l; q += 3) { i++; const s = i % 2 ? 1 : -1, o = w / 2 + 0.55, x = c[k - 2] + (c[k] - c[k - 2]) * q / l + nx * o * s, z = c[k - 1] + (c[k + 1] - c[k - 1]) * q / l + nz * o * s; if (offWalk(x, z) < 0.3 || inBeds(x, z) || inside(x, z, LAKE) || trunks.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue; if (i % 9 === 0 && !lamps.some(([a, b]) => Math.hypot(a - x, b - z) < 9)) lamps.push([x, z]); else if (i % 11 === 0 && !benches.some(([a, b]) => Math.hypot(a - x, b - z) < 11)) benches.push([x, z, Math.atan2(-nx * s, -nz * s)]); } } }
+  { let i = 0; for (const [w, ...c] of WALKS) if (w > 2) for (let k = 2; k < c.length; k += 2) { const l = Math.hypot(c[k] - c[k - 2], c[k + 1] - c[k - 1]), nx = -(c[k + 1] - c[k - 1]) / l, nz = (c[k] - c[k - 2]) / l; for (let q = 1; q < l; q += 3) { i++; const s = i % 2 ? 1 : -1, o = w / 2 + 0.55, x = c[k - 2] + (c[k] - c[k - 2]) * q / l + nx * o * s, z = c[k - 1] + (c[k + 1] - c[k - 1]) * q / l + nz * o * s; if (offWalk(x, z) < 0.3 || inBeds(x, z) || !inPark(x, z) || toEdge(x, z) < 1 || clear(x, z, -1.5) || offDeck(x, z) < 0.6 || wet(x, z) || trunks.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) continue; if (i % 9 === 0 && !lamps.some(([a, b]) => Math.hypot(a - x, b - z) < 9)) lamps.push([x, z]); else if (i % 11 === 0 && !benches.some(([a, b]) => Math.hypot(a - x, b - z) < 11)) benches.push([x, z, Math.atan2(-nx * s, -nz * s)]); } } }
   for (const [x, z, ry] of benches) { const c = Math.cos(ry), s = Math.sin(ry); add('box', '#c48d57', x, 0.42, z, 1.7, 0.09, 0.5, 0, ry, 0, 0.6); add('box', '#c48d57', x - s * 0.24, 0.74, z - c * 0.24, 1.7, 0.34, 0.07, 0, ry, 0, 0.6); for (const u of [-0.7, 0.7]) add('box', '#5a6a60', x + c * u, 0.21, z - s * u, 0.09, 0.42, 0.44, 0, ry); }
-  for (const [x, z] of lamps) { bar('#4c5a52', [x, 0, z], [x, 2.7, z], 0.08); add('ball', '#fff3d6', x, 2.8, z, 0.2, 0.2, 0.2, 0, 0, 0, 0.9); }
+  for (const [x, z, ry] of benches) { colliders.push({ p: rect(x, z, 1.7, 0.5, ry), low: true }); const c = Math.cos(ry), w = Math.sin(ry); for (const u of [-0.42, 0.42]) seats.push({ x: x + c * u, z: z - w * u, ry, stand: [x + c * u + w * 0.8, z - w * u + c * 0.8] }); }
+  // Lamps, lit after dark.
+  const glow = new THREE.MeshLambertMaterial({ color: '#fff3d6', emissive: '#ffc873', emissiveIntensity: 0 }), bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6), glow, lamps.length), lm = new THREE.Matrix4();
+  const pool = new THREE.InstancedMesh(new THREE.CircleGeometry(3.4, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { const c = g.createRadialGradient(64, 64, 0, 64, 64, 64); c.addColorStop(0, 'rgba(255,205,120,0.55)'); c.addColorStop(1, 'rgba(255,205,120,0)'); g.fillStyle = c; g.fillRect(0, 0, 128, 128); }), transparent: true, opacity: 0, depthWrite: false }), lamps.length);
+  lamps.forEach(([x, z], k) => { bar('#4c5a52', [x, 0, z], [x, 2.7, z], 0.08); bulbs.setMatrixAt(k, lm.makeTranslation(x, 2.8, z)); pool.setMatrixAt(k, lm.makeTranslation(x, 0.09, z)); });
+  bulbs.computeBoundingSphere(); pool.computeBoundingSphere(); pool.visible = false; scene.add(bulbs, pool);
+  // The gates from inside: two posts and a beam with the gate's name.
+  for (const g of GATES) if (g.id !== 'main') { const c = Math.cos(g.ry), w = Math.sin(g.ry), p = (u) => [g.x - w * 1.2 + c * u, g.z - c * 1.2 - w * u]; for (const u of [-1.7, 1.7]) { bar('#8a6446', [p(u)[0], 0, p(u)[1]], [p(u)[0], 2.9, p(u)[1]], 0.24); P.bush(...p(u * 1.7), 1.1, ['#ff9fc6', '#ffd3e4', '#ffffff'], 'blossoms'); } bar('#8a6446', [p(-2)[0], 2.95, p(-2)[1]], [p(2)[0], 2.95, p(2)[1]], 0.26); const t = canvasTex(512, 96, (q) => { q.fillStyle = '#2f6b3c'; q.fillRect(0, 0, 512, 96); q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = '700 44px Pretendard, "Noto Sans KR", sans-serif'; q.fillText(g.name.ko, 256, 46); q.font = '600 26px sans-serif'; q.fillText(g.name.en, 256, 82); }), b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.5), new THREE.MeshBasicMaterial({ map: t })); b.position.set(p(0)[0] + w * 0.16, 2.55, p(0)[1] + c * 0.16); b.rotation.y = g.ry; scene.add(b); }
 
   // The home towers behind the main gate and Seongsu's roofs, far off.
   const wall = canvasTex(64, 128, (g) => { g.fillStyle = '#e8edf0'; g.fillRect(0, 0, 64, 128); for (let y = 0; y < 16; y++) for (let x = 0; x < 6; x++) { g.fillStyle = (x + y) % 5 ? '#9dbccd' : '#c5dae4'; g.fillRect(x * 10.6 + 2, y * 8 + 2, 7.6, 4.6); } }); wall.wrapS = wall.wrapT = THREE.RepeatWrapping;
-  const towers = [[-262, -11, 9, 50], [-268, 13, 9, 50], [-244, 34, 14, 24], [-240, -40, 16, 20], [-262, -66, 18, 13], [-300, -84, 20, 12], [-338, -96, 18, 11]].map(([x, z, w, h]) => { const g = new THREE.BoxGeometry(w, h, w).rotateY(-A).translate(x, h / 2, z); for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setXY(i, g.attributes.uv.getX(i) * w / 9, g.attributes.uv.getY(i) * h / 22); return g; });
+  const towers = [[-262, -11, 9, 50], [-268, 13, 9, 50], [-232, 62, 14, 18], [-244, 34, 14, 24], [-240, -40, 16, 20], [-262, -66, 18, 13], [-300, -84, 20, 12], [-338, -96, 18, 11]].map(([x, z, w, h]) => { const g = new THREE.BoxGeometry(w, h, w).rotateY(-A).translate(x, h / 2, z); for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setXY(i, g.attributes.uv.getX(i) * w / 9, g.attributes.uv.getY(i) * h / 22); return g; });
   mesh(mergeGeometries(towers), lam({ map: wall }));
 
   // Soft shade on the ground under every tree.
   const shadeTex = canvasTex(64, 64, (g) => { const c = g.createRadialGradient(32, 32, 4, 32, 32, 32); c.addColorStop(0, 'rgba(28,52,30,0.42)'); c.addColorStop(0.6, 'rgba(28,52,30,0.26)'); c.addColorStop(1, 'rgba(28,52,30,0)'); g.fillStyle = c; g.fillRect(0, 0, 64, 64); });
-  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false }), trunks.length), sm = new THREE.Matrix4();
-  trunks.forEach(([x, z], i) => { const d = 4.2 + rnd(i, 31) * 1.2; shade.setMatrixAt(i, sm.makeScale(d, 1, d).setPosition(x + 0.4, 0.075, z + 0.3)); });
+  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false }), trunks.length + edge.length), sm = new THREE.Matrix4();
+  [...trunks, ...edge].forEach(([x, z], i) => { const d = 4.2 + rnd(i, 31) * 1.2; shade.setMatrixAt(i, sm.makeScale(d, 1, d).setPosition(x + 0.4, 0.075, z + 0.3)); });
   shade.renderOrder = 1; scene.add(shade);
 
+  buildForestPlaces({ scene, P, colliders, ponds: PONDS });
   const stats = P.build(scene, { cell: 32 });
-  // Flowers, rocks and small things aren't drawn from afar.
-  const small = scene.children.filter((o) => /^plants:(tulips|daisies|spikes|plumes|rock|ball|pad)/.test(o.name));
-  const cull = (x, z) => { for (const m of small) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - x, s.center.z - z) < s.radius + 48; } };
-  return { scene, animate, cull, gates: GATES, mats, benches, colliders: { trunks, blocks }, pond: pondC, plantStats: { ...stats, woods: woods.length, metas: n }, openSky: { hemi, sun, ambient, dome } };
+  const art = buildLandmarks(ITEMS, scene);
+  // Flowers, rocks and small things aren't drawn from afar, nor anything past the haze.
+  const SMALL = /^plants:(tulips|daisies|spikes|plumes|rock|pad|blossoms)/, plants = scene.children.filter((o) => /^plants:/.test(o.name)).map((m) => [m, SMALL.test(m.name) ? 40 : FAR]);
+  const cull = (x, z) => { for (const [m, far] of plants) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - x, s.center.z - z) < s.radius + far; } for (const g of art.children) g.visible = Math.hypot(g.position.x - x, g.position.z - z) < 75; dome.position.set(x, 0, z); under.position.copy(dome.position); dome.updateMatrix(); under.updateMatrix(); };
+  cull(GATES[0].x, GATES[0].z);
+
+  // --- What you can't walk through ------------------------------------------------------
+  for (const p of LAND) p.forEach((a, k) => { const b = p[(k + 1) % p.length]; colliders.push({ p: rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.5, 0.7, -Math.atan2(b[1] - a[1], b[0] - a[0])) }); });
+  // (the ponds: along their banks, but where a boardwalk goes over)
+  const bank = (p) => p.forEach((a, k) => { const b = p[(k + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 1.2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (offDeck(x, z) > 0.2) colliders.push({ p: rect(x, z, l / n + 0.1, 0.3, -Math.atan2(b[1] - a[1], b[0] - a[0])), low: true }); } });
+  PONDS.forEach(bank);
+  // (a boardwalk's rails, where it is over the water)
+  for (const [x, z, ry] of deckRails(PONDS)) colliders.push({ p: rect(x, z, 1, 0.12, ry), low: true });
+  { const [a, b] = BRIDGE, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (const s of [-1, 1]) colliders.push({ p: rect((a[0] + b[0]) / 2 - uz * s * 1.2, (a[1] + b[1]) / 2 + ux * s * 1.2, l, 0.12, -Math.atan2(uz, ux)), low: true }); }
+  for (const [x, z, w] of trunks) colliders.push({ p: rect(x, z, w, w, 0), low: true });
+
+  const night = (k) => { glow.emissiveIntensity = k * 1.6; pool.visible = k > 0.05; pool.material.opacity = k; };
+  const people = [[17, -3.6, 0.4], [18, 4.2, 2.4], [9.4, 3, -1.2], [-9.6, 1.8, 1.9]].map(([t, v, ry]) => { const [x, z] = at(t, v); return { x, z, ry }; }).concat([[-356, 2, 2.6], [-340, -14, -1.5], [-377.5, -2.2, -1.2], [-471, 41.6, -2.4], [-333.6, 33, 1.1], [-371, 73, 2.9], [-366, -45.4, 1.3]].map(([x, z, ry]) => ({ x, z, ry })));
+  return {
+    scene, products: [], colliders, seats, clerk: null, trainer: null, barkeep: null, turntable: null, tv: null, room: ROOM, exit: { ...GATES[0] }, noExit: false,
+    gates: GATES, stations: { visitors: people }, forest: { items: ITEMS, galleries: GALLERIES, booth: BOOTH }, tandem: true,
+    lawns: [{ x0: -369, x1: -346.5, z0: -20, z1: 3 }], floorAt: (x, z) => hillY([HILL], x, z),
+    openSky: { hemi, sun, ambient, dome, night, near: 45, far: FAR + 30, at: (p) => cull(p.x, p.z) },
+    animate: (dt) => { animate(dt); art.userData.tick(T); }, plantStats: { ...stats, woods: woods.length, edge: edge.length, metas: trunks.length - woods.length },
+  };
 }
