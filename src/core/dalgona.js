@@ -63,9 +63,9 @@ export class Dalgona {
   wet() { if (this.wetUsed || this.over) return false; this.wetUsed = true; this.wetLeft = RULE.wet; return true; }
   _ease(k, dt) { this.strain = Math.max(this.scar * SCAR, this.strain - RULE.heal * k * dt); }
   // x, y: the needle; down: scratching. What happened: { near (to the line),
-  // cut (points just gone through), crack, why, max (the worst strain) }.
+  // deep (how far through there), cut (points just gone through), crack, why, max (the worst strain) }.
   step(dt, x, y, down) {
-    const ev = { near: 99, cut: 0, crack: false, why: null, max: 0 };
+    const ev = { near: 99, deep: 0, cut: 0, crack: false, why: null, max: 0 };
     if (this.over || !(dt > 0)) return ev;
     if (this.last || down) this.t += dt;
     this.wetLeft = Math.max(0, this.wetLeft - dt);
@@ -85,6 +85,7 @@ export class Dalgona {
       if (p.d >= 1) through++;
       else if ((p.d = Math.min(1, p.d + bite)) >= 1) ev.cut++;
     }
+    ev.deep = best.d;
     this.last = [x, y];
     let add = 0;
     const load = (n, why) => { if (n > 0) { add += n; if (n > ev.max) { ev.max = n; ev.why = why; } } };

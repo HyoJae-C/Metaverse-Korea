@@ -46,6 +46,14 @@ test('hurry, wandering off the line and leaning on one spot each break it, and i
   assert.deepEqual([press.over, press.why], ['broke', 'press']);
 });
 
+test('a step says how deep the groove is under the needle, for the sound and the feel of it', () => {
+  const g = new Dalgona('heart'), p = g.pts[20], seen = [];
+  for (let i = 0; i < 40; i++) seen.push(g.step(1 / 60, p.x, p.y, true).deep);
+  assert.ok(seen[0] > 0 && seen[0] < 0.1 && seen.every((d, i) => !i || d >= seen[i - 1]));
+  assert.equal(seen.at(-1), 1);
+  assert.equal(g.step(1 / 60, p.x, p.y, false).deep, 0);
+});
+
 test('water halves the strain for a while, once a round; a rest eases it, but not past a crack', () => {
   const run = (wet) => { const g = new Dalgona('circle'); if (wet) assert.ok(g.wet()); for (let i = 0; i < 30; i++) g.step(1 / 60, 0, -46, true); return g; };
   const dry = run(false), wet = run(true);
