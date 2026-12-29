@@ -138,7 +138,9 @@ const rumorSay = (r, i, at) => {
   const lang = getLanguage(), kind = kindOf(r);
   if (kind !== 'co') {
     const name = kind === 'macro' ? '' : themeName(r.theme), own = kindSet(kind, r.dir, r.n, lang);
-    if (kind === 'odd') { const base = fmt(own || L(INVEST_TEXT.odd), { t: name }); return i === 0 ? base : `${base} ${i === 1 ? '▲' : '▼'}`; }
+    // A coin flip: ❓ while it stands, ❓→▲/▼ once it came out, so the arrow
+    // reads as how it went, not as what the news said (Yozi 2026-12-29).
+    if (kind === 'odd') { const base = fmt(own || L(INVEST_TEXT.odd), { t: name }); return `${base} ${i === 0 ? '❓' : i === 1 ? '❓→▲' : '❓→▼'}`; }
     if (own) return fmt(own[i], { t: name });
     const base = kind === 'macro' ? L(INVEST_TEXT.macro) : fmt(L(INVEST_TEXT[r.dir > 0 ? 'bigUp' : 'bigDown']), { t: name });
     return i === 0 ? base : fmt(L(INVEST_TEXT[i === 1 ? 'rumorTrue' : 'rumorFalse']), { x: base });
@@ -175,7 +177,7 @@ export function newsFeed(items) {
     const out = typeof r.truth === 'boolean';
     return {
       at: r.at, kind: !out ? 'rumor' : r.truth ? 'true' : 'false', dir: !out ? 0 : outDir(r),
-      icon: !out ? NEWS_ICON[kindOf(r)] : r.truth ? '📰' : '❗',
+      icon: !out || kindOf(r) === 'odd' ? NEWS_ICON[kindOf(r)] : r.truth ? '📰' : '❗', // (a coin flip is neither true nor false)
       text: !out ? fmt(L(INVEST_TEXT.rumor), { x: rumorSay(r, 0) }) : rumorSay(r, outLine(r)),
     };
   });
