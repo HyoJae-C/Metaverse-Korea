@@ -490,6 +490,7 @@ const pickLang = (code) => {
 };
 pickLang(getLanguage());
 onLanguageChange(refreshStartText);
+if (matchMedia('(min-width: 1000px) and (min-height: 601px)').matches) import('./ui/start-info.js').then((m) => { m.showStartInfo($('start-info')); m.moveWall($('start')); }).catch(() => {}); // computers: today's shows, news and keys on the first card, and the pictures beside it move
 refreshStartText();
 try {
   $('nickname').value = localStorage.getItem('mk.name') || '';

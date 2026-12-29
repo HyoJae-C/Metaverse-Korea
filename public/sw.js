@@ -117,6 +117,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.pathname.startsWith(`${scope.pathname}exhibitions/`)) return; // a show's pictures: not kept (see top)
+  if (url.pathname.endsWith('.webm')) return; // the start screen's clips: the browser fetches those in pieces by itself
   if (url.pathname.startsWith(`${scope.pathname}assets/`)) { e.respondWith(cacheFirst(req)); return; }
   e.respondWith(networkFirst(e, req, FILES));
 });
