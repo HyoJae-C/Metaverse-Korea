@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { castTojeong, cycleHangul, dayCycle, dayNumber, leapMonthOf, monthNumber, monthsOf, readingYear, toLunar, yearCycle, yearNumber } from '../src/core/tojeong.js';
+import { birthSeed, castTojeong, cycleHangul, dayCycle, dayNumber, leapMonthOf, luckOf, monthNumber, monthsOf, readingYear, toLunar, yearCycle, yearNumber } from '../src/core/tojeong.js';
 import { figureOf, matchOf, signOf } from '../src/core/star-match.js';
 import { parseStar, starMsg } from '../src/core/star-msg.js';
 import { PLACES } from '../src/data/star-places.js';
@@ -49,15 +49,29 @@ test('star signs by their dates, and a match that is the same from both sides', 
   for (let i = 0; i < 12; i++) { const f = figureOf(i); assert.ok(f.lines.every((l) => l.every((k) => f.stars[k]))); }
 });
 
+test('two birthdays with the same code or the same signs still differ a little', () => {
+  const page = (d) => { const l = { y: 1995, m: 8, d }, c = castTojeong(l, 2027), s = birthSeed(l, 2027); return [c.code, JSON.stringify([monthsOf(c, s).words, luckOf(s)])]; };
+  const seen = new Map();
+  for (let d = 1; d <= 29; d++) { const [code, text] = page(d); assert.deepEqual(page(d), [code, text]); seen.set(code, [...(seen.get(code) || []), text]); }
+  assert.ok([...seen.values()].some((v) => v.length > 5));
+  for (const v of seen.values()) assert.equal(new Set(v).size, v.length);
+  for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) for (let p = 0; p < 5; p++) for (let q = 0; q < 5; q++) {
+    const m = matchOf(a, b, p, q);
+    assert.deepEqual(m, matchOf(b, a, q, p));
+    assert.ok(m.total > 50 && m.total < 100 && PLACES[m.place] && words.ko.tips[m.tip]);
+    if (a !== b && q < 4) assert.notDeepEqual(m, matchOf(a, b, p, q + 1)); // (the next day)
+  }
+});
+
 test('the place to go together is a real one', () => {
   const ids = new Set(JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores.map((s) => s.id));
   for (const id of PLACES) assert.ok(ids.has(id), id);
 });
 
-test('a friend is sent the sign and nothing else', () => {
-  assert.deepEqual(parseStar(starMsg('ask', 'abc-1', 11)), { verb: 'ask', to: 'abc-1', sign: 11 });
-  assert.deepEqual(parseStar(starMsg('no', 'abc-1')), { verb: 'no', to: 'abc-1', sign: null });
-  for (const e of ['starm:ask:abc', 'starm:yes:abc:12', 'starm:hi:abc:1', 'tarot:ask:abc:1', null]) assert.equal(parseStar(e), null);
+test('a friend is sent the sign and a small number, nothing else', () => {
+  assert.deepEqual(parseStar(starMsg('ask', 'abc-1', 11, 4)), { verb: 'ask', to: 'abc-1', sign: 11, mark: 4 });
+  assert.deepEqual(parseStar(starMsg('no', 'abc-1')), { verb: 'no', to: 'abc-1', sign: null, mark: 0 });
+  for (const e of ['starm:ask:abc', 'starm:yes:abc:12:0', 'starm:yes:abc:1:5', 'starm:hi:abc:1', 'tarot:ask:abc:1', null]) assert.equal(parseStar(e), null);
   assert.doesNotMatch(readFileSync(new URL('../src/game/fortune.js', import.meta.url), 'utf8'), /['"`]mk\.\w/); // (what starts "mk." is copied to the account)
 });
 

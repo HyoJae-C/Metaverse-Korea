@@ -20,11 +20,16 @@ export const elementPair = (a, b) => { const [x, y] = [elementOf(a), elementOf(b
 
 //             talk, spark, trust — by how far apart
 const BASE = [[86, 74, 84], [72, 76, 73], [90, 82, 80], [62, 88, 58], [92, 93, 90], [67, 84, 72], [74, 95, 70]];
-export function matchOf(a, b) {
-  const [lo, hi] = a < b ? [a, b] : [b, a], h = (lo * 7 + hi * 11) % 13; // (each pair its own, the same whoever asks)
-  const [talk, spark, trust] = BASE[apart(a, b)].map((v, i) => Math.min(99, v + ((h * (i + 2)) % 7) - 3));
+// Two people of the same signs still differ a little by their birthdays: the
+// day gives a small number (0 to 4) that moves the scores, the tip and the
+// place. Six days or so of a sign share one, so it doesn't give the day away.
+export const dayMark = (d) => d % 5;
+export function matchOf(a, b, markA = 0, markB = 0) {
+  const swap = a > b || (a === b && markA > markB), [lo, hi, p, q] = swap ? [b, a, markB, markA] : [a, b, markA, markB];
+  const h = (lo * 7 + hi * 11) % 13, t = p * 5 + q; // (each pair its own, the same whoever asks)
+  const [talk, spark, trust] = BASE[apart(a, b)].map((v, i) => Math.min(99, v + ((h * (i + 2)) % 7) - 3 + ((t * (i * 2 + 3) + h) % 11) - 5));
   const total = Math.round(talk * 0.35 + spark * 0.3 + trust * 0.35);
-  return { talk, spark, trust, total, tier: total >= 88 ? 0 : total >= 78 ? 1 : total >= 70 ? 2 : 3, apart: apart(a, b), pair: elementPair(a, b), place: h };
+  return { talk, spark, trust, total, tier: total >= 88 ? 0 : total >= 78 ? 1 : total >= 70 ? 2 : 3, apart: apart(a, b), pair: elementPair(a, b), place: (h + t) % 13, tip: (h + t * 3) % 8 };
 }
 
 // The twelve figures: real stars at [right ascension h, declination °], and the

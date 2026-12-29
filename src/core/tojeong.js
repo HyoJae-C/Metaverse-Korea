@@ -81,14 +81,23 @@ export function readingYear(now = Date.now()) {
 // 1 fair, 0 slow. Brighter where the lower number says the year opens up
 // (1: spring, 2: summer into autumn, 3: the last months), never gloomy: 3 slow
 // months at most, 4 bright ones at least.
-export function monthsOf({ upper, middle, lower }) {
+// Which line each month gets goes by the birthday (birthSeed), so two people
+// with the same code don't read the very same page.
+export const birthSeed = ({ y, m, d }, year) => Math.imul((y * 13 + m) * 31 + d, 0x9e3779b1) ^ Math.imul(year, 0x85ebca6b);
+const dice = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// The birthday's own luck: a colour (0 to 7), a number (1 to 9), a lunar day.
+export function luckOf(seed) { const r = dice(seed ^ 0x51f15e); return { color: Math.floor(r() * 8), n: 1 + Math.floor(r() * 9), d: 1 + Math.floor(r() * 29) }; }
+export function monthsOf({ upper, middle, lower }, seed = 0) {
   let s = (upper.r * 97 + middle.r * 13 + lower.r) >>> 0;
   const rnd = () => ((s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0) / 4294967296);
+  const mine = dice(seed), used = [0, 0, 0];
+  // (each level's four lines in an order of one's own, so none comes twice in a row)
+  const lines = used.map(() => [0, 1, 2, 3].map((i) => [mine(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i));
   const peak = [3, 7, 11][lower.r - 1];
   const score = Array.from({ length: 12 }, (_, i) => rnd() * 1.4 - Math.abs(i + 1 - peak) * 0.13);
   const order = score.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
   const out = new Array(12).fill(1);
   for (const i of order.slice(0, 4 + (upper.r % 2))) out[i] = 2;
   for (const i of order.slice(12 - 2 - (middle.r % 2))) out[i] = 0;
-  return { levels: out, best: order[0] + 1, words: out.map((v) => v * 4 + Math.floor(rnd() * 4)) }; // (words: which month line, 4 to a level)
+  return { levels: out, best: order[0] + 1, words: out.map((v) => v * 4 + lines[v][used[v]++ % 4]) }; // (words: which month line, 4 to a level)
 }
