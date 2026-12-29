@@ -7577,7 +7577,7 @@ function nearestSeat(p) {
 }
 function sitDown(seat) {
   seated = seat;
-  const fit = globalThis.__noSeatFit ? null : seatFit(activeScene, seat, [me.root, ...[...others.players.values()].map((q) => q.ch.root)]); // on the seat's real top (game/seat-fit.js; __noSeatFit: the old fixed height, for comparing)
+  const fit = globalThis.__noSeatFit ? null : seatFit(activeScene, seat, [me.root, ...[...others.players.values()].map((q) => q.ch.root)], personK(me.root)); // on the seat's real top (game/seat-fit.js; __noSeatFit: the old fixed height, for comparing)
   me.root.position.set(fit?.x ?? seat.x, fit?.y ?? (seat.y || 0), fit?.z ?? seat.z); // (y: low on the edge of a stream)
   me.root.rotation.y = seat.ry;
   if (seat.bumper != null) cam.yaw = seat.ry + Math.PI; // a bumper car (a park ride): behind the wheel

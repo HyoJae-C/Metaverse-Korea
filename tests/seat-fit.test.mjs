@@ -35,3 +35,14 @@ test('a deep step: sit forward so its front edge is just in front of the knees',
   assert.equal(seatAhead(null, 0.22), 0);
   near(seatAhead(0.6, 0.22), 0.2); // (never far off the seat's spot)
 });
+
+// On the street people are drawn at 1/4 (k): the pose is as much smaller. At
+// full size the feet went 17 cm into the ground (2026-12-29).
+test('a small person on a small bench: the same sit, k times', () => {
+  const under = [[0, 0.33], [0.2, 0.36]], k = 0.357;
+  for (const top of [0.38, 0.42, 0.445]) {
+    assert.ok(Math.abs(seatLift([top * k, top * k], under, k) - seatLift([top, top], under) * k) < 1e-9);
+    assert.ok(seatLift([top * k, top * k], under, k) > 0);
+  }
+  for (const edge of [0.1, 0.25, 0.5]) assert.ok(Math.abs(seatAhead(edge * k, 0.2, k) - seatAhead(edge, 0.2) * k) < 1e-9);
+});
