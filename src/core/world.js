@@ -557,11 +557,20 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     if (b.roof) roofCol.set(b.roof);
     // Whole storeys up a made wall, so no row of windows is cut by the roof.
     const storeys = storeysOf(top - base);
+    // b.fl: a building whose real floors are known shows that many rows of
+    // windows. The ground floor keeps its height (the doors and signs go by
+    // it); the floors above share out the rest.
+    const rows = b.fl > 1 && storeys > 1 ? (v) => (v <= 1 ? v : 1 + Math.round(((v - 1) * (b.fl - 1)) / (storeys - 1))) : null;
 
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
     // own: { side: { layer, u0, u1 } }, the sides that are not the building's usual wall.
     const wall = (ring, y0, y1, sv0, sv1, own) => {
       if (skip()) return;
+      if (rows && sv0 < 1 && sv1 > 1) { // (the ground floor by itself)
+        const y = y0 + ((y1 - y0) * (1 - sv0)) / (sv1 - sv0);
+        wall(ring, y0, y, sv0, 1, own); wall(ring, y, y1, 1, sv1, own);
+        return;
+      }
       let u = 0;
       for (let i = 0; i < ring.length; i++) {
         const [x1, z1] = ring[i];
@@ -573,7 +582,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         if (kind !== PLAIN) {
           // Whole bays along each wall too (windows centred, none cut at a
           // corner); a wall too short for a window is bare.
-          v0 = sv0; v1 = sv1;
+          v0 = rows ? rows(sv0) : sv0; v1 = rows ? rows(sv1) : sv1;
           u0 = own?.[i]?.u0 ?? 0; u1 = own?.[i]?.u1 ?? (baysOf(len) || 0.06);
         }
         const s = wPos.length / 3;

@@ -163,10 +163,14 @@ try {
   // after the shop B's figure on A's screen may still be walking over from
   // where it was: wait for it to stand near, not a fixed second (B was not in
   // the list on main aec35e5, 2026-12-25).
-  await a.waitForFunction(() => { const me = __mk.me(); return __mk.peers().some((p) => p.name === 'Gift B' && p.shown && Math.hypot(p.x - me[0], p.z - me[1]) <= 4.5); }, null, { timeout: 15000 });
+  const bNear = () => a.waitForFunction(() => { const me = __mk.me(); return __mk.peers().some((p) => p.name === 'Gift B' && p.shown && Math.hypot(p.x - me[0], p.z - me[1]) <= 4.5); }, null, { timeout: 15000 });
+  await bNear();
   // The list is drawn once, as it opens: coming back out of the shop, B's
   // figure can still drop out for a moment (A rejoins the street's rooms), so
-  // open it again then, as a player would (PR 1406's CI, 2026-12-28).
+  // open it again then, as a player would (PR 1406's CI, 2026-12-28). A figure
+  // that rejoined has no place until B's next message, and someone standing
+  // still sends only every 10 s (config.netIdleInterval), longer than four
+  // quick tries (PR 1418's CI, 2026-12-29): wait for B to stand near each time.
   for (let tries = 4; ; tries--) {
     await a.evaluate(() => __mk.bagTab('bag'));
     await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
@@ -176,6 +180,7 @@ try {
     if (tries === 1 || await a.isVisible('.wrap-panel .gift-person')) break;
     await a.click('.wrap-panel .sheet-x');
     await a.waitForTimeout(1500);
+    await bNear();
   }
   await a.click('.wrap-panel .gift-person', { timeout: 5000 });
   step = 'wrap: B opens it';
@@ -208,7 +213,7 @@ try {
 } catch (e) {
   errors.push(`assertion at "${step}": ${e.message.split('\n')[0]}`);
   for (const [n, page] of [['A', a], ['B', b]]) {
-    const st = await page.evaluate(() => ({ room: __mk.room(), near: __mk.near(), gifts: __mk.gifts(), coins: __mk.coins() })).catch((x) => x.message);
+    const st = await page.evaluate(() => ({ room: __mk.room(), near: __mk.near(), gifts: __mk.gifts(), coins: __mk.coins(), me: __mk.me().slice(0, 2), peers: __mk.peers().map((p) => [p.name, p.shown, p.x, p.z]) })).catch((x) => x.message);
     errors.push(`${n} state: ${JSON.stringify(st)}`);
   }
   errors.push(...logs.slice(-40));
