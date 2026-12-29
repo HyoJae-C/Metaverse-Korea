@@ -3,13 +3,23 @@
    2026-12-24: pastel looks dated, "채도가 강해야 재밌다"). */
 .sheet.order-panel.m3-full.mg-screen, .m3-full.mg-screen { background: radial-gradient(120% 70% at 50% 0%, #0e7c86, #07474f 55%, #042a33); color: #fff; }
 .m3-full.mg-screen::before { background: repeating-linear-gradient(90deg, #ffd21f 0 22px, #ff3d6e 22px 44px); }
-.m3-full.mg-screen .m3-brand span { color: #ffd21f !important; transform: none !important; }
-.m3-full.mg-screen .m3-brand b { -webkit-text-stroke: 5px #042a33; }
-.m3-full.mg-screen .m3-top strong { background: #042a33; color: #fff; border-color: #19c8ff; box-shadow: 0 3px 0 #021a20; }
+/* The name as block letters seen a little from above (Yozi 2026-12-28: "위쪽에
+   이름 같은 것도 3D 디자인으로"): a lit face, a stack of shadows for the sides. */
+.m3-full.mg-screen .m3-brand { perspective: 420px; margin-bottom: 12px; }
+.m3-full.mg-screen .m3-brand b { -webkit-text-stroke: 0; filter: none; gap: 2px; font-size: clamp(26px, 8.4vw, 38px); transform: rotateX(24deg); transform-style: preserve-3d; }
+.m3-full.mg-screen .m3-brand span { color: #ffe14a !important; transform: none !important; background: linear-gradient(#fff6a8, #ffd21f 55%, #ffae1f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #f08a00) drop-shadow(0 1px 0 #e67a00) drop-shadow(0 1px 0 #d96a00) drop-shadow(0 1px 0 #c85a00) drop-shadow(0 1px 0 #b04a00) drop-shadow(0 1px 0 #983c00) drop-shadow(0 5px 3px rgba(0, 0, 0, 0.55)); animation: mg-letter 2.4s ease-in-out infinite; }
+.m3-full.mg-screen .m3-brand span:nth-child(2n) { animation-delay: -0.3s; }
+.m3-full.mg-screen .m3-brand span:nth-child(3n) { animation-delay: -0.6s; }
+.m3-full.mg-screen .m3-brand span:nth-child(5n) { animation-delay: -0.9s; }
+@keyframes mg-letter { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { .m3-full.mg-screen .m3-brand span { animation: none; } }
+/* The pills and the notice spot: raised blocks too. */
+.m3-full.mg-screen .m3-top strong { border-width: 0; background: linear-gradient(#0d5f6c, #063a44); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 5px 0 #021a20, 0 8px 10px rgba(0, 0, 0, 0.35); }
+.m3-full.mg-screen .m3-ad { border-style: solid; border-width: 0; background: linear-gradient(#ff5a84, #e0235a); color: #fff; text-shadow: 0 2px 0 #a8123a; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 5px 0 #8a0f31, 0 9px 12px rgba(0, 0, 0, 0.35); }
+.m3-full.mg-screen .m3-top strong { color: #fff; }
 .m3-full.mg-screen .m3-top .m3-stage { border-color: #ffd21f; color: #ffd21f; }
 .m3-full.mg-screen .m3-top .m3-pts { border-color: #ff8a1f; color: #ffd21f; }
 .m3-full.mg-screen .m3-top .m3-pts.m3-passed { border-color: #3ddc4e; color: #7dff8a; }
-.m3-full.mg-screen .m3-ad { background: rgba(4, 42, 51, 0.6); border-color: rgba(255, 210, 31, 0.6); color: #ffd21f; }
 .m3-full.mg-screen .m3-bar { background: #021a20; flex: none; }
 .m3-full.mg-screen .m3-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd21f, #ff8a1f); }
 .m3-full.mg-screen .m3-bar.drain i { background: #ff3d6e; }
@@ -35,6 +45,27 @@
   .m3-full .mg-game > .mg-box { grid-column: 2; grid-row: 1 / -1; width: auto; min-width: 0; height: min(calc(100dvh - 60px), calc((100vw - 300px) * 8.4 / 7.5)); align-self: center; }
 }
 /* The 3D table (ui/merge3d-ui.js): the picture draws its own walls. */
-.mg-box.mg-3d { border: 0; border-radius: 14px; box-shadow: none; background: radial-gradient(90% 70% at 50% 30%, #0c6672, #032229); }
+.mg-box.mg-3d { aspect-ratio: 5 / 7; width: min(100%, calc((100dvh - 300px) * 0.714)); border: 0; border-radius: 14px; box-shadow: none; background: radial-gradient(90% 70% at 50% 30%, #0c6672, #032229); }
 .mg-pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 900; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 6px #000; animation: mg-pop 0.8s ease-out forwards; }
 @keyframes mg-pop { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -46px; } }
+@media (max-height: 640px) { .mg-box.mg-3d { width: min(100%, calc((100dvh - 230px) * 0.714)); } }
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) { .m3-full .mg-game > .mg-box.mg-3d { width: auto; } }
+/* The 3D picture is the whole screen and the words float over it: on top
+   on a phone held upright, down the left side on a wide screen (the table
+   moves right to make room: merge3d-ui.js). */
+.m3-full.mg-screen .mg-box.mg-3d { position: fixed; inset: 0; width: 100%; height: 100%; align-self: stretch; min-width: 0; aspect-ratio: auto; border-radius: 0; z-index: 0; background: #063a44; }
+.m3-full.mg-screen .mg-game > :not(.mg-box) { position: relative; z-index: 1; }
+.m3-full.mg-screen::before { z-index: 1; }
+.m3-full.mg-screen .mg-box.mg-3d .m3-toast, .m3-full.mg-screen .mg-box.mg-3d .m3-praise { top: 55%; }
+/* The notice (later an ad) sits at the bottom of the screen (Yozi 2026-12-28:
+   "아래에 띄우는 건 어때?"); the table ends above it (merge3d-ui.js). While it is
+   only words, a finger aiming there goes through to the table. */
+.m3-full.mg-screen:has(.mg-3d) .mg-game > .m3-ad { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(320px, calc(100vw - 24px)); margin: 0; translate: -50% 0; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .m3-full .mg-game:has(.mg-3d) { grid-template-columns: minmax(200px, 320px); justify-content: start; }
+  .m3-full.mg-screen:has(.mg-3d) .mg-game > .m3-ad { left: max(16px, env(safe-area-inset-left)); translate: none; }
+  .m3-full.mg-screen:has(.mg-3d) .m3-brand i { display: none; }
+  .m3-full.mg-screen:has(.mg-3d) .m3-brand b { font-size: 30px; }
+  .sheet.order-panel.m3-full.mg-screen:has(.mg-3d), .m3-full.mg-screen:has(.mg-3d) { padding-left: max(16px, env(safe-area-inset-left)); padding-right: 16px; }
+  .m3-full .mg-game > .mg-box.mg-3d { grid-column: auto; grid-row: auto; width: 100%; height: 100%; }
+}

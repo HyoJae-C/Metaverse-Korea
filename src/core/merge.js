@@ -10,18 +10,21 @@
 // tests/merge.test.mjs. The server checks the points against the drops
 // (job_finish_pts: PTS_MOVE_MAX a drop, MOVES_PER_SEC drops a second).
 export const ROUND_SEC = 60;
-export const BOX_W = 7.5, BOX_H = 8.4; // (6 × 7.2 at first: Yozi 2026-12-24 "칸 너비가 좀 작다") // the crate, in its own units; y grows downwards
+// (7.5 × 8.4 before: Yozi 2026-12-27 "더 좁고 길게". About 1 : 2 like the lanes of
+// popular push-and-merge games; the biggest thing is under half the width, as in
+// the popular drop-and-merge ones. Sizes only: no code or art of theirs.)
+export const BOX_W = 6, BOX_H = 12; // the crate, in its own units; y grows downwards
 export const LINE_Y = 1.6; // goods resting above this line: the crate is full
 // The goods, small to big. r: radius. A drop is one of the first `drops` kinds.
 export const GOODS = [
   { id: 'candy', emoji: '🍬', r: 0.34 },
-  { id: 'gum', emoji: '🍫', r: 0.54 },
-  { id: 'riceball', emoji: '🍙', r: 0.68 },
-  { id: 'can', emoji: '🥫', r: 0.83 },
-  { id: 'milk', emoji: '🥛', r: 1.0 },
-  { id: 'ramen', emoji: '🍜', r: 1.18 },
-  { id: 'lunchbox', emoji: '🍱', r: 1.38 },
-  { id: 'cake', emoji: '🎂', r: 1.62 },
+  { id: 'gum', emoji: '🍫', r: 0.45 },
+  { id: 'riceball', emoji: '🍙', r: 0.57 },
+  { id: 'can', emoji: '🥫', r: 0.7 },
+  { id: 'milk', emoji: '🥛', r: 0.85 },
+  { id: 'ramen', emoji: '🍜', r: 1.0 },
+  { id: 'lunchbox', emoji: '🍱', r: 1.17 },
+  { id: 'cake', emoji: '🎂', r: 1.35 },
 ];
 export const TOP = GOODS.length - 1; // two cakes don't merge: they leave the crate, sold
 export const PTS_MERGE = [0, 10, 25, 50, 90, 150, 240, 360]; // for making each kind: big ones are worth aiming for
@@ -36,12 +39,12 @@ export const FULL_MS = 1500; // over the line this long: the crate is full
 const G = 26, DAMP = 0.992, REST = 0.18, STEP = 1 / 120;
 // The pushed round (st.push): a flat table seen from its near end. A thing is
 // slid in from y = its radius towards the far wall (y = BOX_H) and friction stops it.
-export const PUSH_SPEED = 19, PUSH_FRICTION = 1.7;
+export const PUSH_SPEED = 25, PUSH_FRICTION = 1.7;
 
 // Which kinds drop at a stage: three at first, one more every two stages, at most five.
 export const dropKinds = (stage = 1) => (stage >= 5 ? 4 : 3);
 // Later stages: the crate is lower (its full line comes down), so careless drops fill it.
-export const lineY = (stage = 1) => LINE_Y + 0.14 * (Math.min(10, Math.max(1, stage)) - 1);
+export const lineY = (stage = 1) => LINE_Y + 0.5 * (Math.min(10, Math.max(1, stage)) - 1);
 export const nextDrop = (rand = Math.random, stage = 1) => Math.floor(rand() * dropKinds(stage));
 
 export function newRound(rand = Math.random, stage = 1, push = false) {
