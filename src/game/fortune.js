@@ -1,7 +1,7 @@
-// The two fortune shops: 운수대통 토정비결 in Bukchon (the year's reading by
+// The fortune shops: 운수대통 토정비결 in Bukchon (the year's reading by
 // your lunar birthday: core/tojeong.js) and Star Match in Seongsu (how two star
 // signs go together, with a friend beside you or someone on your mind:
-// core/star-match.js). Rooms: core/fortune-rooms.js; words: i18n/fortune/.
+// core/star-match.js), and the saju shops (game/saju-shop.js). Rooms: core/fortune-rooms.js; words: i18n/fortune/.
 //
 // Birthdays never leave the device: they are kept under a key without the
 // "mk." that core/cloud-save.js copies to the account, and a friend is sent the
@@ -15,19 +15,22 @@ import { PLACES } from '../data/star-places.js';
 import './fortune.css';
 
 export const TOJEONG_COST = 20000, STAR_COST = 10000; // won
-const NEAR = 2.8, FRIEND = 2.6, ASK_MS = 90000, STEP_MS = 1300;
+const NEAR = 3.3, FRIEND = 2.6, ASK_MS = 90000, STEP_MS = 1300;
 const KEY = 'fortune';
 
 const LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'fr', 'pt', 'id', 'vi', 'th', 'ar'];
-const words = {};
-async function loadWords() {
+const words = {}, sajuWords = {};
+let createSaju = null; // (game/saju-shop.js, only in a saju shop)
+async function loadWords(saju) {
   const now = getLanguage(), l = now === 'zht' ? 'zh' : now;
-  await Promise.all(['en', LANGS.includes(l) ? l : 'en'].map(async (x) => { words[x] ||= (await import(`../i18n/fortune/${x}.js`)).default; }));
+  await Promise.all(['en', LANGS.includes(l) ? l : 'en'].map(async (x) => { words[x] ||= (await import(`../i18n/fortune/${x}.js`)).default; if (saju) sajuWords[x] ||= (await import(`../i18n/saju/${x}.js`)).default; }));
+  if (saju) ({ createSaju } = await import('./saju-shop.js'));
 }
 const base = () => (getLanguage() === 'zht' ? 'zh' : getLanguage());
 const word = (en, mine) => localName({ en, ...(mine && { [base()]: mine }) }, getLanguage()); // (zht: made from zh there)
-const w = (k, v = {}) => word(words.en[k], words[base()]?.[k]).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
-const at = (k, i) => word(words.en[k][i], words[base()]?.[k]?.[i]);
+const from = (W) => (k, v = {}) => word(W.en[k], W[base()]?.[k]).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const list = (W) => (k, i) => word(W.en[k][i], W[base()]?.[k]?.[i]);
+const w = from(words), at = list(words);
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -65,7 +68,7 @@ export function createFortune(game) {
   root.id = 'fortune-panel';
   root.hidden = true;
   game.$('tarot-panel').after(root);
-  const kind = () => ({ tojeong: 'tojeong', starmatch: 'star' })[game.interior?.store?.workshop] || null;
+  const kind = () => ({ tojeong: 'tojeong', starmatch: 'star', saju: 'saju' })[game.interior?.store?.workshop] || null;
   let view = null; // what is on the panel: { at: 'form' | 'cast' | 'read' | 'match', … }
   let asking = null; // a friend asked by us: { to, name, sign, op, timer }
   let offer = null; // a friend asking us: { from, name, sign }
@@ -112,9 +115,9 @@ export function createFortune(game) {
     for (const i of [1, 2, 3]) later(STEP_MS * i, () => { view.step = i; game.sfx.pop?.(); render(); });
     later(STEP_MS * 4, () => { view = { at: 'read', r }; game.sfx.reveal?.(true); render(); root.scrollTop = 0; });
   }
-  function tojeongForm(parts) {
+  // The birthday, by our calendar or the lunar one (a leap month too).
+  function birthFields(parts) {
     tidy();
-    parts.push(el('p', 'order-hint', w('tjHow')));
     const tabs = el('div', 'ft-tabs');
     for (const lunar of [false, true]) tabs.append(button(birth.lunar === lunar ? 'on' : '', w(lunar ? 'lunar' : 'solar'), () => { birth.lunar = lunar; render(); }));
     const row = el('div', 'ft-date'), set = (k) => (v) => { birth[k] = v; render(); };
@@ -130,6 +133,10 @@ export function createFortune(game) {
       leap.append(box, ' ' + w('leap'));
       parts.push(leap);
     }
+  }
+  function tojeongForm(parts) {
+    parts.push(el('p', 'order-hint', w('tjHow')));
+    birthFields(parts);
     parts.push(el('p', 'fine', w('local')));
     const l = lunarBirth(), year = readingYear(), ok = l && Date.UTC(birth.y, birth.m - 1, birth.d) <= Date.now();
     const paid = ok && (read().paid || []).includes(paidKey(l, year));
@@ -258,6 +265,19 @@ export function createFortune(game) {
   function myBirthday(parts) {
     parts.push(el('h4', null, '🎂 ' + w('birthday')), dateRow(star, (v) => { star = v; write({ star }); render(); }), el('p', 'fine', w('local')));
   }
+  // ---- 사주 (game/saju-shop.js)
+  let sajuGame = null;
+  const saju = () => (sajuGame ||= createSaju({
+    el, button, select, won, later, render, birth, birthFields, read, write, game, w: from(sajuWords), at: list(sajuWords), fw: w, lang: getLanguage, year: () => readingYear(),
+    pay: (n, then) => pay(n, shopName(), then), save: () => write({ birth: { ...birth } }), show: (v, top) => { view = v; render(); if (top) root.scrollTop = 0; },
+    // The birthday by our calendar (null: no such day, or not yet).
+    solar() {
+      const m = birth.lunar && lunarMonths(birth.y).find((o) => o.m === birth.m && o.leap === birth.leap);
+      const t = birth.lunar ? (m.start + birth.d - 1) * 864e5 : Date.UTC(birth.y, birth.m - 1, birth.d), day = new Date(t);
+      return t <= Date.now() ? { y: day.getUTCFullYear(), m: day.getUTCMonth() + 1, d: day.getUTCDate() } : null;
+    },
+  }));
+
   function starTabs(parts, on) {
     const tabs = el('div', 'ft-tabs');
     for (const [k, to] of [['tabMatch', 'form'], ['tabTraits', 'traits']]) tabs.append(button(on === to ? 'on' : '', w(k), () => { view = { at: to, sign: mySign() }; render(); }));
@@ -357,13 +377,15 @@ export function createFortune(game) {
 
   function render(note) {
     const k = kind();
-    if (root.hidden || !k || !words.en) return;
+    if (root.hidden || !k || !words.en || (k === 'saju' && !createSaju)) return;
     root.classList.toggle('star', k === 'star');
+    root.classList.toggle('saju', k === 'saju');
     const x = button('sheet-x', '✕', close), parts = [x];
     x.setAttribute('aria-label', w('cancel'));
-    parts.push(el('h3', null, k === 'star' ? '✨ ' + w('stTitle') : '📖 ' + w('tjTitle', { y: yearName(view.r?.year || readingYear()) })));
+    parts.push(el('h3', null, k === 'saju' ? saju().title() : k === 'star' ? '✨ ' + w('stTitle') : '📖 ' + w('tjTitle', { y: yearName(view.r?.year || readingYear()) })));
     let actions = null;
-    if (view.at === 'cast') parts.push(sticks(view.r, view.step));
+    if (k === 'saju') actions = saju().render(parts, view);
+    else if (view.at === 'cast') parts.push(sticks(view.r, view.step));
     else if (view.at === 'read') actions = reading(parts, view.r);
     else if (view.at === 'match') actions = matched(parts);
     else if (view.at === 'traits' && !offer && !asking) traits(parts);
@@ -376,7 +398,7 @@ export function createFortune(game) {
     root.scrollTop = y;
   }
   function show() {
-    loadWords().then(() => {
+    loadWords(kind() === 'saju').then(() => {
       if (!kind()) return;
       root.hidden = false;
       if (!view || view.at === 'form' || view.kind !== kind()) view = { at: 'form' };
@@ -394,13 +416,13 @@ export function createFortune(game) {
     get open() { return !root.hidden; },
     show, close,
     // Walking in: the words, and the sky as it is with nobody matched.
-    enter() { view = null; game.interior?.starSky?.clear(); loadWords().then(() => game.stale(), () => {}); },
+    enter() { view = null; game.interior?.starSky?.clear(); game.interior?.sajuPillars?.clear(); loadWords(kind() === 'saju').then(() => game.stale(), () => {}); },
     heard(id, name, m) { loadWords().then(() => heard(id, name, m), () => {}); },
     // The action button: on the seats before the desk, or beside the master.
     action(p, seated) {
       const k = kind(), c = game.clerk?.ch.root.position;
-      if (!k || !words.en || (seated ? !seated.fortune : !c || Math.hypot(p.x - c.x, p.z - c.z) > NEAR)) return null;
-      return { key: 'fortune', label: k === 'star' ? '✨ ' + w('stOpen') : '📖 ' + w('tjOpen'), run: () => { game.wave?.(); show(); } };
+      if (!k || !words.en || (k === 'saju' && !createSaju) || (seated ? !seated.fortune : !c || Math.hypot(p.x - c.x, p.z - c.z) > NEAR)) return null;
+      return { key: 'fortune', label: k === 'saju' ? '🏮 ' + from(sajuWords)('open') : k === 'star' ? '✨ ' + w('stOpen') : '📖 ' + w('tjOpen'), run: () => { game.wave?.(); show(); } };
     },
     state: () => ({ view, asking: !!asking, offer, sign: mySign() }),
   };

@@ -1,4 +1,4 @@
-// The two fortune shops' rooms (what happens in them: game/fortune.js).
+// The fortune shops' rooms (what happens in them: game/fortune.js).
 //  - 운수대통 토정비결 (Bukchon): a scholar's room in a hanok. Papered walls
 //    between dark posts, a folding screen with the eight trigrams, a low desk
 //    with the open book and the counting sticks, a wall of old books and
@@ -6,13 +6,18 @@
 //  - Star Match (Seongsu): a dark round-the-sky room. The twelve star signs in
 //    their real shapes (core/star-match.js figureOf) shine on the wall; the two
 //    being matched light up and a line of light joins them (starSky.show).
+//  - The saju shops (Hongdae and Seongsu, one room): a green tea room. Four
+//    pillars carry two lanterns each, and light up with your eight letters
+//    (sajuPillars.show); a round almanac on the wall, silk in five colours.
 //
 // Loaded with the room builder (core/interior.js), not in the first download.
 import * as THREE from 'three';
 import { Batch } from './cathedral-hall.js';
+import { BRANCHES, STEMS, branchElement, branchOf, stemElement, stemOf } from './saju.js';
 import { SIGN_ICON, figureOf } from './star-match.js';
 
 export const ROOM_TOJEONG = { w: 9.6, d: 8.4, h: 3.2 };
+export const ROOM_SAJU = { w: 10, d: 8.8, h: 3.7 };
 export const ROOM_STARMATCH = { w: 11, d: 10, h: 5 };
 
 const canvasTex = (w, h, draw) => {
@@ -244,9 +249,100 @@ export function buildStarMatchRoom(store, ROOM, EXIT) {
   plane(canvasTex(1024, 160, (g) => {
     g.fillStyle = '#141a3c'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#ffd98a'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 76px system-ui, sans-serif'; g.fillText('★ STAR MATCH ★', 512, 58, 980); g.font = '700 42px system-ui, sans-serif'; g.fillStyle = '#dfe4ff'; g.fillText('별자리 궁합소', 512, 128, 980);
-  }), 3.3, 0.515, 0, 1.4, -d / 2 + 0.06);
+  }), 2.5, 0.39, 0, 4.79, -d / 2 + 0.06);
   done();
   const visitors = [{ x: 1.5, z: -3.1, ry: Math.PI }, { x: 2.15, z: -3.0, ry: Math.PI + 0.35 }]; // two looking up at the signs
   for (const v of visitors) block(v.x, v.z, 0.5, 0.5);
   return { scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats, clerk: { x: tx, z: tz - 0.95, ry: 0 }, stations: { visitors }, starSky };
 }
+
+export function buildSajuRoom(store, ROOM, EXIT) {
+  const { w, d, h } = ROOM, { scene, colliders, b, block, plane, walls, done } = shell(ROOM);
+  scene.background = new THREE.Color('#dfe5d4');
+  scene.add(new THREE.HemisphereLight(0xfffaec, 0xa8b59a, 1.5), new THREE.AmbientLight(0xfff2dc, 0.5));
+  const lamp = new THREE.PointLight(0xffd59a, 12, 13);
+  lamp.position.set(0, h - 0.8, -0.4);
+  scene.add(lamp);
+  const WOOD = '#7a4f33', DARK = '#4a2f20', GREEN = '#4f7d70', GOLD = '#d9b45a';
+  b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), '#b98a5c');
+  for (let x = -w / 2 + 0.5; x < w / 2; x += 0.5) b.box(0.012, 0.003, d, x, 0.002, 0, '#a0744a'); // boards
+  walls(GREEN, WOOD);
+  b.box(w, 0.22, 0.16, 0, h - 0.11, -d / 2 + 0.08, DARK);
+
+  // The almanac (만세력) on the wall: the twelve animals' letters round the ten stems.
+  plane(canvasTex(768, 768, (g) => {
+    g.clearRect(0, 0, 768, 768); g.translate(384, 384);
+    const disc = (r, c) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = c; g.fill(); };
+    disc(380, DARK); disc(362, '#f3e7cb'); disc(236, GOLD); disc(228, '#faf3e0'); disc(110, GOLD); disc(102, '#27433f');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ring = (str, r, size, tint) => [...str].forEach((ch, i) => { const a = (i / str.length) * Math.PI * 2; g.save(); g.rotate(a); g.translate(0, -r); g.font = `700 ${size}px "Noto Serif KR", "Nanum Myeongjo", serif`; g.fillStyle = tint(i); g.fillText(ch, 0, 0); g.restore(); });
+    ring(BRANCHES, 298, 92, (i) => FIVE[branchElement(i)]); ring(STEMS, 168, 62, (i) => FIVE[stemElement(i)]);
+    g.fillStyle = '#f3dfae'; g.font = '700 84px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText('命', 0, 4);
+  }), 2.1, 2.1, 0, 2.15, -d / 2 + 0.04).material.transparent = true;
+
+  // Four pillars, a pair on each side of the master; each with two lanterns.
+  // As they are written, from the right: year, month, day, hour.
+  const pz = -d / 2 + 0.75, faces = [];
+  [3.55, 2.05, -2.05, -3.55].forEach((x) => {
+    b.box(0.5, 0.16, 0.5, x, 0.08, pz, '#9a9a90');
+    b.add(new THREE.CylinderGeometry(0.17, 0.19, h - 0.36, 18), WOOD, x, (h - 0.36) / 2 + 0.16, pz);
+    b.box(0.56, 0.2, 0.56, x, h - 0.28, pz, GREEN);
+    faces.push([2.45, 1.5].map((y) => {
+      b.box(0.72, 0.8, 0.1, x, y, pz + 0.26, DARK);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.7), new THREE.MeshBasicMaterial({ map: blank() }));
+      m.position.set(x, y, pz + 0.325); scene.add(m);
+      return m;
+    }));
+    block(x, pz, 0.6, 0.6);
+  });
+  const paint = (m, ch, e) => { m.material.map?.dispose(); m.material.map = ch ? letter(ch, FIVE[e]) : blank(); m.material.needsUpdate = true; };
+  const sajuPillars = {
+    show(list) { list.forEach((c, i) => { paint(faces[i][0], c == null ? '' : STEMS[stemOf(c)], stemElement(stemOf(c || 0))); paint(faces[i][1], c == null ? '' : BRANCHES[branchOf(c)], branchElement(branchOf(c || 0))); }); },
+    clear() { this.show([null, null, null, null]); },
+  };
+
+  // The master's round table: a tea set and the almanac book. Two seats before it.
+  const tz = -1.75;
+  b.add(new THREE.CylinderGeometry(0.85, 0.85, 0.06, 32), WOOD, 0, 0.5, tz);
+  b.add(new THREE.CylinderGeometry(0.3, 0.45, 0.48, 20), DARK, 0, 0.24, tz);
+  b.box(0.5, 0.04, 0.34, -0.1, 0.55, tz + 0.2, '#27433f'); b.box(0.46, 0.02, 0.3, -0.1, 0.575, tz + 0.2, '#f7f0dc');
+  b.add(new THREE.SphereGeometry(0.1, 16, 12), '#8fb3a0', 0.48, 0.61, tz + 0.05); b.add(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 8), '#8fb3a0', 0.58, 0.63, tz + 0.05, { rz: -0.9 });
+  for (const [x, z] of [[-0.5, 0.35], [0.4, 0.42]]) b.add(new THREE.CylinderGeometry(0.05, 0.035, 0.06, 12), '#f7f4ec', x, 0.56, tz + z);
+  block(0, tz, 1.7, 1.5);
+  const seats = [];
+  for (const [s, c] of [[-1, '#c2402f'], [1, '#2b4a86']]) {
+    const x = s * 0.6, z = tz + 1.35;
+    b.add(new THREE.CylinderGeometry(0.28, 0.25, 0.32, 20), WOOD, x, 0.16, z); b.add(new THREE.CylinderGeometry(0.29, 0.29, 0.07, 20), c, x, 0.355, z);
+    seats.push({ x, z, ry: Math.PI, stand: [x, z + 0.85], fortune: true });
+  }
+  // Silk in the five colours, hung down the side walls by the door.
+  for (const sd of [-1, 1]) FIVE.forEach((c, i) => {
+    b.box(0.03, 1.7 + (i % 2) * 0.3, 0.2, sd * (w / 2 - 0.06), h - 1.05 - (i % 2) * 0.15, 2.5 + i * 0.32, c);
+    if (!i) b.box(0.05, 0.05, 1.7, sd * (w / 2 - 0.07), h - 0.2, 3.14, DARK);
+  });
+  // Right: the tea shelf. Left: a window bench where two people wait with tea.
+  const sx = w / 2 - 0.3;
+  b.box(0.5, 0.9, 2.6, sx, 0.45, 0.2, WOOD); b.box(0.56, 0.05, 2.7, sx, 0.92, 0.2, DARK);
+  for (const y of [1.5, 2.1]) b.box(0.36, 0.05, 2.6, sx + 0.06, y, 0.2, DARK);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const y = [0.945, 1.525, 2.125][r], z = -0.85 + i * 0.42, c = ['#8fb3a0', '#f7f4ec', '#a5673f', '#d9b45a'][(i + r) % 4]; if ((i + r) % 2) b.add(new THREE.SphereGeometry(0.11, 14, 10), c, sx, y + 0.11, z); else b.add(new THREE.CylinderGeometry(0.1, 0.09, 0.26, 14), c, sx, y + 0.13, z); }
+  block(sx, 0.2, 0.7, 2.8);
+  const bx = -w / 2 + 0.45;
+  b.box(0.55, 0.36, 3, bx, 0.18, 0.4, WOOD); b.box(0.55, 0.06, 2.9, bx, 0.39, 0.4, '#dcd3b4');
+  block(bx, 0.4, 0.65, 3.1);
+  plane(canvasTex(512, 320, (g) => { // a paper window, light behind it
+    g.fillStyle = '#fff4d6'; g.fillRect(0, 0, 512, 320); g.fillStyle = WOOD;
+    for (let x = 0; x <= 504; x += 63) g.fillRect(x, 0, 8, 320);
+    for (const y of [0, 100, 212, 312]) g.fillRect(0, y, 512, 8);
+  }), 2.6, 1.5, -w / 2 + 0.03, 1.8, 0.4, Math.PI / 2);
+  const patrons = [{ x: bx, z: -0.4, ry: Math.PI / 2, sit: true }, { x: bx, z: 0.5, ry: Math.PI / 2, sit: true, look: { model: 'hanbok-mint', skirt: 'chima-pink', tee: null } }];
+  seats.push({ x: bx, z: 1.4, ry: Math.PI / 2, stand: [bx + 0.9, 1.4] });
+  b.add(new THREE.PlaneGeometry(2, 2.4), '#e9dcc0', EXIT.x, 1.2, d / 2 - 0.03, { ry: Math.PI });
+  done();
+  return { scene, products: [], colliders, turntable: null, room: ROOM, exit: EXIT, seats, clerk: { x: 0, z: tz - 1.1, ry: 0 }, stations: { patrons }, sajuPillars };
+}
+const FIVE = ['#2f8a55', '#d2402f', '#c7922a', '#7d8794', '#2b4a86']; // wood, fire, earth, metal, water
+const blank = () => canvasTex(16, 16, (g) => { g.fillStyle = '#e6dcc2'; g.fillRect(0, 0, 16, 16); });
+const letter = (ch, color) => canvasTex(248, 280, (g) => {
+  g.fillStyle = '#fffbe9'; g.fillRect(0, 0, 248, 280); g.strokeStyle = color; g.lineWidth = 10; g.strokeRect(9, 9, 230, 262);
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 190px "Noto Serif KR", "Nanum Myeongjo", serif'; g.fillText(ch, 124, 146);
+});
