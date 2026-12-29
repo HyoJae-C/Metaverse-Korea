@@ -8531,7 +8531,7 @@ renderer.setAnimationLoop((now) => {
       // jumping in half-metre steps as we walk (that read as shaking).
       let lo = d - 0.5 * ck, hi = d;
       for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; }
-      horiz = Math.max(1.5 * ck, hi - 0.6 * ck);
+      horiz = Math.min(horiz, Math.max(1.5 * ck, hi - 0.6 * ck));
       break;
     }
   }
