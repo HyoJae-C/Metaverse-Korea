@@ -1773,3 +1773,9 @@ stays on the device (its key has no `mk.`), and a friend is sent the sign and a
 small number (0 to 4) only. Together, each types their own birthday; alone, you
 can type the other's too. The day moves the scores and lines a little.
 From December the reading is for the coming lunar year.
+
+The saju shops (`saju-hongdae`, `saju-seongsu`) are one shop in two places: the
+same room, with the panel's part in `src/game/saju-shop.js` and the words in
+`src/i18n/saju/`. `src/core/saju.js` works out the eight letters (the year turns
+at Ipchun, the months at the solar terms, the hours at half past; after 23:30 it
+is the next day). The hour may be left out.

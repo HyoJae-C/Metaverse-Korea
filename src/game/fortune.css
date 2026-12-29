@@ -68,6 +68,21 @@
 .ft-bars { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 10px; align-items: center; font-size: 14px; }
 .ft-bars div { height: 12px; border-radius: 6px; background: #0a0e2a; overflow: hidden; }
 .ft-bars i { display: block; height: 100%; border-radius: 6px; background: #ff8fc0; }
+/* The saju shops (game/saju-shop.js): the four pillars, their letters in the
+   colours of the five elements. */
+.fortune.saju, .fortune.saju > .order-actions { background: #eef0e4; }
+.fortune.saju { --ft: #27574e; --card: #fbfcf6; --edge: #bccab6; }
+.sj-pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sj-pillar { display: grid; justify-items: stretch; gap: 6px; padding: 6px; border-radius: 14px; border: 2px solid var(--edge); background: var(--card); text-align: center; }
+.sj-pillar.me { border-color: var(--ft); }
+.sj-pillar small { font-weight: 700; color: var(--ft); }
+.sj-pillar b { display: grid; place-content: center; min-height: 58px; border-radius: 10px; background: #dfe4d6; color: #6b7466; font: 700 30px/1.1 "Noto Serif KR", "Nanum Myeongjo", serif; }
+.sj-pillar.on b { color: #fff; animation: ft-pop .35s; }
+.sj-pillar i { font: 700 12px/1.3 system-ui, sans-serif; }
+.sj-bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; font-size: 14px; }
+.sj-bars div { height: 12px; border-radius: 6px; background: #dfe4d6; overflow: hidden; }
+.sj-bars i { display: block; height: 100%; max-width: 100%; border-radius: 6px; }
+.sj-life { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
 @keyframes ft-pop { from { transform: scale(1.7); opacity: 0; } }
 @keyframes ft-shake { 25% { transform: rotate(-1deg); } 75% { transform: rotate(1deg); } }
 @keyframes ft-join { from { stroke-dashoffset: 260; } }
