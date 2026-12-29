@@ -1,4 +1,4 @@
-// Walk 1, run 2, bike 4 on the street (Yozi 2026-12-27; core/world-scale.js).
+// Walk 1, run 1.5, bike 3 on the street (Yozi 2026-12-29, 1:2:4 before; core/world-scale.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,8 +10,8 @@ const { WALK_MS, BIKE_MS } = await import('../src/core/trip-times.js');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
 test('walking, running, the bikes and the car each go faster than the one before', () => {
-  assert.equal(ON_FOOT.run / ON_FOOT.walk, 2);
-  assert.ok(Math.abs(BIKE_MS / ON_FOOT.walk - 4) < 1e-9);
+  assert.equal(ON_FOOT.run / ON_FOOT.walk, 1.5);
+  assert.ok(Math.abs(BIKE_MS / ON_FOOT.walk - 3) < 1e-9);
   const car = +main.match(/const CAR = (\d+)/)[1] * PACE_K;
   const best = Math.max(...BIKES.map((b) => b.speed)) * BIKE_K * PACE_K;
   assert.ok(ON_FOOT.steady > ON_FOOT.walk && ON_FOOT.steady < ON_FOOT.run);
