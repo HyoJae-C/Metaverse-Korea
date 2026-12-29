@@ -1761,3 +1761,13 @@ on its real place.
 - From elsewhere nothing of it is drawn: it loads within 480 m, and past the
   haze (600 m and more) it hands the renderer 0 triangles
   (`tests/e2e/bukhansan-far.mjs`).
+
+## Fortune shops
+
+Unsu Tojeong House (`unsu-tojeong`, Bukchon) and STAR MATCH (`star-match`,
+Yeonmujang-gil, Seongsu) are made-up shops. Rooms: `src/core/fortune-rooms.js`;
+panel: `src/game/fortune.js`; words: `src/i18n/fortune/`. The reading's three
+numbers follow the traditional sums (`src/core/tojeong.js`, lunar years
+1926-2049); the texts are written for this game, not the old book's. A birthday
+stays on the device (its key has no `mk.`), and a friend is sent the sign only.
+From December the reading is for the coming lunar year.
