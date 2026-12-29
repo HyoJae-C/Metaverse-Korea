@@ -445,12 +445,36 @@
 
     <!-- Start screen -->
     <div class="overlay" id="start">
-      <!-- Scenes from the game behind the start panel, 3 s each (style.css .start-scenes; src/data/promos.js) -->
+      <!-- Scenes from the game behind the start panel, 3 s each (small windows and phones on their side; pictures in style.css .start-scenes; src/data/promos.js) -->
       <div class="start-scenes" aria-hidden="true">
-        <div class="scene" style="background-image: url('assets/promo/busking.webp?v=1')"><span data-i18n="promo.busking">🎸 Busking in Hongdae</span></div>
-        <div class="scene" style="background-image: url('assets/promo/palace.webp?v=1')"><span data-i18n="promo.palace">👑 The royal procession at Gyeongbokgung</span></div>
-        <div class="scene" style="background-image: url('assets/promo/bukchon.webp?v=1')"><span data-i18n="promo.bukchon">🏯 Bukchon Hanok Village</span></div>
-        <div class="scene" style="background-image: url('assets/promo/cablecar.webp?v=1')"><span data-i18n="promo.cablecar">🚡 Namsan cable car</span></div>
+        <div class="scene s-busking"><span data-i18n="promo.busking">🎸 Busking in Hongdae</span></div>
+        <div class="scene s-palace"><span data-i18n="promo.palace">👑 The royal procession at Gyeongbokgung</span></div>
+        <div class="scene s-bukchon"><span data-i18n="promo.bukchon">🏯 Bukchon Hanok Village</span></div>
+        <div class="scene s-cablecar"><span data-i18n="promo.cablecar">🚡 Namsan cable car</span></div>
+      </div>
+      <!-- Wide screens: two pictures on each side of the card, so nothing worth seeing is behind it
+           (style.css .start-wall). Only the first of each four loads before the game is up. -->
+      <div class="start-wall" aria-hidden="true">
+        <div class="tile left">
+          <div class="wall-pic p-hanbok"><span data-i18n="promo.hanbok">👘 A palace walk in hanbok</span></div>
+          <div class="wall-pic p-claw"><span data-i18n="promo.claw">🧸 Claw machines</span></div>
+          <div class="wall-pic p-ice"><span data-i18n="promo.ice">⛸️ Ice skating</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-land"><span data-i18n="promo.land">🎡 Theme park rides</span></div>
+          <div class="wall-pic p-concert"><span data-i18n="promo.concert">🎤 A dome concert</span></div>
+          <div class="wall-pic p-cat"><span data-i18n="promo.cat">🐱 Cat café</span></div>
+        </div>
+        <div class="tile left">
+          <div class="wall-pic p-karaoke"><span data-i18n="promo.karaoke">🎶 Coin karaoke</span></div>
+          <div class="wall-pic p-fishing"><span data-i18n="promo.fishing">🎣 Fishing at the Han River</span></div>
+          <div class="wall-pic p-greenhouse"><span data-i18n="promo.greenhouse">🌺 Botanic garden</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-pet"><span data-i18n="promo.pet">🐶 Walks with your pet</span></div>
+          <div class="wall-pic p-bowling"><span data-i18n="promo.bowling">🎳 Bowling</span></div>
+          <div class="wall-pic p-forest"><span data-i18n="promo.forest">🍁 Seoul Forest</span></div>
+        </div>
       </div>
       <!-- People from the game waving over the start card (made from the game's own characters) -->
       <!-- Phones held upright: the card covers the scenes, so a drawn sky and

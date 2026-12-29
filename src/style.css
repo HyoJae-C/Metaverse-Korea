@@ -2382,9 +2382,15 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .start-scenes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .start-scenes::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(40, 32, 26, 0.05), rgba(40, 32, 26, 0.35)); }
 .start-scenes .scene {
-  position: absolute; inset: 0; background: center / cover no-repeat;
+  position: absolute; inset: 0; background-position: center; background-size: cover;
   opacity: 0; animation: start-scene 12s infinite;
 }
+/* Pictures here, not in index.html: a phone that lays the page out before this
+   file arrives would download scenes it never shows. */
+.s-busking { background-image: url('/assets/promo/busking.webp?v=1'); }
+.s-palace { background-image: url('/assets/promo/palace.webp?v=1'); }
+.s-bukchon { background-image: url('/assets/promo/bukchon.webp?v=1'); }
+.s-cablecar { background-image: url('/assets/promo/cablecar.webp?v=1'); }
 .start-scenes .scene:nth-child(2) { animation-delay: 3s; }
 .start-scenes .scene:nth-child(3) { animation-delay: 6s; }
 .start-scenes .scene:nth-child(4) { animation-delay: 9s; }
@@ -2462,6 +2468,50 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
   /* Banner and card sit high, so the skyline shows below them. */
   #start { align-content: start; padding-top: max(20px, calc(env(safe-area-inset-top) + 8px)); }
 }
+/* Wide screens: the card covered the middle of every scene, so the pictures
+   stand on both sides of it instead, two and two, and take turns once the
+   game is up (the later ones aren't downloaded before that). --mid is the
+   room the card needs: wider for the character screen. */
+.start-wall { display: none; }
+@media (min-width: 1000px) and (min-height: 601px) {
+  .start-scenes { display: none; }
+  #start { --mid: 480px; background: linear-gradient(180deg, #ffd23f, #ff9f45); }
+  #start:has(#step-look:not([hidden])) { --mid: 672px; }
+  .start-wall {
+    position: absolute; inset: 0; padding: 14px; pointer-events: none;
+    display: grid; gap: 14px 0; grid-template: 1fr 1fr / 1fr var(--mid) 1fr;
+  }
+  .start-wall .tile { position: relative; overflow: hidden; border-radius: 28px; border: 5px solid #fff; background: #fff; box-shadow: 0 6px 0 rgba(150, 70, 0, 0.25); }
+  .start-wall .left { grid-column: 1; }
+  .start-wall .right { grid-column: 3; }
+  .wall-pic { position: absolute; inset: 0; background: center 62% / cover no-repeat; }
+  .p-hanbok { background-image: url('/loading/how-hanbok.webp'); }
+  [data-game-up] .p-claw { background-image: url('/loading/how-claw.webp'); }
+  [data-game-up] .p-ice { background-image: url('/loading/mokdong-ice-rink.webp'); }
+  .p-land { background-image: url('/loading/another-land.webp'); }
+  [data-game-up] .p-concert { background-image: url('/loading/gocheok-sky-dome.webp'); }
+  [data-game-up] .p-cat { background-image: url('/loading/how-cat.webp'); }
+  .p-karaoke { background-image: url('/loading/how-karaoke.webp'); }
+  [data-game-up] .p-fishing { background-image: url('/loading/how-fishing.webp'); }
+  [data-game-up] .p-greenhouse { background-image: url('/loading/seoul-botanic-greenhouse.webp'); }
+  .p-pet { background-image: url('/loading/how-pet.webp'); }
+  [data-game-up] .p-bowling { background-image: url('/loading/how-bowling.webp'); }
+  [data-game-up] .p-forest { background-image: url('/loading/seoul-forest-park.webp'); }
+  .start-wall .wall-pic:nth-child(n + 2) { transform: translateY(101%); }
+  [data-game-up] .start-wall .wall-pic:nth-child(2) { animation: wall-second 13.5s infinite; }
+  [data-game-up] .start-wall .wall-pic:nth-child(3) { animation: wall-third 13.5s infinite; }
+  .start-wall .tile:nth-child(2) .wall-pic { animation-delay: 2.2s !important; }
+  .start-wall .tile:nth-child(3) .wall-pic { animation-delay: 3.3s !important; }
+  .start-wall .tile:nth-child(4) .wall-pic { animation-delay: 1.1s !important; }
+  .start-wall span {
+    position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); padding: 7px 15px; border-radius: 999px;
+    background: #fff; color: #4a3f35; font: 600 17px/1.3 var(--font-display);
+  }
+}
+/* The second slides over the first, the third over the second, then the third slides off the first. */
+@keyframes wall-second { 0%, 30% { transform: translateY(101%); } 34%, 72% { transform: none; } 72.1%, 100% { transform: translateY(101%); } }
+@keyframes wall-third { 0%, 64% { transform: translateY(101%); } 68%, 96% { transform: none; } 100% { transform: translateY(-101%); } }
+@media (prefers-reduced-motion: reduce) { [data-game-up] .start-wall .wall-pic:nth-child(n) { animation: none; } }
 @keyframes cloud-drift { from { translate: -10px 0; } to { translate: 14px 0; } }
 @media (max-height: 600px) {
   .start-banner { display: none; }
