@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { rollOffset, swingOffset, createRocking } from '../src/game/rocking.js';
 import { buildFurniture, furnitureSeats } from '../src/core/furniture.js';
+import '../src/core/furniture-shop.js'; // (how the shops' pieces are drawn)
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 

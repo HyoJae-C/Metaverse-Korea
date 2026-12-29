@@ -75,6 +75,7 @@ test('every plushie and giant is an item and a home piece you can have several o
   const { PLUSHIES, giantOf } = await import('../src/core/plushies.js');
   const { ITEMS, canHaveMany } = await import('../src/core/inventory.js');
   const { furnitureById, buildFurniture, isSmall } = await import('../src/core/furniture.js');
+  await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
   const { sellableFurniture } = await import('../src/core/used-furniture.js');
   for (const k of Object.keys(CLAW_KINDS)) assert.ok(PLUSHIES[k] && (k === RARE || PLUSHIES[giantOf(k)]), k);
   for (const id of Object.keys(PLUSHIES)) {

@@ -8,6 +8,7 @@ import { LIE_HEAD, ON_PILLOW, PILLOW_TO_SPOT, lieSpot } from '../src/core/lie-sp
 const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /Gradient|Pattern/.test(k) ? () => ({ addColorStop() {} }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }) };
 const { FURNITURE, buildFurniture, furnitureSeats } = await import('../src/core/furniture.js');
+await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a.toFixed(3)} vs ${b.toFixed(3)}`);
 
 test('the head rests a little down from the pillow\'s middle, towards the foot end (+z of the bed)', () => {

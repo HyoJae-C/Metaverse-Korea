@@ -6,6 +6,7 @@ import { isDining } from './dining.js';
 import * as THREE from 'three';
 import { productModel, mat } from './product-model.js';
 import { buildFurniture, furnitureById, furnitureSeats, hangs, hangY } from './furniture.js';
+import './furniture-shop.js'; // (how the shops' pieces are drawn)
 import { WALL_Y } from './tv-pieces.js';
 import { lieSpot, ON_PILLOW } from './lie-spot.js';
 import { finishSample } from './home-finish-art.js';
