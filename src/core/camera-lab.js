@@ -119,6 +119,11 @@ export class LocalCameraLab {
       rolls: s.rolls.filter((r) => r.kind !== 'insta' && r.used > 0 && !r.picked).map((r) => ({ id: r.id, kind: r.kind, shots: r.shots, used: r.used, sent: r.sent, readyAt: r.readyAt })).reverse(),
     };
   }
+  // The picture '<owner>/<file>' of an album of this browser, or null.
+  srcOf(key) {
+    const [owner, file] = String(key).split('/');
+    return this._given().find((g) => g.key === key)?.src || (owner === this.me().uid && this._load().photos.find((p) => p.id === file)?.src) || null;
+  }
   async remove(id) {
     const s = this._load();
     s.photos = s.photos.filter((p) => p.id !== id);
@@ -142,7 +147,7 @@ export class LocalCameraLab {
     if (theirs.length >= ALBUM_MAX) return { error: 'full' };
     all.push({ id, to: friend, key, name: me.name || '?', kind: got ? got.kind : r.kind, look: (got || own).look, at: now, src: (got || own).src, seen: false });
     try { this.storage.setItem(GIVEN_KEY, JSON.stringify(all)); } catch { return { error: 'network' }; }
-    return { ok: true };
+    return { ok: true, key };
   }
   // An operator's roll is ready at once (supabase/231_camera_rush.sql). In
   // this browser nobody is one, unless a test says so.
@@ -281,8 +286,10 @@ export class SupabaseCameraLab {
     const { data, error } = await this.client.rpc('camera_give', { p_id: id, p_photo: photo, p_friend: friend });
     const e = this._err(error);
     if (e) return { error: e };
-    return data?.status === 'ok' ? { ok: true } : { error: data?.status || 'network' };
+    // (msg: the line it left in our talk, once 233 SQL is in)
+    return data?.status === 'ok' ? { ok: true, ...(data.msg ? { msg: data.msg } : {}) } : { error: data?.status || 'network' };
   }
+  srcOf(key) { const [owner, file] = String(key).split('/'); return owner && file ? this.url(file, owner) : null; }
 }
 
 // ---------- How a print looks ----------

@@ -59,12 +59,23 @@ export const NO_FACE = '🙂';
 // (game/face-portrait.js); its emoji stands in until it is drawn.
 export const ME = 'me';
 export const faceOf = (key) => (Object.hasOwn(FACES, key) ? FACES[key] : NO_FACE);
-const faceKey = (k) => (k === ME || Object.hasOwn(FACES, k) ? k : null);
+// A print of my album as my face (supabase/233_camera_talk.sql): its look
+// is { p: '<owner>/<file>' }, where the picture is.
+export const PHOTO = 'photo';
+const PHOTO_KEY = /^[\w-]{1,64}\/[\w-]{1,64}$/;
+const photoLook = (l) => (l && typeof l.p === 'string' && PHOTO_KEY.test(l.p) ? { p: l.p } : null);
+// A photo sent in a talk (game/camera.js gives it): the line says which
+// picture, '<owner>/<file>'; null for any other line.
+const PHOTO_BODY = /^📷🎁 → 📒 \[([\w-]{1,64}\/[\w-]{1,64})\]$/u;
+export const photoOf = (body) => PHOTO_BODY.exec(String(body ?? ''))?.[1] || null;
+export const photoBody = (key) => `📷🎁 → 📒 [${key}]`;
+const faceKey = (k) => (k === ME || k === PHOTO || Object.hasOwn(FACES, k) ? k : null);
 const lookOk = (l) => !!l && typeof l === 'object' && !Array.isArray(l) && JSON.stringify(l).length <= 2000;
 // A list row's face fields: { face } and, for ME with a look, { look }.
 function faceFields(face, look) {
   const f = faceKey(face);
   if (!f) return {};
+  if (f === PHOTO) { const l = photoLook(look); return l ? { face: f, look: l } : {}; }
   return f === ME ? (lookOk(look) ? { face: f, look } : {}) : { face: f };
 }
 
@@ -198,9 +209,14 @@ export class SupabaseFriends {
     const r = await this._rpc('my_face');
     return r.error ? { error: r.error } : faceKey(r.data);
   }
+  // Which print my face is ('<owner>/<file>'), or null.
+  async myPhoto() {
+    const r = await this._rpc('my_face_photo');
+    return r.error ? null : photoLook({ p: r.data })?.p || null;
+  }
   async setFace(key, look = null) {
-    if (!faceKey(key) || (key === ME && !lookOk(look))) return 'invalid';
-    const r = await this._rpc('set_my_face', { p_face: key, p_look: key === ME ? look : null });
+    if (!faceKey(key) || (key === ME && !lookOk(look)) || (key === PHOTO && !photoLook(look))) return 'invalid';
+    const r = await this._rpc('set_my_face', { p_face: key, p_look: key === ME ? look : key === PHOTO ? photoLook(look) : null });
     return r.error || r.data || 'network';
   }
   // (my_status and set_my_status come with supabase/112_status_messages.sql.)
@@ -411,11 +427,12 @@ export class LocalFriends {
     for (const o of Object.keys(s.names)) if (o !== this.uid && this._friends(s, this.uid, o)) this._ping({ type: 'f', to: o });
     return 'ok';
   }
+  async myPhoto() { const s = this._read(); return s.faces?.[this.uid] === PHOTO ? photoLook(s.looks?.[this.uid])?.p || null : null; }
   async setFace(key, look = null) {
-    if (!faceKey(key) || (key === ME && !lookOk(look))) return 'invalid';
+    if (!faceKey(key) || (key === ME && !lookOk(look)) || (key === PHOTO && !photoLook(look))) return 'invalid';
     const s = this._read();
     s.faces = { ...(s.faces || {}), [this.uid]: key };
-    s.looks = { ...(s.looks || {}), [this.uid]: key === ME ? look : null };
+    s.looks = { ...(s.looks || {}), [this.uid]: key === ME ? look : key === PHOTO ? photoLook(look) : null };
     this._write(s);
     for (const o of Object.keys(s.names)) if (o !== this.uid && this._friends(s, this.uid, o)) this._ping({ type: 'f', to: o });
     return 'ok';

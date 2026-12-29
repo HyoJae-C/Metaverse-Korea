@@ -207,3 +207,32 @@ test('group rooms SQL (113): members only, friends only, 20 people, ops list', (
   assert.match(sql, /function public\.ops_group_chat\([^]*?perform public\.ops_check\(\)/);
   assert.match(sql, /if to_user is null then return jsonb_build_object\('error', 'closed'\)/);
 });
+
+// Album photos in MODUTALK (Yozi 2026-12-25; supabase/233_camera_talk.sql).
+test('a photo sent in a talk: the line says which picture, and only that line', async () => {
+  const { photoBody, photoOf } = await import('../src/core/friends.js');
+  const key = 'aaaaaaaa-0000-0000-0000-000000000001/22222222-0000-0000-0000-000000000001';
+  assert.equal(photoOf(photoBody(key)), key);
+  assert.equal(photoOf('📷🎁 → 📒'), null); // (230's plain line)
+  assert.equal(photoOf('look ' + photoBody(key)), null);
+  assert.equal(photoOf(photoBody('a/b/c')), null);
+  assert.equal(photoOf(photoBody('https://x.test/a.jpg')), null);
+  assert.equal(photoOf(null), null);
+});
+
+test('a print of my album as my face: friends get where the picture is', async () => {
+  const { PHOTO } = await import('../src/core/friends.js');
+  const storage = memory();
+  const a = new LocalFriends('A', 'Mina', storage), b = new LocalFriends('B', 'Joon', storage);
+  await a.add('joon'); await b.accept('A');
+  assert.equal(await a.setFace(PHOTO, null), 'invalid');
+  assert.equal(await a.setFace(PHOTO, { p: 'not a key' }), 'invalid');
+  assert.equal(await a.setFace(PHOTO, { p: 'A/p1', more: 1 }), 'ok');
+  assert.equal(await a.myFace(), PHOTO);
+  assert.equal(await a.myPhoto(), 'A/p1');
+  assert.deepEqual((await b.list()).friends, [{ uid: 'A', name: 'Mina', face: PHOTO, look: { p: 'A/p1' } }]);
+  assert.equal(await a.setFace('cat'), 'ok');
+  assert.equal(await a.myPhoto(), null);
+  assert.deepEqual((await b.list()).friends, [{ uid: 'A', name: 'Mina', face: 'cat' }]);
+  a.close(); b.close();
+});

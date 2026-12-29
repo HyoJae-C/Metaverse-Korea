@@ -208,7 +208,7 @@ test('a photo to a friend: a copy in their album, mine stays, and theirs outlive
   const g = newRequestId();
   assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'me' }), { error: 'self' });
   assert.deepEqual(await mine.give({ id: g, photo: newRequestId(), friend: 'pal' }), { error: 'photo' });
-  assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'pal' }), { ok: true });
+  assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'pal' }), { ok: true, key: 'me/' + p });
   assert.deepEqual(await mine.give({ id: g, photo: p, friend: 'pal' }), { ok: true }); // (asked twice: given once)
   assert.deepEqual(await mine.give({ id: newRequestId(), photo: p, friend: 'pal' }), { error: 'has' });
   assert.equal((await mine.album()).photos.length, 1); // mine stays
@@ -219,7 +219,7 @@ test('a photo to a friend: a copy in their album, mine stays, and theirs outlive
   assert.equal((await pal.info()).count, 1); // it takes a place in their album
   // They can't hand my own picture back to me, or on to someone twice.
   assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'me' }), { error: 'has' });
-  assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'third' }), { ok: true });
+  assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'third' }), { ok: true, key: 'me/' + p });
   assert.deepEqual(await pal.give({ id: newRequestId(), photo: g, friend: 'third' }), { error: 'has' });
   // I delete mine: their copy stays.
   await mine.remove(p);
@@ -286,4 +286,13 @@ test('an operator\'s roll is developed at once; nobody else\'s (Yozi 2026-12-24)
   assert.match(sql, /revoke all on function public\.camera_rush\(uuid\) from public, anon/);
   const cam = readFileSync(new URL('../src/game/camera.js', import.meta.url), 'utf8');
   assert.match(cam, /op \? '⚡ ' \+ t\('cam\.rush'\) : ''/); // the button is an operator's alone
+});
+
+test('a given photo says which picture it is, and an album finds its picture', async () => {
+  const src = readFileSync(new URL('../src/core/camera-lab.js', import.meta.url), 'utf8');
+  assert.match(src, /return \{ ok: true, key \};/); // (local: the talk's line is made from it, game/chat.js)
+  assert.match(src, /data\.msg \? \{ msg: data\.msg \}/); // (server: the line it left, 233 SQL)
+  const sql = readFileSync(new URL('../supabase/233_camera_talk.sql', import.meta.url), 'utf8');
+  assert.match(sql, /'📷🎁 → 📒 \[' \|\| v_user::text \|\| '\/' \|\| v_file::text \|\| '\]'/);
+  assert.match(sql, /p = 'me' or p = 'photo'/);
 });
