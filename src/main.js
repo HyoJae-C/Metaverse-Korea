@@ -3579,7 +3579,7 @@ function enterStore(item, walkIn = null) {
   if (built.gocheok) gocheok.enter(built);
   if (store.music || store.kpop || store.category === 'bar' || built.massNpcs || built.stageShow || built.gocheok || store.genre) musicOffNote(store.id, () => interior?.store === store);
   if (store.workshop === 'dance') danceAcademy.enter();
-  if (store.workshop === 'tojeong' || store.workshop === 'starmatch') fortune.enter();
+  if (['tojeong', 'starmatch', 'saju'].includes(store.workshop)) fortune.enter();
   if (store.workshop === 'escape') escapeRoom.enter();
   if (store.workshop === 'golf') screenGolf.ready();
   if (store.workshop === 'livecafe') liveStage.enter();
@@ -8097,7 +8097,7 @@ function updateAction(p, tSec) {
       next = escapeRoom.action(p);
     } else if (interior.store.workshop === 'golf' && screenGolf.action(p)) { // screen golf: the desk and the free mats
       next = screenGolf.action(p);
-    } else if (['tojeong', 'starmatch'].includes(interior.store.workshop) && fortune.action(p)) {
+    } else if (['tojeong', 'starmatch', 'saju'].includes(interior.store.workshop) && fortune.action(p)) {
       next = fortune.action(p);
     } else if (interior.store.workshop === 'dance' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 3) {
       next = { key: 'dance', label: '💃 ' + t('dance.open'), run: () => { clerk.ch.wave(); if (!danceAcademyOpen()) { shop.toast(t('dance.soon')); return; } danceAcademy.openDesk(); } };
@@ -8319,6 +8319,7 @@ import('./game/zoom-bar.js').then(({ createZoomBar }) => {
 const followCam = createFollowCam({ cam, me, t, toast: (s) => shop.toast(s) });
 const screenCovered = createScreenCovered();
 let mapPause = 0; // (seconds since other players last moved while the map is open)
+let streetStaff = []; // whose name tags the street shows now
 // Shaders for everything on the map, built once now rather than the first
 // time each kind comes into view while walking (a stall each time).
 setTimeout(() => renderer.compileAsync(scene, camera).catch(() => {}), 1500);
@@ -8738,14 +8739,12 @@ renderer.setAnimationLoop((now) => {
   updateBuskMusic(p);
   liveStage.tick(p);
   if (openParkHere() && !mapUp) npcs.update(dt, streetCam(), w, h); // (the street's people walk on by the open park)
-  if (mode === 'street') for (const o of hanParks.staffNear(p)) placeLabels(o, camera, w, h); // (a park's clerk and sellers)
-  if (mode === 'street') for (const o of nightCarts.staffNear()) placeLabels(o, camera, w, h); // (the night carts' sellers)
-  if (mode === 'street') for (const o of bungeoTruck.staffNear()) placeLabels(o, camera, w, h); // (the bungeoppang truck's)
-  if (mode === 'street') for (const o of dalgonaCart.staffNear()) placeLabels(o, camera, w, h);
-  if (mode === 'street') for (const o of xmasMarket.staffNear()) placeLabels(o, camera, w, h); // (the Christmas markets')
+  // The street's sellers and staff: a park's, the night carts', the bungeoppang truck's, the dalgona cart's, the
+  // Christmas markets', the farm stand's and the seed shop's. Indoors their name tags go, or they would hang over the room.
+  if (mode === 'street') for (const o of (streetStaff = [hanParks.staffNear(p), nightCarts, bungeoTruck, dalgonaCart, xmasMarket, farm, seedShop].flatMap((g) => g.staffNear?.() ?? g))) placeLabels(o, camera, w, h);
+  else if (streetStaff.length) { for (const o of streetStaff) for (const el of [o.tag, o.bubble]) if (el) el.style.display = 'none'; streetStaff = []; }
   sizeVote?.update(dt, p, mode === 'street');
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
-  if (mode === 'street') for (const o of [...farm.staffNear(), ...seedShop.staffNear()]) placeLabels(o, camera, w, h); // (the farm stand's farmer, the seed shop's keeper)
   if (seoulSanta) { seoulSanta.tick(mode === 'street' && !mapUp); if (seoulSanta.done()) seoulSanta = null; } // Santa over Seoul, Christmas night (game/seoul-santa.js)
   if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
