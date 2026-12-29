@@ -154,7 +154,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     if (!tall.length) return;
     const { walls, roofs } = makeBuildings(tall, lowSpec, mats, 'big');
     c.far = [walls, roofs].filter(Boolean);
-    for (const m of c.far) { m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
+    for (const m of c.far) { nearAndFar(m); m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
     scene.add(...c.far);
   }
   function forget(c) {

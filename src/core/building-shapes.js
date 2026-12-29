@@ -14,6 +14,7 @@ import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floo
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
 import { moodOf } from './building-moods.js';
 import { CUTE, chubby, letterShapes } from './cute.js';
+import { lightSeed } from './night-lights.js';
 import { TRADES, STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
@@ -169,15 +170,16 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   let k = Math.floor(r(0) * trades.length);
   const board = (a, w, y, h, one = -1) => {
     const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no), o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
-    if (CUTE) { // a fat board with soft edges, its letters thick
+    if (CUTE && E.small()) { // a fat board with soft edges, its letters thick
+      const lit = lightSeed(E.at[0], E.at[1], no * 7 + Math.round(y * 50)); // (all of one sign on or off together)
       const e = 0.035, hex = parseInt(TRADES[no % TRADES.length][1].slice(1), 16), P = (x, y2, o2) => on(a + x * w, o2, y + y2 * h), I = (x) => (x ? 1 - e / w : e / w), J = (x) => (x ? 1 - e / h : e / h);
       const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
       C.forEach(([x, q], i) => { const [x2, q2] = C[(i + 1) % 4]; E.face([P(x, q, 0), P(x2, q2, 0), P(x2, q2, o - e), P(x, q, o - e)], hex); E.face([P(x, q, o - e), P(x2, q2, o - e), P(I(x2), J(q2), o), P(I(x), J(q), o)], hex); });
       const U = (x) => u0 + (u1 - u0) * x, V = (q) => v0 + (v1 - v0) * q;
-      E.quad(C.map(([x, q]) => P(I(x), J(q), o)), C.flatMap(([x, q]) => [U(I(x)), V(J(q))]), layer);
+      E.quad(C.map(([x, q]) => P(I(x), J(q), o)), C.flatMap(([x, q]) => [U(I(x)), V(J(q))]), layer, lit);
       const { faces, sides } = lettersOf(no % TRADES.length), up = o + 0.05;
-      for (const t of faces) E.quad([...t, t[2]].map(([x, q]) => P(x, q, up)), [...t, t[2]].flatMap(([x, q]) => [U(x), V(q)]), layer);
-      for (const [p1, p2] of sides) E.quad([P(p1[0], p1[1], o), P(p2[0], p2[1], o), P(p2[0], p2[1], up), P(p1[0], p1[1], up)], [p1, p2, p2, p1].flatMap(([x, q]) => [U(x), V(q)]), layer);
+      for (const t of faces) E.quad([...t, t[2]].map(([x, q]) => P(x, q, up)), [...t, t[2]].flatMap(([x, q]) => [U(x), V(q)]), layer, lit);
+      for (const [p1, p2] of sides) E.quad([P(p1[0], p1[1], o), P(p2[0], p2[1], o), P(p2[0], p2[1], up), P(p1[0], p1[1], up)], [p1, p2, p2, p1].flatMap(([x, q]) => [U(x), V(q)]), layer, lit);
       return;
     }
     E.quad([on(a, o, y), on(a + w, o, y), on(a + w, o, y + h), on(a, o, y + h)], [u0, v0, u1, v0, u1, v1, u0, v1], layer);
@@ -192,7 +194,7 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   if (g.ground) row(Math.min(g.n, Math.round(wide / (2.2 * BAY_M))), base + sh * 0.795, 0.2 * ST, 1, 10);
   if (g.up) for (let f = g.from; f < Math.min(rows, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), line(f) + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);
   E.fine?.(false);
-  if (g.top >= 0 && storeys >= 3) { const h = 0.34 * ST, w = Math.min(wide * 0.8, h * 5.5); board(from + (wide - w) / 2, w, base + sh * (storeys - 0.18) - h / 2, h, g.top); }
+  if (g.top >= 0 && storeys >= 3) { const h = 0.34 * ST, w = Math.min(wide * 0.8, h * 5.5); const put = () => board(from + (wide - w) / 2, w, base + sh * (storeys - 0.18) - h / 2, h, g.top); put(); if (CUTE) { E.fine(true); put(); E.fine(false); } } // (cute: flat from afar, thick near you)
   if (g.blade >= 0) {
     const [layer, u0, v0, u1, v1] = bladeAt(g.blade), a = s.stairBay === 1 ? 0.05 : fl - 0.05, y = base + sh * 1.15, h = 1.3 * ST, o0 = 0.05, o1 = o0 + h / 4, t = 0.03;
     const uv = [u0, v0, u1, v0, u1, v1, u0, v1];

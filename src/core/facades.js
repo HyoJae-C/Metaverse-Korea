@@ -21,7 +21,7 @@ import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
 import { GROUNDS, GROUND_LIT, GROUND_SHIFT, SIDE, groundOf, paintGround } from './ground-floors.js';
 
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR, KINDS, WALLS } from './wall-kinds.js';
-import { moodOf } from './building-moods.js';
+import { moodOf, moodName } from './building-moods.js';
 import { TYPE_LAYERS, MODERN, SIGNS, paintTypeLayer, typeLit } from './type-layers.js';
 import { LIGHT_GLSL, nightShare } from './night-lights.js';
 import { TYPES, wallOfType } from './building-types.js';
@@ -213,7 +213,7 @@ export function wallLayer(b, f, bays) {
 
 export function facadesFor(buildings) {
   const list = facadeList(buildings);
-  return CUTE ? list.map((f) => (f.kind === PLAIN ? f : { ...f, tint: cuteTint(f.tint, f.pick) })) : list;
+  return CUTE ? list.map((f, i) => (f.kind === PLAIN ? f : { ...f, tint: cuteTint(f.tint, f.pick, moodName(buildings[i])) })) : list;
 }
 function facadeList(buildings) {
   const loud = [];
@@ -485,6 +485,13 @@ export function useFacades(material, textures) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float facade;\nattribute float light;\nvarying float vFacade;\nvarying float vLight;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;');
+    // A window's frame stands off its wall: from behind (the camera inside that building) it hung in the air.
+    if (CUTE) shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (uv.x > 50.0) {
+        vMapUv = vec2(0.02, 1.98);
+        float turn = uv.x - 100.0 - PI;
+        if (dot(vec2(cos(turn), sin(turn)), cameraPosition.xz - (modelMatrix * vec4(position, 1.0)).xz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\nvarying float vLight;\n' + LAYER_GLSL + '\n' + LIGHT_GLSL + '\n' + LIT_GLSL)
       .replace('#include <map_fragment>', `

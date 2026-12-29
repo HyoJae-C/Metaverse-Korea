@@ -569,8 +569,9 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     // The cute look (core/cute.js): round corners between the walls, lighter
     // towards the roof; and near you the frames of its windows.
     const paintAt = (y) => 0.86 + 0.2 * Math.min(1, (y - base) / Math.max(1, top - base));
-    const cuteWall = (ring, y0, y1, v0, v1, own) => {
-      const put = (x1, z1, x2, z2, u0, u1, layer, light, n1, n2) => {
+    const cuteWall = (ring, y0, y1, v0, v1, own, round = [y1, v1]) => { // (round: how high its corners go; null: they are drawn already)
+      const yTop = y1, vTop = v1;
+      const put = (x1, z1, x2, z2, u0, u1, layer, light, n1, n2, [y1, v1] = [yTop, vTop]) => {
         const s = wPos.length / 3, lo = paintAt(y0), hi = paintAt(y1);
         wPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2, x1, y1, z1); wUv.push(u0, v0, u1, v0, u1, v1, u0, v1);
         for (const k of [lo, lo, hi, hi]) { wCol.push(col.r * k, col.g * k, col.b * k); wKind.push(layer); wLight.push(light); }
@@ -585,7 +586,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         if (len < 0.004) continue;
         near = 1;
         const o = own?.[a.side], bays = baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
-        if (a.side < 0) { put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz]); continue; }
+        if (a.side < 0) { if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
         put(a.x, a.z, c.x, c.z, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), layer, lightSeed(b.p[0][0], b.p[0][1], a.side));
       }
       near = 2;
@@ -601,9 +602,9 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         if (l0 < 0.5 || (own?.[i]?.u1 < 1)) continue;
         const dx = (cx - ax) / l0, dz = (cz - az) / l0, r0 = cut[i], len = l0 - r0 - cut[(i + 1) % ring.length], u0 = own?.[i]?.u0 ?? 0, n = own?.[i]?.u1 ? own[i].u1 - u0 : baysOf(len);
         if (!n) continue;
-        const mx = (ax + cx) / 2 + dz * -0.4, mz = (az + cz) / 2 + dx * 0.4; // (a wall up against the next building shows no window)
-        if (buildings.some((o) => o !== b && Math.abs(o.p[0][0] - mx) < 30 && pointInPolygon(mx, mz, o.p))) continue;
-        const bay = len / n, x0 = ax + dx * r0, z0 = az + dz * r0, ox = -dz, oz = dx, shops = doorsOn(ax, az, cx, cz).map(([t, tall]) => [t - r0, tall]);
+        // (a wall up against the next building shows no window, and in a gap too narrow to walk a frame only got before the camera)
+        if ([0.4, 1.1].some((o) => { const mx = (ax + cx) / 2 - dz * o, mz = (az + cz) / 2 + dx * o; return buildings.some((q) => q !== b && Math.abs(q.p[0][0] - mx) < 30 && pointInPolygon(mx, mz, q.p)); })) continue;
+        const turn = Math.atan2(dx, -dz) + Math.PI, bay = len / n, x0 = ax + dx * r0, z0 = az + dz * r0, ox = -dz, oz = dx, shops = doorsOn(ax, az, cx, cz).map(([t, tall]) => [t - r0, tall]);
         const number = own?.[i]?.layer ?? wallLayer(b, facades[bi], n), layer = number % GROUND_SHIFT, ground = shops.length && number >= GROUND_SHIFT ? WINDOWS : Math.floor(number / GROUND_SHIFT);
         for (let v = Math.ceil(v0 - 0.01); v < Math.min(v1 - 0.01, 4); v++) {
           const onGround = v === 0 && ground > 0;
@@ -616,9 +617,9 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
               if (shops.some(([t, tall]) => (tall || v === 0) && m1 > t - bay / 2 && m0 < t + bay / 2)) continue;
               faceCol.set(q.f);
               for (const [P, N] of frameRing(q, bay, high)) {
-                const s = wPos.length / 3; // (on the walls' own mesh, a white spot of it: not seen from behind)
+                const s = wPos.length / 3; // (on the walls' own mesh, a white spot of it. Its u says which way the wall looks: core/facades.js hides it from behind)
                 P.forEach(([mx, my, o], e) => {
-                  wPos.push(x0 + dx * (m0 + mx) + ox * o, y + my, z0 + dz * (m0 + mx) + oz * o); wCol.push(faceCol.r, faceCol.g, faceCol.b); wUv.push(0.02, 1.98); wKind.push(PLAIN); wLight.push(0);
+                  wPos.push(x0 + dx * (m0 + mx) + ox * o, y + my, z0 + dz * (m0 + mx) + oz * o); wCol.push(faceCol.r, faceCol.g, faceCol.b); wUv.push(100 + turn, 1.98); wKind.push(PLAIN); wLight.push(0);
                   const w = N[e], l = Math.hypot(...w); wBend.set(s + e, [(dx * w[0] + ox * w[2]) / l, w[1] / l, (dz * w[0] + oz * w[2]) / l]);
                 });
                 wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
@@ -649,15 +650,15 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     const lidOf = (ring, y, hex) => { const was = small; small = part === 'fine'; flat(ring, y, hex); small = was; };
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
     // own: { side: { layer, u0, u1 } }, the sides that are not the building's usual wall.
-    const wall = (ring, y0, y1, sv0, sv1, own) => {
+    const wall = (ring, y0, y1, sv0, sv1, own, round) => {
       if (CUTE && kind !== PLAIN && part !== 'big' && !(rows && sv0 < 1 && sv1 > 1)) frames(ring, y0, y1, rows ? rows(sv0) : sv0, rows ? rows(sv1) : sv1, own);
       if (skip() && !(CUTE && rows && sv0 < 1 && sv1 > 1)) return;
       if (rows && sv0 < 1 && sv1 > 1) { // (the ground floor by itself)
         const y = y0 + ((y1 - y0) * (1 - sv0)) / (sv1 - sv0);
-        wall(ring, y0, y, sv0, 1, own); wall(ring, y, y1, 1, sv1, own);
+        wall(ring, y0, y, sv0, 1, own, [y1, rows(sv1)]); wall(ring, y, y1, 1, sv1, own, null);
         return;
       }
-      if (CUTE && kind !== PLAIN) { cuteWall(ring, y0, y1, rows ? rows(sv0) : sv0, rows ? rows(sv1) : sv1, own); return; }
+      if (CUTE && kind !== PLAIN) { cuteWall(ring, y0, y1, rows ? rows(sv0) : sv0, rows ? rows(sv1) : sv1, own, round); return; }
       let u = 0;
       for (let i = 0; i < ring.length; i++) {
         const [x1, z1] = ring[i];
@@ -683,12 +684,12 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       }
     };
     // A piece of a wall layer anywhere (a sign: core/type-layers.js): four corners, their uv.
-    const quad = (pts, uv, layer) => {
+    const quad = (pts, uv, layer, seed) => {
       if (skip()) return;
       const s = wPos.length / 3;
       for (const q of pts) wPos.push(...q);
       wUv.push(...uv);
-      const light = lightSeed(b.p[0][0], b.p[0][1], 100 + layer * 40 + Math.round(uv[0] * 7 + uv[1] * 12) + Math.round(Math.min(...pts.map((q) => q[1])) * 50) * 1300); // (each sign its own, both faces of one the same)
+      const light = seed ?? lightSeed(b.p[0][0], b.p[0][1], 100 + layer * 40 + Math.round(uv[0] * 7 + uv[1] * 12) + Math.round(Math.min(...pts.map((q) => q[1])) * 50) * 1300); // (each sign its own, both faces of one the same)
       for (let k = 0; k < 4; k++) { wCol.push(1, 1, 1); wKind.push(layer); wLight.push(light); }
       wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     };
@@ -711,7 +712,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => part !== 'big' && small, at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     if (CUTE && kind !== PLAIN) cap({ band }, p, top, col.getHex(), roofCol.getHex()); else flat(p, top, roofCol.getHex());
   });

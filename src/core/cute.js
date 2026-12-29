@@ -22,19 +22,27 @@ export const CUTE = local && new URLSearchParams(location.search).has('cute');
 // ── Colours ──────────────────────────────────────────────────────────────
 const _c = new THREE.Color(), _h = {};
 const CREAMS = [0xfbd793, 0xf6b08c, 0xa9d9bd, 0xa5cfee, 0xfdeac4, 0xf2c48f, 0xc9dc9a, 0xf3b5ad];
-// A wall's own colour made clearer: greys go to a warm cream, dark ones up to a colour one can see.
-export function cuteTint(hex, pick = 0) {
+// Each neighbourhood has its own (core/building-moods.js), or a street of any two looked alike.
+const MOOD = {
+  factory: [0xf1dcc2, 0xb9cbd6, 0xe8b394, 0x9fc4c0, 0xf0cf92], digital: [0xb4d3ee, 0xe4eef6, 0x9fb8e0, 0xcfe3dc, 0xf3efe6], office: [0xe6dccb, 0xb9cfe0, 0xcbd8c6, 0xf4ecdf, 0xd9b99c],
+  clinic: [0xffffff, 0xc4e6e0, 0xf6d7d0, 0xe3e9f4, 0xf4ead9], exam: [0xf6e0b4, 0xb7d6ea, 0xf2b99a, 0xf7efe0, 0xc6dba8], student: [0xf3a79a, 0x8fd3c2, 0xf6ce7c, 0xa2c8f0, 0xf8efe0],
+  cafe: [0xe9a184, 0xf7e6cf, 0xb4cf9e, 0xa9d3cf, 0xf3d6a0], villa: [0xf6e9d6, 0xefc3ae, 0xcfdcb4, 0xdcd5ea, 0xe6c59c], brick: [0xdd8a6c, 0xe8b08a, 0xf3e3cb, 0xc9785e], flats: [0xfdf6ea, 0xb9dcf0, 0xf5cfc0, 0xc8e4c4, 0xe6dcf0],
+  market: [0xa5d8bd, 0xf5d98e, 0xa4cce6, 0xf1ad94, 0xf3ead6], oldtown: [0xcfc0a4, 0xa6bcbc, 0xe0a987, 0xbfcaa6, 0xe6d6b4], tourist: [0xfbeedc, 0xf5bfa8, 0xbfdce8, 0xcfe4bf, 0xf3d3a2], calm: [0xf1e2c4, 0xdcb592, 0xc4cba6, 0xf6eedf],
+};
+// A wall's own colour made clearer: greys and creams take one of the neighbourhood's, dark ones go up to a colour one can see.
+export function cuteTint(hex, pick = 0, mood = '') {
   _c.setHex(hex).getHSL(_h, THREE.SRGBColorSpace);
-  if (_h.s < 0.16 || (_h.l > 0.86 && _h.s < 0.5)) {
+  if (_h.s < 0.16 || (_h.l > 0.86 && _h.s < 0.5) || (_h.h > 0.08 && _h.h < 0.18 && _h.l > 0.62)) { // (the last: yellow was half of a street)
     if (_h.l < 0.5) return [0x5f7fae, 0x5a9a8e, 0xb0705a, 0x7a78b0][pick % 4]; // (charcoal: a deep clear colour instead)
-    return CREAMS[pick % CREAMS.length];
+    const list = MOOD[mood] || CREAMS;
+    return list[(pick * 7 + (pick >> 3)) % list.length];
   }
   return _c.setHSL(_h.h, Math.min(0.78, _h.s * 1.25 + 0.12), Math.min(0.78, Math.max(0.6, _h.l + 0.05)), THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace);
 }
 
 // ── The windows: what is painted, what lights up, and what stands out near you ──
 // x, y, w, h in 128 units of a layer (a bay and a storey are 64), frame and all.
-const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', T = 3.1; // T: how thick a frame is
+const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 3.1; // T: how thick a frame is
 const each = (f) => [0, 1, 2, 3].flatMap((i) => f((i % 2) * 64, (i >> 1) * 64, i));
 const W = (x, y, w, h, o = {}) => ({ x, y, w, h, f: WHITE, r: 6, bars: 1, ...o });
 const LAYER = {
@@ -42,16 +50,16 @@ const LAYER = {
   [BRICK]: each((x, y) => [W(x + 14, y + 11, 36, 39, { r: 17, foot: 4, across: 1 })]), // round-headed
   [CONCRETE]: each((x, y) => [W(x + 12, y + 13, 40, 36, { r: 9 })]),
   [GLASS]: each((x, y) => [W(x + 5, y + 8, 25, 44, { bars: 0, r: 7 }), W(x + 34, y + 8, 25, 44, { bars: 0, r: 7 })]),
-  [TILE]: each((x, y) => [W(x + 10, y + 16, 44, 32, { r: 7 })]),
+  [TILE]: each((x, y) => [W(x + 10, y + 16, 44, 32, { r: 7, f: MINT })]),
   [RIBBON]: [0, 64].flatMap((y) => [W(4, y + 14, 120, 35, { bars: 5, r: 15 })]),
   [METAL]: each((x, y) => [W(x + 19, y + 18, 26, 26, { r: 13, f: INK, across: 1 })]), // portholes
   [STONE]: each((x, y) => [W(x + 17, y + 11, 30, 40, { r: 8, f: WOOD, across: 1 })]),
-  [ZINC]: each((x, y) => [W(x + 9, y + 11, 46, 40, { r: 10 })]),
+  [ZINC]: each((x, y) => [W(x + 9, y + 11, 46, 40, { r: 10, f: NAVY })]),
   [STUCCO]: each((x, y) => [W(x + 17, y + 11, 30, 36, { r: 15, foot: 4, box: 1 })]), // a flower box under it
   [MIRROR]: each((x, y) => [W(x + 6, y + 7, 52, 46, { r: 12, bars: 1 })]),
   11: each((x, y) => [W(x + 9, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 }), W(x + 34, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 })]),
-  12: each((x, y) => [W(x + 7, y + 19, 50, 27, { r: 13, bars: 2 })]),
-  13: each((x, y) => [W(x + 18, y + 17, 28, 29, { r: 7, across: 1 })]),
+  12: each((x, y) => [W(x + 7, y + 19, 50, 27, { r: 13, f: INK, bars: 2 })]),
+  13: each((x, y) => [W(x + 18, y + 17, 28, 29, { r: 7, f: NAVY, across: 1 })]),
   14: each((x, y) => [W(x + 10, y + 13, 44, 36, { r: 6, f: INK, bars: 2, across: 1 })]),
   15: each((x, y) => [W(x + 8, y + 15, 48, 34, { r: 8, f: WOOD, bars: 2 })]),
   16: each((x, y) => [W(x + 10, y + 11, 20, 40, { r: 10, bars: 0 }), W(x + 34, y + 11, 20, 40, { r: 10, bars: 0 })]),
@@ -59,7 +67,7 @@ const LAYER = {
   [MODERN]: [W(6, 10, 78, 40, { r: 11 }), W(92, 10, 28, 40, { r: 13, bars: 0 }), W(8, 75, 28, 39, { r: 13, bars: 0 }), W(44, 75, 78, 39, { r: 11 })],
   [FINS]: each((x, y) => [W(x + 6, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 25, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 44, y + 8, 14, 44, { bars: 0, r: 7 })]),
   [FLATS]: each((x, y) => [W(x + 7, y + 10, 50, 26, { r: 7, bars: 2, box: 2 })]),
-  [STAIR]: each((x, y) => [W(x + 19, y + 24, 26, 26, { r: 13, across: 1 })]),
+  [STAIR]: each((x, y) => [W(x + 19, y + 24, 26, 26, { r: 13, f: RED, across: 1 })]),
   [GRID]: each((x, y) => [W(x + 7, y + 8, 50, 44, { r: 10, bars: 1 })]),
   [BLANK]: [],
   [ARCH]: each((x, y) => [W(x + 20, y + 8, 24, 44, { r: 12, foot: 3, bars: 0, stained: 1 })]),
@@ -120,7 +128,7 @@ function paintWindow(P, q) {
 // What a wall is made of, only hinted at: a few bricks here and there, wide ribs, big soft blocks.
 const soft = '#e4dcd6';
 const HINT = {
-  [BRICK](P) { for (const [x, y] of [[2, 3], [12, 9], [54, 1], [116, 6], [56, 56], [2, 59], [60, 62], [70, 53], [116, 62], [0, 67], [110, 119], [54, 121], [64, 115], [4, 113]]) shape(P, '#d9c8c0', x, y, 9.5, 4.4, 1.6, 1.6, 1); },
+  [BRICK](P) { for (const [x, y] of [[2, 3], [12, 9], [54, 1], [116, 6], [56, 56], [2, 59], [60, 62], [70, 53], [116, 62], [0, 67], [110, 119], [54, 121], [64, 115], [4, 113], [22, 3], [106, 11], [50, 66], [118, 73], [2, 52], [66, 59], [44, 57], [108, 51]]) shape(P, '#d9c8c0', x, y, 9.5, 4.4, 1.6, 1.6, 1); },
   [CONCRETE](P) { for (const y of [0, 64]) for (const x of [5, 59, 69, 123]) shape(P, '#d8d2cb', x - 1.4, y + 6, 2.8, 2.8, 1.4, 1.4, 1); },
   [TILE](P) { for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) if ((i + k) % 2) shape(P, '#f1ebe4', i * 16, k * 16, 16, 16, 2, 2, 1); },
   [METAL](P) { for (let i = 0; i < 16; i++) { shape(P, soft, i * 8, 0, 3.4, 128, 0, 0, 1); } },
@@ -201,7 +209,7 @@ export function doorsOn(x1, z1, x2, z2) {
 
 // The rounding is for near you, the plain box for afar: both are in the mesh,
 // its triangles in the order far, always, near, and only one run of them is drawn.
-const swaps = new Set(), SOFT = 26, HARD = 34; // m from you to its box
+const swaps = new Set(), SOFT = 12, HARD = 18; // m from you to its box
 export function nearAndFar(mesh) {
   const g = mesh.geometry, lod = g.attributes.lod;
   if (!lod) return;
