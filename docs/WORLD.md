@@ -50,6 +50,11 @@ layout (`SPOTS`); check where they put a shop. (Seongsu was drawn full size
 until it was redone at 1/4, then with an east-west grid until it was laid on
 the real streets.)
 
+A tall building's rows of windows go by its height at 3.3 m a floor, unless its
+real floors are on record: 12 round Seongsu Square have them (`floors` in
+`quarter/seongsu.json`, from OpenStreetMap; `tools/seoul-city/add_floors.py`,
+run after `build_quarter.py`).
+
 ## The Seoul grid: one fixed scale
 
 Seoul is real Seoul at **1/4** around Seongsu Station (`src/core/seoul-grid.js`):

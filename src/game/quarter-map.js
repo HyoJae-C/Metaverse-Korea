@@ -27,11 +27,13 @@ const PLAIN = new Set(['p', 'h', 'f', 'it', 'gy', 'nk', 'y', 'y0', 'shop', 'main
 export const isPlain = (x) => Object.keys(x).every((k) => PLAIN.has(k) && (k !== 'n' || x.k));
 
 // One building of the file: [storeys, x, z, dx, dz, dx, dz...] in units.
-export function unpackBuilding(flat, { unit, storey }, d) {
+// fl: how many floors it really has, where that is known and not what its height
+// makes at 3.3 m a storey (floors: tools/seoul-city/add_floors.py).
+export function unpackBuilding(flat, { unit, storey, floors }, d) {
   let x = flat[1], z = flat[2];
   const p = [[x * unit, z * unit]];
   for (let i = 3; i < flat.length; i += 2) { x += flat[i]; z += flat[i + 1]; p.push([x * unit, z * unit]); }
-  return { h: flat[0] * storey, h0: flat[0] * STOREY_NOW, p, d }; // (h0: picks its kind of wall, core/facades.js)
+  return { h: flat[0] * storey, h0: flat[0] * STOREY_NOW, p, d, ...(floors?.[flat[1] + ',' + flat[2]] && { fl: floors[flat[1] + ',' + flat[2]] }) }; // (h0: picks its kind of wall, core/facades.js)
 }
 
 // On a slope a building stands with its door at the ground's highest corner
