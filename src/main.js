@@ -76,6 +76,7 @@ import { createRideCam, rideNear } from './game/ride-cam.js';
 import { createFirstPerson } from './game/first-person.js';
 import { createSpendAsk } from './game/spend-ask.js';
 import { createTouchSteer } from './game/touch-steer.js';
+import { createTurnBack } from './game/turn-back.js';
 import { createFollowCam } from './game/follow-cam.js';
 import { createParkRiders } from './game/park-riders.js';
 import { boarding, frameAt, rideEnds, rideFx, seatPose, trainAt, LENGTH, TRAINS, OFF as COASTER_OFF, SEATS as COASTER_SEATS, S_AIR, S_LOOP, S_LOOP_TOP, S_TUNNEL } from './core/coaster.js';
@@ -8312,6 +8313,7 @@ import('./game/zoom-bar.js').then(({ createZoomBar }) => {
 }).catch(() => { /* the wheel and the pinch still zoom */ });
 // The camera eases round behind you as you walk (game/follow-cam.js).
 const followCam = createFollowCam({ cam, me, t, toast: (s) => shop.toast(s) });
+const turnBack = createTurnBack({ cam, moveRef }); // (running back, toward the camera: the view comes round)
 const screenCovered = createScreenCovered();
 let mapPause = 0; // (seconds since other players last moved while the map is open)
 let streetStaff = []; // whose name tags the street shows now
@@ -8353,8 +8355,9 @@ renderer.setAnimationLoop((now) => {
   } else moveRef.stick = null;
   if (manualCamT > 0) moveRef.yaw = cam.yaw; // the player is steering the view
   const canSteer = !seated && !screenGolf.playing && !archery.playing && !recurve.playing && !arcadeGame.camOn() && !ride && !namsanCable.busy && !boatTaxi.busy && !sky.busy && !heli.busy && riding !== 3 && !firstPerson.active() && !beauty.beautyCam && !hatWorkshop.hatDraft && !fishCam && !runwayCam && !(runwayUi.walking && mode === 'store');
-  const stickTurning = touchSteer.turn(dt, mx, my, canSteer);
-  if (stickTurning) moveRef.yaw = cam.yaw; // (walk where the turning view faces)
+  const stickTurning = touchSteer.turn(dt, mx, turnBack.state === 'behind' ? Math.abs(my) : my, canSteer);
+  if (stickTurning && turnBack.state === 'idle') moveRef.yaw = cam.yaw; // (walk where the turning view faces)
+  turnBack.update(dt, { mx, my, fast: !!riding || (input.run && !stamina.tired && !steadyWalk), can: canSteer && followCam.on && !seoulDal.busy && !iceRink.skating, dragged: !!(look.dx || look.dy) || manualCamT > 0, steers: touchSteer.on });
   firstPerson.steer(moveRef); // (first person: always where you look)
   const p = me.root.position;
   const px0 = p.x, pz0 = p.z; // to measure how far my bike went this frame
@@ -8507,7 +8510,7 @@ renderer.setAnimationLoop((now) => {
   // Ease round behind the character while walking (slowly, and not for a
   // moment after the player drags the view). An older follow swing turned at
   // once and fought the drag, and players got lost; see game/follow-cam.js.
-  followCam.update(dt, { dragged: !!(look.dx || look.dy), moving: mag > 0.05 || !!autoWalk, can: canSteer && !stickTurning && !seoulDal.busy && riding !== 3, pace: speed01 });
+  followCam.update(dt, { dragged: !!(look.dx || look.dy), moving: mag > 0.05 || !!autoWalk, can: canSteer && !stickTurning && turnBack.state !== 'turning' && !seoulDal.busy && riding !== 3, pace: speed01 });
 
   // Camera follow.
   // Keep the camera out of buildings: walk back from the player and stop
@@ -8526,7 +8529,7 @@ renderer.setAnimationLoop((now) => {
       // jumping in half-metre steps as we walk (that read as shaking).
       let lo = d - 0.5 * ck, hi = d;
       for (let k = 0; k < 3; k++) { const m = (lo + hi) / 2; if (wall(m)) hi = m; else lo = m; }
-      horiz = Math.max(1.5 * ck, hi - 0.6 * ck);
+      horiz = Math.min(horiz, Math.max(1.5 * ck, hi - 0.6 * ck));
       break;
     }
   }
@@ -8542,6 +8545,9 @@ renderer.setAnimationLoop((now) => {
   let cy = p.y + ck + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
   if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
+  // (going toward the camera, it backs away with you at once: easing after you, it let you run up close)
+  const nearer = (p.x - px0) * sy + (p.z - pz0) * cy0;
+  if (nearer > 0 && nearer < 2) { camera.position.x += sy * nearer; camera.position.z += cy0 * nearer; }
   camera.position.lerp(tmp.set(cx, cy, cz), 1 - Math.exp(-dt * 12));
   if (mode === 'street') { const gy = bukhan.y(camera.position.x, camera.position.z); if (gy && camera.position.y < gy + bukhan.camOver) camera.position.y = gy + bukhan.camOver; } // (and on its way there: by a ledge of the steps the ground under it jumps)
   // Working out: look lower so your pose sits above the gym panel (more on a
