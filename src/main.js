@@ -76,6 +76,7 @@ import { createRideCam, rideNear } from './game/ride-cam.js';
 import { createFirstPerson } from './game/first-person.js';
 import { createSpendAsk } from './game/spend-ask.js';
 import { createTouchSteer } from './game/touch-steer.js';
+import { createPaceCam } from './game/pace-cam.js';
 import { createFollowCam } from './game/follow-cam.js';
 import { createParkRiders } from './game/park-riders.js';
 import { boarding, frameAt, rideEnds, rideFx, seatPose, trainAt, LENGTH, TRAINS, OFF as COASTER_OFF, SEATS as COASTER_SEATS, S_AIR, S_LOOP, S_LOOP_TOP, S_TUNNEL } from './core/coaster.js';
@@ -1394,6 +1395,7 @@ addEventListener('pagehide', rememberSpot);
 const cam = { yaw: me.root.rotation.y + Math.PI, pitch: 0.42, dist: savedStreetDist() };
 if (onboard === 0 && !welcomeNpc && squareNpc) cam.yaw += 0.75; // first minute: the guide in view, beside us
 const camZoom = createCamZoom(cam);
+const paceCam = createPaceCam(); // (running and riding: further back, game/pace-cam.js)
 let camHoriz = 8; // current camera distance (shortened near walls)
 let camOutWait = 0; // seconds before the camera may move back out after a wall
 let manualCamT = 0; // seconds since the player last dragged the view, counted down (walking then goes by the new view)
@@ -8499,7 +8501,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck * (mode === 'street' ? CAM_K : 1);
+  const ck = mode === 'street' ? personK(me.root) : 1, camDist = (mode === 'street' ? paceCam.update(dt, { moved: Math.hypot(p.x - px0, p.z - pz0), can: canSteer || riding === 3, dist: cam.dist }) * CAM_K : cam.dist) * ck;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
