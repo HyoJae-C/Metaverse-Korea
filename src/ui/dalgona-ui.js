@@ -10,6 +10,7 @@ import { Dalgona, RULE, PRICE, ROUNDS, rimPieces, snap } from '../core/dalgona.j
 import { SHAPES, SHAPE_IDS } from '../core/dalgona-shapes.js';
 import { DALGONA_TEXT } from './dalgona-text.js';
 import { dalgonaSound } from './dalgona-sound.js';
+import { buzz as vibrate } from '../core/haptics.js';
 import { getLanguage, localName } from '../core/i18n.js';
 import './dalgona.css';
 
@@ -28,8 +29,17 @@ const H = 0.085; // how thick the candy is (its radius is 1)
 const TRAY = 1.13; // (a loose rim piece still lies on it)
 const FINGER = 44; // px: the needle sits this far above a finger
 const SPAN = 210; // the candy's picture covers this many of its units
+const BITS = 200; // crumbs and dust lying about at once
 const MAKE = { pour: 1.0, press: 1.75, lift: 2.15, stamp: 2.65, end: 3.1 }; // seconds into the making
 const WHY = { fast: 'whyFast', off: 'whyOff', press: 'whyPress' };
+// (A new buzz cuts off the one before: a tick under the needle waits for a crack to finish.)
+let busy = 0;
+const buzz = (p) => {
+  const now = performance.now();
+  if (now < busy && !Array.isArray(p)) return;
+  if (Array.isArray(p)) busy = now + p.reduce((a, b) => a + b, 0);
+  vibrate(p);
+};
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 
@@ -148,16 +158,18 @@ export class DalgonaUI {
   }
   _play() {
     this.mode = 'play'; this.hush = 0; this.calmFor = 0; this.used = false;
+    this.feel = { from: null, vx: 0, vy: 0, next: 0, dust: 0, creak: 0, off: 0 };
     this.wetBtn.disabled = false;
     this._pose();
     this.tell(tt('go'));
   }
   _over() {
     const g = this.game, won1 = g.over === 'won';
-    this.mode = 'over'; this.t = 0; this.wetBtn.disabled = true;
+    this.mode = 'over'; this.t = won1 ? 0 : -0.07; // (it holds its breath, then flies apart)
+    this.wetBtn.disabled = true;
     this.sound.stop();
     let pin = false;
-    if (won1) { this.tab.win(g.id); pin = !!this.onWin?.(g.id); this.sound.win(); } else this.sound.snap();
+    if (won1) { this.tab.win(g.id); pin = !!this.onWin?.(g.id); this.sound.win(); buzz([25, 50, 20, 60, 50]); } else { this.sound.snap(); buzz([80, 30, 45, 30, 25]); }
     this._left();
     if (won1) for (const p of this.rim) p.gone ??= 0; else this._shatter();
     clearTimeout(this.later);
@@ -236,14 +248,14 @@ export class DalgonaUI {
     add(new THREE.CapsuleGeometry(0.066, 0.62, 6, 16).translate(0, 0.95, 0), red, 0, 0, 0, pin);
     add(new THREE.CylinderGeometry(0.05, 0.03, 0.08, 14).translate(0, 0.6, 0), std('#ffc400', 0.3, 0.6), 0, 0, 0, pin);
     this.drop = add(new THREE.SphereGeometry(0.04, 12, 10), std('#35c8ff', 0.1), 0, 0.03, 0, pin);
-    pin.rotation.set(0.5, 0, -0.72);
+    this.pin = pin; pin.rotation.set(0.5, 0, -0.72);
     // crumbs (and, when one comes out whole, confetti)
-    this.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.5, 0.8), std('#ffffff', 0.5), 90);
+    this.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.5, 0.8), std('#ffffff', 0.5), BITS);
     this.bits.frustumCulled = false; this.bits.castShadow = soft; s.add(this.bits);
-    this.crumbs = Array.from({ length: 90 }, () => ({ s: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
+    this.crumbs = Array.from({ length: BITS }, () => ({ s: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
     const c = new THREE.Color('#ffb52e');
-    for (let i = 0; i < 90; i++) this.bits.setColorAt(i, c);
-    this.nextBit = 0;
+    for (let i = 0; i < BITS; i++) this.bits.setColorAt(i, c);
+    this.nextBit = 0; this.dustCol = new THREE.Color();
   }
   // A cookie cutter: the shape's outline as a standing strip of steel.
   _cutter(id, m) {
@@ -275,7 +287,7 @@ export class DalgonaUI {
     const piece = (poly, at) => { const o = this._slab(poly, m); this.candy.add(o); return { o, poly, ...at }; };
     this.rim = rimPieces(g.pts).map((p) => piece(p.poly, { from: p.from, to: p.to, mid: p.mid }));
     this.core = piece(g.pts.map((p) => [p.x, p.y]), {});
-    this.parts = null;
+    this.parts = null; this.cracks = []; this.tremble = 0;
     this._pose();
   }
   _slab(poly, m) {
@@ -346,17 +358,64 @@ export class DalgonaUI {
     this.stale ||= any;
   }
   _crack(x, y) {
-    const K = this.K, q = SPAN / 2, g = this.game;
+    const g = this.game;
     for (let k = 0; k < 2 + g.scar; k++) {
       let a = Math.random() * 6.283, px = x, py = y;
       const line = [[x, y]];
       for (let i = 0; i < 5 + g.scar * 4; i++) { a += (Math.random() - 0.5) * 1.1; px += Math.cos(a) * 6; py += Math.sin(a) * 6; if (Math.hypot(px, py) > 99) break; line.push([px, py]); }
+      this.cracks.push({ line, at: 0 });
+    }
+  }
+  // The cracks run out from the needle, a stretch each frame.
+  _run(dt) {
+    const K = this.K, q = SPAN / 2;
+    for (const r of this.cracks) {
+      const from = Math.floor(r.at), to = Math.min(r.line.length - 1, Math.floor(r.at += dt * 75));
+      if (to <= from) continue;
       for (const [c, w, col, o] of [[this.ink[0], 1.7, '#3a1400', 0], [this.ink[0], 0.7, '#ffe9b0', 1.1], [this.ink[1], 2.2, '#000', 0]]) {
-        c.lineJoin = 'miter'; c.lineWidth = w * K; c.strokeStyle = col; c.beginPath();
-        line.forEach(([u, v], i) => c[i ? 'lineTo' : 'moveTo']((u + q + o) * K, (v + q + o) * K)); c.stroke();
+        c.lineJoin = c.lineCap = 'round'; c.lineWidth = w * K; c.strokeStyle = col; c.beginPath();
+        for (let i = from; i <= to; i++) c[i > from ? 'lineTo' : 'moveTo']((r.line[i][0] + q + o) * K, (r.line[i][1] + q + o) * K);
+        c.stroke();
+      }
+      this.stale = true;
+    }
+    this.cracks = this.cracks.filter((r) => r.at < r.line.length - 1);
+  }
+  // What the hand feels of this step: the needle doesn't glide, it catches and
+  // lets go every couple of units (a tick you hear and, on a phone that can,
+  // feel), throws dust behind it, and leaves a scuff where it was off the line.
+  // Nothing here touches the rules.
+  _touch(dt, e, down) {
+    const f = this.feel, h = this.hand, g = this.game, p = f.from;
+    f.from = down ? [h.x, h.y] : null;
+    const dx = down && p ? h.x - p[0] : 0, dy = down && p ? h.y - p[1] : 0, d = Math.hypot(dx, dy), k = Math.min(1, dt * 14);
+    f.vx += (dx / dt - f.vx) * k; f.vy += (dy / dt - f.vy) * k;
+    f.deep = down && e.near < RULE.tol ? e.deep : 0;
+    const on = Math.hypot(h.x, h.y) < 98, online = e.near < RULE.dig * 1.3;
+    if (d && on) {
+      if ((f.next -= d) <= 0) {
+        f.next = 1.6 + Math.random() * 2.6;
+        if (online) { this.sound.catch(e.deep, Math.min(1, g.speed / 60)); buzz(e.deep > 0.6 ? 12 : 8); } else { this.sound.slip(); buzz(5); }
+      }
+      if ((f.dust -= d) <= 0) { f.dust = online ? 1.3 : 3; this._dust(h.x / 100, h.y / 100, -dx / d, -dy / d); }
+      if (!online) {
+        const c = this.ink[0], K = this.K, q = SPAN / 2;
+        c.lineCap = 'round'; c.lineWidth = 0.8 * K; c.strokeStyle = 'rgba(255,232,170,.5)';
+        c.beginPath(); c.moveTo((p[0] + q) * K, (p[1] + q) * K); c.lineTo((h.x + q) * K, (h.y + q) * K); c.stroke();
+        this.stale = true;
       }
     }
-    this.stale = true;
+    // close to the next crack, and still straining: it creaks and trembles
+    const tight = e.max > 0 && !g.over ? clamp((g.strain % (100 / 3)) / (100 / 3) * 2 - 1) : 0;
+    this.tremble = this.calm ? 0 : tight;
+    if (tight && (f.creak -= dt) <= 0) { f.creak = 0.2 - 0.12 * tight; this.sound.creak(tight); buzz(6 + 8 * tight); }
+  }
+  _dust(x, z, dx, dz) {
+    const k = this.nextBit++ % BITS, b = this.crumbs[k], s = 0.25 + Math.random() * 0.4, side = (Math.random() - 0.5) * 0.7;
+    b.p.set(x, H + 0.012, z); b.v.set(dx * s - dz * side * 0.6, 0.3 + Math.random() * 0.35, dz * s + dx * side * 0.6);
+    b.s = 0.007 + Math.random() * 0.011; b.r = Math.random() * 6;
+    this.bits.setColorAt(k, this.dustCol.set(['#ffe7b0', '#ffd27a', '#fff3d6'][k % 3]));
+    this.bits.instanceColor.needsUpdate = true;
   }
   // It gives way at the needle: the shape snaps across there, and all of it jumps apart.
   _shatter() {
@@ -368,13 +427,14 @@ export class DalgonaUI {
     if (parts.length < 2) parts = snap(this.core.poly, 0, 0, 0.6, 1);
     this.candy.remove(this.core.o); this.core.o.geometry.dispose();
     this.parts = parts.map((poly) => { const o = this._slab(poly, m); this.candy.add(o); return { o, poly }; });
-    for (const q of [...this.parts, ...this.rim]) q.spin = (Math.random() - 0.5) * 0.5;
-    this._scatter(p.x / 100, p.y / 100, 34, 1.5);
+    for (const q of [...this.parts, ...this.rim]) { q.spin = (Math.random() - 0.5) * 0.7; q.leap = 0.6 + Math.random() * 0.9; q.tip = (Math.random() - 0.5) * 1.6; }
+    this._scatter(p.x / 100, p.y / 100, 60, 2);
+    if (!this.calm) this.shake = 1.6;
   }
   _scatter(x, z, n, v, party = false) {
     const c = new THREE.Color(), cols = party ? ['#ff2d1f', '#ffc400', '#0a5cff', '#00d873', '#ffffff'] : ['#ffb52e', '#e07a08', '#ffd77a'];
     for (let i = 0; i < n; i++) {
-      const k = this.nextBit++ % 90, b = this.crumbs[k], a = Math.random() * 6.283, s = v * (0.3 + Math.random() * 0.7);
+      const k = this.nextBit++ % BITS, b = this.crumbs[k], a = Math.random() * 6.283, s = v * (0.3 + Math.random() * 0.7);
       b.p.set(x, H + 0.02, z); b.v.set(Math.cos(a) * s * 0.6, s * (party ? 1.9 : 1.1), Math.sin(a) * s * 0.6);
       b.s = party ? 0.045 : 0.012 + Math.random() * 0.02; b.r = Math.random() * 6;
       this.bits.setColorAt(k, c.set(cols[k % cols.length]));
@@ -391,6 +451,7 @@ export class DalgonaUI {
     this.hot.color.setHSL(0.045 + 0.015 * Math.sin(now / 420), 1, 0.52);
     if (this.mode === 'make') this._making(dt);
     if (this.mode === 'play') this._scratch(dt);
+    if (this.cracks.length) this._run(dt);
     this._move(dt, now);
     if (this.stale && now - (this.inked || 0) > 60) { this.map.needsUpdate = this.bump.needsUpdate = true; this.stale = false; this.inked = now; }
     this.gl.render(this.scene, this.cam);
@@ -462,14 +523,15 @@ export class DalgonaUI {
     if (down && !this.used) { this.used = true; this.tab.use(); this._left(); }
     const e = g.step(dt, h.x, h.y, down);
     if (e.near < 90 || e.cut) this._dig();
-    if (e.cut) this._scatter(h.x / 100, h.y / 100, 2, 0.75);
-    if (e.crack) { this._crack(h.x, h.y); this.sound.crack(); if (!this.calm) this.shake = 1; navigator.vibrate?.(30); }
-    this.sound.scrape(down && e.near < 14 ? Math.min(0.2, 0.05 + g.speed / 420) : 0);
+    this._touch(dt, e, down);
+    if (e.cut) this._scatter(h.x / 100, h.y / 100, 1, 0.75);
+    if (e.crack) { this._crack(h.x, h.y); this.sound.crack(); this._scatter(h.x / 100, h.y / 100, 14, 1.2); if (!this.calm) this.shake = 1; buzz([45, 25, 20, 20, 12]); }
+    this.sound.scrape(down && e.near < 14 ? Math.min(0.08, g.speed / 700) : 0);
     for (const p of this.rim) {
       if (p.gone != null) continue;
       let through = true;
       for (let i = p.from; i < p.to && through; i++) through = g.pts[i % n].d >= 1;
-      if (through) { p.gone = 0; this.sound.off(); }
+      if (through) { p.gone = 0; this.sound.off(this.feel.off++); buzz(22); this._scatter(Math.cos(p.mid) * 0.8, Math.sin(p.mid) * 0.8, 5, 0.9); }
     }
     this.hush -= dt;
     if (e.why && e.max > 9) { this.tell(tt(e.why), true); this.hush = 1.1; } else if (down && this.hush < 0) this.tell(tt(g.t > RULE.cool * 0.7 ? 'cold' : 'good'));
@@ -484,15 +546,15 @@ export class DalgonaUI {
       if (p.gone == null || this.parts) continue;
       p.gone = Math.min(1, p.gone + dt * 3);
       const u = ease(p.gone), at = p.o.userData.at;
-      p.o.position.set(at.x + Math.cos(p.mid) * 0.1 * u, Math.sin(Math.PI * u) * 0.05, at.z + Math.sin(p.mid) * 0.1 * u);
+      p.o.position.set(at.x + Math.cos(p.mid) * 0.1 * u, Math.sin(Math.PI * u) * 0.11, at.z + Math.sin(p.mid) * 0.1 * u);
       p.o.rotation.set(Math.sin(p.mid) * 0.09 * u, 0, -Math.cos(p.mid) * 0.09 * u);
     }
     if (this.parts) {
-      const u = 1 - Math.exp(-this.t * 6), hop = Math.max(0, Math.sin(Math.min(1, this.t * 2.6) * Math.PI)) * 0.12;
+      const t = Math.max(0, this.t), u = 1 - Math.exp(-t * 7), up = Math.max(0, Math.sin(Math.min(1, t * 2.4) * Math.PI)), land = Math.max(0, Math.sin(clamp((t * 2.4 - 1) * 2.5) * Math.PI)) * 0.12;
       for (const p of [...this.parts, ...this.rim]) {
-        const at = p.o.userData.at, a = p.mid ?? Math.atan2(at.z - h.y / 200, at.x - h.x / 200), far = p.mid == null ? 0.07 : 0.14;
+        const at = p.o.userData.at, a = p.mid ?? Math.atan2(at.z - h.y / 200, at.x - h.x / 200), far = p.mid == null ? 0.07 : 0.14, hop = (up + land) * 0.26 * p.leap;
         p.o.position.set(at.x + Math.cos(a) * far * u, hop, at.z + Math.sin(a) * far * u);
-        p.o.rotation.y = p.spin * u;
+        p.o.rotation.set(p.tip * up * 0.5, p.spin * u, p.tip * up * 0.4);
       }
     } else if (this.mode === 'over') { // out whole: up it comes, turning in the light
       const o = this.core.o, u = ease(this.t / 0.55), at = o.userData.at;
@@ -508,14 +570,17 @@ export class DalgonaUI {
     this.needle.visible = needle;
     if (needle !== this.armed) { this.armed = needle; this.cv.style.cursor = needle ? 'none' : ''; }
     if (playing) {
-      const want = h.down ? H - 0.012 : H + 0.12;
+      const f = this.feel, want = h.down ? H - 0.012 - (f.deep || 0) * H * 0.7 : H + 0.12; // (down into the groove)
       this.lift = (this.lift ?? want) + (want - (this.lift ?? want)) * Math.min(1, dt * 22);
-      const j = h.down && !this.calm ? Math.sin(now / 17) * 0.004 : 0;
-      this.needle.position.set(h.x / 100 + j, this.lift, h.y / 100);
+      this.needle.position.set(h.x / 100, this.lift, h.y / 100);
+      // The point stays where the hand is; the handle leans back as the point drags, and jumps as it lets go.
+      const lean = (v) => Math.max(-0.3, Math.min(0.3, v / 160)), j = h.down && !this.calm && g.speed > 4 ? (f.next / 4 - 0.5) * 0.09 : 0;
+      this.pin.rotation.set(0.5 - lean(f.vy) + j, 0, -0.72 + lean(f.vx) + j);
       this.drop.visible = g.wetLeft > 0;
     }
     this.shake = (this.shake || 0) > 0.03 ? this.shake * Math.exp(-dt * 9) : 0;
-    this.candy.position.set(this.shake * Math.sin(now / 11) * 0.03, 0, this.shake * Math.cos(now / 13) * 0.03);
+    const sh = this.shake + (playing ? this.tremble * 0.16 : 0);
+    this.candy.position.set(sh * Math.sin(now / 11) * 0.03, 0, sh * Math.cos(now / 13) * 0.03);
     // crumbs
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
     this.crumbs.forEach((b, i) => {
