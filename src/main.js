@@ -84,7 +84,7 @@ import { createNamsanCable } from './game/namsan-cable.js';
 import { LocalLoveLocks, SupabaseLoveLocks, parsePair, pairMsg, PAIR_RADIUS } from './core/love-locks.js';
 import { LOCK_LABELS } from './ui/love-lock-labels.js';
 import { WISH, WISHES, canFloat, encodeLantern, decodeLantern, lanternAt, muralSign, wishFrom, wishTo } from './core/lanterns.js';
-import { WishUI, WISH_TEXT } from './ui/wish-ui.js';
+import { WISH_WORDS } from './data/wish-words.js';
 import { BukchonUI, BK_TEXT, craftEntry, craftWear, CRAFT } from './ui/bukchon-ui.js';
 import { braceletsFromCharms } from './game/knot-bracelets.js';
 import { createTimedWear } from './game/timed-wear.js';
@@ -5899,14 +5899,14 @@ function festFrame(p) {
 }
 const wishSpot = (p) => { const f = festFrame(p); return f && canFloat(f.s, f.u, f.v) ? f : null; };
 const muralSpot = (p) => { const f = festFrame(p), m = f && muralSign(f.s); return m && Math.hypot(f.u - m.u, f.v - m.v) < 2.2 ? m : null; };
-const wishUi = new WishUI({
+const wishUi = lazyPanel(() => import('./ui/wish-ui.js').then(({ WishUI }) => new WishUI({
   root: $('wish-panel'), wallet,
   onFloat: (c, w) => {
     const f = wishSpot(me.root.position);
     if (!f) return false;
     const now = Date.now() / 1000;
-    if (now - lastWishAt < WISH.cooldown) { shop.toast(L(WISH_TEXT.wait)); return false; }
-    if (!wallet.spend(WISH.price, { name: WISH_TEXT.float, at: streams[festStream].name })) { shop.toast(fmt(L(WISH_TEXT.poor), { n: WISH.price })); return false; }
+    if (now - lastWishAt < WISH.cooldown) { shop.toast(L(WISH_WORDS.wait)); return false; }
+    if (!wallet.spend(WISH.price, { name: WISH_WORDS.float, at: streams[festStream].name })) { shop.toast(fmt(L(WISH_WORDS.poor), { n: WISH.price })); return false; }
     refreshWallet();
     lastWishAt = now;
     const ww = (f.s.water || 8) / 2;
@@ -5917,12 +5917,12 @@ const wishUi = new WishUI({
     me.play('clap');
     sfx.pop?.();
     showBubble(myLabel, $('labels'), '🏮 ' + L(WISHES[w]), 3500);
-    shop.toast(L(WISH_TEXT.done));
+    shop.toast(L(WISH_WORDS.done));
     return true;
   },
-});
-const wishAct = () => ({ key: 'wish-float', label: `🏮 ${L(WISH_TEXT.float)} · 🪙 ${WISH.price}`, run: () => wishUi.show('wish') });
-const muralAct = () => ({ key: 'mural', label: '📜 ' + L(WISH_TEXT.mural), run: () => wishUi.show('mural') });
+})));
+const wishAct = () => ({ key: 'wish-float', label: `🏮 ${L(WISH_WORDS.float)} · 🪙 ${WISH.price}`, run: () => wishUi.show('wish') });
+const muralAct = () => ({ key: 'mural', label: '📜 ' + L(WISH_WORDS.mural), run: () => wishUi.show('mural') });
 // Bukchon (data/bukchon.js): the 8 Views photo walk, the Open House's hanok
 // parts, the magpie's persimmons, the Quiet Zone, and the craft workshops.
 const bukchonAt = (region.districts || []).find((d) => d.id === BUKCHON.district)?.offset || null;
