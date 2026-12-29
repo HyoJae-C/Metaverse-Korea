@@ -548,7 +548,7 @@ export const AR = {
   'promo.land': "🎡 مدينة الملاهي",
   'promo.concert': "🎤 حفل في القبة",
   'promo.cat': "🐱 مقهى القطط",
-  'promo.karaoke': "🎶 كاريوكي بالعملات",
+  'promo.dalgona': "🍯 حلوى دالغونا",
   'promo.fishing': "🎣 الصيد عند نهر الهان",
   'promo.greenhouse': "🌺 الحديقة النباتية",
   'promo.pet': "🐶 نزهات مع حيوانك الأليف",

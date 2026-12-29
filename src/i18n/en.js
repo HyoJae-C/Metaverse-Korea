@@ -547,7 +547,7 @@ export const EN = {
   'promo.land': "🎡 Theme park rides",
   'promo.concert': "🎤 A dome concert",
   'promo.cat': "🐱 Cat café",
-  'promo.karaoke': "🎶 Coin karaoke",
+  'promo.dalgona': "🍯 Dalgona candy",
   'promo.fishing': "🎣 Fishing at the Han River",
   'promo.greenhouse': "🌺 Botanic garden",
   'promo.pet': "🐶 Walks with your pet",

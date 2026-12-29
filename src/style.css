@@ -2471,7 +2471,7 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 /* Wide screens: the card covered the middle of every scene, so the pictures
    stand on both sides of it instead, four a side (two in narrower windows),
    and change to their second one once the game is up (not downloaded before
-   that). --mid is the room the card needs: wider for the character screen. */
+   that; ui/start-wall.js makes them move). --mid is the room the card needs: wider for the character screen. */
 .start-wall { display: none; }
 @media (min-width: 1000px) and (min-height: 601px) {
   .start-scenes { display: none; }
@@ -2486,22 +2486,24 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
   .start-wall .right { grid-column: 3; }
   .start-wall .tile:nth-child(n + 5) { display: none; }
   .wall-pic { position: absolute; inset: 0; background: center 62% / cover no-repeat; }
-  .p-hanbok { background-image: url('/loading/how-hanbok.webp'); }
-  [data-game-up] .p-claw { background-image: url('/loading/how-claw.webp'); }
-  .p-land { background-image: url('/loading/another-land.webp'); }
-  [data-game-up] .p-concert { background-image: url('/loading/gocheok-sky-dome.webp'); }
-  .p-karaoke { background-image: url('/loading/how-karaoke.webp'); }
-  [data-game-up] .p-fishing { background-image: url('/loading/how-fishing.webp'); }
-  .p-pet { background-image: url('/loading/how-pet.webp'); }
-  [data-game-up] .p-bowling { background-image: url('/loading/how-bowling.webp'); }
-  .p-greenhouse { background-image: url('/loading/seoul-botanic-greenhouse.webp'); }
-  [data-game-up] .p-boardgame { background-image: url('/loading/how-boardgame.webp'); }
-  .p-ice { background-image: url('/loading/mokdong-ice-rink.webp'); }
-  [data-game-up] .p-forest { background-image: url('/loading/seoul-forest-park.webp'); }
-  .p-bike { background-image: url('/loading/how-bike.webp'); }
-  [data-game-up] .p-ballpark { background-image: url('/loading/seoul-another-dome.webp'); }
-  .p-cat { background-image: url('/loading/how-cat.webp'); }
-  [data-game-up] .p-bbq { background-image: url('/loading/how-bbq.webp'); }
+  .p-hanbok { background-image: url('/wall/hanbok.webp'); }
+  [data-game-up] .p-claw { background-image: url('/wall/claw.webp'); }
+  .p-land { background-image: url('/wall/land.webp'); }
+  [data-game-up] .p-concert { background-image: url('/wall/concert.webp'); }
+  .p-dalgona { background-image: url('/wall/dalgona.webp'); }
+  [data-game-up] .p-fishing { background-image: url('/wall/fishing.webp'); }
+  .p-pet { background-image: url('/wall/pet.webp'); }
+  [data-game-up] .p-bowling { background-image: url('/wall/bowling.webp'); }
+  .p-greenhouse { background-image: url('/wall/greenhouse.webp'); }
+  [data-game-up] .p-boardgame { background-image: url('/wall/boardgame.webp'); }
+  .p-ice { background-image: url('/wall/ice.webp'); }
+  [data-game-up] .p-forest { background-image: url('/wall/forest.webp'); }
+  .p-bike { background-image: url('/wall/bike.webp'); }
+  [data-game-up] .p-ballpark { background-image: url('/wall/ballpark.webp'); }
+  .p-cat { background-image: url('/wall/cat.webp'); }
+  [data-game-up] .p-bbq { background-image: url('/wall/bbq.webp'); }
+  .wall-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
+  .p-pet, .p-pet video { background-position: 0 62%; object-position: 0 62%; }
   .start-wall .wall-pic + .wall-pic { transform: translateY(101%); }
   [data-game-up] .start-wall .wall-pic + .wall-pic { animation: wall-turn 12s infinite; }
   .start-wall .tile:nth-child(8n + 2) .wall-pic + .wall-pic { animation-delay: 3s; }

@@ -548,7 +548,7 @@ export const VI = {
   'promo.land': "🎡 Công viên giải trí",
   'promo.concert': "🎤 Hòa nhạc trong nhà vòm",
   'promo.cat': "🐱 Cà phê mèo",
-  'promo.karaoke': "🎶 Karaoke xu",
+  'promo.dalgona': "🍯 Tách kẹo dalgona",
   'promo.fishing': "🎣 Câu cá bên sông Hàn",
   'promo.greenhouse': "🌺 Vườn bách thảo",
   'promo.pet': "🐶 Dạo phố cùng thú cưng",

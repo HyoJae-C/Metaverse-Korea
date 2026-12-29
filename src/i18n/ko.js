@@ -548,7 +548,7 @@ export const KO = {
   'promo.land': "🎡 놀이공원",
   'promo.concert': "🎤 돔 콘서트",
   'promo.cat': "🐱 고양이 카페",
-  'promo.karaoke': "🎶 코인노래방",
+  'promo.dalgona': "🍯 달고나 뽑기",
   'promo.fishing': "🎣 한강 낚시",
   'promo.greenhouse': "🌺 식물원",
   'promo.pet': "🐶 반려동물과 산책",

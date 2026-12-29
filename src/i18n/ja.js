@@ -548,7 +548,7 @@ export const JA = {
   'promo.land': "🎡 遊園地",
   'promo.concert': "🎤 ドームコンサート",
   'promo.cat': "🐱 猫カフェ",
-  'promo.karaoke': "🎶 コインカラオケ",
+  'promo.dalgona': "🍯 ダルゴナの型抜き",
   'promo.fishing': "🎣 漢江で釣り",
   'promo.greenhouse': "🌺 植物園",
   'promo.pet': "🐶 ペットとさんぽ",

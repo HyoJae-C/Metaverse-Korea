@@ -548,7 +548,7 @@ export const ID = {
   'promo.land': "🎡 Taman hiburan",
   'promo.concert': "🎤 Konser di dome",
   'promo.cat': "🐱 Kafe kucing",
-  'promo.karaoke': "🎶 Karaoke koin",
+  'promo.dalgona': "🍯 Permen dalgona",
   'promo.fishing': "🎣 Memancing di Sungai Han",
   'promo.greenhouse': "🌺 Kebun raya",
   'promo.pet': "🐶 Jalan bersama peliharaan",

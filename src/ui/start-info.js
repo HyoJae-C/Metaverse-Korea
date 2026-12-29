@@ -2,6 +2,7 @@
 // computer: today's shows (the player's own time), the newest big things and
 // the keys. Downloaded once the game is up, never on phones (main.js).
 import './start-info.css';
+export { moveWall } from './start-wall.js';
 import { t, getLanguage, localName, onLanguageChange } from '../core/i18n.js';
 import { nextShow, showNoticeText, nextSunset, sunsetNoticeText } from '../core/show-notice.js';
 import { START_NEWS } from '../data/start-news.js';

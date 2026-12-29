@@ -546,7 +546,7 @@ export const TH = {
   'promo.land': "🎡 สวนสนุก",
   'promo.concert': "🎤 คอนเสิร์ตในโดม",
   'promo.cat': "🐱 คาเฟ่แมว",
-  'promo.karaoke': "🎶 คาราโอเกะหยอดเหรียญ",
+  'promo.dalgona': "🍯 แกะขนมทัลโกนา",
   'promo.fishing': "🎣 ตกปลาริมแม่น้ำฮัน",
   'promo.greenhouse': "🌺 สวนพฤกษศาสตร์",
   'promo.pet': "🐶 เดินเล่นกับสัตว์เลี้ยง",

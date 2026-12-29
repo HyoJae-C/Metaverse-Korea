@@ -548,7 +548,7 @@ export const ZH = {
   'promo.land': "🎡 游乐园",
   'promo.concert': "🎤 巨蛋演唱会",
   'promo.cat': "🐱 猫咪咖啡馆",
-  'promo.karaoke': "🎶 投币练歌房",
+  'promo.dalgona': "🍯 椪糖挑战",
   'promo.fishing': "🎣 汉江钓鱼",
   'promo.greenhouse': "🌺 植物园",
   'promo.pet': "🐶 和宠物散步",
