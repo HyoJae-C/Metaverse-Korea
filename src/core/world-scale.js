@@ -51,10 +51,13 @@ export const PACE_K = QUARTER ? (1.25 * (1 + PEOPLE_Q)) / 2 : 1;
 // and the basic bike. Walk 1, run 2, bike 4, as a real person's are, with the
 // walk half of what it was (Yozi 2026-12-27: running felt far too fast beside
 // the smaller city), then all three 18% lower, the same way round (the same
-// day, tried side by side). Indoors has its own (main.js STORE_WALK).
-export const ON_FOOT = QUARTER ? { walk: 2.25, steady: 3.3, run: 4.5 } : { walk: 6.5, steady: 9, run: 12 };
+// day, tried side by side). Then running and riding a quarter slower again, the
+// walk kept (Yozi 2026-12-29: many players felt dizzy; the camera had come
+// closer since, core/cam-zoom.js, which makes the street pass faster): 1, 1.5, 3.
+// The steady walk stays halfway to the run. Indoors has its own (main.js STORE_WALK).
+export const ON_FOOT = QUARTER ? { walk: 2.25, steady: 2.8, run: 3.375 } : { walk: 6.5, steady: 9, run: 12 };
 export const BIKE_BASIC = 13.5; // (core/bike-garage.js: every bike, board and scooter against this one)
-export const BIKE_K = QUARTER ? 9 / (BIKE_BASIC * PACE_K) : 1;
+export const BIKE_K = QUARTER ? 6.75 / (BIKE_BASIC * PACE_K) : 1;
 // A storey and a window bay of the made walls (core/facades.js).
 export const STOREY_NOW = 3.2, BAY_NOW = 3;
 export const STOREY_M = QUARTER ? 3.3 / 4 : STOREY_NOW, BAY_M = QUARTER ? 3 / 4 : BAY_NOW;

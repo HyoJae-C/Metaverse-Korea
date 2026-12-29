@@ -5,11 +5,11 @@ globalThis.location = { search: '', hostname: 'moduseoul.com', href: 'https://mo
 const { CAM_K, LEGS, ON_FOOT } = await import('../src/core/world-scale.js');
 const { MotionSound, STEP_GAP, STREET_STEP_GAP } = await import('../src/core/motion-sound.js');
 
-// Yozi 2026-12-27: it should look less fast.
+// Yozi 2026-12-27: it should look less fast.  Running a quarter slower again 2026-12-29.
 test('the small people: the camera a little back, the legs quicker, the speeds lower', () => {
   assert.ok(CAM_K > 0.95 && CAM_K < 1.15, `${CAM_K}`);
   assert.ok(LEGS.walk > LEGS.run && LEGS.run > 1 && LEGS.walk < 2);
-  assert.deepEqual([ON_FOOT.walk, ON_FOOT.run], [2.25, 4.5]);
+  assert.deepEqual([ON_FOOT.walk, ON_FOOT.run], [2.25, 3.375]);
 });
 
 test('walking on the street sounds unhurried', () => {
