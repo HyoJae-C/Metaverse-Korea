@@ -77,12 +77,12 @@ const LAYER = {
 const SHOW = { f: INK, r: 8 };
 const GROUND = {
   [LOBBY]: [W(4, 16, 56, 38, { ...SHOW, bars: 2 }), W(76, 15, 40, 49, { door: 2, r: 14, foot: 0 })],
-  [SHOPFRONT]: [W(5, 17, 54, 37, SHOW), W(69, 15, 24, 49, { door: 1, r: 11, foot: 0, f: WOOD }), W(97, 17, 27, 37, { ...SHOW, bars: 0 })],
-  [SHUTTER]: [W(80, 16, 26, 48, { door: 1, r: 8, foot: 0, solid: '#5fa08f' })],
-  [HOUSE]: [W(14, 18, 36, 30, { r: 9, box: 1 }), W(82, 13, 26, 51, { door: 1, r: 13, foot: 0, solid: '#c9674b' })],
+  [SHOPFRONT]: [W(5, 17, 54, 37, SHOW), W(75, 14, 42, 50, { door: 2, r: 16, foot: 0, f: WOOD })],
+  [SHUTTER]: [W(77, 15, 34, 49, { door: 1, r: 10, foot: 0, solid: '#5fa08f' })],
+  [HOUSE]: [W(14, 18, 36, 30, { r: 9, box: 1 }), W(78, 13, 34, 51, { door: 1, r: 16, foot: 0, solid: '#c9674b' })],
   [SIDE]: [W(20, 18, 24, 22, { r: 11 }), W(84, 18, 24, 22, { r: 11 })],
   [WINDOWS]: [W(5, 17, 54, 37, SHOW), W(69, 17, 54, 37, SHOW)],
-  [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(83, 11, 26, 47, { door: 1, r: 13, foot: 0, solid: '#4f86b8' })],
+  [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 11, 34, 47, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
 export const CUTE_WIN = [30, 38, 40, 0, 44, 0, 26, 30, 46, 32, 0, 48, 50, 28, 44, 48, 46, 46];
