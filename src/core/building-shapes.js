@@ -13,7 +13,8 @@ import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
 import { moodOf } from './building-moods.js';
-import { STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
+import { CUTE, chubby, letterShapes } from './cute.js';
+import { TRADES, STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
 const OLD = new Set([BRICK, CONCRETE, TILE, STONE, STUCCO]); // (the walls of a house or a walk-up)
@@ -147,6 +148,16 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const at = (q, u, v) => mix(mix(q[0], q[1], u), mix(q[3], q[2], u), v); // (a point inside a four-cornered roof)
 
 // (E.fine: what follows is small, and is made only near you: game/fine-detail.js)
+// (cute: a trade's letters as shapes, once each)
+const letters = new Map();
+function lettersOf(n) {
+  if (!letters.has(n)) letters.set(n, letterShapes(256, 42, (g) => { // (a sixth of a layer: core/type-layers.js)
+    g.scale(2, 2); chubby(g); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    let s = 17; do { g.font = `800 ${s}px "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; s -= 0.5; } while (s > 4 && g.measureText(TRADES[n][0]).width > 112);
+    g.fillText(TRADES[n][0], 64, 11.2);
+  }));
+  return letters.get(n);
+}
 // The signs along the front: over the ground floor's shops, on each floor
 // above, and one hung out from the wall at the corner. Quads of the wall mesh.
 // line(f): where floor f starts. rows: how many floors.
@@ -157,7 +168,18 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   const step = [1, 3, 5, 7][Math.floor(r(1) * 4)]; // (as many trades as there are: no name twice until all are up)
   let k = Math.floor(r(0) * trades.length);
   const board = (a, w, y, h, one = -1) => {
-    const [layer, u0, v0, u1, v1] = signAt(one >= 0 ? one : trades[k % trades.length]), o = 0.045; k += trades.length % step ? step : 1;
+    const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no), o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
+    if (CUTE) { // a fat board with soft edges, its letters thick
+      const e = 0.035, hex = parseInt(TRADES[no % TRADES.length][1].slice(1), 16), P = (x, y2, o2) => on(a + x * w, o2, y + y2 * h), I = (x) => (x ? 1 - e / w : e / w), J = (x) => (x ? 1 - e / h : e / h);
+      const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      C.forEach(([x, q], i) => { const [x2, q2] = C[(i + 1) % 4]; E.face([P(x, q, 0), P(x2, q2, 0), P(x2, q2, o - e), P(x, q, o - e)], hex); E.face([P(x, q, o - e), P(x2, q2, o - e), P(I(x2), J(q2), o), P(I(x), J(q), o)], hex); });
+      const U = (x) => u0 + (u1 - u0) * x, V = (q) => v0 + (v1 - v0) * q;
+      E.quad(C.map(([x, q]) => P(I(x), J(q), o)), C.flatMap(([x, q]) => [U(I(x)), V(J(q))]), layer);
+      const { faces, sides } = lettersOf(no % TRADES.length), up = o + 0.05;
+      for (const t of faces) E.quad([...t, t[2]].map(([x, q]) => P(x, q, up)), [...t, t[2]].flatMap(([x, q]) => [U(x), V(q)]), layer);
+      for (const [p1, p2] of sides) E.quad([P(p1[0], p1[1], o), P(p2[0], p2[1], o), P(p2[0], p2[1], up), P(p1[0], p1[1], up)], [p1, p2, p2, p1].flatMap(([x, q]) => [U(x), V(q)]), layer);
+      return;
+    }
     E.quad([on(a, o, y), on(a + w, o, y), on(a + w, o, y + h), on(a, o, y + h)], [u0, v0, u1, v0, u1, v1, u0, v1], layer);
     E.face([on(a, 0, y + h), on(a, o, y + h), on(a + w, o, y + h), on(a + w, 0, y + h)], 0x6d7278);
     E.face([on(a, 0, y), on(a, o, y), on(a + w, o, y), on(a + w, 0, y)], 0x4a4f55);
@@ -177,6 +199,27 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
     E.quad([on(a + t, o1, y), on(a + t, o0, y), on(a + t, o0, y + h), on(a + t, o1, y + h)], uv, layer);
     E.quad([on(a - t, o0, y), on(a - t, o1, y), on(a - t, o1, y + h), on(a - t, o0, y + h)], uv, layer);
     E.face([on(a - t, o1, y), on(a + t, o1, y), on(a + t, o1, y + h), on(a - t, o1, y + h)], 0xdfe2e4);
+  }
+}
+
+// (cute) The fat soft edge round a flat roof, the roof inside it.
+export function cap(E, ring, y, wallHex, roofHex) {
+  E.band(ring, [[0, y - 0.17, -0.5], [0.085, y - 0.09, 0], [0.075, y + 0.03, 0.8], [-0.02, y + 0.07, 3]], lighter(wallHex), roofHex);
+}
+const lighter = (hex) => { const k = (n) => { const v = (hex >> n) & 255; return Math.round(v + (255 - v) * 0.5) << n; }; return k(16) | k(8) | k(0); };
+// (cute) A gable's tiles as two thick slabs that hang over the walls, their edges round.
+function puffyGable(E, q, m0, m1, top, y, hex, shade) {
+  const T0 = 0.13, OVER = 0.13, l = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) || 1, ax = [(m1[0] - m0[0]) / l, (m1[1] - m0[1]) / l];
+  for (const [e0, e1, k] of [[q[1], q[2], 1], [q[0], q[3], 0.9]]) {
+    const out = (e, m, s) => { const dx = e[0] - m[0], dz = e[1] - m[1], d = Math.hypot(dx, dz) || 1, f = (d + OVER) / d; return [m[0] + dx * f + ax[0] * s * OVER, y + (top - y) * f, m[1] + dz * f + ax[1] * s * OVER]; };
+    const r = (m, s) => [m[0] + ax[0] * s * OVER, y, m[1] + ax[1] * s * OVER], a = out(e0, m0, -1), b = out(e1, m1, 1), c = r(m1, 1), d = r(m0, -1), up = (v, h) => [v[0], v[1] + h, v[2]];
+    const side = [a[0] - d[0], a[2] - d[2]], sl = Math.hypot(...side) || 1, n = [side[0] / sl, side[1] / sl], rise = (y - top) / sl, slope = [n[0] * rise, 1, n[1] * rise].map((v) => v / Math.hypot(rise, 1));
+    const soft = (pts, ns, c2) => { const s = E.count(); E.face(pts, c2); if (E.count() > s) ns.forEach((v, i) => E.bend.set(s + i, v)); };
+    const lip = [n[0] * 0.94, 0.34, n[1] * 0.94], back = [ax[0] * -0.94, 0.34, ax[1] * -0.94], fore = [ax[0] * 0.94, 0.34, ax[1] * 0.94];
+    soft([up(a, T0), up(b, T0), up(c, T0), up(d, T0)], [slope, slope, slope, slope], shade(hex, k));
+    soft([a, b, up(b, T0), up(a, T0)], [lip, lip, slope, slope], shade(hex, k));
+    soft([a, d, up(d, T0), up(a, T0)], [back, back, back, back], shade(hex, k * 1.12));
+    soft([b, c, up(c, T0), up(b, T0)], [fore, fore, fore, fore], shade(hex, k * 1.12));
   }
 }
 
@@ -261,8 +304,9 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     const l0 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l1 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
     const q = l0 < l1 || s.gable.end ? p : [p[1], p[2], p[3], p[0]]; // (q0-q1 and q2-q3: the short sides)
     const m0 = mix(q[0], q[1], 0.5), m1 = mix(q[2], q[3], 0.5), y = top + s.gable.rise, P = (c, h) => [c[0], h, c[1]];
-    E.face([P(q[1], top), P(q[2], top), P(m1, y), P(m0, y)], s.gable.colour);
-    E.face([P(q[3], top), P(q[0], top), P(m0, y), P(m1, y)], shade(s.gable.colour, 0.88));
+    if (CUTE) puffyGable(E, q, m0, m1, top, y, s.gable.colour, shade);
+    else E.face([P(q[1], top), P(q[2], top), P(m1, y), P(m0, y)], s.gable.colour);
+    if (!CUTE) E.face([P(q[3], top), P(q[0], top), P(m0, y), P(m1, y)], shade(s.gable.colour, 0.88));
     E.face([P(q[0], top), P(q[1], top), P(m0, y)], shade(wallHex, 0.95));
     E.face([P(q[2], top), P(q[3], top), P(m1, y)], shade(wallHex, 0.95));
     if (s.spire) { // a bell tower on the front of the ridge, a cross on it
@@ -277,7 +321,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   if (s.step) {
     mid = top - s.step.up * sh; // (whole storeys of the wall's own height)
     E.wall(p, foot, mid, v0, storeys - s.step.up);
-    E.flat(p, mid, roofHex);
+    if (CUTE) cap(E, p, mid, wallHex, roofHex); else E.flat(p, mid, roofHex);
     if (s.parapet && !b.ty) rim(p, mid, s.parapet * 0.8);
     roof = s.step.q;
     E.wall(roof, mid, top, storeys - s.step.up, storeys);
@@ -299,7 +343,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
       E.face([P(0, base), P(0.24, base), P(0.24, top), P(0, top)], s.flats.colour);
     }
   } else E.wall(p, foot, top, v0, storeys);
-  E.flat(roof, top, s.green ? 0x5f9a6c : roofHex);
+  if (CUTE) cap(E, roof, top, wallHex, s.green ? 0x5f9a6c : roofHex); else E.flat(roof, top, s.green ? 0x5f9a6c : roofHex);
   if (s.parapet && !b.ty) rim(roof, top, s.parapet); // (a type's own has none: from the street it cannot be seen, and it was half of the small things' triangles)
 
   const ax = (() => { const dx = roof[1][0] - roof[0][0], dz = roof[1][1] - roof[0][1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; })();

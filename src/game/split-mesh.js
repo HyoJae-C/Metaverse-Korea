@@ -5,6 +5,7 @@
 // only the order of its triangles is new.
 import * as THREE from 'three';
 import { addFine } from './fine-detail.js';
+import { CUTE, nearAndFar } from '../core/cute.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
 export function splitMesh(mesh, tile = 120) {
@@ -51,7 +52,8 @@ export function splitCity(world, farCull, buildings = []) {
     if (!o.isMesh || o.isInstancedMesh || !['walls', 'roofs', 'roads'].includes(o.name)) continue;
     o.geometry.dispose(); // (drawn already as it was: that copy's memory is let go)
     slimGeometry(o.geometry);
-    const parts = splitMesh(o);
+    const parts = splitMesh(o, CUTE && o.name !== 'roads' ? 80 : 120);
+    for (const p of parts) nearAndFar(p);
     if (parts.length > 1) for (const p of parts) farCull?.add(p);
   }
 }

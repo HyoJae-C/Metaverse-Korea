@@ -4,9 +4,10 @@
 // the blocks round you and dropped again behind you: two draws a block, and no
 // memory for the rest of the city.
 import { makeBuildings } from '../core/world.js';
+import { CUTE, softenNear } from '../core/cute.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
-const BLOCK = 32, NEAR = 34, LEAVE = 46, NEAR_LOW = 22; // m; from you to a block's box
+const BLOCK = CUTE ? 10 : 32, NEAR = CUTE ? 11 : 34, LEAVE = NEAR + 12, NEAR_LOW = CUTE ? 8 : 22; // m; from you to a block's box
 const blocks = new Set();
 
 // The buildings of a list, in blocks; mats as makeBuildings takes them. Hand
@@ -37,6 +38,7 @@ const away = (c, p) => Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), Math.max(
 export function updateFine(p, now = performance.now()) {
   if (now - looked > 250) {
     looked = now;
+    if (CUTE) softenNear(p);
     soon = [];
     for (const c of blocks) {
       const d = away(c, p);
@@ -48,6 +50,6 @@ export function updateFine(p, now = performance.now()) {
   if (!best || best.meshes || !blocks.has(best)) return;
   const { walls, roofs } = makeBuildings(best.list, false, best.mats, 'fine');
   best.meshes = [walls, roofs].filter(Boolean);
-  for (const m of best.meshes) { slimGeometry(m.geometry); m.name = 'fine'; m.matrixAutoUpdate = false; best.parent.add(m); }
+  for (const m of best.meshes) { slimGeometry(m.geometry); m.name = CUTE ? 'fine-' + m.name : 'fine'; m.matrixAutoUpdate = false; best.parent.add(m); }
 }
 export const fineBlocks = () => [...blocks].filter((c) => c.meshes).length;
