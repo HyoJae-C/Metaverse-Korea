@@ -507,9 +507,10 @@ test('news adds up over 7 days, and there is market news, odd news and a rare bi
   assert.ok(lines[2].text.includes(company('game1').name.en) && lines[3].text.includes(company('bank2').name.en));
   const out = rumorResults({ at: '2026-12-03 10:30', results: [{ theme: 'game1', kind: 'odd', dir: -1, n: 1, truth: true }, { theme: 'all', kind: 'macro', dir: 1, n: 2, truth: false }, { theme: 'bank2', kind: 'big', dir: -1, n: 1, truth: false }] });
   assert.deepEqual(out.map((r) => r.dir), [-1, -1, 1]);
-  assert.ok(out[0].text.endsWith('▼') && /on hold/.test(out[1].text) && /nothing wrong/.test(out[2].text));
+  assert.ok(out[0].text.endsWith('❓→▼') && /on hold/.test(out[1].text) && /nothing wrong/.test(out[2].text));
   const feed = newsFeed([{ at: '2026-12-03 12:00', theme: 'game1', kind: 'odd', dir: 0, n: 3, truth: null }, { at: '2026-12-03 10:30', theme: 'game2', kind: 'odd', dir: 1, n: 3, truth: true }]);
-  assert.deepEqual(feed.map((f) => [f.kind, f.dir, f.icon]), [['rumor', 0, '🤔'], ['true', 1, '📰']]);
+  assert.deepEqual(feed.map((f) => [f.kind, f.dir, f.icon]), [['rumor', 0, '🤔'], ['true', 1, '🤔']], 'a coin flip keeps 🤔: neither true nor false');
+  assert.ok(feed[0].text.endsWith('❓') && feed[1].text.endsWith('❓→▲'), 'a coin flip: ❓ before, ❓→▲ after (Yozi 2026-12-29)');
   for (const lang of Object.keys(THEME_NAME.all)) {
     for (const k of ['odd', 'bigUp', 'bigDown']) assert.ok(INVEST_TEXT[k][lang].includes('{t}'), `${k} ${lang}`);
     assert.ok(INVEST_TEXT.macro[lang] && INVEST_TEXT.past[lang].includes('{a}'), lang);
