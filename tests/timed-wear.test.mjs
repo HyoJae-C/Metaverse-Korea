@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { startTimed, dueTimed, daysLeft, loadTimed, saveTimed } from '../src/core/timed-wear.js';
 import { ITEMS } from '../src/core/inventory.js';
 import { TIMED_SECS } from '../src/data/wearables.js';
-import { WINTER_TIMED } from '../src/core/furniture-winter.js';
+import { WINTER_TIMED } from '../src/core/furniture-list.js';
 import { sellable } from '../src/core/resale.js';
 import { listable } from '../src/core/market.js';
 

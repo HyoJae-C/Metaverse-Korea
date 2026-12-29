@@ -1,8 +1,9 @@
 // The batting cage, the shooting gallery in Modu Land and darts at Bar
 // Hush (core/arcade.js). Free skill games: no coins in or out, only your own
 // best record (and a small teddy bear for a gold at the balloon booth). Their panels are loaded the first time you play one.
+// All in rooms: this comes with the room builder (game/room-kit.js), main.js reaches it through game/arcade-door.js.
 import { L, fmt } from '../ui/pocha-ui.js';
-import { DART_COLORS, dartColorOf, dartPack, dartPinMsg, dartsGoMsg, dartsMsg, pickDartColor } from '../core/arcade.js';
+import { DART_COLORS, dartColorOf, dartPack, dartPinMsg, dartsGoMsg, dartsMsg, parseDartPin, parseDarts, parseDartsGo, pickDartColor } from '../core/arcade.js';
 import { WordFx } from '../core/runway-fx.js';
 import { createVersusTally } from '../core/brawl-room.js';
 import { did } from '../core/did.js';
@@ -352,6 +353,14 @@ export function createArcade(game) {
     } else if (m.kind === 'n' && dartsInvite?.from === from) { dartsInvite = null; closeAsk(); }
     arcade.darts?.heard(from, m);
   }
+  // Everything the games send each other (game/arcade-door.js picks them out).
+  function onMsg(from, e) {
+    if (onBrawlMsg(from, e) || onBowlMsg(from, e)) return;
+    const m = parseDarts(e), go = parseDartsGo(e), pin = parseDartPin(e);
+    if (m) { if (m.to === myId) onDartsMsg(from, m); return; }
+    if (safety.isBlocked(from, game.others.nameOf(from))) return;
+    if (go) { if (go.to === myId) arcade.darts?.go(from, go); } else if (pin) game.interior?.dartPins?.add(from, pin.board, pin.color, pin.x, pin.y);
+  }
   // Bowling messages (core/activities.js parseBowl): true when it was one.
   // Invites wait a minute for you to walk to a lane; the rest goes to the
   // lanes (the others' balls, the screens) and to your game.
@@ -436,6 +445,6 @@ export function createArcade(game) {
     ui.checkLobby(!!away);
   }
   // Darts or bowling played in the world: the camera is theirs (main.js).
-  return { camOn: () => !!(dartsView?.active || bowlView?.active || climbView?.active || brawl?.active || strike?.active || watch), watching: () => !!watch, fightUi, brawl: () => brawl, strike: () => strike, brawlTv: () => tv, camera: (dt) => { brawl?.update(dt); strike?.update(dt); tv?.update(dt, !!brawl?.active); if (watch) { if (brawl?.active) stopWatch(); else watchCamera(); } dartsView?.update(); bowlView?.update(dt); checkBowlGroup(); bowlLanes?.update(); climbView?.update(dt); placeFx?.update(dt); }, onDartsMsg, onBowlMsg, onBrawlMsg, bowlInvite: freshBowlInvite, arcade, galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, ARCADE_OPEN, openArcade,
+  return { camOn: () => !!(dartsView?.active || bowlView?.active || climbView?.active || brawl?.active || strike?.active || watch), watching: () => !!watch, fightUi, brawl: () => brawl, strike: () => strike, brawlTv: () => tv, camera: (dt) => { brawl?.update(dt); strike?.update(dt); tv?.update(dt, !!brawl?.active); if (watch) { if (brawl?.active) stopWatch(); else watchCamera(); } dartsView?.update(); bowlView?.update(dt); checkBowlGroup(); bowlLanes?.update(); climbView?.update(dt); placeFx?.update(dt); }, onMsg, bowlInvite: freshBowlInvite, arcade, galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, ARCADE_OPEN, openArcade,
     freshInvite };
 }

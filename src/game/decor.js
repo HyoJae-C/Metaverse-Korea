@@ -17,7 +17,7 @@ import { createHomeFinish } from './home-finish.js';
 import { freeSpot as walkableSpot, shutInArea } from '../core/free-spot.js';
 import { isPartition } from '../core/partitions.js';
 import { canHaveMany } from '../core/inventory.js';
-import { FIRE_TEXT } from '../core/furniture-winter.js';
+import { FIRE_TEXT } from '../core/furniture-list.js';
 import { TREE_ID, readDress, writeDress } from '../core/xmas-decor.js';
 import { TV_SWAP_FEE, hangOnWall, tvMount } from '../core/tv-pieces.js';
 import { coverKind, hangOnWindow } from '../core/window-covers.js';

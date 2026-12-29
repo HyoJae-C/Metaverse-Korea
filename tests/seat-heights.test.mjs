@@ -8,6 +8,7 @@ import * as THREE from 'three';
 
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) }; // (a canvas texture: the retro sofa's check)
 const { FURNITURE, buildFurniture, furnitureSeats } = await import('../src/core/furniture.js');
+await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
 
 const TALLER = { 'f-steel-stool': 0.42 };
 const LOW = new Set(['f-modular']); // a low lounge sofa, on purpose

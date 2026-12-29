@@ -27,6 +27,13 @@ Known hot spots: the Banpo (~3,200), Ttukseom (~2,000) and Mangwon (~800)
 park gates draw every prop as its own mesh. The Han River park work is merging
 those.
 
+2026-12-29: 1,148 → 1,124 KB. How the furniture shops' pieces are drawn
+(`core/furniture-shop.js`; the names and sizes the bag needs are in
+`core/furniture-list.js`) and the arcade games (`game/arcade.js`, reached
+through `game/arcade-door.js`) come with the rooms; the fishing line
+(`core/fishing-rig.js`) comes with the first rod taken out. Draw a new piece
+in the first, list it in the second.
+
 ## Frame rate and heat
 
 The game draws at most 60 frames a second (30 with Battery saver in

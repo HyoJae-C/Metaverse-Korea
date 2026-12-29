@@ -19,6 +19,8 @@ export { createPool } from './pool.js'; // (main.js starts it when the pool hall
 export { POOL_TEXT } from '../data/pool-text.js';
 export { createTarot } from './tarot.js'; // (main.js starts it in the first tarot café)
 export { createListeningBar, LISTEN_TEXT, nearestStation } from './listening-bar.js'; // (main.js starts it in the first record café)
+export { createArcade } from './arcade.js'; // (game/arcade-door.js starts it at the first game or message in a room)
+export { DartPins } from '../core/dart-pins.js';
 export { createZooVisit } from './zoo-visit.js'; // (main.js starts it when the zoo's room is first built)
 
 // The clubs dressed for Christmas (core/club-season.js). Looked at on every

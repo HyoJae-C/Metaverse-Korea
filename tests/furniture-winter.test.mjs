@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 const ctx = new Proxy({}, { get: (t, k) => (/Gradient|Pattern/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }) };
 const { buildFurniture, furnitureById, furnitureSeats, isLamp } = await import('../src/core/furniture.js');
-const { WINTER_FURNITURE, WINTER_TIMED } = await import('../src/core/furniture-winter.js');
+await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
+const { WINTER_FURNITURE, WINTER_TIMED } = await import('../src/core/furniture-list.js');
 const { ITEMS, canHaveMany } = await import('../src/core/inventory.js');
 const stores = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores;
 const seats = (id, ry = 0) => furnitureSeats({ id, x: 2, z: -1, ry, mesh: buildFurniture(id) });

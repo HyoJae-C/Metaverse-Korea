@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GROW_DAYS, PlantCare, growScale, isPlant } from '../src/core/plant-growth.js';
 import { buildFurniture, isSmall } from '../src/core/furniture.js';
+import '../src/core/furniture-shop.js'; // (how the shops' pieces are drawn)
 import { PLANT_IDS } from '../src/core/house-plants.js';
 import { layoutMsg, parseVisitMsg } from '../src/game/home-visits.js';
 import { ITEMS } from '../src/core/inventory.js';

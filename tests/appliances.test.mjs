@@ -51,6 +51,7 @@ test('a full bag keeps the thing in the fridge', async () => {
 
 test('fridge, washer and microwave: shop furniture with doors on hinges, sold at Teheran Appliance Mart', async () => {
   const { buildFurniture, furnitureById, isSmall } = await import('../src/core/furniture.js');
+  await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
   const { ITEMS } = await import('../src/core/inventory.js');
   const { fridgeSlots, FRIDGE_MAX } = await import('../src/core/appliances.js');
   const want = { 'f-fridge': ['fridge', 2], 'f-washer': ['washer', 1], 'f-microwave': ['microwave', 1] };

@@ -4,7 +4,7 @@
 import { PLUSHIES } from './plushies.js';
 import * as THREE from 'three';
 import { matCache, addBox } from './three-kit.js';
-import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-shop.js';
+import { SHOP_FURNITURE as SHOP_PIECES, HAMMOCK_HOOK } from './furniture-list.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { PARTITIONS } from './partitions.js';
 import { TVS, TV_IDS, wallTvs } from './tv-pieces.js';
@@ -20,7 +20,7 @@ import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
 import { COVER_IDS, windowCovers } from './window-covers.js';
-import { EGG_HOOK, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-winter.js';
+import { EGG_HOOK, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-list.js';
 import { XMAS_PIECES } from './xmas-decor.js';
 import { REWARD_PIECES } from './level-rewards.js';
 
@@ -161,6 +161,11 @@ export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 }, ...WINTER_SEATS };
 export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS, ...FRAME_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
+
+// How the shops' pieces are drawn, by id: core/furniture-shop.js puts them
+// here when the rooms load (core/interior.js); nothing is drawn before that.
+const builds = {};
+export const addBuilds = (more) => { Object.assign(builds, more); };
 
 export const FURNITURE = [
   // The free basics every home starts with are worn hand-me-downs: faded,
@@ -396,7 +401,7 @@ export const FURNITURE = [
   ...SHOP_FURNITURE.map(([id, emoji, size, seat, name, make]) => ({ id, emoji, item: id, size, ...SEAT_KIND[seat], name, ...(APPLIANCE_KIND[id] && { appliance: APPLIANCE_KIND[id] }), // (appliance: game/appliances.js)
     ...(WINTER_TIMED.includes(id) && { timed: true }), // (limited-time: gone from the room when its days are up, game/decor.js)
     ...(id === 'f-crt-tv' && { tv: true }), ...(TV_IDS.includes(id) && { tv: true, mount: 'stand' }), // (tv: it shows the news, game/tv.js; mount: core/tv-pieces.js)
-    build(g) { make(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
+    build(g) { (make || builds[id])?.(g, (geo, m, x, y, z) => part(g, geo, m, x, y, z), (...a) => box(g, ...a), glow); } })),
   // The big TVs hung on a wall (core/tv-pieces.js): the same TV, mounted the other way.
   ...wallTvs(part, box, glow),
   // Empty photo frames (core/photo-frames.js): only once bought.

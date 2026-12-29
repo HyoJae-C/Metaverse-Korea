@@ -175,8 +175,6 @@ import { createXmasMarket } from './game/xmas-market.js';
 import { CART, CART_SPEED } from './game/zoo-carts.js';
 import { createZooSounds } from './game/zoo-sounds.js';
 import { createRainbowFountain } from './game/rainbow-fountain.js';
-import { parseDarts, parseDartsGo, parseDartPin } from './core/arcade.js';
-import { DartPins } from './core/dart-pins.js';
 import { JOB_TEXT, jobOf } from './core/jobs.js';
 import { createCareer } from './game/career.js';
 import { hiringTexture, drawHiring, wallPoster, doorSticker, assignSpots } from './core/hiring-ads.js';
@@ -190,7 +188,7 @@ import { parseFilm } from './data/films.js';
 import { trophy, TROPHY_RARITY, catchBubble, showMs } from './ui/fishing-ui.js';
 const fishPanels = () => import('./ui/fishing-panels.js'); // (the rod, market and book panels: on first use)
 import { FishBag, FishDex, FishStats, FishPity, FISH, fishById, resetFishBookOnce } from './core/fishing.js';
-import { createFishingRig } from './core/fishing-rig.js';
+import { createFishingRig } from './game/fishing-rig-door.js';
 import { HELD_KINDS, COFFEE_SIPS, giftKind, SNACKS } from './core/held.js';
 import { isStick, stickEntry } from './core/lipstick.js';
 import { createLipstick } from './game/lipstick.js';
@@ -245,7 +243,7 @@ import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
 import { BIKE_LABELS as BIKE_TEXT } from './ui/bike-labels.js';
 import { RINK_FENCE } from './core/bumper-cars.js';
-import { createArcade } from './game/arcade.js';
+import { createArcadeDoor } from './game/arcade-door.js';
 import { createBoardGames, BOARD_GAMES_OPEN } from './game/board-games.js';
 import { createBasketball } from './game/basketball.js';
 import { createFolkYard } from './game/folk-yard.js';
@@ -1927,13 +1925,9 @@ async function joinRoom(room, roomScene, area = null) {
       if (parseKaraoke(e) != null) { if (karaokeUi.loaded || interior?.stations?.karaoke) karaokeUi.addScore(others.nameOf(id) || '?', parseKaraoke(e)); return; }
       if (boardGames.onMsg(id, e)) return; // board games at the café (game/board-games.js)
       if (folkYard.onMsg(id, e)) return; // yutnori with people in Namsangol's yard (game/folk-yard.js)
-      if (arcadeGame.onBrawlMsg(id, e)) return; // the fighting game with someone in the room (game/arcade.js)
-      if (arcadeGame.onBowlMsg(id, e)) return; // bowling: the others' balls, lane screens, games with friends (game/arcade.js)
-      if (parseDarts(e)) { const m = parseDarts(e); if (m.to === myId) onDartsMsg(id, m); return; }
-      if (parseDartsGo(e)) { const m = parseDartsGo(e); if (m.to === myId && !safety.isBlocked(id, others.nameOf(id))) arcade.darts?.go(id, m); return; }
+      if (arcadeGame.onMsg(id, e)) return; // the fighting game, bowling and darts with people in the room (game/arcade.js)
       if (typeof e === 'string' && e.startsWith('arch:')) { if (!safety.isBlocked(id, others.nameOf(id))) archery.hear(id, e, others.nameOf(id), others.charOf(id)); return; } // 국궁 at Modu Archery Range (game/archery-near.js)
       if (typeof e === 'string' && e.startsWith('rcv:')) { if (!safety.isBlocked(id, others.nameOf(id))) recurve.hear(id, e, others.nameOf(id), others.charOf(id)); return; } // 양궁 at Modu Archery Field (game/recurve-near.js)
-      if (parseDartPin(e)) { const m = parseDartPin(e); if (!safety.isBlocked(id, others.nameOf(id))) interior?.dartPins?.add(id, m.board, m.color, m.x, m.y); return; }
       if (parseHonk(e)) {
         const at = others.positionOf(id);
         if (at && !safety.isBlocked(id, others.nameOf(id))) motionSound.honk(parseHonk(e), hearGain(Math.hypot(at.x - me.root.position.x, at.z - me.root.position.z)));
@@ -2983,7 +2977,7 @@ const interiorCache = createRoomCache({
     if (built.pool && poolGame === POOL_IDLE) startPool(); // the pool hall: swimming, races and diving
     if (built.zooPark) (zooVisit === ZOO_IDLE ? startZooVisit() : zooVisit).adopt(built); // the zoo: its keeper, visitors, carts and feeding times
     built.setSignLang?.(signsTranslated ? getLanguage() : null);
-    if (built.stations?.dartboards) built.dartPins = new DartPins(built.scene, built.stations.dartboards);
+    if (built.stations?.dartboards) built.dartPins = new (roomKit().DartPins)(built.scene, built.stations.dartboards);
     stampStands.addRoom(store.id, built.scene, built.floorAt); // stamp stands inside (the Namsan summit)
     return built;
   },
@@ -4906,7 +4900,7 @@ function refreshFishBookBtn() { $('fishbook-btn').querySelector('span').textCont
 $('fishbook-btn').onclick = () => { $('notes-panel').hidden = true; fishBookUi.show(); };
 refreshFishBookBtn();
 onLanguageChange(refreshFishBookBtn);
-// The cast, bobber, bite and reel in 3D (core/fishing-rig.js).
+// The cast, bobber, bite and reel in 3D (core/fishing-rig.js, from the first rod taken out).
 const FISH_PHASES = new Set(['idle', 'cast', 'bite', 'reel', 'land', 'trash', 'escape', 'retrieve', 'off']);
 // The water's height, and in Rovaniemi the hole in the ice you stand at.
 const fishWater = {
@@ -5425,8 +5419,8 @@ const clawUi = lazyPanel(() => import('./game/claw-room.js').then(({ createClawR
   wallet, inventory, receipts, sfx, lowSpec, store: () => interior?.store,
   onWin: () => { refreshItems(); labelDecor(); me.play('cheer'); },
 })));
-// Arcade: batting cage, shooting galleries and darts. (game/arcade.js)
-const arcadeGame = createArcade({
+// Arcade: batting cage, shooting galleries and darts (game/arcade.js), from the first room on.
+const arcadeGame = createArcadeDoor({
   get interior() { return interior; }, get others() { return others; }, get me() { return me; },
   get net() { return net; }, get activeScene() { return activeScene; }, get nickname() { return nickname; }, get look() { return myLook; }, $, cam, camera, canvas, myId, safety, sfx, shop, give: givePrize,
   renderer, lowSpec,
@@ -5434,7 +5428,7 @@ const arcadeGame = createArcade({
 });
 // Board games at the board game café: the panel loads on first use. (game/board-games.js)
 const boardGames = createBoardGames({ get interior() { return interior; }, get others() { return others; }, get me() { return me; }, get net() { return net; }, myId, safety, sfx, music, get myLook() { return myLook; }, camera, canvas, get scene() { return activeScene; }, get seated() { return seated; }, sit: (s) => sitDown(s), stand: () => standUp(), seatFree: (s) => !others.seatTaken?.(...peerSpot(s.x, s.z)), get home() { return mode === 'store' ? decorGame.decor : null; }, get shop() { return shop; }, owns: (id) => inventory.has(id), priceLabel: (krw) => '🪙 ' + coinsFor(krw), get wallet() { return wallet; }, t, toast: (m) => shop.toast(m) });
-const { onDartsMsg, arcade, galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, fightUi, ARCADE_OPEN, openArcade, freshInvite } = arcadeGame;
+const { galleryUi, hauntUi, battingUi, dartsUi, bowlingUi, climbUi, aimUi, fightUi, openArcade, freshInvite } = arcadeGame;
 // Tarot cafés: readings, two readers, the waiting line (game/tarot.js). It
 // comes with the room builder (game/room-kit.js) and starts in the first
 // tarot café; until then this stand-in answers for it.
@@ -7961,7 +7955,7 @@ function updateAction(p, tSec) {
     } else if (seated?.duck != null) { // in a duck boat (game/duck-boats.js)
       next = duckBoats.seatedAction();
     } else if (seated?.pc) { // a free PC in the PC방
-      next = arcadeGame.camOn() ? null : { key: 'aim', label: '🎮 ' + L(ARCADE_OPEN.aim), run: () => openArcade('strike') }; // the team shooter (game/strike.js), aim practice in its menu
+      next = arcadeGame.camOn() ? null : { key: 'aim', label: '🎮 ' + L(arcadeGame.ARCADE_OPEN.aim), run: () => openArcade('strike') }; // the team shooter (game/strike.js), aim practice in its menu
     } else if (seated?.fortune) { // before the fortune master, or on the star sofa
       next = fortune.action(p, seated);
     } else if (seated?.tarot) {
@@ -8025,26 +8019,26 @@ function updateAction(p, tSec) {
       const st = interior.stations.sauna.find((q) => Math.hypot(p.x - q.x, p.z - q.z) < 2);
       next = { key: 'sauna:' + st.kind, label: (st.kind === 'hot' ? '🔥 ' : '🧊 ') + t(st.kind === 'hot' ? 'sauna.hot' : 'sauna.ice'), run: () => saunaUi.show(st.kind) };
     } else if (nearStation(p, 'fight', 1.5)) { // the fighting game cabinet (game/brawl.js)
-      next = arcadeGame.camOn() ? null : { key: 'fight', label: '🥊 ' + L(ARCADE_OPEN.fight), run: () => openArcade('fight') };
+      next = arcadeGame.camOn() ? null : { key: 'fight', label: '🥊 ' + L(arcadeGame.ARCADE_OPEN.fight), run: () => openArcade('fight') };
     } else if (nearStation(p, 'watch', 2.6)) {
-      next = arcadeGame.camOn() ? null : { key: 'watch', label: '📺 ' + L(ARCADE_OPEN.watch), run: () => openArcade('watch') };
+      next = arcadeGame.camOn() ? null : { key: 'watch', label: '📺 ' + L(arcadeGame.ARCADE_OPEN.watch), run: () => openArcade('watch') };
     } else if (nearStation(p, 'claw')) {
       const { count } = interior.stations.claw.reduce((a, b) => (Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(p.x - a.x, p.z - a.z) ? b : a));
       next = { key: count ? 'claw10' : 'claw', label: count ? '⏱️ ' + t('game.claw10') : '🧸 ' + t('game.claw'), run: () => clawUi.show(count) };
     } else if (nearStation(p, 'batting', 1.8)) {
-      next = { key: 'batting', label: '⚾ ' + L(ARCADE_OPEN.batting), run: () => openArcade('batting') };
+      next = { key: 'batting', label: '⚾ ' + L(arcadeGame.ARCADE_OPEN.batting), run: () => openArcade('batting') };
     } else if (nearStation(p, 'bowling', 1.4)) {
-      next = arcadeGame.camOn() ? null : { key: 'bowling', label: '🎳 ' + L(ARCADE_OPEN.bowling) + (arcadeGame.bowlInvite() ? ' ⚔️' : ''), run: () => openArcade('bowling') };
+      next = arcadeGame.camOn() ? null : { key: 'bowling', label: '🎳 ' + L(arcadeGame.ARCADE_OPEN.bowling) + (arcadeGame.bowlInvite() ? ' ⚔️' : ''), run: () => openArcade('bowling') };
     } else if (nearStation(p, 'gallery', 2.2)) {
-      next = { key: 'gallery', label: '🎯 ' + L(ARCADE_OPEN.gallery), run: () => openArcade('gallery') };
+      next = { key: 'gallery', label: '🎯 ' + L(arcadeGame.ARCADE_OPEN.gallery), run: () => openArcade('gallery') };
     } else if (nearStation(p, 'hauntGallery', 2)) {
-      next = { key: 'hauntGallery', label: '🏮 ' + L(ARCADE_OPEN.hauntGallery), run: () => openArcade('hauntGallery') };
+      next = { key: 'hauntGallery', label: '🏮 ' + L(arcadeGame.ARCADE_OPEN.hauntGallery), run: () => openArcade('hauntGallery') };
     } else if (nearStation(p, 'boardPass', 1.7)) {
       next = boardGames.passAct(); // (the café's three-hour pass, at its counter)
     } else if (nearStation(p, 'boardgames', 1.1)) {
       next = boardGames.panel.open ? null : { key: 'boardgames', label: '🎲 ' + L(BOARD_GAMES_OPEN), run: () => boardGames.open() };
     } else if (nearStation(p, 'darts', 1.6)) {
-      next = arcadeGame.camOn() ? null : { key: 'darts', label: '🎯 ' + L(ARCADE_OPEN.darts) + (freshInvite() ? ' ⚔️' : ''), run: () => openArcade('darts') };
+      next = arcadeGame.camOn() ? null : { key: 'darts', label: '🎯 ' + L(arcadeGame.ARCADE_OPEN.darts) + (freshInvite() ? ' ⚔️' : ''), run: () => openArcade('darts') };
     } else if (duckBoats.boardAction(p)) {
       next = duckBoats.boardAction(p);
     } else if (martCounter(p)) {
@@ -9193,7 +9187,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     hold: (kind) => setHeld(kind ? { kind, sips: 3, name: 'Test' } : null), // (a coffee or a snack in hand: story-playthrough)
     storeProducts: () => (interior?.store.products || []).map((x) => ({ id: x.id, ingredient: x.ingredient || null })),
     buy: (id) => { const p = interior?.store.products?.find((x) => x.id === id); return !!p && shop.onBuy(p, coinsFor(p.price)); }, // (a stall's thing, as its buy button does: story-playthrough)
-    arcade: () => arcade, brawl: () => arcadeGame.brawl(), strike: () => arcadeGame.strike(), watching: () => arcadeGame.watching(), brawlTv: () => arcadeGame.brawlTv()?.state ?? null, ballpark: () => (ballparkCams.loaded ? ballparkCams.state() : null), gocheok: () => (gocheok.loaded ? { ...gocheok.state(), at: me.root.position.toArray(), tap: gocheok.tap } : null), ballparkHit: (team) => ballparkCams.teamHit(team), ballparkSnap: () => (ballparkCams.loaded ? ballparkCams.snap() : null),
+    arcade: () => arcadeGame.arcade, brawl: () => arcadeGame.brawl(), strike: () => arcadeGame.strike(), watching: () => arcadeGame.watching(), brawlTv: () => arcadeGame.brawlTv()?.state ?? null, ballpark: () => (ballparkCams.loaded ? ballparkCams.state() : null), gocheok: () => (gocheok.loaded ? { ...gocheok.state(), at: me.root.position.toArray(), tap: gocheok.tap } : null), ballparkHit: (team) => ballparkCams.teamHit(team), ballparkSnap: () => (ballparkCams.loaded ? ballparkCams.snap() : null),
     loveLock: (view) => loveLockUi.show(view),
     lockPair: (from, name, m) => loveLockUi.onPair(from, name, m), // (e2e: a friend's message about a lock for two)
   };

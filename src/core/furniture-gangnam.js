@@ -1,7 +1,6 @@
 // Two interior shops in Gangnam (Yozi 2026-11-25): 화이트 무드, an all-white
 // look (white and light oak), and a gaming room (black with one neon colour).
-// Same format as core/furniture-shop.js:
-// [id, emoji, footprint [w, d], seat, name, build(g, part, box, glow)]
+// Same format as core/furniture-shop.js: id: build(g, part, box, glow)
 import * as THREE from 'three';
 
 const WHITE = '#f4f1ec', WHITE2 = '#e6e1d8', OAK = '#d8b88a';
@@ -40,17 +39,17 @@ function gameScreen() {
 }
 const screenMat = () => new THREE.MeshBasicMaterial({ map: gameScreen() });
 
-export const GANGNAM_FURNITURE = [
+export const GANGNAM_BUILDS = {
   // --- 화이트 무드: white and light oak ---
-  ['f-white-sofa', '🛋️', [2.0, 0.9], 2, { en: 'White fabric sofa', ko: '화이트 패브릭 소파', ja: '白いファブリックソファ', zh: '白色布艺沙发' }, (g, part) => {
+  'f-white-sofa': (g, part) => {
     part(soft(2.0, 0.16, 0.9, 0.06), WHITE, 0, 0.21, 0); // the base (seat top 0.38 m: the height the sitting pose is made for, Yozi 2026-11-30)
     for (const x of [-0.46, 0.46]) part(soft(0.9, 0.14, 0.72, 0.06), WHITE, x, 0.30, 0.08); // two seat cushions
     part(soft(1.9, 0.5, 0.2, 0.08), WHITE, 0, 0.48, -0.34); // the back
     for (const x of [-0.92, 0.92]) part(soft(0.18, 0.4, 0.88, 0.07), WHITE, x, 0.33, 0); // round arms
     for (const x of [-0.5, 0.5]) part(soft(0.42, 0.36, 0.12, 0.08), WHITE2, x, 0.56, -0.18).rotation.x = -0.15; // back pillows
     for (const x of [-0.9, 0.9]) for (const z of [-0.36, 0.36]) part(new THREE.CylinderGeometry(0.025, 0.018, 0.13, 8), OAK, x, 0.065, z); // oak legs
-  }],
-  ['f-white-dining', '🍽️', [1.4, 1.0], 'dining', { en: 'Round white table and chairs', ko: '화이트 원형 식탁과 의자', ja: '白い丸テーブルと椅子', zh: '白色圆桌和椅子' }, (g, part) => {
+  },
+  'f-white-dining': (g, part) => {
     part(new THREE.CylinderGeometry(0.45, 0.45, 0.035, 32), WHITE, 0, 0.73, 0); // the top
     part(new THREE.CylinderGeometry(0.05, 0.07, 0.7, 12), OAK, 0, 0.36, 0); // one oak pillar
     part(new THREE.CylinderGeometry(0.24, 0.26, 0.03, 24), OAK, 0, 0.015, 0);
@@ -65,8 +64,8 @@ export const GANGNAM_FURNITURE = [
       back.position.set(0, 0.59, -0.19); back.rotation.x = -0.1; c.add(back);
       for (const x of [-0.17, 0.17]) for (const z of [-0.17, 0.17]) b(0.03, 0.34, 0.03, x, 0.17, z, OAK);
     }
-  }],
-  ['f-white-shelf', '📚', [1.0, 0.36], false, { en: 'White open shelf', ko: '화이트 오픈 선반', ja: '白いオープンシェルフ', zh: '白色开放式书架' }, (g, part, box) => {
+  },
+  'f-white-shelf': (g, part, box) => {
     for (const x of [-0.49, 0.49]) box(0.025, 1.6, 0.36, x, 0.8, 0, WHITE); // sides
     for (const y of [0.04, 0.42, 0.8, 1.18, 1.58]) box(1.0, 0.025, 0.36, 0, y, 0, y === 0.04 ? OAK : WHITE); // shelves, oak at the bottom
     box(0.95, 1.56, 0.01, 0, 0.8, -0.17, WHITE2); // the back (just inside the sides, so its face doesn't flicker against theirs)
@@ -79,9 +78,9 @@ export const GANGNAM_FURNITURE = [
     box(0.3, 0.14, 0.26, 0.2, 1.27, 0, '#e9ddc8'); // a woven basket
     part(new THREE.CylinderGeometry(0.09, 0.07, 0.12, 12), '#ffffff', -0.22, 1.25, 0); // a pot with a little plant
     part(new THREE.SphereGeometry(0.1, 10, 8), '#8ab890', -0.22, 1.37, 0);
-  }],
+  },
   // --- Gaming: black with cyan neon ---
-  ['f-gaming-chair', '🎮', [0.72, 0.72], true, { en: 'Gaming chair', ko: '게이밍 의자', ja: 'ゲーミングチェア', zh: '电竞椅' }, (g, part, box) => {
+  'f-gaming-chair': (g, part, box) => {
     for (let i = 0; i < 5; i++) { // five-star base on wheels
       const a = (i / 5) * Math.PI * 2;
       const leg = box(0.05, 0.04, 0.32, Math.sin(a) * 0.16, 0.08, Math.cos(a) * 0.16, BLACK2); leg.rotation.y = a;
@@ -97,8 +96,8 @@ export const GANGNAM_FURNITURE = [
       box(0.04, 0.2, 0.04, 0.3 * s, 0.43, 0, BLACK2);
       box(0.08, 0.03, 0.28, 0.3 * s, 0.54, 0.02, BLACK);
     }
-  }],
-  ['f-gaming-desk', '🖥️', [1.4, 0.7], false, { en: 'Gaming desk with two monitors', ko: '게이밍 책상과 모니터 2대', ja: 'モニター2台のゲーミングデスク', zh: '双屏电竞桌' }, (g, part, box, glow) => {
+  },
+  'f-gaming-desk': (g, part, box, glow) => {
     box(1.4, 0.04, 0.7, 0, 0.73, 0, BLACK); // carbon top
     box(1.4, 0.012, 0.012, 0, 0.71, 0.345, glow(NEON)); // neon strip under the front edge
     for (const s of [-1, 1]) { // Z-shaped legs
@@ -122,8 +121,8 @@ export const GANGNAM_FURNITURE = [
     box(0.004, 0.36, 0.36, 0.469, 0.97, -0.08, glow(NEON)); // its glass side, lit
     for (const y of [0.88, 0.97, 1.06]) part(new THREE.TorusGeometry(0.05, 0.008, 4, 16).rotateY(Math.PI / 2), glow('#ffffff'), 0.462, y, -0.08); // fans
     part(new THREE.TorusGeometry(0.08, 0.018, 6, 16, Math.PI), BLACK2, 0.57, 1.19, -0.08); // headphones resting on the tower
-  }],
-  ['f-arcade-mini', '🕹️', [0.6, 0.62], false, { en: 'Mini arcade machine', ko: '미니 오락기', ja: 'ミニアーケード筐体', zh: '迷你街机' }, (g, part, box, glow) => {
+  },
+  'f-arcade-mini': (g, part, box, glow) => {
     for (const s of [-1, 1]) { // side panels in the classic shape
       const sh = new THREE.Shape();
       sh.moveTo(-0.3, 0); sh.lineTo(0.3, 0); sh.lineTo(0.3, 0.95); sh.lineTo(0.18, 1.05); sh.lineTo(0.1, 1.45); sh.lineTo(-0.3, 1.5); sh.lineTo(-0.3, 0);
@@ -141,5 +140,5 @@ export const GANGNAM_FURNITURE = [
     box(0.48, 0.09, 0.005, 0, 1.47, -0.037, glow(NEON));
     box(0.5, 0.18, 0.005, 0, 0.5, 0.262, BLACK); // coin door
     for (const x of [-0.06, 0.06]) box(0.03, 0.05, 0.006, x, 0.52, 0.266, glow('#ff3a4a'));
-  }],
-];
+  },
+};

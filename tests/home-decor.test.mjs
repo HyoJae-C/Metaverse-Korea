@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { furnitureById, furnitureCollider, pieceBlocked, starterLayout } from '../src/core/furniture.js';
+import '../src/core/furniture-shop.js'; // (how the shops' pieces are drawn)
 
 test('a piece on top of another is blocked; apart, or a rug, is not', () => {
   const bed = { id: 'bed', x: 0, z: 0, ry: 0 };
