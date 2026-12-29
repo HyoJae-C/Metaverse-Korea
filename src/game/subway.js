@@ -170,6 +170,7 @@ export function createSubway(stations, game) {
     game.moveMeTo(game.interior.scene, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 0.8, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     flashFade();
     game.sfx.pop?.();
+    fold(false);
     renderMetro();
     showProgress(Date.now());
     $('train-panel').hidden = false;
@@ -265,8 +266,24 @@ export function createSubway(stations, game) {
     b.onclick = () => pickStop(GHOST);
     return b;
   }
+  // The picker covered the 🪑 button, and the joystick on a phone (Yozi
+  // 2026-12-30). Once a station is picked it folds to a small card at the
+  // top; tap the card to change your mind. While it is open the action
+  // button stands on top of it (style.css, by --train-h).
+  const panel = $('train-panel');
+  function fold(on) {
+    panel.classList.toggle('folded', on);
+    $('train-fold').textContent = on ? '▾' : '▴';
+    $('train-fold').setAttribute('aria-expanded', !on);
+  }
+  panel.onclick = (e) => {
+    const folded = panel.classList.contains('folded');
+    if (folded ? !e.target.closest('#train-off') : e.target.closest('#train-fold')) fold(!folded);
+  };
+  new ResizeObserver(() => panel.parentElement.style.setProperty('--train-h', panel.offsetHeight + 'px')).observe(panel);
   function renderMetro() {
     if (!metro) return;
+    $('train-fold').setAttribute('aria-label', L(METRO_TEXT.pick));
     const n = stationStores.length;
     $('train-title').textContent = `🚇 ${L(metro.dir > 0 ? METRO_TEXT.up : METRO_TEXT.down)} · ${L(METRO_TEXT.pick)}`;
     const ahead = lineAhead(metro.from, metro.dir, n);
@@ -345,6 +362,8 @@ export function createSubway(stations, game) {
     metro.rideFrom = Math.max(Date.now(), metro.leaveAt);
     metro.arriveAt = metro.rideFrom + stops * STOP_SECONDS * 1000;
     metro.shown = null;
+    search.blur();
+    fold(true);
     renderMetro();
     showProgress(Date.now());
   }

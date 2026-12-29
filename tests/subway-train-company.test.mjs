@@ -10,6 +10,7 @@ const el = () => new Proxy({ classList: { add() {}, remove() {}, toggle() {} }, 
 });
 const els = {};
 globalThis.document = { getElementById: (id) => (els[id] ||= el()), createElement: el };
+globalThis.ResizeObserver = class { observe() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { createSubway } = await import('../src/game/subway.js');
 const { HEADWAY } = await import('../src/core/subway.js');

@@ -1331,6 +1331,27 @@ a.setting-row { text-decoration: none; color: inherit; }
 .train-map-hint { display: block; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
 .train-panel .train-none { grid-column: 1 / -1; text-align: center; margin: 12px 0; }
 .train-panel #train-status { margin: 2px 0 8px; }
+.train-panel > #train-title { padding-right: 40px; }
+.train-fold { position: absolute; top: 12px; right: 12px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1; }
+/* Open: the action button stands on the picker, and its list opens over it. */
+#hud:has(.train-panel:not([hidden], .folded)) .action { bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 12px)) + var(--train-h, 62vh) + 14px); }
+#hud:has(.train-panel:not([hidden], .folded)) .action-menu { z-index: 6; }
+/* Folded (a station is picked): a small card at the top, out of the way of the button and the joystick. */
+.train-panel.folded { top: 14px; bottom: auto; width: min(320px, calc(100vw - 24px)); padding: 10px 54px 10px 16px; border-radius: 20px; cursor: pointer; }
+.train-panel.folded > :is(#train-title, .train-find, .train-recent, .train-tabs, #train-options) { display: none; }
+.train-panel.folded:has(.train-progress:not([hidden])) #train-status { display: none; }
+.train-panel.folded :is(#train-status, .train-progress) { margin: 0; text-align: left; }
+.train-panel.folded .train-fold { top: 50%; right: 10px; transform: translateY(-50%); }
+.train-panel.folded #train-off { margin-top: 8px; }
+@media (pointer: coarse) {
+  .train-panel.folded { top: calc(max(12px, env(safe-area-inset-top)) + 98px); }
+  .train-panel.on-map { max-height: min(70vh, 720px); max-height: min(70dvh, 720px); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .train-panel.folded { top: calc(max(12px, env(safe-area-inset-top)) + 46px); }
+  .train-panel:not(.folded) { max-height: calc(100vh - 142px); max-height: calc(100dvh - 142px); padding: 12px 18px; }
+  .train-panel .train-tabs { display: none; } /* the search and the map stay: room for the stations */
+}
 .train-progress { display: grid; gap: 4px; margin: -2px 0 10px; flex: 0 0 auto; }
 .train-progress-bar { height: 10px; border-radius: 999px; background: rgba(0,0,0,0.1); overflow: hidden; }
 .train-progress-bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.25s linear; }
