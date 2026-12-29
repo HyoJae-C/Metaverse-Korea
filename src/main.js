@@ -84,7 +84,7 @@ import { createNamsanCable } from './game/namsan-cable.js';
 import { LocalLoveLocks, SupabaseLoveLocks, parsePair, pairMsg, PAIR_RADIUS } from './core/love-locks.js';
 import { LOCK_LABELS } from './ui/love-lock-labels.js';
 import { WISH, WISHES, canFloat, encodeLantern, decodeLantern, lanternAt, muralSign, wishFrom, wishTo } from './core/lanterns.js';
-import { WishUI, WISH_TEXT } from './ui/wish-ui.js';
+import { WISH_WORDS } from './data/wish-words.js';
 import { BukchonUI, BK_TEXT, craftEntry, craftWear, CRAFT } from './ui/bukchon-ui.js';
 import { braceletsFromCharms } from './game/knot-bracelets.js';
 import { createTimedWear } from './game/timed-wear.js';
@@ -95,7 +95,7 @@ import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js'
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { createCamZoom, ROOM_DIST, savedStreetDist, STREET_DIST, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
+import { createCamZoom, everydayDist, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
 import { BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
@@ -3348,7 +3348,7 @@ function enterStore(item, walkIn = null) {
   built.dartPins?.clearAll(); // darts from an earlier visit (those people may be gone)
   if (mode === 'street') {
     doorCam = { ...cam };
-    if (!store.open) cam.dist = ROOM_DIST; // (an open-air park goes on from the street: the view stays as it is)
+    if (!store.open) cam.dist = everydayDist(); // (an open-air park goes on from the street: the view stays as it is)
   }
   interior = { ...built, store, front: item };
   mode = 'store';
@@ -4800,6 +4800,7 @@ const decorGame = createDecor({
   photos, // (ride photos in frames: core/ride-photos.js)
   framed, photoBase, // (album photos in frames: core/photo-frames.js)
   bag, describeEntry, get held() { return held; }, setHeld: (h) => setHeld(h), get sfx() { return sfx; }, // (the fridge: game/appliances.js)
+  onDecorating: (on) => { cam.dist = on ? ROOM_FAR : everydayDist(); }, // (furniture is placed from further back)
   onLayout: () => homeVisitsLoaded?.layoutChanged(), // (visitors see the change)
   onVisit: (v) => homeVisitsLoaded?.visitChanged(v),
   onTvVisit: (at) => homeVisitsLoaded?.tvVisit(at), // (visitors see the TV installer)
@@ -5898,14 +5899,14 @@ function festFrame(p) {
 }
 const wishSpot = (p) => { const f = festFrame(p); return f && canFloat(f.s, f.u, f.v) ? f : null; };
 const muralSpot = (p) => { const f = festFrame(p), m = f && muralSign(f.s); return m && Math.hypot(f.u - m.u, f.v - m.v) < 2.2 ? m : null; };
-const wishUi = new WishUI({
+const wishUi = lazyPanel(() => import('./ui/wish-ui.js').then(({ WishUI }) => new WishUI({
   root: $('wish-panel'), wallet,
   onFloat: (c, w) => {
     const f = wishSpot(me.root.position);
     if (!f) return false;
     const now = Date.now() / 1000;
-    if (now - lastWishAt < WISH.cooldown) { shop.toast(L(WISH_TEXT.wait)); return false; }
-    if (!wallet.spend(WISH.price, { name: WISH_TEXT.float, at: streams[festStream].name })) { shop.toast(fmt(L(WISH_TEXT.poor), { n: WISH.price })); return false; }
+    if (now - lastWishAt < WISH.cooldown) { shop.toast(L(WISH_WORDS.wait)); return false; }
+    if (!wallet.spend(WISH.price, { name: WISH_WORDS.float, at: streams[festStream].name })) { shop.toast(fmt(L(WISH_WORDS.poor), { n: WISH.price })); return false; }
     refreshWallet();
     lastWishAt = now;
     const ww = (f.s.water || 8) / 2;
@@ -5916,12 +5917,12 @@ const wishUi = new WishUI({
     me.play('clap');
     sfx.pop?.();
     showBubble(myLabel, $('labels'), '🏮 ' + L(WISHES[w]), 3500);
-    shop.toast(L(WISH_TEXT.done));
+    shop.toast(L(WISH_WORDS.done));
     return true;
   },
-});
-const wishAct = () => ({ key: 'wish-float', label: `🏮 ${L(WISH_TEXT.float)} · 🪙 ${WISH.price}`, run: () => wishUi.show('wish') });
-const muralAct = () => ({ key: 'mural', label: '📜 ' + L(WISH_TEXT.mural), run: () => wishUi.show('mural') });
+})));
+const wishAct = () => ({ key: 'wish-float', label: `🏮 ${L(WISH_WORDS.float)} · 🪙 ${WISH.price}`, run: () => wishUi.show('wish') });
+const muralAct = () => ({ key: 'mural', label: '📜 ' + L(WISH_WORDS.mural), run: () => wishUi.show('mural') });
 // Bukchon (data/bukchon.js): the 8 Views photo walk, the Open House's hanok
 // parts, the magpie's persimmons, the Quiet Zone, and the craft workshops.
 const bukchonAt = (region.districts || []).find((d) => d.id === BUKCHON.district)?.offset || null;
@@ -8274,7 +8275,7 @@ function guardPosition() {
   r.set(lastGood.x, 0, lastGood.z);
   cam.yaw = lastGood.yaw;
   if (!Number.isFinite(cam.pitch)) cam.pitch = 0.42;
-  if (!Number.isFinite(cam.dist)) cam.dist = STREET_DIST;
+  if (!Number.isFinite(cam.dist)) cam.dist = everydayDist();
   if (!lastGood.ok && square) r.set(square.x, 0, square.z + 3);
 }
 // Snow settles on the street (core/snow-cover.js): everything built by now,
@@ -8310,7 +8311,7 @@ import('./game/screen-shot.js').then(({ createScreenShot }) => {
 }).catch(() => { /* no button */ });
 // The zoom bar on the left (game/zoom-bar.js), and how near and far the camera goes.
 // (the zoo's Sea Animals hall is a room too: the camera stays under its ceiling)
-const zoomRange = () => (mode === 'store' ? { near: 4, far: interior?.zooHall ? 6.5 : 9, base: interior?.zooHall ? 6.5 : interior?.store?.open ? STREET_DIST : ROOM_DIST } : { near: STREET_NEAR, far: STREET_FAR, base: STREET_DIST });
+const zoomRange = () => (mode === 'store' ? { near: ROOM_NEAR, far: interior?.zooHall ? 6.5 : ROOM_FAR, base: everydayDist() } : { near: STREET_NEAR, far: STREET_FAR, base: everydayDist() });
 let zoomBar = null, barZoomed = false; // (barZoomed: moved since the last frame)
 import('./game/zoom-bar.js').then(({ createZoomBar }) => {
   zoomBar = createZoomBar({ hud: $('hud'), cam, t, range: zoomRange, onZoom: () => { barZoomed = true; } });
@@ -8517,7 +8518,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, camDist = cam.dist * ck * (mode === 'street' ? CAM_K : 1);
+  const ck = mode === 'street' ? personK(me.root) : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)

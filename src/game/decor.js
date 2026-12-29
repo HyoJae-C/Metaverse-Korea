@@ -288,6 +288,7 @@ export function createDecor(game) {
     decor = null;
   }
   function setDecorating(on) {
+    if (decor.editing !== on) game.onDecorating?.(on);
     decor.editing = on;
     $('decor-bar').hidden = !on;
     $('decor-btn').classList.toggle('on', on);
