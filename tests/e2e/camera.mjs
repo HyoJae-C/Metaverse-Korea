@@ -58,6 +58,12 @@ const fov0 = await page.evaluate(() => __mk.cameraKit.ready().then((f) => f.stat
 assert(fov0 === null, 'no viewfinder yet');
 const hold = (c) => page.evaluate((k) => __mk.holdCam(k), c);
 const state = () => page.evaluate(() => __mk.cameraKit.ready().then((f) => f.state()));
+// Waits until fn(the camera kit) is true. (waitForFunction does not await a promise: it
+// took ready()'s for a yes at once and never waited, PR 1431, 2026-12-30.)
+const kit = async (fn, ms = 10000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await page.waitForTimeout(50)) if (await page.evaluate((f) => __mk.cameraKit.ready().then((k) => !!(0, eval)(f)(k)), String(fn))) return true;
+  return false;
+};
 const photos = {};
 for (const c of ['disp', 'insta', 'pro']) {
   await hold(c);
@@ -119,7 +125,7 @@ await page.waitForSelector('.cam-vf', { timeout: 15000 });
 await page.click('.cam-row .cam-btn >> nth=1');
 // (turned round by the next frames drawn: until then the camera is in my own
 // eyes and my face has no place on the screen. Waited for, not slept; PR 1326, 2026-12-25)
-await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => { const s = f.state(); return s.inHand === false && Number.isFinite(s.face.y); }), null, { timeout: 10000 }).catch(() => {});
+await kit((f) => { const s = f.state(); return s?.inHand === false && Number.isFinite(s.face?.y); });
 await wait(900);
 {
   const up = await page.evaluate(() => { const r = document.querySelector('.cam-frame').getBoundingClientRect(); return 0.5 - (r.top + r.height / 2) / innerHeight; });
@@ -132,14 +138,14 @@ await wait(900);
 await page.keyboard.press('Escape');
 // (shown again by the next frame drawn; CI draws on the processor and can
 // take longer than a fixed 400 ms: failed on main 05c2189, 2026-12-25)
-assert(await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => f.inHand() === true), null, { timeout: 10000 }).then(() => true, () => false), 'put down: the camera is in my hand again');
+assert(await kit((f) => f.inHand() === true), 'put down: the camera is in my hand again');
 await page.waitForFunction(() => __mk.meVisible(), null, { timeout: 10000 }).catch(() => {}); // (a figure not drawn has no flash)
 // Someone's flash: a glow at their camera for a third of a second.
 assert(await page.evaluate(() => __mk.cameraKit.ready().then((f) => { f.flashMe(); return f.flashes(); })) === 1, 'a flash at a figure');
 await wait(150);
 await shot('5b-flash');
 // (a third of a second, ended by a frame: waited for, not slept, as above; failed on main a251df4)
-assert(await page.waitForFunction(() => __mk.cameraKit.ready().then((f) => f.flashes() === 0), null, { timeout: 10000 }).then(() => true, () => false), 'and gone again');
+assert(await kit((f) => f.flashes() === 0), 'and gone again');
 const held = await page.evaluate(() => __mk.held());
 assert(held.c === 'pro' && held.left === 14, 'the Pro has 14 shots left');
 assert((await bag()).find((e) => e.c === 'disp').left === 9, 'the disposable has 9');
