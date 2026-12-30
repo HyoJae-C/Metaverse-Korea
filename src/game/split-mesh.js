@@ -55,7 +55,7 @@ export function splitCity(world, farCull, buildings = []) {
   const squares = {};
   for (const o of [...(world?.children || [])]) {
     if (!o.isMesh || o.isInstancedMesh || !['walls', 'roofs', 'roads'].includes(o.name)) continue;
-    o.geometry.dispose(); // (drawn already as it was: that copy's memory is let go)
+    o.geometry.dispose(); // (if it was drawn already as it was, that copy's memory is let go)
     slimGeometry(o.geometry);
     const parts = splitMesh(o);
     for (const p of parts) if (p.userData.home) (squares[p.userData.home] ||= []).push(p);

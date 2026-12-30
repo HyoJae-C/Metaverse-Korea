@@ -518,6 +518,7 @@ export const ES = {
   'bukhan.noticeRead': "📋 Leer el cartel",
   'bukhan.notice': "📋 Si te encuentras un jabalí: mantén la calma, no grites ni corras. Míralo, retrocede despacio y ponte detrás de un árbol o una roca. No des de comer a los animales salvajes.",
   'bike.offShort': 'Bajar',
+  'bike.gear': 'Marcha {n} de 3',
   'bike.off': 'Bajar de la bici',
   'car.off': 'Salir del coche',
   'wallet.title': 'Cartera',

@@ -141,7 +141,9 @@ export function finlandAds(screens, billboard, { until = ARCTIC_END, ...opts }) 
     const own = billboard.slides, big = createFinlandAd({ ...opts, route: true });
     const show = (slides) => { billboard.slides = slides; billboard.i = 0; billboard.t = 0; };
     show([{ anim(g, t) {
-      big(g, t, g.canvas.height - billboard.strip);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); // (it is drawn in the canvas's own pixels)
+      big(g, t, g.canvas.height - billboard.strip * billboard.k);
+      g.restore();
       if (Date.now() >= until) show(own);
     } }]);
   }

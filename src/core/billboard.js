@@ -113,7 +113,9 @@ function drawContact(g, c) {
 
 export class Billboard {
   // contact: { label, handle, icon } shown on every slide (optional).
-  constructor(slides, contact = null) {
+  // px: the canvas's width (512 on phones, as the other big screens).
+  constructor(slides, contact = null, px = W) {
+    this.k = px / W;
     this.contact = contact; this.strip = contact ? STRIP : 0;
     // The animated title card first, then again after every three ads.
     const card = { anim: drawTitleCard, seconds: 10 };
@@ -123,8 +125,9 @@ export class Billboard {
     this.i = 0;
     this.t = 0;
     this.canvas = document.createElement('canvas');
-    this.canvas.width = W; this.canvas.height = H;
+    this.canvas.width = W * this.k; this.canvas.height = H * this.k;
     this.g = this.canvas.getContext('2d');
+    this.g.scale(this.k, this.k); // (the slides are drawn in W x H)
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this._draw();
@@ -147,6 +150,7 @@ export class Billboard {
       screen.position.set(0, y0 + sh / 2, s * 0.26);
       if (s < 0) screen.rotation.y = Math.PI;
       root.add(screen);
+      this.screen = screen; // (is it on camera? main.js)
     }
     root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.root = root;
@@ -161,16 +165,20 @@ export class Billboard {
     this.tex.needsUpdate = true;
   }
 
-  update(dt) {
+  // fps: how often a moving slide is drawn again; 0 while no one sees it (each
+  // drawing sends the whole canvas to the graphics chip). The slides' own time runs on.
+  update(dt, fps = 15) {
     this.t += dt;
+    this.frameT += dt;
     const s = this.slides[this.i];
     if (this.t >= (s.seconds || SLIDE_SECONDS) && this.slides.length > 1) {
       this.t = 0;
       this.i = (this.i + 1) % this.slides.length;
-      this._draw();
-    } else if (s.anim && (this.frameT += dt) >= 1 / 20) { // animate at ~20 fps
-      this.frameT = 0;
-      this._draw();
+      this.stale = true;
     }
+    if (!fps || !(this.stale || (this.slides[this.i].anim && this.frameT >= 1 / fps))) return;
+    this.stale = false;
+    this.frameT = 0;
+    this._draw();
   }
 }

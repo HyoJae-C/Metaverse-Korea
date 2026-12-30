@@ -62,9 +62,14 @@ try {
   if (shotDir) await page.screenshot({ path: `${shotDir}/mirror.png` });
   const before = await page.evaluate(() => window.__mk.wallet.coins);
   await page.click('#beauty-panel .order-actions .primary');
+  await page.click('.spend-ask .primary', { timeout: 5000 }); // ("spend ₩…?")
   const after = await page.evaluate(() => window.__mk.wallet.coins);
   if (before - after !== 11000) throw new Error(`paid ${before - after}`);
   if (await lip() !== 'mint') throw new Error('mirror changed the lips for good: ' + await lip());
+  // (a lipstick was already used above, so no how-to card; for a first-time
+  // buyer it comes up, and its button opens the bag with the new one picked)
+  if (await page.$('.stick-how')) throw new Error('how-to card for someone who knows');
+  await page.evaluate(() => localStorage.removeItem('mk.stickUsed'));
   // Blush, the second tab: ₩8,000 here, five uses, onto the cheeks.
   await mk('openBeauty', 'lips');
   await page.click('#beauty-panel .beauty-tab >> nth=1');
@@ -74,11 +79,15 @@ try {
   if (!buyBlush.replace(/\D/g, '').endsWith('8000')) throw new Error('blush button: ' + buyBlush);
   if (shotDir) await page.screenshot({ path: `${shotDir}/mirror-blush.png` });
   await page.click('#beauty-panel .order-actions .primary');
-  await mk('bagTab', 'closet');
-  await page.click('#style-panel .style-tab >> nth=-1'); // (💄 beauty, the last tab)
+  await page.click('.spend-ask .primary', { timeout: 5000 }); // ("spend ₩…?")
+  await page.waitForSelector('.stick-how');
+  if (shotDir) await page.screenshot({ path: `${shotDir}/how-card.png` });
+  await page.click('.stick-how .primary');
+  if (await page.$('.stick-how')) throw new Error('how-to card still up');
+  if (await page.getAttribute('#style-panel .bag-vanity-grid .bag-slot.on', 'aria-label') !== '블러셔 · Peach') throw new Error('the new blush is not picked');
+  if (shotDir) { await page.waitForTimeout(1500); await page.screenshot({ path: `${shotDir}/how-bag.png` }); }
   console.log('after buying:', (await cells()).join(', '));
   if ((await cells()).length !== 3) throw new Error('bought lipstick/blush not in the wardrobe');
-  await page.click('#style-panel .bag-vanity-grid .bag-slot >> nth=2');
   await page.click('#style-panel .bag-actions .chip.on');
   const blush = await page.evaluate(() => JSON.parse(localStorage.getItem('mk.look') || '{}').blush || null);
   if (blush !== 'peach') throw new Error('blush: ' + blush);
