@@ -233,6 +233,36 @@ for (const k of Object.keys(BABY)) P['with-' + k] = async () => {
   await people([{ look: GIRL, x: -0.25, z: -0.1, turn: 0.12, tilt: -0.05 }], { bg: BG[k], dist: 2.75, y: 0.9 });
   const g = babyHaechi(BABY[k]); g.scale.setScalar(0.138); g.position.set(0.21, 0.63, 0.35); g.rotation.set(-0.02, -0.18, 0.07); scene.add(g);
 };
+// Third round (Yozi 12-30: the round baby one was "worse than before"): the
+// first haechi, kept, with only small touches. v: 1 eyes, 2 + curls on the
+// brow and a fuller mane, 3 laughing eyes.
+function haedori(v) {
+  sky('#ffb300', '#ffd95a', 'rgba(255,255,255,.2)');
+  const g = new THREE.Group(); scene.add(g);
+  const body = 0x35aef0, navy = 0x1f46b0, red = 0xff3d33, cream = 0xfff0d8, dark = 0x2b1a22;
+  const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (let i = 0; i < 11; i++) { const a = -0.62 + i * (Math.PI + 1.24) / 10; add(g, ball(0.58), navy, [Math.cos(a) * 1.8, 0.1 + Math.sin(a) * 1.62, -0.75]); }
+  for (let i = 0; i < 10; i++) { const a = -0.5 + i * (Math.PI + 1.0) / 9; add(g, ball(0.46), red, [Math.cos(a) * 1.5, 0.08 + Math.sin(a) * 1.38, -0.3]); }
+  add(g, ball(1.5), body, [0, 0, 0], [1.08, 0.96, 0.9]);
+  for (const s of [-1, 1]) {
+    add(g, ball(0.38), body, [s * 1.14, 1.08, 0.05], [1, 1.1, 0.7]); add(g, ball(0.21), 0xffa3ab, [s * 1.14, 1.08, 0.25], [1, 1.1, 0.5]);
+    add(g, caps(0.09, 0.17), navy, [s * 0.6, 0.67, 1.2], [1, 1, 1], [0, 0, s * (Math.PI / 2 - 0.16)]);
+    add(g, ball(0.4), cream, [s * 0.27, -0.43, 1.2], [1, 0.78, 0.75]);
+    add(g, ball(0.27), 0xff8494, [s * 1.02, -0.2, 1.0], [1.05, 0.72, 0.3], [0, s * 0.62, 0], { roughness: 0.8, clearcoat: 0 });
+    if (v === 3) { add(g, new THREE.TorusGeometry(0.24, 0.075, 16, 40, Math.PI), dark, [s * 0.6, 0.1, 1.29], [1, 1.05, 0.6], [0, s * 0.35, 0]); for (const e of [-1, 1]) add(g, ball(0.075), dark, [s * 0.6 + e * 0.24 * Math.cos(0.35), 0.1, 1.29 - s * e * 0.24 * Math.sin(0.35)], [1, 1, 0.7]); }
+    else {
+      add(g, ball(0.32), dark, [s * 0.6, 0.18, 1.18], [0.86, 1.12, 0.45], [0, s * 0.35, 0], { roughness: 0.12 });
+      add(g, ball(0.115), shine, [s * 0.6 + 0.08, 0.33, 1.32], [1, 1, 0.5]).castShadow = false;
+      add(g, ball(0.055), shine, [s * 0.6 - 0.09, 0.03, 1.33], [1, 1, 0.5]).castShadow = false;
+    }
+  }
+  add(g, ball(0.33), 0xa81f30, [0, -0.68, 1.1], [1.05, 0.95, 0.7]); add(g, ball(0.2), 0xff7f8d, [0, -0.82, 1.27], [1, 0.6, 0.6]);
+  add(g, ball(0.2), 0x1c2c62, [0, -0.17, 1.52], [1.35, 0.9, 0.8]); add(g, ball(0.05), shine, [0.06, -0.1, 1.68], [1.5, 0.8, 0.4]).castShadow = false;
+  if (v > 1) for (const [x, y, z, k] of [[-0.42, 1.24, 0.62, 0.3], [0.42, 1.24, 0.62, 0.3], [0, 1.16, 0.86, 0.34]]) add(g, ball(k), red, [x, y, z]);
+  for (let i = 0; i < 3; i++) add(g, ball(0.29 - i * 0.065), 0xffc21a, [0, (v > 1 ? 1.62 : 1.45) + i * 0.24, 0.5 - i * 0.02], [1, 0.82, 1]);
+  g.rotation.set(-0.02, -0.18, 0.02); cam.position.set(0, 0.5, 11.9); cam.lookAt(0, 0.2, 0);
+}
+for (const v of [1, 2, 3]) P['dori' + v] = () => haedori(v);
 const d = q.get('d') || 'solo';
 await (P[d] || D[d])();
 cam.updateProjectionMatrix();
