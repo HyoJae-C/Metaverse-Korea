@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.location ??= { hostname: 'localhost', search: '' };
 const { castTypes } = await import('../src/core/building-types.js');
-const { makeBuildings } = await import('../src/core/world.js');
+const { facadesFor } = await import('../src/core/facades.js');
+const { makeBuildings, signedArea } = await import('../src/core/world.js');
 const { flatTop } = await import('../src/core/building-moods.js');
-const { facing, shapeOf } = await import('../src/core/building-shapes.js');
+const { drawShape, facing, shapeOf } = await import('../src/core/building-shapes.js');
 const { BRICK } = await import('../src/core/wall-kinds.js');
 const { CUTE } = await import('../src/core/cute.js');
 const { addSoft, dropSoft, roundBrims, softSquares, updateSoft } = await import('../src/game/soft-near.js');
@@ -52,4 +53,29 @@ test('no tiled gable where there is something to do; the housing streets keep th
   const p = facing([[0, 0], [0, 3], [4, 3], [4, 0]], null), shapes = (at) => Array.from({ length: 200 }, (_, i) => { const b = { h: 1.65, h0: 6.4, p: p.map(([x, z]) => [x + i * 7, z]), ...at }; return shapeOf(b, b.p, { kind: BRICK, pick: 3 }, 2); });
   for (const at of [{ d: 'hongdae' }, { d: 'songpa' }, { mood: 'tourist' }]) { assert.ok(flatTop(at)); assert.ok(!shapes(at).some((s) => s?.gable), JSON.stringify(at)); }
   for (const at of [{ mood: 'villa' }, { d: 'gyeongbokgung' }]) assert.ok(shapes(at).some((s) => s?.gable), JSON.stringify(at));
+});
+
+// Yozi 2026-12-30: the rail of a roof terrace ran on along the top floor's walls, in the same plane, and the two flickered.
+test('nothing is drawn in the plane of a wall of its own building', () => {
+  const j = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/quarter/seongsu.json', import.meta.url)));
+  const list = j.buildings.slice(0, 1500).map((f) => { let x = f[1], z = f[2]; const p = [[x * j.unit, z * j.unit]]; for (let i = 3; i < f.length; i += 2) { x += f[i]; z += f[i + 1]; p.push([x * j.unit, z * j.unit]); } return { h: f[0] * j.storey, h0: f[0] * 3.2, p, d: 'seongsu' }; });
+  castTypes(list, { roads: j.roads });
+  const looks = facadesFor(list); let faces = 0, terraces = 0;
+  list.forEach((b, i) => {
+    if (signedArea(b.p) < 0) b.p = [...b.p].reverse();
+    const walls = [], flats = [], no = () => {};
+    if (shapeOf(b, facing(b.p, b.fm), looks[i], Math.round(b.h / j.storey))?.terrace) terraces++;
+    drawShape({ wall: (ring, y0, y1) => ring.forEach((a, k) => walls.push([a, ring[(k + 1) % ring.length], y0, y1])), face: (pts) => { if (Math.abs(pts[0][1] - pts[1][1]) < 1e-6 && pts[2][1] > pts[0][1] + 0.05 && Math.hypot(pts[3]?.[0] - pts[0][0], pts[3]?.[2] - pts[0][2]) < 1e-6) flats.push(pts); }, flat: no, quad: no, band: no, fine: no, small: () => false, count: () => 0, bend: new Map(), at: b.p[0] }, b, b.p, looks[i], 0, b.h, 0xffffff, 0xffffff, false);
+    for (const [q, r, s] of flats) {
+      const mx = (q[0] + r[0]) / 2, mz = (q[2] + r[2]) / 2, my = (q[1] + s[1]) / 2, l = Math.hypot(r[0] - q[0], r[2] - q[2]);
+      if (l < 0.05) continue;
+      faces++;
+      for (const [a, c, y0, y1] of walls) {
+        const w = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / w, uz = (c[1] - a[1]) / w, off = Math.abs((mx - a[0]) * uz - (mz - a[1]) * ux), t = (mx - a[0]) * ux + (mz - a[1]) * uz;
+        const along = Math.abs(((r[0] - q[0]) * ux + (r[2] - q[2]) * uz) / l) > 0.999;
+        assert.ok(!(along && off < 0.003 && t > 0 && t < w && my > y0 && my < y1), `${b.ty} at ${b.p[0]}`);
+      }
+    }
+  });
+  assert.ok(terraces > 10 && faces > 500, `${terraces} ${faces}`);
 });
