@@ -1401,6 +1401,8 @@ if (onboard === 0 && !welcomeNpc && squareNpc) cam.yaw += 0.75; // first minute:
 const camZoom = createCamZoom(cam);
 let camHoriz = 8; // current camera distance (shortened near walls)
 let camOutWait = 0; // seconds before the camera may move back out after a wall
+let camSqueezed = false; // a wall behind you, or one a moment ago
+let camUp = 0; // how much higher it stands for a wall close behind (game/alley-cam.js)
 let manualCamT = 0; // seconds since the player last dragged the view, counted down (walking then goes by the new view)
 // The camera turns only when the player turns it (and on the amusement
 // park's rides). Walking, going through doors, sitting, events and the
@@ -8520,7 +8522,7 @@ renderer.setAnimationLoop((now) => {
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
   const ck = mode === 'street' ? personK(me.root) : 1, aimK = mode === 'street' ? AIM_K : 1, camDist = mode === 'street' ? cam.dist * ck * CAM_K : cam.dist;
-  let horiz = Math.cos(cam.pitch) * camDist;
+  const free = Math.cos(cam.pitch) * camDist; let horiz = free;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
     : interior?.camBlocked ? (d) => interior.camBlocked(p.x + sy * d, p.z + cy0 * d) // the Namsan summit: stop short of the tower; the Curve Runway: short of the back wall
@@ -8536,16 +8538,21 @@ renderer.setAnimationLoop((now) => {
       break;
     }
   }
-  // In fast (never inside a wall), out only once the way has been clear for
-  // a moment: walking past doorways and posts, the camera doesn't pump in
-  // and out.
-  if (horiz < camHoriz) { camHoriz += (horiz - camHoriz) * Math.min(1, dt * 20); camOutWait = 0.6; }
-  else if ((camOutWait -= dt) <= 0) camHoriz += (horiz - camHoriz) * Math.min(1, dt * 3);
+  // In first, out only once the way has been clear for a moment: walking past
+  // doorways and posts, the camera doesn't pump in and out. On the street both
+  // glide: at once, the houses seemed to jump (Yozi 2026-12-30).
+  // (the player's own zoom keeps its pace)
+  if (horiz < free - 0.01) camSqueezed = true; else if (camHoriz > free * 0.97) camSqueezed = false;
+  const glide = camSqueezed && mode === 'street' && QUARTER;
+  if (horiz < camHoriz) { camHoriz += (horiz - camHoriz) * Math.min(1, dt * (glide ? 5 : 20)); camOutWait = glide ? 1 : 0.6; }
+  else if ((camOutWait -= dt) <= 0) camHoriz += (horiz - camHoriz) * Math.min(1, dt * (glide ? 1.5 : 3));
   const cx = p.x + Math.sin(cam.yaw) * camHoriz;
   const cz = p.z + Math.cos(cam.yaw) * camHoriz;
   // Lower the camera with the distance so a close camera doesn't look straight down.
-  const camWant = Math.cos(cam.pitch) * camDist, camRise = Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / camWant);
-  let cy = p.y + ck * aimK + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
+  const camRise = Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / free);
+  const lift = alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: free, dist: camDist, rise: camRise, pitch: cam.pitch }) - camRise : 0;
+  camUp = mode === 'street' ? camUp + (lift - camUp) * Math.min(1, dt * 2) : 0;
+  let cy = p.y + ck * aimK + camRise + camUp;
   if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
   // (going toward the camera, it backs away with you at once: easing after you, it let you run up close)
