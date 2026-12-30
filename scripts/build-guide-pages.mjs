@@ -42,7 +42,7 @@ function page(path, { title, description, body, ld }) {
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:url" content="${SITE}${path}" />
-<meta property="og:image" content="${SITE}og.png?v=5" />
+<meta property="og:image" content="${SITE}og.png?v=6" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" type="image/png" href="${rel(path, 'favicon.png')}" />
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` : ''}<style>
