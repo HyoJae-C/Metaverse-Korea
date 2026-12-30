@@ -1,0 +1,53 @@
+// The cute buildings' round corners and roof edges (core/cute.js), for the
+// squares of the city round you: made when you come, dropped behind you, the
+// plain boxes hidden meanwhile. Made for all of Seoul at the start they were
+// three times the city's walls to build, send and keep (a 4 s stop in the
+// people e2e, 2026-12-30).
+import * as THREE from 'three';
+import { makeBuildings } from '../core/world.js';
+import { doorsIn } from '../core/cute.js';
+import { plainColumns, shopWalls } from '../core/wall-columns.js';
+import { slimGeometry } from '../core/slim-geometry.js';
+
+const SOFT = 12, HARD = 30; // m from you to a square's box: made, let go
+const squares = new Set();
+
+// far: the plain meshes of these buildings (core/world.js, 'big'). Hand what it returns to dropSoft when they go.
+export function addSoft(list, far, parent, mats) {
+  const box = new THREE.Box3();
+  for (const m of far) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+  const s = { list, far, parent, mats, box, near: null };
+  squares.add(s);
+  return s;
+}
+function harden(s) {
+  for (const m of s.near || []) { m.removeFromParent(); m.geometry.dispose(); }
+  for (const m of s.far) m.geometry.setDrawRange(0, Infinity);
+  s.near = null;
+}
+export function dropSoft(s) { if (s) { harden(s); squares.delete(s); } }
+
+function soften(s) {
+  const { walls, roofs } = makeBuildings(s.list, false, s.mats, 'near');
+  if (walls && s.mats.shops) { const [all, tall] = doorsIn(s.box); shopWalls(walls, all); plainColumns(walls, tall); }
+  s.near = [walls, roofs].filter(Boolean);
+  for (const m of s.near) {
+    const f = s.far.find((o) => o.material === m.material);
+    slimGeometry(m.geometry);
+    if (f) { m.name = f.name; m.castShadow = f.castShadow; m.receiveShadow = f.receiveShadow; m.renderOrder = f.renderOrder; }
+    m.matrixAutoUpdate = false;
+    s.parent.add(m);
+  }
+  for (const m of s.far) m.geometry.setDrawRange(0, 0);
+}
+
+// A few times a second (game/fine-detail.js updateFine): at most one square made, the nearest.
+export function updateSoft(p) {
+  let best = null, least = SOFT;
+  for (const s of squares) {
+    const { min, max } = s.box, d = Math.hypot(Math.max(min.x - p.x, 0, p.x - max.x), Math.max(min.z - p.z, 0, p.z - max.z));
+    if (s.near) { if (d > HARD) harden(s); } else if (d < least) { least = d; best = s; }
+  }
+  if (best) soften(best);
+}
+export const softSquares = () => [...squares].filter((s) => s.near).length;
