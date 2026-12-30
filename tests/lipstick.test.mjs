@@ -52,6 +52,10 @@ test('the wardrobe keeps several lipsticks to switch between', () => {
   assert.equal(b.size, 0); // (in the wardrobe, not the bag's slots)
 });
 
+test('the bought line names the bag pages it is really on, in every language', () => {
+  for (const [lang, x] of Object.entries(LIPSTICK_TEXT.got)) for (const icon of ['🎒', '🪞', '💄']) assert.ok(x.includes(icon), `${lang} ${icon}`);
+});
+
 test('lipstick text: English and Korean, same placeholders everywhere', () => {
   const vars = (x) => (String(x).match(/\{\w+\}/g) || []).sort().join();
   for (const [k, p] of Object.entries(LIPSTICK_TEXT)) {
