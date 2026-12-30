@@ -5,6 +5,7 @@
 // One geometry per shape is shared by every sign that uses it, and the
 // texture is drawn on a canvas the shape's size (longest side 512 px).
 import * as THREE from 'three';
+import { CUTE, SIGN_DEEP, chubby, letterShapes } from './cute.js';
 
 // w, h in metres. blade: hangs at right angles to the wall, by the door.
 export const SIGN_SHAPES = {
@@ -86,8 +87,9 @@ export function signGeometry(shape) {
     arc: (cx, cy, r, a0, a1, cw) => s.absarc(cx, cy, r, a0, a1, cw),
   }, shape);
   const depth = 0.22;
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 24 });
-  g.translate(0, 0, -depth / 2);
+  const g = CUTE ? new THREE.ExtrudeGeometry(s, { depth: SIGN_DEEP * 2 - 0.24, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelOffset: -0.06, bevelSegments: 2, curveSegments: 10 })
+    : new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 24 });
+  g.translate(0, 0, CUTE ? 0.12 - SIGN_DEEP : -depth / 2);
   // Map the caps (group 0) onto the texture; the back cap is mirrored so a
   // blade sign reads right from both sides.
   const pos = g.attributes.position, uv = g.attributes.uv;
@@ -127,11 +129,20 @@ function wrap(text, n) {
 // sub: a second, smaller line under the name (Itaewon signs: the name in the
 // shop's own language on top, Korean below).
 export function signTexture(text, bg, fg = '#ffffff', sub = '', shape = 'board') {
-  const { w, h } = SIGN_SHAPES[shape];
-  const c = document.createElement('canvas');
-  const k = shape === 'board' ? 100 : 512 / Math.max(w, h); // px per metre
-  c.width = Math.round(w * k); c.height = Math.round(h * k);
-  const g = c.getContext('2d');
+  const c = document.createElement('canvas'), [w, h] = signSize(shape);
+  c.width = w; c.height = h;
+  paintSign(c, c.getContext('2d'), text, bg, fg, sub, shape);
+  return finish(c);
+}
+// (cute) The same letters as shapes, to stand off the board: core/cute.js letterMesh.
+export const signLetters = (text, sub, shape) => letterShapes(...signSize(shape), (g) => paintSign(g.canvas, g, text, null, '#ffffff', sub, shape));
+const perM = (shape) => (shape === 'board' ? 100 : 512 / Math.max(SIGN_SHAPES[shape].w, SIGN_SHAPES[shape].h)); // px per metre
+const signSize = (shape) => [Math.round(SIGN_SHAPES[shape].w * perM(shape)), Math.round(SIGN_SHAPES[shape].h * perM(shape))];
+
+// bg null: the letters alone.
+function paintSign(c, g, text, bg, fg, sub, shape) {
+  const k = perM(shape);
+  if (bg) {
   g.fillStyle = bg;
   g.fillRect(0, 0, c.width, c.height); // the geometry cuts the outline
   // The inner line, along the shape.
@@ -145,7 +156,9 @@ export function signTexture(text, bg, fg = '#ffffff', sub = '', shape = 'board')
   g.closePath();
   g.strokeStyle = 'rgba(255,255,255,0.65)';
   g.lineWidth = 5;
-  g.stroke();
+  if (!CUTE) g.stroke();
+  }
+  if (CUTE) chubby(g);
   g.fillStyle = fg;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -169,12 +182,12 @@ export function signTexture(text, bg, fg = '#ffffff', sub = '', shape = 'board')
       g.fillText(text, 0, 3);
       g.restore();
     }
-    return finish(c);
+    return;
   }
 
   const box = TEXT_BOX[shape];
   if (!box) { // boards: one line, a smaller second line under it
-    let size = sub ? c.height * 0.42 : c.height * 0.53;
+    let size = sub ? c.height * (CUTE ? 0.5 : 0.42) : c.height * (CUTE ? 0.72 : 0.53);
     fit(g, text, c.width - 70, Math.floor(size), 22);
     if (!sub) g.fillText(text, c.width / 2, c.height / 2 + 3);
     else {
@@ -184,7 +197,7 @@ export function signTexture(text, bg, fg = '#ffffff', sub = '', shape = 'board')
       g.fillText(sub, c.width / 2, c.height * 0.74);
       g.globalAlpha = 1;
     }
-    return finish(c);
+    return;
   }
   const [bx, by, bw, bh, maxLines] = box;
   const maxW = c.width * bw, maxH = c.height * bh;
@@ -209,7 +222,7 @@ export function signTexture(text, bg, fg = '#ffffff', sub = '', shape = 'board')
     g.fillText(sub, c.width * bx, y - lineH / 2 + subSize * 0.75);
     g.globalAlpha = 1;
   }
-  return finish(c);
+  return;
 }
 
 function finish(c) {
