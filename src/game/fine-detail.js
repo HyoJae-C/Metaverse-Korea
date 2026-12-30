@@ -4,7 +4,8 @@
 // the blocks round you and dropped again behind you: two draws a block, and no
 // memory for the rest of the city.
 import { makeBuildings } from '../core/world.js';
-import { CUTE, softenNear } from '../core/cute.js';
+import { CUTE } from '../core/cute.js';
+import { updateSoft } from './soft-near.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
 const BLOCK = CUTE ? 10 : 32, NEAR = CUTE ? 11 : 34, LEAVE = NEAR + 12, NEAR_LOW = CUTE ? 8 : 22; // m; from you to a block's box
@@ -39,7 +40,7 @@ const away = (c, p) => Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), Math.max(
 export function updateFine(p, now = performance.now()) {
   if (now - looked > 250) {
     looked = now;
-    if (CUTE) softenNear(p);
+    if (CUTE) updateSoft(p);
     soon = [];
     const round = [];
     for (const c of blocks) {

@@ -16,7 +16,8 @@ import { STOREY_M, TRUNK_K } from '../core/world-scale.js';
 import { unpackBuilding, lift } from './quarter-map.js';
 import { MOODS } from '../core/building-moods.js';
 import { castTypes } from '../core/building-types.js';
-import { nearAndFar } from '../core/cute.js';
+import { CUTE } from '../core/cute.js';
+import { addSoft, dropSoft } from './soft-near.js';
 import { addFine, dropFine, updateFine } from './fine-detail.js';
 import { moodAt } from './street-moods.js';
 import { createPlaces } from './quarter-places.js';
@@ -118,9 +119,10 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
       return m;
     });
     c.meshes = [walls, roofs, lanes, ...lawns].filter(Boolean);
-    for (const m of c.meshes) nearAndFar(m);
     for (const m of c.meshes) { m.name = 'fill-' + m.name; m.matrixAutoUpdate = false; m.receiveShadow = !lowSpec; }
     scene.add(...c.meshes);
+    for (const m of [walls, roofs]) m?.geometry.deleteAttribute('home');
+    if (CUTE && walls) c.soft = addSoft(c.lifted, [walls, roofs].filter(Boolean), scene, mats);
     c.fine = addFine(c.lifted, scene, mats, lowSpec);
     stats.cells++; stats.buildings += c.list.length;
   }
@@ -154,7 +156,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     if (!tall.length) return;
     const { walls, roofs } = makeBuildings(tall, lowSpec, mats, 'big');
     c.far = [walls, roofs].filter(Boolean);
-    for (const m of c.far) { nearAndFar(m); m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
+    for (const m of c.far) { m.geometry.deleteAttribute('home'); m.name = 'fill-far'; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; }
     scene.add(...c.far);
   }
   function forget(c) {
@@ -162,7 +164,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     c.far = null;
   }
   function drop(c) {
-    dropFine(c.fine);
+    dropFine(c.fine); dropSoft(c.soft); c.soft = null;
     for (const m of c.meshes) { m.removeFromParent(); m.geometry.dispose(); }
     c.meshes = null;
     stats.cells--; stats.buildings -= c.list.length;

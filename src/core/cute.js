@@ -196,6 +196,12 @@ const doors = new Map(), CELL = 16;
 export function doorsAre(list, plain) {
   for (const [ds, tall] of [[list, false], [plain, true]]) for (const d of ds) { const k = Math.floor(d.x / CELL) + ',' + Math.floor(d.z / CELL); doors.has(k) ? doors.get(k).push({ ...d, tall }) : doors.set(k, [{ ...d, tall }]); }
 }
+// The doors in a box, as core/wall-columns.js wants them: [all, those with a bare bay over them].
+export function doorsIn({ min, max }) {
+  const all = [], tall = [];
+  for (let a = Math.floor(min.x / CELL); a <= Math.floor(max.x / CELL); a++) for (let c = Math.floor(min.z / CELL); c <= Math.floor(max.z / CELL); c++) for (const d of doors.get(a + ',' + c) || []) (d.tall ? tall : all).push(d);
+  return [all, tall];
+}
 // The doors on a wall: [how far along it, m; whether its whole bay is bare].
 export function doorsOn(x1, z1, x2, z2) {
   if (!doors.size) return [];
@@ -207,28 +213,7 @@ export function doorsOn(x1, z1, x2, z2) {
   return out;
 }
 
-// The rounding is for near you, the plain box for afar: both are in the mesh,
-// its triangles in the order far, always, near, and only one run of them is drawn.
-const swaps = new Set(), SOFT = 12, HARD = 18; // m from you to its box
-export function nearAndFar(mesh) {
-  const g = mesh.geometry, lod = g.attributes.lod;
-  if (!lod) return;
-  const by = [[], [], []], ix = g.index;
-  for (let i = 0; i < ix.count; i += 3) by[lod.getX(ix.getX(i))].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-  g.setIndex(new THREE.BufferAttribute(new ix.array.constructor([...by[2], ...by[0], ...by[1]]), 1));
-  g.deleteAttribute('lod');
-  if (!g.boundingBox) g.computeBoundingBox();
-  const all = ix.count, far = by[2].length, near = by[1].length;
-  const s = { mesh, box: g.boundingBox, set(soft) { s.soft = soft; g.setDrawRange(soft ? far : 0, all - (soft ? far : near)); } };
-  s.set(false); swaps.add(s);
-}
-export function softenNear(p) {
-  for (const s of swaps) {
-    if (!s.mesh.parent) { swaps.delete(s); continue; }
-    const d = Math.hypot(Math.max(s.box.min.x - p.x, 0, p.x - s.box.max.x), Math.max(s.box.min.z - p.z, 0, p.z - s.box.max.z));
-    if (d < SOFT !== s.soft && (d < SOFT || d > HARD)) s.set(d < SOFT);
-  }
-}
+export const HOME_M = 80; // m: the squares whose buildings get their round corners together (game/soft-near.js)
 
 // One window's frame as a soft ring: [[points, normals] × quads], in the
 // window's own units (x right, y up from its foot; o out of the wall).
