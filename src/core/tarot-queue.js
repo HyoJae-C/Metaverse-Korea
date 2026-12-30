@@ -12,9 +12,9 @@
 
 export const TURN_MS = 10000;
 
-const VERBS = ['invite', 'join', 'deal', 'pick', 'bye', 'no'];
+const VERBS = ['invite', 'join', 'deal', 'pick', 'want', 'bye', 'no'];
 export function parseTarot(e) {
-  const m = /^tarot:(invite|join|deal|pick|bye|no):([\w-]{1,64})(?::([\w-]{1,32}))?(?::(\d{1,10}))?$/.exec(String(e));
+  const m = /^tarot:(invite|join|deal|pick|want|bye|no):([\w-]{1,64})(?::([\w-]{1,32}))?(?::(\d{1,10}))?$/.exec(String(e));
   return m && VERBS.includes(m[1]) ? { verb: m[1], to: m[2], a: m[3] ?? null, b: m[4] != null ? Number(m[4]) : null } : null;
 }
 export const tarotMsg = (verb, to, a, b) => `tarot:${verb}:${to}${a != null ? ':' + a : ''}${b != null ? ':' + b : ''}`;
