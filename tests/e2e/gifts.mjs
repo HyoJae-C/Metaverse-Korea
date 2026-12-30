@@ -171,8 +171,8 @@ try {
   // that rejoined has no place until B's next message, and someone standing
   // still sends only every 10 s (config.netIdleInterval), longer than four
   // quick tries (PR 1418's CI, 2026-12-29): wait for B to stand near each time.
-  // Until it worked or 45 s are over, not four times: a fast machine was through
-  // its four before B had sent anything again (PR 1431's CI, 2026-12-30).
+  // It failed twice on PR 1431's CI (2026-12-30) and the cause isn't known yet:
+  // try for 45 s, and print each time the list came up without B.
   for (const end = Date.now() + 45000; ;) {
     await a.evaluate(() => __mk.bagTab('bag'));
     await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
@@ -181,6 +181,7 @@ try {
     await a.waitForSelector('.wrap-panel:not([hidden]) .gift-people', { timeout: 5000 });
     const seen = (await a.textContent('.wrap-panel .gift-people')) || '(an empty list)';
     if (await a.isVisible('.wrap-panel .gift-person')) break;
+    console.log('gifts: list without B: ' + JSON.stringify([seen, await a.evaluate(() => [__mk.me().slice(0, 2), __mk.peers().map((p) => [p.name, p.shown, p.x, p.z])])]));
     if (Date.now() > end) throw new Error('B is not in the list: ' + seen);
     await a.click('.wrap-panel .sheet-x');
     await a.waitForTimeout(1500);
