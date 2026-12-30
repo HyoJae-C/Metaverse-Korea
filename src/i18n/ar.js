@@ -866,7 +866,7 @@ export const AR = {
   'device.elsewhere': 'أنت تلعب على جهاز آخر',
   'device.elsewhereHint': 'فُتح هذا الحساب على هاتف أو كمبيوتر آخر، لذا يُحفظ تقدّمك هناك الآن. العب هنا لتحميل أحدث حفظ.',
   'app.title': 'Modu Seoul',
-  'app.tagline': 'تجوّل في شوارع كوريا من متصفحك مباشرة.',
+  'app.tagline': "لنلتقِ جميعًا في سيول.",
   'lang.choose': 'اختر لغتك',
   'lang.change': 'اللغة',
   'start.region': 'المحطة الأولى: {region}، {city}',

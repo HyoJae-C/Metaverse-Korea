@@ -866,7 +866,7 @@ export const ID = {
   'device.elsewhere': 'Kamu sedang bermain di perangkat lain',
   'device.elsewhereHint': 'Akun ini dibuka di ponsel atau komputer lain, jadi progresmu sekarang disimpan di sana. Main di sini untuk memuat simpanan terbaru.',
   'app.title': 'Modu Seoul',
-  'app.tagline': 'Jelajahi jalanan Korea, langsung dari browsermu.',
+  'app.tagline': "Semuanya, ayo ketemu di Seoul.",
   'lang.choose': 'Pilih bahasamu',
   'lang.change': 'Bahasa',
   'start.region': 'Pemberhentian pertama: {region}, {city}',
