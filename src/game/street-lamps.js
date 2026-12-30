@@ -7,12 +7,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roadFinder } from '../core/world.js';
 import { splitInstances } from '../core/split-instances.js';
+import { inSlices } from '../core/in-slices.js';
 
 export const LAMP = { h: 2.2, arm: 0.5, every: 10, kerb: 0.32, wide: 2.5, room: 0.12 };
 
 // Where they stand: [x, z, turn (the arm, +x, reaches over the road)].
 // blocked(x, z, r): a wall there. trees: [[x, z]] to keep out of.
-export function lampSpots(roads, blocked, trees = []) {
+export function lampSpots(...a) {
+  const g = spotSteps(...a);
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+function* spotSteps(roads, blocked, trees = []) {
   const cell = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4), taken = new Map();
   const put = (x, z) => { const k = cell(x, z); if (!taken.has(k)) taken.set(k, []); taken.get(k).push([x, z]); };
   for (const [x, z] of trees) put(x, z);
@@ -25,6 +30,7 @@ export function lampSpots(roads, blocked, trees = []) {
     if (r.k === 'walk' || r.k === 'service' || r.w < LAMP.wide || r.w > 8 || r.slope || r.hill || r.base || r.bridge) continue;
     const off = r.w / 2 + LAMP.kerb;
     let next = LAMP.every / 2, side = 1;
+    yield; // (a street at a time: in one go all of Seoul's was a stop just after you arrive)
     for (let i = 0; i + 1 < r.p.length; i++) {
       const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1], len = Math.hypot(x2 - x1, z2 - z1);
       if (len < 0.01) continue;
@@ -42,8 +48,8 @@ export function lampSpots(roads, blocked, trees = []) {
   return out;
 }
 
-export function createStreetLamps({ scene, roads, blocked, trees, dark }) {
-  const spots = lampSpots(roads, blocked, trees);
+export async function createStreetLamps({ scene, roads, blocked, trees, dark }) {
+  const spots = await inSlices(spotSteps(roads, blocked, trees));
   const group = new THREE.Group();
   group.name = 'street-lamps';
   const { h, arm } = LAMP;

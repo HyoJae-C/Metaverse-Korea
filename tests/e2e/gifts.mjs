@@ -171,13 +171,18 @@ try {
   // that rejoined has no place until B's next message, and someone standing
   // still sends only every 10 s (config.netIdleInterval), longer than four
   // quick tries (PR 1418's CI, 2026-12-29): wait for B to stand near each time.
-  for (let tries = 4; ; tries--) {
+  // It failed twice on PR 1431's CI (2026-12-30) and the cause isn't known yet:
+  // try for 45 s, and print each time the list came up without B.
+  for (const end = Date.now() + 45000; ;) {
     await a.evaluate(() => __mk.bagTab('bag'));
     await a.click('#bag-panel .bag-slot[title="Wrapped gift"]');
     if (shotDir) await a.screenshot({ path: shotDir + '/wrap-bag.png' });
     await a.click('#bag-panel .bag-actions .chip.on');
     await a.waitForSelector('.wrap-panel:not([hidden]) .gift-people', { timeout: 5000 });
-    if (tries === 1 || await a.isVisible('.wrap-panel .gift-person')) break;
+    const seen = (await a.textContent('.wrap-panel .gift-people')) || '(an empty list)';
+    if (await a.isVisible('.wrap-panel .gift-person')) break;
+    console.log('gifts: list without B: ' + JSON.stringify([seen, await a.evaluate(() => [__mk.me().slice(0, 2), __mk.peers().map((p) => [p.name, p.shown, p.x, p.z])])]));
+    if (Date.now() > end) throw new Error('B is not in the list: ' + seen);
     await a.click('.wrap-panel .sheet-x');
     await a.waitForTimeout(1500);
     await bNear();
@@ -211,7 +216,7 @@ try {
   if (await b.isVisible('.gift-card')) throw new Error('B was asked again right after saying no');
   ok = true;
 } catch (e) {
-  errors.push(`assertion at "${step}": ${e.message.split('\n')[0]}`);
+  errors.push(`assertion at "${step}": ${e.message.slice(0, 1500)}`); // (all of it: what a click waited for)
   for (const [n, page] of [['A', a], ['B', b]]) {
     const st = await page.evaluate(() => ({ room: __mk.room(), near: __mk.near(), gifts: __mk.gifts(), coins: __mk.coins(), me: __mk.me().slice(0, 2), peers: __mk.peers().map((p) => [p.name, p.shown, p.x, p.z]) })).catch((x) => x.message);
     errors.push(`${n} state: ${JSON.stringify(st)}`);
