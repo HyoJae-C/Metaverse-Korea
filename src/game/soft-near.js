@@ -23,7 +23,18 @@ export function addSoft(list, far, parent, mats) {
 function harden(s) {
   for (const m of s.near || []) { m.removeFromParent(); m.geometry.dispose(); }
   for (const m of s.far) m.geometry.setDrawRange(0, Infinity);
+  if (s.near) for (const b of s.list) b.brimOf = null;
   s.near = null;
+}
+// The sharp roof edges of these buildings away while their round ones are drawn (game/fine-detail.js), or back.
+export function roundBrims(list, on) {
+  for (const b of list) { b.round = on; brim(b); }
+}
+function brim(b) {
+  const g = b.brimOf;
+  if (!g) return;
+  for (const [i, j] of b.brims) if (b.round) g.index.array.fill(0, i, j); else g.index.array.set(g.userData.whole.subarray(i, j), i);
+  g.index.needsUpdate = true;
 }
 export function dropSoft(s) { if (s) { harden(s); squares.delete(s); } }
 
@@ -38,6 +49,7 @@ function soften(s) {
     m.matrixAutoUpdate = false;
     s.parent.add(m);
   }
+  if (roofs) { roofs.geometry.userData.whole = roofs.geometry.index.array.slice(); for (const b of s.list) if (b.brims) { b.brimOf = roofs.geometry; if (b.round) brim(b); } }
   for (const m of s.far) m.geometry.setDrawRange(0, 0);
 }
 
