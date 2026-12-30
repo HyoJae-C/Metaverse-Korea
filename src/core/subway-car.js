@@ -421,7 +421,7 @@ function clothTexture(kind) {
 
 // The game's own ads: [background, title, line below, title colour].
 const ADS = [
-  ['#d6246e', '모두서울', 'MODU SEOUL · Seoul in your browser', '#ffffff'],
+  ['#d6246e', '모두서울', "MODU SEOUL · Let's all meet in Seoul", '#ffffff'],
   ['#2b4fc4', '친구랑 타면 두 배 재밌다', 'Better with a friend', '#ffe14d'],
   ['#f0a21c', '오늘은 어느 역에 내릴까?', 'Where to today?', '#3a2400'],
 ];

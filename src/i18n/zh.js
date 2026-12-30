@@ -872,7 +872,7 @@ export const ZH = {
   'device.elsewhere': '你正在另一台设备上游玩',
   'device.elsewhereHint': '这个账号已在另一部手机或电脑上打开，进度现在保存在那里。在这里玩会载入最新的存档。',
   'app.title': 'Modu Seoul',
-  'app.tagline': '在浏览器里直接漫步韩国街头。',
+  'app.tagline': "大家，首尔见。",
   'lang.choose': '请选择语言',
   'lang.change': '语言',
   'start.region': '第一站：{city}{region}',
