@@ -297,7 +297,40 @@ const HAIR = {
     ring(11, -0.55, 1.4, 1.22, lock(navy, 0.86)); ring(10, -0.45, 1.22, 1.08, lock(red, 0.64));
   },
 };
-for (const k of Object.keys(HAIR)) P['hair-' + k] = () => D.haechi(HAIR[k]);
+// Pomade (Yozi 12-30: "make it funny, pomade hair"): thick, wet-looking locks
+// combed back over a shiny cap. The horn is taken out and put back by `horn`.
+const WET = { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 };
+const lockOf = (g, color, pts, R) => {
+  const c = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
+  add(g, new THREE.TubeGeometry(c, 60, R, 20), color, [0, 0, 0], [1, 1, 1], [0, 0, 0], WET);
+  for (const e of [pts[0], pts[pts.length - 1]]) add(g, ball(R), color, e, [1, 1, 1], [0, 0, 0], WET);
+};
+function slickSides(g, navy) {
+  add(g, new THREE.SphereGeometry(1.56, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.5), navy, [0, 0.14, -0.2], [1.07, 0.98, 0.94], [-0.62, 0, 0], WET);
+  for (let i = 0; i < 4; i++) add(g, ball(0.25 - i * 0.05), 0xffc21a, [0, 1.06 + i * 0.2, 1.3 + i * 0.09], [1, 0.82, 1]); // the horn, in front of the hair
+  add(g, ball(1.5), navy, [0, 0, -0.28], [1.12, 0.96, 0.85], [0, 0, 0], WET);
+  for (const s of [-1, 1]) { // sideburns, in front of the ears
+    add(g, caps(0.17, 0.55), navy, [s * 1.36, 0.36, 0.55], [1.1, 1, 0.9], [0, 0, s * 0.2], WET);
+  }
+}
+// The big rolled front.
+HAIR.quiff = (g, navy, red, big = 1) => {
+  slickSides(g, navy);
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7, x = -0.92 + t * 1.84, h = big * (0.52 + 0.5 * Math.sin(Math.PI * (0.18 + t * 0.7))), f = big * 0.42 * Math.sin(Math.PI * (0.1 + t * 0.8)), y0 = 1.16 - 0.26 * x * x;
+    lockOf(g, i === 1 || i === 6 ? red : navy, [[x * 0.94, y0, 0.72 - 0.18 * x * x], [x * 1.0, y0 + h * 0.55, 1.0 + f], [x * 1.02 + 0.06, y0 + h, 0.72 + f * 0.6], [x * 0.98 + 0.06, y0 + h * 0.92, 0.0], [x * 0.85, y0 + 0.1, -0.9]], 0.235);
+  }
+};
+// The same, far too much of it.
+HAIR.giant = (g, navy, red) => HAIR.quiff(g, navy, red, 1.75);
+HAIR.shades = (g, navy, red) => {
+  HAIR.quiff(g, navy, red);
+  const black = 0x14121c;
+  for (const s of [-1, 1]) add(g, box(1.0, 0.74, 0.16, 0.08), black, [s * 0.6, 0.24, 1.42], [1, 1, 1], [0, s * 0.3, -s * 0.05], WET);
+  add(g, caps(0.05, 0.3), black, [0, 0.42, 1.54], [1, 1, 1], [0, 0, Math.PI / 2], WET);
+  for (const s of [-1, 1]) add(g, caps(0.045, 0.42), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), [s * 0.58 - 0.2, 0.24, 1.56], [1, 1, 0.2], [0, s * 0.3, -0.6]).castShadow = false;
+};
+for (const k of Object.keys(HAIR)) P['hair-' + k] = () => { D.haechi(HAIR[k]); if (['quiff', 'giant', 'shades'].includes(k)) { const far = k === 'giant'; cam.position.z = far ? 14.6 : 12.4; cam.lookAt(0, far ? 0.78 : 0.42, 0); } };
 const d = q.get('d') || 'solo';
 await (P[d] || D[d])();
 cam.updateProjectionMatrix();
