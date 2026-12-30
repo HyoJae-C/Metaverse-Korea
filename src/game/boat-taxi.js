@@ -22,22 +22,27 @@ import { matCache, addBox, canvasTex } from '../core/three-kit.js';
 import { bakeColors } from '../core/merge-static.js';
 import { BOAT_TAXI, clock, lineLengths, timetable, boatAt, boatPoseOnRiver, nextBoat, rideTime, pierAt } from '../core/boat-taxi.js';
 import { getLanguage, localName, t } from '../core/i18n.js';
+import { PEOPLE_K, QUARTER, SIGN_UP } from '../core/world-scale.js';
 import { did } from '../core/did.js';
 
 const mat = matCache();
 const box = (g, sx, sy, sz, x, y, z, c) => addBox(g, mat, sx, sy, sz, x, y, z, c);
-export const BOAT = { l: 12, w: 4 }; // (scripts/build-boat-taxi.mjs berths it by this size)
-export const DECK_Y = 0.85; // the boat's back deck, where your feet are
+const DRAWN = { l: 12, w: 4, deck: 0.85 }; // the boat as drawn below (scripts/build-boat-taxi.mjs berths it by this size)
+// On the 1/4 street: as long as the real Han River Bus (35.5 m) at 1/4, and
+// its deck, railings and cabin, like the pier's, as high as the people are.
+const LEN_K = QUARTER ? 35.5 / 4 / DRAWN.l : 1, H = PEOPLE_K;
+export const BOAT = { l: DRAWN.l * LEN_K, w: DRAWN.w * LEN_K, tuck: (DRAWN.w - DRAWN.w * LEN_K) / 2 };
+export const DECK_Y = DRAWN.deck * H; // the boat's back deck, where your feet are
 // Spots on the back deck (x across, z along: + is the bow), three rows of
 // four, filled in order (the first rider gets the front middle).
 const SEATS = [];
-for (const z of [-3.0, -4.2, -5.3]) for (const x of [-0.45, 0.45, -1.35, 1.35]) SEATS.push([x, z]);
+for (const z of [-3.0, -4.2, -5.3]) for (const x of [-0.45, 0.45, -1.35, 1.35]) SEATS.push([x * LEN_K, z * LEN_K]);
 const DOCK_Y = 0.09; // the pier's deck (you walk on it at the street's height)
 const SIGN_NEAR = 140; // m: the pier signs are drawn from this close
 
 function buildBoat() {
   const g = new THREE.Group();
-  const W = BOAT.w, L = BOAT.l;
+  const W = DRAWN.w, L = DRAWN.l, DECK_Y = DRAWN.deck;
   box(g, W, 0.7, L - 1.6, 0, 0.45, -0.8, '#f4f6f8'); // the hull
   box(g, W - 0.9, 0.7, 1.6, 0, 0.45, L / 2 - 0.8, '#f4f6f8'); // its bow, narrower
   box(g, W + 0.04, 0.22, L - 1.6, 0, 0.16, -0.8, '#1d3b6e'); // the waterline
@@ -58,6 +63,7 @@ function buildBoat() {
   }
   bakeColors(g);
   const one = g.children[0];
+  one.geometry.scale(LEN_K, H, LEN_K);
   return { geo: one.geometry, mat: one.material };
 }
 
@@ -75,10 +81,11 @@ function signTexture(p) {
 }
 // The sign on the canopy (Yozi 2026-11-18: bigger, and the right way round
 // from both sides): a board with the same face on its front and its back.
-const SIGN = { w: 5.2, h: 1.62 };
+const SIGN_K = Math.min(1, H * SIGN_UP); // (as the shop signs: a little larger than the rest)
+const SIGN = { w: 5.2 * SIGN_K, h: 1.62 * SIGN_K };
 
 // One pier: the floating deck, its gangway, a canopy and railings, in world metres.
-const WAKE = { w: 15, l: 40 }; // m: the V behind a boat
+const WAKE = { w: 15 * LEN_K, l: 40 * LEN_K }; // m: the V behind a boat
 // A flat plane on the water (length along the boat, centred z0 ahead of the
 // boat's middle), additive white: an instance's colour is how bright.
 function foamMesh(tex, w, l, z0, n, name) {
@@ -152,21 +159,22 @@ function buildPier(p, g) {
   box(deck, p.w + 0.06, 0.16, p.l + 0.06, 0, -0.1, 0, '#1d3b6e');
   box(deck, p.w - 0.3, 0.02, p.l - 0.3, 0, DOCK_Y + 0.005, 0, '#b89a6e'); // the boards
   // Railings: the river side has a gap where the boat ties up; the shore side a gap for the gangway.
+  const T = QUARTER ? 0.035 : 0.06; // (how thick)
   const rail = (x, z0, z1) => {
     const len = z1 - z0;
     if (len < 0.3) return;
-    box(deck, 0.06, 0.06, len, x, DOCK_Y + 1, (z0 + z1) / 2, '#8d99a6');
-    for (let z = z0; z <= z1 + 0.01; z += Math.max(1, len / Math.ceil(len / 1.6))) box(deck, 0.06, 1, 0.06, x, DOCK_Y + 0.5, z, '#8d99a6');
+    box(deck, T, T, len, x, DOCK_Y + H, (z0 + z1) / 2, '#8d99a6');
+    for (let z = z0; z <= z1 + 0.01; z += Math.max(QUARTER ? 0.5 : 1, len / Math.ceil(len / (QUARTER ? 0.8 : 1.6)))) box(deck, T, H, T, x, DOCK_Y + 0.5 * H, z, '#8d99a6');
   };
   const hx = p.w / 2 - 0.08, hz = p.l / 2 - 0.08;
   rail(hx, -hz, -4.4); rail(hx, 4.4, hz); // river side: open along the boat
   rail(-hx, -hz, -1.3); rail(-hx, 1.3, hz); // shore side, open for the gangway
-  for (const z of [-hz, hz]) box(deck, p.w - 0.16, 0.06, 0.06, 0, DOCK_Y + 1, z, '#8d99a6');
+  for (const z of [-hz, hz]) box(deck, p.w - 0.16, T, T, 0, DOCK_Y + H, z, '#8d99a6');
   // A canopy over the middle on four posts.
   const cl = Math.min(6, p.l - 2);
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(deck, 0.12, 2.6, 0.12, x * (p.w / 2 - 0.5), DOCK_Y + 1.3, z * (cl / 2 - 0.3), '#5d6b78');
-  box(deck, p.w - 0.4, 0.14, cl + 0.4, 0, DOCK_Y + 2.66, 0, '#ffffff');
-  box(deck, p.w - 0.38, 0.1, cl + 0.42, 0, DOCK_Y + 2.56, 0, '#19a7a0');
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(deck, 2 * T, 2.6 * H, 2 * T, x * (p.w / 2 - 0.5), DOCK_Y + 1.3 * H, z * (cl / 2 - 0.3), '#5d6b78');
+  box(deck, p.w - 0.4, 0.14 * H, cl + 0.4, 0, DOCK_Y + 2.66 * H, 0, '#ffffff');
+  box(deck, p.w - 0.38, 0.1 * H, cl + 0.42, 0, DOCK_Y + 2.56 * H, 0, '#19a7a0');
   g.add(deck);
   // The gangway to the bank, with handrails.
   const [a, b, c, d] = p.gang; // (deck side a-b, bank side c-d)
@@ -178,8 +186,8 @@ function buildPier(p, g) {
   gw.rotation.y = Math.atan2((a[0] + b[0]) / 2 - (c[0] + d[0]) / 2, (a[1] + b[1]) / 2 - (c[1] + d[1]) / 2);
   box(gw, wid, 0.12, len, 0, DOCK_Y - 0.05, 0, '#a7b0b8');
   for (const sx of [-1, 1]) {
-    box(gw, 0.05, 0.05, len, sx * (wid / 2 - 0.05), DOCK_Y + 0.95, 0, '#5d6b78');
-    for (let k = 0; k <= Math.ceil(len / 2); k++) box(gw, 0.05, 0.95, 0.05, sx * (wid / 2 - 0.05), DOCK_Y + 0.47, -len / 2 + (k * len) / Math.ceil(len / 2), '#5d6b78');
+    box(gw, T, T, len, sx * (wid / 2 - 0.05), DOCK_Y + 0.95 * H, 0, '#5d6b78');
+    for (let k = 0; k <= Math.ceil(len / 2); k++) box(gw, T, 0.95 * H, T, sx * (wid / 2 - 0.05), DOCK_Y + 0.47 * H, -len / 2 + (k * len) / Math.ceil(len / 2), '#5d6b78');
   }
   g.add(gw);
 }
@@ -197,7 +205,7 @@ export function createBoatTaxi(game, data) {
   const signs = piers.map((p) => {
     const face = new THREE.MeshBasicMaterial({ map: signTexture(p) });
     const m = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.BoxGeometry(SIGN.w + 0.16, SIGN.h + 0.16, 0.1), new THREE.MeshBasicMaterial({ color: '#0d2b52' }));
+    const board = new THREE.Mesh(new THREE.BoxGeometry(SIGN.w + 0.16 * SIGN_K, SIGN.h + 0.16 * SIGN_K, 0.1), new THREE.MeshBasicMaterial({ color: '#0d2b52' }));
     m.add(board);
     for (const side of [0, Math.PI]) { // (a plane is mirrored from behind: one each way)
       const f = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.w, SIGN.h), face);
@@ -205,7 +213,7 @@ export function createBoatTaxi(game, data) {
       f.position.z = side ? -0.06 : 0.06;
       m.add(f);
     }
-    m.position.set(p.at[0], DOCK_Y + 2.73 + SIGN.h / 2 + 0.12, p.at[1]); // (on the canopy's roof)
+    m.position.set(p.at[0], DOCK_Y + 2.73 * H + SIGN.h / 2 + 0.12 * H, p.at[1]); // (on the canopy's roof)
     m.rotation.y = p.ry + Math.PI / 2; // (its front faces the bank)
     m.traverse((o) => { o.userData.noShadow = true; });
     game.scene.add(m);
@@ -224,8 +232,8 @@ export function createBoatTaxi(game, data) {
   // The water they cut (Yozi 2026-11-18): a white V spreading out behind and
   // foam round the bow, brighter the faster the boat goes (additive, so a
   // stopped boat leaves nothing). One InstancedMesh each, over all the boats.
-  const wakes = foamMesh(wakeTexture(), WAKE.w, WAKE.l, -BOAT.l / 2 + 1 - WAKE.l / 2, tt.boats, 'boat-taxi-wakes');
-  const bows = foamMesh(bowTexture(), 5.6, 5, BOAT.l / 2 - 1.6, tt.boats, 'boat-taxi-bows');
+  const wakes = foamMesh(wakeTexture(), WAKE.w, WAKE.l, -BOAT.l / 2 + LEN_K - WAKE.l / 2, tt.boats, 'boat-taxi-wakes');
+  const bows = foamMesh(bowTexture(), 5.6 * LEN_K, 5 * LEN_K, BOAT.l / 2 - 1.6 * LEN_K, tt.boats, 'boat-taxi-bows');
   game.scene.add(wakes, bows);
   const speeds = new Float32Array(tt.boats), prevAt = [];
   const tint = new THREE.Color();
@@ -259,12 +267,12 @@ export function createBoatTaxi(game, data) {
   // so they go where the boat goes. Getting on, you take the first spot no
   // one stands on. Others send theirs ("bx", "bz", "bo"), so every screen
   // has everyone in the same place.
-  const DECK = { x: BOAT.w / 2 - 0.45, z0: -BOAT.l / 2 + 0.45, z1: -1.75 }; // (the cabin starts at -1.4)
+  const DECK = { x: BOAT.w / 2 - 0.45 * LEN_K, z0: -BOAT.l / 2 + 0.45 * LEN_K, z1: -1.75 * LEN_K }; // (the cabin starts at -1.4)
   const local = (o) => (o.target?.bx != null ? [o.target.bx / 100, o.target.bz / 100] : null);
   function freeSpot(b) {
     const taken = [];
     for (const [, o] of game.others.players) if ((o.target?.bt | 0) - 1 === b && local(o)) taken.push(local(o));
-    return SEATS.find(([x, z]) => taken.every(([tx, tz]) => Math.hypot(tx - x, tz - z) > 0.7)) || SEATS[taken.length % SEATS.length];
+    return SEATS.find(([x, z]) => taken.every(([tx, tz]) => Math.hypot(tx - x, tz - z) > 0.7 * LEN_K)) || SEATS[taken.length % SEATS.length];
   }
   const hashSpot = (id) => { let h = 7; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SEATS[h % SEATS.length]; };
   const onDeck = (bx, bz, ry, lx, lz) => { const c = Math.cos(ry), s = Math.sin(ry); return [bx + lx * c + lz * s, bz - lx * s + lz * c]; };
@@ -385,7 +393,7 @@ export function createBoatTaxi(game, data) {
       for (let b = 0; b < tt.boats; b++) {
         const st = (poses[b] = boatNow(b, now));
         e.set(0, st.ry, Math.sin(now * 1.1 + b) * 0.012, 'YXZ');
-        boats.setMatrixAt(b, m4.compose(pos.set(st.x, Math.sin(now * 1.6 + b * 2) * 0.04, st.z), q.setFromEuler(e), one));
+        boats.setMatrixAt(b, m4.compose(pos.set(st.x, Math.sin(now * 1.6 + b * 2) * 0.04 * H, st.z), q.setFromEuler(e), one));
         // How fast it goes now (from how far it went), for the foam.
         const pr = prevAt[b], v = pr && dt > 0 ? Math.min(BOAT_TAXI.speed * 1.6, Math.hypot(st.x - pr[0], st.z - pr[1]) / dt) : 0;
         prevAt[b] = [st.x, st.z];
@@ -410,7 +418,7 @@ export function createBoatTaxi(game, data) {
             const [x, z] = onDeck(st.x, st.z, st.ry, aboard.lx, aboard.lz);
             if (game.cam && aboard.ry != null) { let d = st.ry - aboard.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); game.cam.yaw += d; } // (the view turns with the boat)
             aboard.ry = st.ry;
-            me.position.set(x, DECK_Y + Math.sin(now * 1.6 + aboard.boat * 2) * 0.04, z);
+            me.position.set(x, DECK_Y + Math.sin(now * 1.6 + aboard.boat * 2) * 0.04 * H, z);
             me.rotation.y = st.ry + aboard.lry;
             aboard.at = [x, z];
             const k = windK(aboard.boat);

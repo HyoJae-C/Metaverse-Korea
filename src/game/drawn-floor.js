@@ -8,7 +8,7 @@
 //   const floor = createDrawnFloor(scene);
 //   floor.update(p)        every frame on the street: learns what is near, a little a frame
 //   floor.y(x, z, base)    base, or the drawn surface by it
-const PLACES = new Set(['north-wall', 'naksan', 'bukhansan-park', 'hyeonchungwon-park', 'bukchon-hill', 'gimpo', 'han-bridges', 'dreamforest', 'eungbong', 'peacehall', 'oksu-park', 'nanji-park', 'park-grounds', 'jamsil', 'namsan-wall', 'namsan-summit', 'seonyudo', 'landmarks']);
+const PLACES = new Set(['north-wall', 'boat-taxi', 'seoul-dal', 'naksan', 'bukhansan-park', 'hyeonchungwon-park', 'bukchon-hill', 'gimpo', 'han-bridges', 'dreamforest', 'eungbong', 'peacehall', 'oksu-park', 'nanji-park', 'park-grounds', 'jamsil', 'namsan-wall', 'namsan-summit', 'seonyudo', 'landmarks']);
 const CELL = 6; // m
 const NEAR = 60; // m from its box: learnt
 const UP = 0.5, DOWN = 0.3; // m: how far off the walked height a surface still is the floor

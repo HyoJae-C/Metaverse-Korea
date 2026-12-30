@@ -216,7 +216,8 @@ export function boatPoseOnRiver(route, lens, piers, s, dir, boat = { l: 12, w: 4
     const k = d <= 12 ? 1 : 1 - (d - 12) / 38, f = k * k * (3 - 2 * k);
     const ang = ry - p.ry, sn = Math.abs(Math.sin(ang)), cs = Math.abs(Math.cos(ang)); // (the deck runs along (sin p.ry, cos p.ry))
     const extra = Math.max(0, (boat.l / 2) * sn + (boat.w / 2) * cs - boat.w / 2) + (sn > 0.05 ? 0.4 : 0);
-    x += Math.cos(p.ry) * extra * f; z -= Math.sin(p.ry) * extra * f; // (out to the river)
+    const out = extra - (boat.tuck || 0); // (tuck: how much nearer the deck a narrower boat than the berth's lies)
+    x += Math.cos(p.ry) * out * f; z -= Math.sin(p.ry) * out * f; // (out to the river)
   }
   return { x, z, ry };
 }

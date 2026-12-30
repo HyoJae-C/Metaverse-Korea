@@ -15,7 +15,14 @@
 //
 // Pure: no three.js here (the model and the ride are game/seoul-dal.js).
 
+import { QUARTER } from './world-scale.js';
+
+// The balloon, its gondola and its pad against the drawing they were made as
+// (its balloon 9 m round the middle): the real one is 22 m across, 1/4 of it
+// here like everything on the street. How high it goes is not changed.
+export const DAL_K = QUARTER ? 2.75 / 9 : 1;
 export const DAL = {
+  k: DAL_K,
   fare: 25000, // won, the same as the real adult ticket
   top: 130, // metres up at the top, like the real one: over the towers round the park (up to 112 m) and level with the 63 tower's top (132 m)
   board: 40, // seconds on the ground with the gate open
@@ -23,14 +30,14 @@ export const DAL = {
   hover: 40, // seconds at the top: time for the view and a photo
   sink: 50, // seconds coming down
   close: 5, // the gate shuts this many seconds before lift-off
-  deck: 0.25, // the gondola's floor above the pad when it's down
-  ring: 3.3, // riders stand this far from the cable, round the ring
+  deck: 0.25 * DAL_K, // the gondola's floor above the pad when it's down
+  ring: 3.3 * DAL_K, // riders stand this far from the cable, round the ring
   max: 5, // people a flight (the real one takes 20; a quarter here, like the map,
   //         so the gondola stays roomy and a chat up top isn't crowded); the rest take a waiting ticket
   slots: 10, // places round the ring (twice the riders: two who board at once rarely share one)
   turn: 25, // seconds a called ticket has to board (15 was too short to notice and walk back)
   call: 150, // m: a called ticket can board from this far (it puts you in the gondola)
-  near: 13, // m from the cable: the gate's button works anywhere round the pad, not only at the gate
+  near: QUARTER ? 5 : 13, // m from the cable: the gate's button works anywhere round the pad, not only at the gate
   load: 650, // m: the balloon is loaded and drawn within this of it
 };
 DAL.cycle = DAL.board + DAL.rise + DAL.hover + DAL.sink;
