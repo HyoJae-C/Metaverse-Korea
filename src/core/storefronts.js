@@ -18,7 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIGN_W = 6.4;
 const UPRIGHT = new Set(['circle', 'triangle', 'arch']); // (signs as tall as they are wide: hung on a bay without windows)
-const DOOR_LOW = (1.05 * 1.2 * K) / FK; // (a door is never lower than this: over a person's head)
+const DOOR_LOW = (1.02 * 1.2 * K) / FK; // (a door is never lower than this: over a person's head)
 const BLADE_K = 1.3; // a sign that sticks out, against the rest of its front
 // With the size switch the whole front is drawn FK times as big (group.scale;
 // everything below is in its own, unscaled metres), while what is for people
@@ -283,7 +283,7 @@ export class Storefronts {
             // At the 1/4 size: a sign fills the band of wall between the
             // shop's glass and the next floor's windows and ends with its wall.
             const e = f.edge, at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz, room = (2 * Math.min(at, e.len - at)) / FK - 0.2;
-            const over = Math.max(storeyH * SIGN_BAND[1] - rise, doorH + 0.7); // (where the next floor's windows start)
+            const over = Math.max(storeyH * SIGN_BAND[1] - rise, doorH + 0.6); // (where the next floor's windows start)
             const k = dim.blade ? Math.min(BLADE_K, Math.max(0.6, ((tall - (f.y - foot)) / FK - over) / dim.h))
               : UPRIGHT.has(shape) ? Math.min(room, clearW ? clearW - 0.3 : (bayF || 3) * 1.3) / dim.w
                 : Math.min((over - doorH) / dim.h, room / dim.w);
@@ -328,7 +328,7 @@ export class Storefronts {
         // 1/4 size the shop has a small board over its door as well.
         let board = null;
         if (QUARTER && sign && SIGN_SHAPES[shape].blade) {
-          const dim = SIGN_SHAPES.short, band = Math.max(storeyH * SIGN_BAND[1] - rise - doorH, 0.7);
+          const dim = SIGN_SHAPES.short, band = Math.max(storeyH * SIGN_BAND[1] - rise - doorH, 0.6);
           const e = f.edge, at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz, room = Math.min(band / dim.h, ((2 * Math.min(at, e.len - at)) / FK - 0.2) / dim.w);
           board = new THREE.Mesh(signGeometry('short'), [new THREE.MeshBasicMaterial({ color: store.colors.sign }), mat(store.colors.sign)]);
           board.scale.set(room, room, 1);
