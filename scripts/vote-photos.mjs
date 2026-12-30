@@ -11,7 +11,7 @@ import { useFakeRealtime } from '../tests/e2e/fake-realtime.mjs';
 const url = process.argv[2] || 'http://localhost:4173/';
 const out = process.argv[3] || new URL('../public/assets/vote/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
-const SIZES = { before: 'scale=now', new: 'scale=quarter&people=25' };
+const SIZES = { before: 'scale=now', new: 'scale=quarter' };
 // [x, z, heading (radians)]: Seongsu Square, where everyone starts; and
 // Gwanghwamun Square, looking up at the gate.
 const PLACES = [[-4, 42, 305], [-1745, -831, 20]].map(([x, z, deg]) => [x, z, Math.PI - (deg * Math.PI) / 180]);

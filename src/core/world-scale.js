@@ -1,6 +1,6 @@
 // The all-1/4 size switch (Yozi 2026-12-26: buildings and landmarks at 1/4
-// of real, and people too: 0.36x the 1.2 m chibi of before; 33% and 40% were
-// tried first).
+// of real) with people a little larger than that, at 40% (0.57x the 1.2 m
+// chibi of before; they were at 25% from 2026-12-27 until the 40% came).
 // This is the game's one size (Yozi 2026-12-27: no way back to the old one). The
 // old size, which can't be reached on the site, is still here for local tests
 // (localhost with ?scale=now) until its maps are taken out.
@@ -12,9 +12,10 @@ const asked = (key) => local && new URLSearchParams(location.search).get(key);
 export const QUARTER = typeof location !== 'undefined' && asked('scale') !== 'now';
 // A person on the street, against today's size. (Also K in tools/seoul-city/
 // build_lake.py and build_stream.py: build those again with it.)
-// 1/4 of real, as the city (Yozi 2026-12-27); local tests can look at 40% with
-// ?people=40. Modu Land's island and Cheonggyecheon have a file for each (BUILT).
-export const PEOPLE_Q = asked('people') === '40' ? 0.57 : 0.25 / 0.7;
+// 40% of real (Yozi 2026-12-30: at 25%, as the city, many found them too
+// small); local tests can look at 25% with ?people=25. Modu Land's island and
+// Cheonggyecheon have a file for each (BUILT).
+export const PEOPLE_Q = asked('people') === '25' ? 0.25 / 0.7 : 0.57;
 export const PEOPLE_K = QUARTER ? PEOPLE_Q : 1;
 // m: the streets, paths and squares are drawn up to 0.06 above the ground, one
 // over another. At a quarter that hid people's shoes everywhere, so feet stand
@@ -27,7 +28,10 @@ export const BUILT = PEOPLE_Q < 0.5 ? '-25' : ''; // quarter/lake<BUILT>.json, q
 // How far the camera stands, against a body as many times smaller. From
 // nearer (0.82) the street flew past at the feet of so small a person (Yozi
 // 2026-12-27: many find it looks too fast); this is a quarter further back.
-export const CAM_K = QUARTER ? 1.03 : 1;
+// In metres it stands where it did behind the people at 25%, so bigger people
+// are bigger on the screen, and the street passes no faster.
+export const AIM_K = QUARTER ? 0.25 / 0.7 / PEOPLE_Q : 1; // (how high it stands and looks, likewise: your feet stay clear of the phone's action button)
+export const CAM_K = QUARTER ? 1.03 * AIM_K : 1;
 // How much quicker the legs of the small people on the street go than the same
 // clip indoors: at the clip's own pace they slid along, a step every 2.7 m at a
 // walk. Not all the way to a foot that never slides: that is about ten times,
@@ -37,16 +41,17 @@ export const LEGS = QUARTER ? { walk: 1.35, run: 1.2 } : { walk: 1, run: 1 };
 // of real, as the people are. (Benches are PEOPLE_K: lower, and the feet of
 // someone sitting would go into the ground.)
 export const TAXI_K = QUARTER ? PEOPLE_Q * 0.7 : 1;
-// How high up its storey a shop's door goes: a little higher beside the people.
-export const DOOR_TOP = QUARTER && PEOPLE_Q > 0.5 ? 0.91 : 0.82;
+// How high up its storey a shop's door goes at the old size.
+export const DOOR_TOP = 0.82;
 // The trees are 1/4 already but for their trunks and limbs, drawn stout for
 // the bigger person: this much of that beside the smaller one.
 export const TRUNK_K = QUARTER ? 0.55 : 1;
 // Walking, running and riding on the street, against today's speed: halfway
 // between today's and what the smaller body would do (Yozi 2026-12-26: "or
 // something in between"), and 1.25 times that (2026-12-27). The legs move at
-// today's pace.
-export const PACE_K = QUARTER ? (1.25 * (1 + PEOPLE_Q)) / 2 : 1;
+// today's pace. (Set beside the people at 25% and kept: it has nothing to do
+// with their size any more.)
+export const PACE_K = QUARTER ? (1.25 * (1 + 0.25 / 0.7)) / 2 : 1;
 // On foot on the street, m/s: walking, the steady walk (a setting) and running;
 // and the basic bike. Walk 1, run 2, bike 4, as a real person's are, with the
 // walk half of what it was (Yozi 2026-12-27: running felt far too fast beside
@@ -68,9 +73,9 @@ export const FRONT_K = STOREY_M / STOREY_NOW;
 // spot on its wall, so its sign is 1.6 times that.
 export const SIGN_UP = QUARTER ? 1.6 : 1;
 // The band of a wall a shop's sign has, in storeys up: from the top of the
-// ground floor's glass to the foot of the next floor's windows (Yozi
+// shop's door (a head over the people at 40%, past the ground floor's glass) to the foot of the next floor's windows (Yozi
 // 2026-12-27: signs lay over the windows and past the ends of their walls).
-export const SIGN_BAND = [0.77, 1.2];
+export const SIGN_BAND = [PEOPLE_Q > 0.5 ? 0.9 : 0.77, 1.22];
 
 // How tall today's buildings are against the real ones, by district (medians
 // against the buildings whose height is known, 2026-12-25; the rest 0.55).

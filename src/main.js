@@ -97,7 +97,7 @@ import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
 import { createCamZoom, everydayDist, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
-import { BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
+import { AIM_K, BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -8517,7 +8517,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
+  const ck = mode === 'street' ? personK(me.root) : 1, aimK = mode === 'street' ? AIM_K : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
@@ -8543,7 +8543,7 @@ renderer.setAnimationLoop((now) => {
   const cz = p.z + Math.cos(cam.yaw) * camHoriz;
   // Lower the camera with the distance so a close camera doesn't look straight down.
   const camWant = Math.cos(cam.pitch) * camDist, camRise = Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / camWant);
-  let cy = p.y + ck + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
+  let cy = p.y + ck * aimK + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
   if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
   // (going toward the camera, it backs away with you at once: easing after you, it let you run up close)
@@ -8555,7 +8555,7 @@ renderer.setAnimationLoop((now) => {
   // tall phone screen, where the panel takes more of the height).
   gymLow += ((gymUi.open ? (innerHeight > innerWidth ? 1.7 : 1.1) : 0) - gymLow) * Math.min(1, dt * 6);
   if (beauty.beautyCam?.look) camera.lookAt(...beauty.beautyCam.look); // the mirror, or the face on the bed
-  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : (1.1 - gymLow) * ck + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
+  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : (1.1 - gymLow) * ck * aimK + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
   if (DEBUG_TOP) {
     camera.position.set(p.x, DEBUG_TOP, p.z + DEBUG_TOP * 0.35);
     camera.lookAt(p.x, 0, p.z);

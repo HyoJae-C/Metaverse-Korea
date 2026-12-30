@@ -14,7 +14,7 @@ const { Storefronts } = await import('../src/core/storefronts.js');
 const { SIGN_SHAPES } = await import('../src/core/sign-shapes.js');
 const { quarterFetch, loadQuarter, moveShops } = await import('../src/game/quarter-map.js');
 
-const { quarterHeights } = await import('../src/core/world-scale.js');
+const { quarterHeights, PEOPLE_K } = await import('../src/core/world-scale.js');
 const { facadeOf, storeysOf, baysOf } = await import('../src/core/facades.js');
 const { shopWalls } = await import('../src/core/wall-columns.js');
 
@@ -71,7 +71,7 @@ test('a shop door is taller than a person, stands on the street, and is a whole 
   assert.ok(shops.length > 200);
   for (const { i, id, k, y, w } of shops) {
     const box = boxOf(i), high = box.max.y * k;
-    assert.ok(high > 0.5 && high < 0.9, `${id}: ${high.toFixed(2)} m high`); // (a person is 0.43)
+    assert.ok(high > 1.2 * PEOPLE_K && high < 0.9, `${id}: ${high.toFixed(2)} m high`);
     if (w.b.y && map.quarterSlope) assert.ok(Math.abs(y - map.quarterSlope(i.group.position.x, i.group.position.z)) < 0.1, `${id}: off the slope`);
     if (facadeOf(w.b).kind && baysOf(w.len)) assert.ok(Math.abs((box.max.x - box.min.x) * k - w.len / baysOf(w.len)) < 0.02, `${id}: not a bay wide`);
   }
@@ -82,7 +82,7 @@ test('a wide sign stays off the next floor\'s windows and on its wall', () => {
     if (w.b.custom || !['board', 'wide', 'short', 'pill'].includes(i.shape)) continue;
     const { w: sw, h: sh } = SIGN_SHAPES[i.shape], foot = w.b.y0 ?? (w.b.y || 0), tall = w.b.h + (w.b.y || 0) - foot;
     const top = y + (i.sign.position.y + (sh * i.sign.scale.y) / 2) * k - foot;
-    assert.ok(top <= (tall / storeysOf(tall)) * 1.2 + 0.12, `${id}: up to ${top.toFixed(2)} m`);
+    assert.ok(top <= (tall / storeysOf(tall)) * 1.22 + 0.12, `${id}: up to ${top.toFixed(2)} m`);
     assert.ok((sw * i.sign.scale.x * k) / 2 <= Math.min(w.at, w.len - w.at) + 0.01, `${id}: past the end of its wall`);
   }
 });
