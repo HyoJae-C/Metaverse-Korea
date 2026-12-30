@@ -519,6 +519,7 @@ export const JA = {
   'bukhan.noticeRead': "📋 掲示板を読む",
   'bukhan.notice': "📋 イノシシに出会ったら：落ち着いて、叫んだり走ったりしないで。目を見ながらゆっくり後ずさりし、木や岩の陰に隠れよう。野生動物に餌をあげないでね。",
   'bike.offShort': '降りる',
+  'bike.gear': 'ギア{n}（3段まで）',
   'bike.off': '自転車を降りる',
   'car.off': '車を降りる',
   'wallet.title': "財布",
