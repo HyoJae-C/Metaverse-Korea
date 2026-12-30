@@ -96,12 +96,15 @@ const D = {
     cam.position.set(0, 0.2, 12.6); cam.lookAt(0, -0.02, 0);
   },
   // Our own haechi (blue, one horn, red and navy curls), as a round toy.
-  haechi() {
+  haechi(hair) {
     sky('#ffb300', '#ffd95a', 'rgba(255,255,255,.2)');
     const g = new THREE.Group(); scene.add(g);
     const body = 0x35aef0, navy = 0x1f46b0, red = 0xff3d33;
-    for (let i = 0; i < 11; i++) { const a = -0.62 + i * (Math.PI + 1.24) / 10; add(g, ball(0.56), navy, [Math.cos(a) * 1.8, 0.1 + Math.sin(a) * 1.62, -0.75]); }
-    for (let i = 0; i < 10; i++) { const a = -0.5 + i * (Math.PI + 1.0) / 9; add(g, ball(0.44), red, [Math.cos(a) * 1.48, 0.08 + Math.sin(a) * 1.36, -0.3]); }
+    if (hair) hair(g, navy, red);
+    else {
+      for (let i = 0; i < 11; i++) { const a = -0.62 + i * (Math.PI + 1.24) / 10; add(g, ball(0.56), navy, [Math.cos(a) * 1.8, 0.1 + Math.sin(a) * 1.62, -0.75]); }
+      for (let i = 0; i < 10; i++) { const a = -0.5 + i * (Math.PI + 1.0) / 9; add(g, ball(0.44), red, [Math.cos(a) * 1.48, 0.08 + Math.sin(a) * 1.36, -0.3]); }
+    }
     add(g, ball(1.5), body, [0, 0, 0], [1.08, 0.95, 0.9]);
     for (const s of [-1, 1]) {
       add(g, ball(0.38), body, [s * 1.14, 1.08, 0], [1, 1.1, 0.7]); add(g, ball(0.21), 0xffa3ab, [s * 1.14, 1.08, 0.2], [1, 1.1, 0.5]);
@@ -263,6 +266,38 @@ function haedori(v) {
   g.rotation.set(-0.02, -0.18, 0.02); cam.position.set(0, 0.5, 11.9); cam.lookAt(0, 0.2, 0);
 }
 for (const v of [1, 2, 3]) P['dori' + v] = () => haedori(v);
+// Fourth round (Yozi 12-30: "keep the original haechi, just change the hair a
+// little"): the first face untouched, four manes.
+const ring = (n, from, rx, ry, f) => { for (let i = 0; i < n; i++) { const a = from + i * (Math.PI - 2 * from) / (n - 1); f(Math.cos(a) * rx, 0.1 + Math.sin(a) * ry, i, a); } };
+const HAIR = {
+  // The same mane, with red curls falling on the forehead.
+  bangs(g, navy, red) {
+    ring(11, -0.62, 1.8, 1.62, (x, y) => add(g, ball(0.56), navy, [x, y, -0.75]));
+    ring(10, -0.5, 1.48, 1.36, (x, y) => add(g, ball(0.44), red, [x, y, -0.3]));
+    for (const [x, y, z, k] of [[-0.48, 1.22, 0.55, 0.28], [0.48, 1.22, 0.55, 0.28], [-0.2, 1.14, 0.78, 0.27], [0.22, 1.14, 0.78, 0.27]]) add(g, ball(k), red, [x, y, z]);
+  },
+  // Carved swirls, as on stone haechi: navy behind, red in front.
+  swirl(g, navy, red) {
+    ring(9, -0.55, 1.74, 1.6, (x, y, i, a) => swirl(g, navy, [x, y, -0.8], 0.53, Math.cos(a) > 0 ? 1 : -1));
+    ring(8, -0.45, 1.5, 1.36, (x, y, i, a) => swirl(g, red, [x, y, -0.3], 0.42, Math.cos(a) > 0 ? 1 : -1));
+  },
+  // Many small curls, like a perm.
+  perm(g, navy, red) {
+    ring(19, -0.66, 1.98, 1.78, (x, y) => add(g, ball(0.35), navy, [x, y, -0.8]));
+    ring(17, -0.6, 1.72, 1.54, (x, y) => add(g, ball(0.34), navy, [x, y, -0.5]));
+    ring(15, -0.52, 1.46, 1.34, (x, y) => add(g, ball(0.31), red, [x, y, -0.2]));
+    for (let i = -2; i <= 2; i++) add(g, ball(0.25), red, [i * 0.29, 1.26 - Math.abs(i) * 0.05, 0.62 - Math.abs(i) * 0.08]);
+  },
+  // Soft locks that sweep up to a point, like a flame.
+  flame(g, navy, red) {
+    const lock = (c, k) => (x, y, i, a) => {
+      const lean = Math.cos(a) > 0.05 ? 0.5 : Math.cos(a) < -0.05 ? -0.5 : 0, pts = [[0, 0], [0.34, 0.12], [0.42, 0.42], [0.3, 0.8], [0.14, 1.1], [0.05, 1.24], [0, 1.27]].map(([u, w]) => new THREE.Vector2(u * k, w * k));
+      add(g, new THREE.LatheGeometry(new THREE.SplineCurve(pts).getPoints(40), 40), c, [x, y, k > 0.7 ? -0.7 : -0.25], [1, 1, 0.75], [0, 0, a - Math.PI / 2 + lean * 0.7]);
+    };
+    ring(11, -0.55, 1.4, 1.22, lock(navy, 0.86)); ring(10, -0.45, 1.22, 1.08, lock(red, 0.64));
+  },
+};
+for (const k of Object.keys(HAIR)) P['hair-' + k] = () => D.haechi(HAIR[k]);
 const d = q.get('d') || 'solo';
 await (P[d] || D[d])();
 cam.updateProjectionMatrix();
