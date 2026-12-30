@@ -866,7 +866,7 @@ export const VI = {
   'device.elsewhere': 'Bạn đang chơi trên thiết bị khác',
   'device.elsewhereHint': 'Tài khoản này đã được mở trên điện thoại hoặc máy tính khác nên tiến trình của bạn đang được lưu ở đó. Chơi ở đây để tải bản lưu mới nhất.',
   'app.title': 'Modu Seoul',
-  'app.tagline': 'Dạo bước trên phố phường Hàn Quốc, ngay trong trình duyệt.',
+  'app.tagline': "Mọi người ơi, gặp nhau ở Seoul nhé.",
   'lang.choose': 'Chọn ngôn ngữ',
   'lang.change': 'Ngôn ngữ',
   'start.region': 'Điểm đến đầu tiên: {region}, {city}',

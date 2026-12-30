@@ -872,7 +872,7 @@ export const KO = {
   'device.elsewhere': '다른 기기에서 플레이 중이에요',
   'device.elsewhereHint': '이 계정이 다른 휴대폰이나 컴퓨터에서 열려서, 지금은 그쪽에 진행 상황이 저장되고 있어요. 여기서 플레이하면 최신 저장 내용을 불러와요.',
   'app.title': '모두서울',
-  'app.tagline': '브라우저에서 바로 한국의 거리를 걸어 보세요.',
+  'app.tagline': "모두, 서울에서 만나",
   'lang.choose': '언어를 선택하세요',
   'lang.change': '언어',
   'start.region': '첫 번째 여행지: {city} {region}',
