@@ -330,7 +330,14 @@ HAIR.shades = (g, navy, red) => {
   add(g, caps(0.05, 0.3), black, [0, 0.42, 1.54], [1, 1, 1], [0, 0, Math.PI / 2], WET);
   for (const s of [-1, 1]) add(g, caps(0.045, 0.42), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }), [s * 0.58 - 0.2, 0.24, 1.56], [1, 1, 0.2], [0, s * 0.3, -0.6]).castShadow = false;
 };
-for (const k of Object.keys(HAIR)) P['hair-' + k] = () => { D.haechi(HAIR[k]); if (['quiff', 'giant', 'shades'].includes(k)) { const far = k === 'giant'; cam.position.z = far ? 14.6 : 12.4; cam.lookAt(0, far ? 0.78 : 0.42, 0); } };
+// All red (Yozi 12-30: "just red hair, it feels Korean too"): with the blue face, the taegeuk's two colours.
+HAIR.mane = (g, navy, red) => {
+  ring(11, -0.62, 1.8, 1.62, (x, y) => add(g, ball(0.56), navy, [x, y, -0.75]));
+  ring(10, -0.5, 1.48, 1.36, (x, y) => add(g, ball(0.44), red, [x, y, -0.3]));
+};
+const RED = 0xe0141c, RED2 = 0xff3a2e;
+for (const k of ['quiff', 'giant', 'shades', 'mane', 'bangs']) HAIR['red-' + k] = (g) => HAIR[k](g, k === 'mane' || k === 'bangs' ? 0xc4121c : RED, RED2);
+for (const k of Object.keys(HAIR)) P['hair-' + k] = () => { D.haechi(HAIR[k]); if (/quiff|giant|shades/.test(k)) { const far = k.endsWith('giant'); cam.position.z = far ? 14.6 : 12.4; cam.lookAt(0, far ? 0.78 : 0.42, 0); } };
 const d = q.get('d') || 'solo';
 await (P[d] || D[d])();
 cam.updateProjectionMatrix();
