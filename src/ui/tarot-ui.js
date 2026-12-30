@@ -3,7 +3,9 @@
 // 78 cards, you pick three face-down cards, they flip over and the reader
 // explains each. Dating and friendship readings can be done with a friend sitting at
 // the same table: you pick the first card, they pick the second on their
-// screen, you pick the third for the two of you. Just for fun; the deck is in
+// screen, and the third is chosen together: both tap the card they want, and
+// when it is the same one it turns over. Not agreed in time: the one who
+// invited picks. Just for fun; the deck is in
 // data/tarot.js, the messages in core/tarot-queue.js.
 import { TAROT_CARDS, TAROT_COST, TAROT_HALF, TOPICS, PAIR_POSITIONS, topicById, cardText, cardMark, shuffleDeck, seeded } from '../data/tarot.js';
 import { readingSummary, readingVerdict } from '../data/tarot-summary.js';
@@ -11,6 +13,7 @@ import { L, fmt } from './pocha-ui.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 export const REVEAL_MS = 1500, REVEAL_LAST_MS = 2600; // face down this long before a picked card turns over
+export const AGREE_MS = 30000; // time to agree on the third card, then the host picks
 export const SPREAD = 22; // face-down cards fanned out to pick from (the top of the shuffled deck)
 
 export const TAROT_UI_TEXT = {
@@ -48,6 +51,23 @@ export const TAROT_UI_TEXT = {
   decline: { en: 'No thanks', ko: '괜찮아요', ja: '遠慮する', zh: '不了' },
   declined: { en: '{name} can\'t join right now.', ko: '{name} 님은 지금 같이 볼 수 없대요.', ja: '{name}さんは今は参加できません。', zh: '{name}现在不能加入。' },
   left: { en: '{name} left the reading. You can pick the rest.', ko: '{name} 님이 자리를 떠났어요. 남은 카드는 직접 골라요.', ja: '{name}さんが席を離れました。残りはあなたが選んで。', zh: '{name}离开了。剩下的牌由你来选。' },
+  agree: {
+    en: 'Choose the last card together: {pos}. Tap the same card and it turns over!', ko: '마지막 카드는 둘이 같이 골라요: {pos}. 같은 카드를 누르면 펼쳐져요!', ja: '最後の1枚はふたりで：{pos}。同じカードを選ぶとめくられます！', zh: '最后一张一起选：{pos}。点同一张牌就会翻开！',
+    es: 'Elegid juntos la última carta: {pos}. ¡Tocad la misma y se dará la vuelta!', fr: 'Choisissez la dernière carte ensemble : {pos}. Touchez la même carte et elle se retourne !', pt: 'Escolham a última carta juntos: {pos}. Toquem na mesma carta e ela vira!', id: 'Pilih kartu terakhir bersama: {pos}. Ketuk kartu yang sama dan kartunya terbuka!',
+    vi: 'Cùng chọn lá cuối: {pos}. Chạm cùng một lá là bài sẽ lật!', th: 'เลือกไพ่ใบสุดท้ายด้วยกัน: {pos} แตะใบเดียวกันแล้วไพ่จะเปิด!', ar: 'اختارا الورقة الأخيرة معًا: {pos}. المسا الورقة نفسها لتنقلب!',
+  },
+  agreeWho: {
+    en: '💗 You · 💙 {name} · {s}s', ko: '💗 나 · 💙 {name} · {s}초', ja: '💗 あなた · 💙 {name} · {s}秒', zh: '💗 我 · 💙 {name} · {s}秒', es: '💗 Tú · 💙 {name} · {s} s', fr: '💗 Toi · 💙 {name} · {s} s', pt: '💗 Você · 💙 {name} · {s} s', id: '💗 Kamu · 💙 {name} · {s} dtk', vi: '💗 Bạn · 💙 {name} · {s} giây', th: '💗 คุณ · 💙 {name} · {s} วิ', ar: '💗 أنت · 💙 {name} · {s} ث',
+  },
+  agreeRule: {
+    en: 'If you can\'t agree, {name} picks.', ko: '시간 안에 못 정하면 {name} 님이 골라요.', ja: '時間内に決まらなければ{name}さんが選びます。', zh: '时间内没选好，就由{name}来选。', es: 'Si no os ponéis de acuerdo, elige {name}.', fr: 'Sans accord, c\'est {name} qui choisit.', pt: 'Se não chegarem a um acordo, {name} escolhe.', id: 'Kalau tidak sepakat, {name} yang memilih.', vi: 'Nếu không thống nhất, {name} sẽ chọn.', th: 'ถ้าตกลงกันไม่ได้ {name} จะเป็นคนเลือก', ar: 'إذا لم تتفقا، يختار {name}.',
+  },
+  hostPick: {
+    en: 'Time\'s up! You invited, so you pick the last card.', ko: '시간이 다 됐어요! 먼저 초대한 내가 마지막 카드를 골라요.', ja: '時間切れ！誘ったあなたが最後の1枚を選んでください。', zh: '时间到！你是发起人，最后一张由你选。', es: '¡Se acabó el tiempo! Como invitaste tú, eliges la última carta.', fr: 'Temps écoulé ! C\'est toi qui as invité, à toi de choisir la dernière carte.', pt: 'O tempo acabou! Foi você quem convidou, então escolha a última carta.', id: 'Waktu habis! Kamu yang mengajak, jadi kamu pilih kartu terakhir.', vi: 'Hết giờ! Bạn là người mời nên bạn chọn lá cuối.', th: 'หมดเวลา! คุณเป็นคนชวน เลือกไพ่ใบสุดท้ายได้เลย', ar: 'انتهى الوقت! أنت صاحب الدعوة، فاختر الورقة الأخيرة.',
+  },
+  hostPicking: {
+    en: 'Time\'s up! {name} invited, so {name} picks the last card.', ko: '시간이 다 됐어요! 먼저 초대한 {name} 님이 마지막 카드를 골라요.', ja: '時間切れ！誘った{name}さんが最後の1枚を選びます。', zh: '时间到！最后一张由发起人{name}来选。', es: '¡Se acabó el tiempo! {name} invitó, así que elige la última carta.', fr: 'Temps écoulé ! {name} a invité et choisit donc la dernière carte.', pt: 'O tempo acabou! {name} convidou, então escolhe a última carta.', id: 'Waktu habis! {name} yang mengajak, jadi {name} pilih kartu terakhir.', vi: 'Hết giờ! {name} là người mời nên {name} chọn lá cuối.', th: 'หมดเวลา! {name} เป็นคนชวน จึงเลือกไพ่ใบสุดท้าย', ar: 'انتهى الوقت! {name} صاحب الدعوة ويختار الورقة الأخيرة.',
+  },
   summary: { en: 'Putting it all together', ko: '종합 풀이', ja: 'まとめ', zh: '综合解读' },
   pairDone: { en: 'Your reading together', ko: '두 사람의 타로 풀이', ja: 'ふたりの占い結果', zh: '你们俩的占卜结果' },
 };
@@ -69,8 +89,8 @@ export function cardFace(card) {
   return f;
 }
 
-// Who picks the k-th card in a reading together: the host the 1st and 3rd,
-// the friend the 2nd.
+// Who picks the k-th card in a reading together: the host the 1st, the friend
+// the 2nd; the 3rd is chosen together, and the host's screen has the last word.
 export const pairTurnIsHost = (k) => k !== 1;
 
 export class TarotUI {
@@ -100,6 +120,7 @@ export class TarotUI {
     if (this.inviting) this.send('bye', this.inviting.to);
     if (this.offer) { this.send('no', this.offer.from); this.payBack(); }
     this.state = this.inviting = this.offer = null;
+    clearInterval(this._agree);
   }
 
   start(topic) {
@@ -148,6 +169,11 @@ export class TarotUI {
     } else if (verb === 'pick' && this.state?.pair?.other === from) {
       const k = this.state.picked.length;
       if (k < 3 && pairTurnIsHost(k) !== this.state.pair.host) this.pick(Number(a), true);
+    } else if (verb === 'want' && this.state?.pair?.other === from) {
+      const s = this.state, i = Number(a);
+      if (s.picked.length !== 2 || !(i >= 0 && i < SPREAD) || s.taken.includes(i)) return false;
+      s.pair.theirs = i;
+      if (!this.agreed()) this.render();
     } else if (verb === 'bye') {
       if (this.offer?.from === from) { this.offer = null; if (this.open) this.render(); }
       if (this.inviting?.to === from) { this.inviting = null; this.render(tt('declined', { name })); }
@@ -159,7 +185,13 @@ export class TarotUI {
 
   accept() {
     if (!this.offer || this.offer.accepted) return;
-    if (!this.wallet.spend(TAROT_HALF, { name: T.title })) { if (!this.wallet.justDeclined) this.render(tt('noCoins', { n: TAROT_HALF })); return; }
+    // (asked here, not by playing the tap again: sitting down has changed what
+    // the action button does)
+    const offer = this.offer;
+    this.wallet.confirm(TAROT_HALF, { name: T.title }, () => { if (this.offer === offer && !offer.accepted) this.joinPaid(); });
+  }
+  joinPaid() {
+    if (!this.wallet.spend(TAROT_HALF, { name: T.title }, { ask: false })) { this.render(tt('noCoins', { n: TAROT_HALF })); return; }
     this.offer.paid = this.wallet.lastOp;
     this.offer.accepted = true;
     this.send('join', this.offer.from);
@@ -178,6 +210,43 @@ export class TarotUI {
     this.render();
   }
 
+  // The last card of a reading together, while both may still say which one.
+  choosing() {
+    const s = this.state;
+    return !!s?.pair && !s.pair.gone && s.picked.length === 2 && !s.pair.late;
+  }
+  // The card I would like (both see it); the same one on both sides turns over.
+  want(i) {
+    const s = this.state;
+    if (!this.choosing() || s.revealing != null || !(i >= 0 && i < SPREAD) || s.taken.includes(i)) return;
+    s.pair.mine = i;
+    this.send('want', s.pair.other, String(i));
+    if (!this.agreed()) this.render();
+  }
+  // Only the host turns the card, so the two screens can never differ.
+  agreed() {
+    const p = this.state.pair;
+    if (!p.host || p.mine == null || p.mine !== p.theirs || this.state.revealing != null) return false;
+    this.pick(p.mine);
+    return true;
+  }
+  // The clock for agreeing: only its line changes, so no tap gets lost.
+  startAgree() {
+    const s = this.state;
+    s.pair.until = Date.now() + AGREE_MS;
+    clearInterval(this._agree);
+    this._agree = setInterval(() => {
+      if (this.state !== s || !this.choosing()) { clearInterval(this._agree); return; }
+      if (Date.now() >= s.pair.until) { clearInterval(this._agree); s.pair.late = true; this.render(); return; }
+      const line = this.root.querySelector('.tarot-agree');
+      if (line) line.textContent = this.agreeLine();
+    }, 500);
+  }
+  agreeLine() {
+    const p = this.state.pair;
+    return tt('agreeWho', { name: p.host ? p.b : p.a, s: Math.max(0, Math.ceil(((p.until || Date.now() + AGREE_MS) - Date.now()) / 1000)) });
+  }
+
   myTurn() {
     const s = this.state;
     if (!s || s.picked.length >= 3) return false;
@@ -187,7 +256,8 @@ export class TarotUI {
   pick(i, remote = false) {
     const s = this.state;
     if (!s || s.picked.length >= 3 || !(i >= 0 && i < SPREAD) || s.taken.includes(i)) return;
-    if (!remote && !this.myTurn()) return;
+    const together = this.choosing() && s.pair.host && s.pair.mine === i && s.pair.theirs === i;
+    if (!remote && !together && (this.choosing() || !this.myTurn())) return;
     if (s.revealing != null) return; // wait for the card being turned over
     s.picked.push(s.deck[i]);
     s.taken.push(i);
@@ -204,6 +274,7 @@ export class TarotUI {
       if (this.state !== s) return;
       s.revealing = null;
       s.flipped = k;
+      if (this.choosing()) this.startAgree();
       this.onReveal?.(last);
       this.render();
       // Let the turn-over play, then carry on (or show the reading).
@@ -286,8 +357,12 @@ export class TarotUI {
     if (!done && (s.picked.length < 3 || s.revealing != null || s.flipped != null)) {
       const k = Math.min(s.picked.length, 2);
       const busy = s.revealing != null || s.picked.length >= 3;
-      const mine = this.myTurn() && !busy;
-      if (busy) parts.push(el('p', 'order-hint tarot-hush', tt('hush')));
+      const both = this.choosing() && !busy;
+      const mine = (both || this.myTurn()) && !busy;
+      if (both) {
+        parts.push(el('p', 'order-hint', tt('agree', { pos: pos[k].label })), el('p', 'order-hint tarot-agree', this.agreeLine()), el('p', 'fine', tt('agreeRule', { name: s.pair.a })));
+      } else if (s.pair?.late && !s.pair.gone && !busy) parts.push(el('p', 'order-hint', mine ? tt('hostPick') : tt('hostPicking', { name: s.pair.a })));
+      else if (busy) parts.push(el('p', 'order-hint tarot-hush', tt('hush')));
       else parts.push(el('p', 'order-hint', mine ? tt('pick', { pos: pos[k].label, i: k + 1 }) : tt('theirPick', { name: s.pair.host ? s.pair.b : s.pair.a, pos: pos[k].label, i: k + 1 })));
       const spread = el('div', 'tarot-spread' + (mine ? '' : ' wait'));
       for (let i = 0; i < SPREAD; i++) {
@@ -296,7 +371,11 @@ export class TarotUI {
         b.style.setProperty('--tilt', `${(i - (SPREAD - 1) / 2) * 1.6}deg`);
         if (s.taken.includes(i)) b.classList.add('taken');
         b.disabled = s.taken.includes(i) || !mine;
-        b.onclick = () => this.pick(i);
+        b.onclick = () => (this.choosing() ? this.want(i) : this.pick(i));
+        if (s.pair && !s.pair.gone && k === 2 && !busy) {
+          const marks = (s.pair.mine === i ? '💗' : '') + (s.pair.theirs === i ? '💙' : '');
+          if (marks) { b.classList.add('wanted'); b.append(el('span', null, marks)); }
+        }
         spread.append(b);
       }
       parts.push(spread);

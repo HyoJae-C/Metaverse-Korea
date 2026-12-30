@@ -289,6 +289,9 @@
 .tarot-back:disabled { cursor: default; }
 .tarot-back.taken { opacity: 0.15; }
 .tarot-spread.wait .tarot-back:not(.taken) { opacity: 0.55; }
+.tarot-back.wanted { box-shadow: 0 0 0 3px #ff8fb8, 0 0 14px rgba(255, 143, 184, 0.8); opacity: 1; }
+.tarot-back.wanted span { font-size: 15px; line-height: 1; white-space: nowrap; }
+.tarot-agree { text-align: center; font-weight: 700; }
 .tarot-topics { display: grid; gap: 8px; }
 .tarot-topic { display: flex; flex-wrap: wrap; gap: 6px; }
 .tarot-topic > .primary { flex: 1 1 180px; }
