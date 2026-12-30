@@ -33,3 +33,8 @@ export const DISTRICTS = {
 };
 export const moodName = (b) => b.mood || DISTRICTS[b.d];
 export const moodOf = (b) => MOODS[moodName(b)];
+
+// A tiled gable only in the housing streets between the districts, by the palaces and up the
+// hills: where there is something to do or buy the roofs are flat (Yozi 2026-12-30; a church keeps its own).
+const TILED = new Set(['villa', 'brick', 'flats']);
+export const flatTop = (b) => { const m = moodName(b); return !!m && m !== 'calm' && (!!DISTRICTS[b.d] || !TILED.has(m)); };

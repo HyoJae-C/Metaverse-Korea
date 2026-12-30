@@ -5,11 +5,11 @@
 // memory for the rest of the city.
 import { makeBuildings } from '../core/world.js';
 import { CUTE } from '../core/cute.js';
-import { updateSoft } from './soft-near.js';
+import { roundBrims, updateSoft } from './soft-near.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
 const BLOCK = CUTE ? 10 : 32, NEAR = CUTE ? 11 : 34, LEAVE = NEAR + 12, NEAR_LOW = CUTE ? 8 : 22; // m; from you to a block's box
-const MOST = CUTE ? 26000 : Infinity, MOST_LOW = CUTE ? 14000 : Infinity; // triangles of them at once: in a packed street the nearest only
+const MOST = CUTE ? 24000 : Infinity, MOST_LOW = CUTE ? 13000 : Infinity; // triangles of them at once: in a packed street the nearest only
 const blocks = new Set();
 
 // The buildings of a list, in blocks; mats as makeBuildings takes them. Hand
@@ -28,6 +28,7 @@ export function addFine(buildings, parent, mats, lowSpec = false) {
   return made;
 }
 function clear(c) {
+  if (CUTE && c.meshes) roundBrims(c.list, false);
   for (const m of c.meshes || []) { m.removeFromParent(); m.geometry.dispose(); }
   c.meshes = null;
 }
@@ -62,5 +63,6 @@ export function updateFine(p, now = performance.now()) {
   best.meshes = [walls, roofs].filter(Boolean);
   best.tris = best.meshes.reduce((n, m) => n + m.geometry.index.count / 3, 0);
   for (const m of best.meshes) { slimGeometry(m.geometry); m.name = CUTE ? 'fine-' + m.name : 'fine'; m.matrixAutoUpdate = false; best.parent.add(m); }
+  if (CUTE) roundBrims(best.list, true);
 }
 export const fineBlocks = () => [...blocks].filter((c) => c.meshes).length;

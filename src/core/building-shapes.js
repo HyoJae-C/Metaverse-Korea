@@ -12,7 +12,7 @@ import { BRICK, CONCRETE, TILE, STONE, STUCCO, GLASS, MIRROR, PLAIN, storeysOf, 
 import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
-import { moodOf } from './building-moods.js';
+import { flatTop, moodOf } from './building-moods.js';
 import { CUTE, chubby, letterShapes } from './cute.js';
 import { lightSeed } from './night-lights.js';
 import { TRADES, STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
@@ -72,15 +72,16 @@ function typeShape(b, p, f, storeys) {
   if (sign && bays >= 2) s.signs = { ground: !b.gs, up: T === SHOPS ? 0.8 : T === ACADEMY || T === CLINIC ? 1 : T === CORNER ? (moodOf(b)?.quiet ? 0 : 0.45) : 0, from: b.gs ? 2 : 1, blade: T === CLINIC && !b.gs ? 1 : (T === SHOPS || T === CORNER) && !b.gs && storeys >= 3 && r(1) < 0.65 ? Math.floor(r(2) * 4) : -1, n: T === MARKET ? 9 : T === NEW || T === WORKS || own ? 1 : 3, trades: TRADES_OF[T === WORKS ? 'works' : own] || localTrades(moodOf(b)), top: T === ROOMS ? TRADES_OF.rooms[0] : -1, seed };
   if (own && !s.signs && !b.gs) s.signs = { ground: true, up: 0, from: 1, blade: -1, n: 1, trades: TRADES_OF[own], top: -1, seed };
   if (T === PARKING && s.signs) s.signs.top = TRADES_OF.parking[0];
-  if (quad && (T === OLDSHOP || T === WORKS) && short > 1.6 * ST && short < 16 * ST) {
+  const flat = flatTop(b);
+  if (quad && !flat && (T === OLDSHOP || T === WORKS) && short > 1.6 * ST && short < 16 * ST) {
     const works = T === WORKS;
     s.gable = { rise: Math.min((works ? 1.15 : 0.8) * ST, short * (works ? 0.36 : 0.28)), colour: works ? [0x5b6066, 0x7a8288, 0x8f4636, 0x4f6f86][Math.floor(r(3) * 4)] : GABLES[Math.floor(r(3) * GABLES.length)] };
     return s;
   }
   if (quad && T === CHURCH) { s.gable = { rise: Math.min(1.7 * ST, front * 0.55), colour: 0x4d545c, end: true }; s.spire = true; return s; }
-  if (quad && T === CAFE) { s.gable = { rise: Math.min(0.75 * ST, short * 0.3), colour: [0x474d55, 0x6b4a3a, 0x3f5560][Math.floor(r(3) * 3)] }; return s; }
+  if (quad && !flat && T === CAFE) { s.gable = { rise: Math.min(0.75 * ST, short * 0.3), colour: [0x474d55, 0x6b4a3a, 0x3f5560][Math.floor(r(3) * 3)] }; return s; }
   if (quad && T === ROWS) {
-    if (short < 9 * ST) s.gable = { rise: Math.min(0.7 * ST, short * 0.24), colour: [0xb5523a, 0x8f4636, 0x3f7078][Math.floor(r(3) * 3)] };
+    if (short < 9 * ST && !flat) s.gable = { rise: Math.min(0.7 * ST, short * 0.24), colour: [0xb5523a, 0x8f4636, 0x3f7078][Math.floor(r(3) * 3)] };
     s.balcony = { deep: 0.22 * ST, from: 1, to: storeys, side: 0, a: 0.1, w: 0.32, twin: 0.58 };
     return s;
   }
@@ -121,7 +122,7 @@ export function shapeOf(b, p, f, storeys, free = false) {
   let short = Infinity;
   for (let i = 0; i < p.length; i++) short = Math.min(short, Math.hypot(p[(i + 1) % p.length][0] - p[i][0], p[(i + 1) % p.length][1] - p[i][1]));
   const s = {};
-  if (quad && storeys <= 3 && !b.f && !glass && short > 2.2 * ST && short < 14 * ST && r(1) < (storeys < 3 ? 0.65 : 0.3)) {
+  if (quad && storeys <= 3 && !flatTop(b) && !b.f && !glass && short > 2.2 * ST && short < 14 * ST && r(1) < (storeys < 3 ? 0.65 : 0.3)) {
     return { gable: { rise: Math.min(0.95 * ST, short * 0.32), colour: GABLES[Math.floor(r(2) * GABLES.length)] } };
   }
   if (quad && !b.f && !glass && storeys >= 4 && storeys <= 12 && short > 3.4 * BAY_M && r(3) < 0.3) {
@@ -218,7 +219,9 @@ function puffyGable(E, q, m0, m1, top, y, hex, shade) {
     const side = [a[0] - d[0], a[2] - d[2]], sl = Math.hypot(...side) || 1, n = [side[0] / sl, side[1] / sl], rise = (y - top) / sl, slope = [n[0] * rise, 1, n[1] * rise].map((v) => v / Math.hypot(rise, 1));
     const soft = (pts, ns, c2) => { const s = E.count(); E.face(pts, c2); if (E.count() > s) ns.forEach((v, i) => E.bend.set(s + i, v)); };
     const lip = [n[0] * 0.94, 0.34, n[1] * 0.94], back = [ax[0] * -0.94, 0.34, ax[1] * -0.94], fore = [ax[0] * 0.94, 0.34, ax[1] * 0.94];
-    soft([up(a, T0), up(b, T0), up(c, T0), up(d, T0)], [slope, slope, slope, slope], shade(hex, k));
+    const t = E.plain ? 0 : T0; // (from afar the tiles alone, thin)
+    soft([up(a, t), up(b, t), up(c, t), up(d, t)], [slope, slope, slope, slope], shade(hex, k));
+    if (E.plain) continue;
     soft([a, b, up(b, T0), up(a, T0)], [lip, lip, slope, slope], shade(hex, k));
     soft([a, d, up(d, T0), up(a, T0)], [back, back, back, back], shade(hex, k * 1.12));
     soft([b, c, up(c, T0), up(b, T0)], [fore, fore, fore, fore], shade(hex, k * 1.12));
