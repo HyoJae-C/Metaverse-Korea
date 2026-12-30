@@ -3,6 +3,7 @@
 // jar ripen; each step ends with the teacher's feedback and its score, and
 // the end shows a medal, the steps, the Korean words met on the way and a
 // jar of kimchi for the bag. Medals as at the grill; each new tier pays once.
+import { xpPlay } from '../core/xp-play.js';
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { Medals, medalFor, medalIcon } from '../core/grill-game.js';
 import {
@@ -494,6 +495,7 @@ export class KimchiUI {
     const actions = el('div', 'order-actions');
     actions.append(chip(L('quit'), () => this.close()), chip(L('again'), () => this.begin(), 'primary'));
     this.root.append(res, el('p', 'order-hint', jar ? L('gift') : L('bagFull')), jar ? el('p', 'order-hint', L('canSell')) : '', table, words, el('p', 'kimchi-fact', '🧡 ' + L('share')), actions);
+    xpPlay('cook_class');
     this.onMedal?.(medal, coins);
   }
 }

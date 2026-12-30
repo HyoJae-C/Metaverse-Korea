@@ -10,6 +10,7 @@
 -- no pet bond, no escape rooms or golf (Yozi: those are "try only"), and no
 -- plain fish (auto fishing writes those too; it never lands ★3+).
 -- Run once; safe to run again. Until it is run the game shows nothing.
+-- (169 changes what words and cooking count: if this runs again, run 169 after it.)
 
 create table if not exists public.regular_kinds (
   code text primary key,
