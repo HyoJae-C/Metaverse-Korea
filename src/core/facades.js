@@ -21,10 +21,11 @@ import { BAY_M, STOREY_M, QUARTER } from './world-scale.js';
 import { GROUNDS, GROUND_LIT, GROUND_SHIFT, SIDE, groundOf, paintGround } from './ground-floors.js';
 
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR, KINDS, WALLS } from './wall-kinds.js';
-import { moodOf } from './building-moods.js';
+import { moodOf, moodName } from './building-moods.js';
 import { TYPE_LAYERS, MODERN, SIGNS, paintTypeLayer, typeLit } from './type-layers.js';
 import { LIGHT_GLSL, nightShare } from './night-lights.js';
 import { TYPES, wallOfType } from './building-types.js';
+import { CUTE, CUTE_WIN, cuteLit, cuteTint, paintCute } from './cute.js';
 export { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR };
 
 // A second window for the kinds that have one a bay (Yozi 2026-12-24: more
@@ -166,7 +167,7 @@ export const FACADE_DOOR = [
 // storeys (world.js draws them so; the door and sign go by the same grid).
 // How wide each layer's window is with its frame and sill, in 64ths of a bay
 // (0: glass all along, or the old wall): the wall between two windows is the rest.
-export const FACADE_WIN = [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
+export const FACADE_WIN = CUTE ? CUTE_WIN : [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
 export const BAY = BAY_M, STOREY = STOREY_M; // (3 m and 3.2 m; a quarter of real behind the size switch)
 export const baysOf = (len) => (len < BAY * 0.6 ? 0 : Math.max(1, Math.round(len / BAY)));
 export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
@@ -211,6 +212,10 @@ export function wallLayer(b, f, bays) {
 }
 
 export function facadesFor(buildings) {
+  const list = facadeList(buildings);
+  return CUTE ? list.map((f, i) => (f.kind === PLAIN ? f : { ...f, tint: cuteTint(f.tint, f.pick, moodName(buildings[i])) })) : list;
+}
+function facadeList(buildings) {
   const loud = [];
   return buildings.map((b) => {
     const f = facadeOf(b);
@@ -399,6 +404,10 @@ export function makeFacadeTextures(size = 256) {
   for (let l = WALLS; l < LAYERS; l++) { paintTypeLayer(l, R, g); readInto(g, size, walls, l * size * size * 4, m); }
   for (let l = 0; l < WALLS; l++) { const k = second[l] ?? l; PAINT[k](R, lcg(k * 977 + 5), l >= KINDS); readInto(g, size, walls, l * size * size * 4, m); }
   for (let l = LAYERS; l < ALL; l++) { paintGround(R, l - LAYERS + 1); readInto(g, size, walls, l * size * size * 4, m); }
+  if (CUTE) { // (core/cute.js paints all but the signs over)
+    const signs = new Set(Array.from({ length: LAYERS - SIGNS }, (_, i) => SIGNS + i));
+    for (let l = 0; l < ALL; l++) { if (signs.has(l)) continue; paintCute({ g, m }, l < LAYERS ? l : 0, l < LAYERS ? 0 : l - LAYERS + 1); readInto(g, size, walls, l * size * size * 4, m); }
+  }
   // Lit windows: 4 bays × 4 storeys a layer.
   const half = size, glow = new Uint8Array(half * half * 4 * ALL);
   g.setTransform(half / 256, 0, 0, half / 256, 0, 0);
@@ -428,6 +437,16 @@ export function makeFacadeTextures(size = 256) {
       if ((i % 2) * 5 + n === 6) return;
       g.fillStyle = n % 3 ? '#ffd98a' : '#fff1cc';
       g.fillRect((i % 2) * 128 + x, (i >> 1) * 64 + y, w, h);
+    });
+    keepGlow(l);
+  }
+  if (CUTE) for (let l = 0; l < ALL; l++) {
+    if (l >= SIGNS && l < LAYERS) continue;
+    const ground = l < LAYERS ? 0 : l - LAYERS + 1;
+    g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2; i++) for (let k = 0; k < (ground ? 4 : 2); k++) cuteLit(ground ? 0 : l, ground).forEach(([x, y, w, h], n) => {
+      if ((n * 3 + i * 5 + k * 7) % 4 === 1) return;
+      g.fillStyle = n % 3 ? '#ffd98a' : '#fff1cc'; g.beginPath(); g.roundRect(i * 128 + x, k * (ground ? 64 : 128) + y, w, h, 5); g.fill();
     });
     keepGlow(l);
   }
@@ -466,6 +485,13 @@ export function useFacades(material, textures) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float facade;\nattribute float light;\nvarying float vFacade;\nvarying float vLight;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;');
+    // A window's frame stands off its wall: from behind (the camera inside that building) it hung in the air.
+    if (CUTE) shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (uv.x > 50.0) {
+        vMapUv = vec2(0.02, 1.98);
+        float turn = uv.x - 100.0 - PI;
+        if (dot(vec2(cos(turn), sin(turn)), cameraPosition.xz - (modelMatrix * vec4(position, 1.0)).xz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\nvarying float vLight;\n' + LAYER_GLSL + '\n' + LIGHT_GLSL + '\n' + LIT_GLSL)
       .replace('#include <map_fragment>', `

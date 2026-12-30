@@ -8,11 +8,12 @@ import { localName } from './i18n.js';
 import { DOOR_TOP, FRONT_K as FK, PEOPLE_K as K, QUARTER, SIGN_BAND, SIGN_UP } from './world-scale.js';
 import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
 import { plainColumns, shopWalls } from './wall-columns.js';
-import { SIGN_SHAPES, signShape, signGeometry, signTexture } from './sign-shapes.js';
+import { SIGN_SHAPES, signShape, signGeometry, signLetters, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
 import { hanokFrontParts } from './hanok-front.js';
 import { storeIcon } from './store-icons.js';
 import { bankFrontParts, addAtmPlate } from './bank-front.js';
+import { CUTE, cornerCuts, cuteDoor, doorsAre, letterMesh } from './cute.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIGN_W = 6.4;
@@ -210,7 +211,7 @@ export class Storefronts {
         let doorW = 2.0, storeyH = STOREY / FK, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
         let bays = 0, bayF = 0; // (bays: how many the front takes, whole ones; bayF: a bay in the front's own metres)
         if (wallKind) {
-          const e = f.edge, n = baysOf(e.len), bay = e.len / (n || 1);
+          const e = f.edge, [cut, long] = CUTE ? wallBetween(f.b.p, e) : [0, e.len], n = baysOf(long), bay = long / (n || 1); // (cute: the bays share the wall between its round corners)
           bayF = bay / FK;
           storeyH = tall / floors / FK;
           if (n) {
@@ -218,11 +219,11 @@ export class Storefronts {
             // so neither ends halfway over a window; a shop's is one.
             const want = store.front === 'bank' ? 3 : store.front === 'hanok' ? 2 : 1;
             bays = Math.min(want, n);
-            const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz;
+            const at = (f.x - e.x1) * e.dx + (f.z - e.z1) * e.dz - cut;
             const first = Math.min(n - bays, Math.max(0, Math.round(at / bay - bays / 2)));
             // (that bay can have something close in front of it: then the next one along that is free)
             const tries = QUARTER ? [0, 1, -1, 2, -2, 3, -3].map((d) => first + d).filter((b) => b >= 0 && b <= n - bays) : [first];
-            const free = tries.map((b) => (b + bays / 2) * bay).map((mid) => [e.x1 + e.dx * mid, e.z1 + e.dz * mid])
+            const free = tries.map((b) => (b + bays / 2) * bay).map((mid) => [e.x1 + e.dx * (mid + cut), e.z1 + e.dz * (mid + cut)])
               .find(([sx, sz]) => !isBlocked || (!isBlocked(sx + f.nx * 3 * K, sz + f.nz * 3 * K) && !isBlocked(sx + f.nx * RING_OUT, sz + f.nz * RING_OUT)));
             if (free) [f.x, f.z] = free; else bays = 0;
             const win = FACADE_WIN[wall.layer];
@@ -356,7 +357,8 @@ export class Storefronts {
           part(solid, 5.2, 2.6, 0.12, 0, 1.3, 0.06, '#fffaf0', [0.5, 1.05, 1]);
           part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
           part(panes, 0.9, 1.4, 0.04, 0, 1.35, 0.2);
-        } else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, doorH);
+        } else if (CUTE) solid.push(...cuteDoor(doorW, doorH, store.colors.sign));
+        else shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, doorW, doorH);
         if (bank && QUARTER) shopFrontParts(part, solid, FACADE_DOOR[wallKind], store.colors, 2.4001, 2.75, 0.1);
         else if (bank) {
           part(solid, 1.4, 2.3, 0.06, 0, 1.15, 0.15, store.colors.sign);
@@ -401,6 +403,7 @@ export class Storefronts {
         this.items.push({ store, group, sign, signMat, shape, hanokStyle, ring, badge, door: door3, ...(board && { boardMat: board.material[0] }), ...(alt && { alt: true }) });
       }
     }
+    if (CUTE) doorsAre(onWalls, plain);
     if (QUARTER) shopWalls(walls, onWalls);
     this.plainBays = plainColumns(walls, plain);
     this.tallSigns = plain;
@@ -455,9 +458,26 @@ export class Storefronts {
     }
   }
 
+  // (cute) The letters of the signs near you, thick: over the painted ones, two a call at most.
+  thickLetters(x, z) {
+    let made = 0;
+    for (const it of this.items) {
+      if (!it.sign || !it.signMat || it.hanokStyle) continue;
+      const d = Math.hypot(it.door.x - x, it.door.z - z);
+      if (it.letters && (d > 40 || it.letters.at(-1).lang !== this.translated)) { for (const m of it.letters) { m.removeFromParent(); m.geometry.dispose(); } it.letters = null; }
+      if (it.letters || d > 32 || made >= 2) continue;
+      made++;
+      const [t, sub] = this._signText(it), on = [[it.sign, it.shape]];
+      const board = it.boardMat && it.group.children.find((o) => o.material?.[0] === it.boardMat);
+      if (board) on.push([board, 'short']);
+      it.letters = on.map(([parent, shape]) => { const { w, h, blade } = SIGN_SHAPES[shape], m = letterMesh(signLetters(t, sub, shape), w, h, blade, it.store.colors.sign); m.lang = this.translated; parent.add(m); return m; });
+    }
+  }
+
   // Returns the store whose entrance the player is standing at, if any.
   nearby(x, z, t) {
     let hit = null, drawn = 0;
+    if (CUTE) this.thickLetters(x, z);
     for (const it of this.items) {
       if (it.outdoor) continue;
       const s = 1 + Math.sin(t * 3) * 0.08;
@@ -478,6 +498,12 @@ export class Storefronts {
   get(id) {
     return this.items.find((i) => i.store.id === id);
   }
+}
+
+// (cute) How far along a building's side its flat wall starts, and how long it is.
+function wallBetween(p, e) {
+  const c = cornerCuts(p), i = p.findIndex(([x, z]) => x === e.x1 && z === e.z1), a = c[i] || 0;
+  return [a, e.len - a - (c[(i + 1) % p.length] || 0)];
 }
 
 // Shared by every shop front (see "Shop front" above).

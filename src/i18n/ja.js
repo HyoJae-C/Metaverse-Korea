@@ -872,7 +872,7 @@ export const JA = {
   'device.elsewhere': '別の端末でプレイ中です',
   'device.elsewhereHint': 'このアカウントが別のスマホやパソコンで開かれたため、進行状況はそちらに保存されています。ここでプレイすると最新のセーブを読み込みます。',
   'app.title': 'モドゥ・ソウル',
-  'app.tagline': 'ブラウザでそのまま韓国の街を歩こう。',
+  'app.tagline': "みんな、ソウルで会おう。",
   'lang.choose': '言語を選択してください',
   'lang.change': '言語',
   'start.region': '最初の目的地：{city}・{region}',

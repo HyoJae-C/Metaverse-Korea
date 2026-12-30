@@ -861,7 +861,7 @@ export const PT = {
   "device.elsewhere": "Você está jogando em outro aparelho",
   "device.elsewhereHint": "Esta conta foi aberta em outro celular ou computador, então seu progresso está sendo salvo lá agora. Jogue aqui para carregar o progresso mais recente.",
   "app.title": "Modu Seoul",
-  "app.tagline": "Ande pelas ruas da Coreia, direto no navegador.",
+  "app.tagline": "Vamos todos nos encontrar em Seul.",
   "lang.choose": "Escolha seu idioma",
   "lang.change": "Idioma",
   "start.region": "Primeira parada: {region}, {city}",

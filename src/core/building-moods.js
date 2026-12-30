@@ -31,4 +31,5 @@ export const DISTRICTS = {
   yeouido: 'office', songpa: 'villa', myeongdong: 'tourist', 'seoul-station': 'office', euljiro: 'oldtown', dongmyo: 'market', seodaemun: 'brick', magok: 'digital',
   gyeongbokgung: 'calm', jongmyo: 'calm',
 };
-export const moodOf = (b) => MOODS[b.mood || DISTRICTS[b.d]];
+export const moodName = (b) => b.mood || DISTRICTS[b.d];
+export const moodOf = (b) => MOODS[moodName(b)];

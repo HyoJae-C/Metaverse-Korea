@@ -27,6 +27,7 @@ import { opIdFor } from '../core/wallet.js';
 import { skyCode } from './sky-codes.js';
 import { heliCode } from '../core/heli-msg.js';
 import { tunnelCode } from '../core/tunnel.js';
+import { CUTE_TEXT, cuteCode, toggleCute } from '../core/cute-switch.js';
 import { SHOW_NOW, startShowNow } from '../core/show-now.js';
 import { nextShow, showNoticeText, nextSunset, sunsetNoticeText } from '../core/show-notice.js';
 
@@ -268,6 +269,11 @@ export function createChat(game) {
       if (heliCode(code) && await game.heli?.command(heliCode(code))) return;
       // The operators' tunnel (game/tunnel.js): "/땅굴 경복궁" digs down here and up there.
       if (tunnelCode(code) && await game.tunnel?.command(code)) return;
+      // Operators: "/귀여운건물" tries the cute buildings on this device (core/cute-switch.js).
+      if (cuteCode(code)) {
+        const on = await toggleCute(cloud.client);
+        if (on !== null) { game.shop.toast(L(on ? CUTE_TEXT.on : CUTE_TEXT.off)); setTimeout(() => location.reload(), 1500); return; }
+      }
       // Operators: "/흐름 반도체 상승" sets a theme's market trend (game/invest.js).
       if (/^(흐름|trend)\s/i.test(code) && await game.invest?.command(code)) return;
       // Fishing code: the next bite (fishing by hand) is that fish, once.

@@ -7,7 +7,7 @@
 //
 // Only the street is resized: interiors (shops, homes, rooms) keep today's
 // size, so a person is 1x indoors and PEOPLE_K outdoors (core/character.js).
-const local = typeof location !== 'undefined' && location.hostname === 'localhost';
+export const local = typeof location !== 'undefined' && location.hostname === 'localhost';
 const asked = (key) => local && new URLSearchParams(location.search).get(key);
 export const QUARTER = typeof location !== 'undefined' && asked('scale') !== 'now';
 // A person on the street, against today's size. (Also K in tools/seoul-city/

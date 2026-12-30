@@ -871,7 +871,7 @@ export const EN = {
   'device.elsewhere': 'You\'re playing on another device',
   'device.elsewhereHint': 'This account was opened on another phone or computer, so your progress is saved there now. Play here to load the latest save.',
   'app.title': 'Modu Seoul',
-  'app.tagline': 'Walk the streets of Korea, right in your browser.',
+  'app.tagline': "Let's all meet in Seoul.",
   'lang.choose': 'Choose your language',
   'lang.change': 'Language',
   'start.region': 'First stop: {region}, {city}',
