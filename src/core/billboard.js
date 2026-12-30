@@ -147,6 +147,7 @@ export class Billboard {
       screen.position.set(0, y0 + sh / 2, s * 0.26);
       if (s < 0) screen.rotation.y = Math.PI;
       root.add(screen);
+      this.screen = screen; // (is it on camera? main.js)
     }
     root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.root = root;
@@ -161,16 +162,20 @@ export class Billboard {
     this.tex.needsUpdate = true;
   }
 
-  update(dt) {
+  // fps: how often a moving slide is drawn again; 0 while no one sees it (each
+  // drawing sends the whole canvas to the graphics chip). The slides' own time runs on.
+  update(dt, fps = 15) {
     this.t += dt;
+    this.frameT += dt;
     const s = this.slides[this.i];
     if (this.t >= (s.seconds || SLIDE_SECONDS) && this.slides.length > 1) {
       this.t = 0;
       this.i = (this.i + 1) % this.slides.length;
-      this._draw();
-    } else if (s.anim && (this.frameT += dt) >= 1 / 20) { // animate at ~20 fps
-      this.frameT = 0;
-      this._draw();
+      this.stale = true;
     }
+    if (!fps || !(this.stale || (this.slides[this.i].anim && this.frameT >= 1 / fps))) return;
+    this.stale = false;
+    this.frameT = 0;
+    this._draw();
   }
 }

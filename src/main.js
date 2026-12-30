@@ -8773,14 +8773,14 @@ renderer.setAnimationLoop((now) => {
     if (mode === 'street') { g.ch.animate(dt, 0); placeLabels(g, camera, w, h); }
     else for (const el of [g.tag, g.bubble]) if (el) el.style.display = 'none';
   }
-  billboard?.update(dt);
   if (newsTags[0]?.visible) { const ts = performance.now() / 1000; for (const tag of newsTags) { if (!tag.parent?.visible) continue; tag.position.y = 3.75 + Math.sin(ts * 3.3) * 0.12; tag.userData.tick(ts); } }
   // Big screens: only the ones on camera are redrawn, the far ones less
   // often; far ones let their canvas go (WallScreen.sleep). Gangnam
   // Station's six were all redrawn 15 times a second, behind you too, and
   // each redraw sends the whole canvas to the graphics chip (walking out of
   // the station stuttered, Yozi 2026-11-25).
-  if (wallScreens.length) screenView.setFromProjectionMatrix(screenViewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (wallScreens.length || billboard) screenView.setFromProjectionMatrix(screenViewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (billboard) { const { x, z } = billboard.root.position, d = Math.hypot(x - p.x, z - p.z); billboard.update(dt, mode === 'street' && d < 300 && screenView.intersectsObject(billboard.screen) ? (d < 120 ? 15 : 5) : 0); } // (the square's, by the same rule)
   for (const ws of wallScreens) {
     const d = Math.hypot(ws.root.position.x - me.root.position.x, ws.root.position.z - me.root.position.z);
     if (mode === 'street' && d < 300) { if (ws.root.visible && screenView.intersectsObject(ws.screen)) ws.update(dt, d < 120 ? 15 : 5); }

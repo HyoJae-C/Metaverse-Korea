@@ -458,19 +458,24 @@ export class Storefronts {
     }
   }
 
-  // (cute) The letters of the signs near you, thick: over the painted ones, two a call at most.
+  // (cute) The letters of the signs near you, thick: over the painted ones, one board a call at most (a shop with two took two late frames' time).
   thickLetters(x, z) {
-    let made = 0;
+    let made = false;
     for (const it of this.items) {
       if (!it.sign || !it.signMat || it.hanokStyle) continue;
       const d = Math.hypot(it.door.x - x, it.door.z - z);
-      if (it.letters && (d > 40 || it.letters.at(-1).lang !== this.translated)) { for (const m of it.letters) { m.removeFromParent(); m.geometry.dispose(); } it.letters = null; }
-      if (it.letters || d > 32 || made >= 2) continue;
-      made++;
+      if (it.letters && (d > 40 || it.letters[0].lang !== this.translated)) { for (const m of it.letters) { m.removeFromParent(); m.geometry.dispose(); } it.letters = null; }
+      if (made || (it.letters ? it.letters.done : d > 32)) continue;
+      made = true;
       const [t, sub] = this._signText(it), on = [[it.sign, it.shape]];
       const board = it.boardMat && it.group.children.find((o) => o.material?.[0] === it.boardMat);
       if (board) on.push([board, 'short']);
-      it.letters = on.map(([parent, shape]) => { const { w, h, blade } = SIGN_SHAPES[shape], m = letterMesh(signLetters(t, sub, shape), w, h, blade, it.store.colors.sign); m.lang = this.translated; parent.add(m); return m; });
+      const done = it.letters || (it.letters = []), [parent, shape] = on[done.length], { w, h, blade } = SIGN_SHAPES[shape];
+      const m = letterMesh(signLetters(t, sub, shape), w, h, blade, it.store.colors.sign);
+      m.lang = this.translated;
+      parent.add(m);
+      done.push(m);
+      done.done = done.length === on.length;
     }
   }
 
