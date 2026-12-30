@@ -2,6 +2,7 @@
 // (shot.mjs saves it). Built apart from the game: nothing here ships.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createCharacter } from '../../src/core/character.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const q = new URLSearchParams(location.search);
@@ -131,7 +132,50 @@ const D = {
     g.rotation.y = -0.2; cam.position.set(0, 0.6, 13.2); cam.lookAt(0, 0.42, 0);
   },
 };
-D[q.get('d') || 'mo']();
+// The game's own people (Yozi 12-30: "use our characters"), lit as in the game
+// and waving. The smile and the sparkle in the eyes are the icon's only extras.
+const WAVE = { armR: [-2.75, 0, -0.55], foreR: [0, 0, 0] };
+const WAVE_L = { armL: [-2.75, 0, 0.55], foreL: [0, 0, 0] };
+async function people(list, { bg, dist, y, fov = 24 }) {
+  scene.environment = null; sky(...bg);
+  sun.intensity = 1.9; sun.position.set(-2, 4, 6);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xffe2cc, 1.7));
+  const fill = new THREE.DirectionalLight(0xffffff, 1.3); fill.position.set(6, 1, 3); scene.add(fill);
+  for (const { look, x = 0, z = 0, py = 0, turn = 0, tilt = 0, moves = WAVE } of list) {
+    const c = createCharacter({ model: 'basic', eyeShape: 'big', lip: 'coral', ...look });
+    c.root.position.set(x, py, z); c.root.rotation.set(0, turn, tilt); scene.add(c.root);
+    await c.ready; c.shadow.visible = false; c.setMoves(() => moves);
+    for (let k = 0; k < 60; k++) c.animate(1 / 30, 0);
+    c.root.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = false; });
+    const lips = c.root.getObjectByName('lips');
+    if (!lips) { console.log('no lips'); continue; }
+    const at = lips.position.clone(), h = lips.parent; h.remove(lips);
+    const g = new THREE.Group(); g.position.copy(at); h.add(g);
+    smile(g, 0, 0.05, 0.06, 0.15);
+    for (const e of [-1, 1]) add(g, ball(0.045), new THREE.MeshBasicMaterial({ color: 0xffffff }), [e * +(q.get('ex') || 0.3) + 0.05, +(q.get('ey') || 0.41), +(q.get('ez') || 0.13)], [1, 1, 0.5]).castShadow = false;
+  }
+  cam.fov = fov; cam.position.set(0, y + 0.1, dist); cam.lookAt(0, y, 0);
+}
+const GIRL = { shirt: 'coral', hairStyle: 'bob', dye: 'brown', head: 'beret', blush: 'pink' };
+const P = {
+  solo: () => people([{ look: GIRL, turn: -0.12, tilt: 0.05 }], { bg: ['#ffb300', '#ffd95a', 'rgba(255,255,255,.2)'], dist: 2.45, y: 0.93 }),
+  duo: () => people([
+    { look: GIRL, x: -0.31, z: 0.05, turn: 0.15, tilt: -0.05 },
+    { look: { shirt: 'sky', hairStyle: 'bangs', dye: 'black', head: 'beanie-mustard' }, x: 0.33, turn: -0.15, tilt: 0.05, moves: WAVE_L },
+  ], { bg: ['#1fa2ff', '#7ad8ff', 'rgba(255,255,255,.13)'], dist: 3.0, y: 0.9 }),
+  hanbok: () => people([
+    { look: { model: 'hanbok-pink', skirt: 'chima-navy', hairStyle: 'braids', dye: 'brown', blush: 'pink' }, x: -0.31, z: 0.05, turn: 0.15, tilt: -0.05 },
+    { look: { model: 'hanbok-baji-jade', hairStyle: 'bangs', dye: 'black' }, x: 0.33, turn: -0.15, tilt: 0.05, moves: WAVE_L },
+  ], { bg: ['#12c2a4', '#7debc0', 'rgba(255,255,255,.16)'], dist: 3.0, y: 0.9 }),
+  four: () => people([
+    { look: { shirt: 'butter', hairStyle: 'twin', dye: 'black', blush: 'pink' }, x: -0.42, z: -0.45, py: 0.42, turn: 0.1 },
+    { look: { shirt: 'mint', hairStyle: 'curly', dye: 'brown', face: 'glasses-black' }, x: 0.42, z: -0.45, py: 0.42, turn: -0.1, moves: WAVE_L },
+    { look: GIRL, x: -0.34, z: 0.1, py: -0.2, turn: 0.1, moves: {} },
+    { look: { shirt: 'sky', hairStyle: 'bangs', dye: 'black', head: 'beanie-mustard' }, x: 0.34, z: 0.1, py: -0.2, turn: -0.1, moves: {} },
+  ], { bg: ['#ff3d73', '#ffa24d', 'rgba(255,255,255,.12)'], dist: 3.35, y: 0.95 }),
+};
+const d = q.get('d') || 'solo';
+await (P[d] || D[d])();
 cam.updateProjectionMatrix();
 r.render(scene, cam);
 document.title = 'ready';
