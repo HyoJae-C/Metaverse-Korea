@@ -58,16 +58,37 @@ export function createSaju(k) {
     return box;
   }
   const card = (title, ...lines) => { const c = el('div', 'ft-card'); if (title) c.append(el('small', null, title)); for (const l of lines) c.append(el('p', null, l)); return c; };
-  function read(parts, { list, r, y }) {
-    parts.push(pillars(list), card(w('me'), at('stems', r.me)));
-    const bars = el('div', 'ft-card'), grid = el('div', 'sj-bars');
-    r.count.forEach((n, i) => { const bar = el('div'), fill = el('i'); fill.style.width = (n / 5) * 100 + '%'; fill.style.background = COLORS[i]; bar.append(fill); grid.append(el('span', null, at('elements', i)), bar, el('small', null, String(n))); });
-    bars.append(el('small', null, w('balance')), grid, el('p', null, at('most', r.most)), el('p', null, at('least', r.least)));
-    parts.push(bars, card('✨ ' + w('yearTitle', { y }), at('years', r.year)));
-    const life = card(w('lifeTitle')), dl = el('div', 'sj-life');
-    r.life.forEach((v, i) => { if (v != null) dl.append(el('b', null, at('stages', i)), el('span', null, at('life', v))); });
-    life.append(dl);
-    parts.push(life, el('p', 'fine', `${w('note')} ${k.fw('fun')}`));
+  const grid = (cls, rows) => { const g = el('div', cls); for (const [name, line] of rows) g.append(el('b', null, name), el('span', null, line)); return g; };
+  // The three pages of a reading: you, your life, the year.
+  const PAGES = {
+    me(parts, { r }) {
+      parts.push(card(w('me'), at('stems', r.me)), card(w('animalTitle'), at('animals', r.animal)));
+      const bars = card(w('balance')), rows = el('div', 'sj-bars');
+      r.count.forEach((n, i) => { const bar = el('div'), fill = el('i'); fill.style.width = (n / 5) * 100 + '%'; fill.style.background = COLORS[i]; bar.append(fill); rows.append(el('span', null, at('elements', i)), bar, el('small', null, String(n))); });
+      bars.append(rows, el('p', null, at('most', r.most)), el('p', null, at('least', r.least)));
+      parts.push(bars, card(w('strengthTitle'), at('strength', r.strength)), card(w('starsTitle'), ...(r.stars.length ? r.stars : [4]).map((i) => at('stars', i))));
+    },
+    life(parts, { r }) {
+      const areas = card(w('areasTitle')), life = card(w('lifeTitle'));
+      areas.append(grid('sj-life', r.areas.map((v, i) => [at('areaNames', i), at('areas', i * 3 + v)])));
+      life.append(grid('sj-life', r.life.flatMap((v, i) => (v == null ? [] : [[at('stages', i), at('life', i * 5 + v)]]))));
+      parts.push(areas, card('💕 ' + w('loveTitle'), at('love', r.love)), life);
+    },
+    year(parts, { r, y }) {
+      const name = (i, month = 'long') => new Date(Date.UTC(y, i + 1, 15)).toLocaleDateString(k.lang() === 'zht' ? 'zh-TW' : k.lang(), { month, timeZone: 'UTC' });
+      const luck = r.months.map((m) => m.luck), best = luck.indexOf(Math.max(...luck)), care = luck.indexOf(Math.min(...luck));
+      const months = card(w('monthsTitle')), row = el('div', 'sj-months');
+      r.months.forEach((m, i) => { const c = el('div', i === best ? 'best' : i === care ? 'care' : ''), bar = el('i'); bar.style.height = m.luck * 13 + 'px'; c.append(bar, el('small', null, name(i, 'numeric'))); row.append(c); });
+      months.append(row, grid('sj-tips', [['best', best], ['care', care]].map(([id, i]) => [w(id, { m: name(i) }), at('tips', r.months[i].rel)])), el('p', 'fine', w('monthsNote')));
+      parts.push(card('✨ ' + w('yearTitle', { y }), at('years', r.year), at('harmony', r.harmony)), months, card('🍀 ' + w('luckyTitle'), at('lucky', r.least)));
+    },
+  };
+  function read(parts, view) {
+    const page = view.page || 'me', tabs = el('div', 'ft-tabs sj-tabs');
+    for (const [id, text] of [['me', w('tabMe')], ['life', w('tabLife')], ['year', String(view.y)]]) tabs.append(button(page === id ? 'on' : '', text, () => k.show({ ...view, page: id })));
+    parts.push(pillars(view.list), tabs);
+    PAGES[page](parts, view);
+    parts.push(el('p', 'fine', `${w('note')} ${k.fw('fun')}`));
     const row = el('div', 'order-actions');
     row.append(button('primary', '🎂 ' + k.fw('other'), () => { game.interior?.sajuPillars?.clear(); k.show({ at: 'form' }, true); }));
     return row;

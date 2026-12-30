@@ -70,6 +70,13 @@ await a.waitForSelector(`${P} .sj-pillar.on`); await a.waitForSelector(`${P} .sj
 assert.equal((await a.locator(`${P} .sj-pillar b`).allTextContents()).map((t) => t[0]).join(''), '戊午戊午丙子己卯');
 await a.shot('saju-read');
 await a.evaluate(() => { document.getElementById('fortune-panel').scrollTop = 420; }); await a.shot('saju-read2');
+for (const [i, sel, n] of [[1, '.sj-life span', 9], [2, '.sj-months div', 12]]) { // your life, the year
+  await a.locator(`${P} .sj-tabs button`).nth(i).click();
+  assert.equal(await a.locator(`${P} ${sel}`).count(), n);
+  assert.ok(!/undefined|\{\w+\}/.test(await a.locator(P).innerText()));
+  await a.evaluate(() => { document.getElementById('fortune-panel').scrollTop = 190; }); await a.shot('saju-tab' + i);
+  await a.evaluate(() => { document.getElementById('fortune-panel').scrollTop = 9999; }); await a.shot('saju-tab' + i + 'b');
+}
 await a.keyboard.press('Escape');
 await a.setViewportSize({ width: 900, height: 600 }); await a.waitForTimeout(1200); await a.shot('saju-room');
 await a.evaluate(() => __mk.leave());
