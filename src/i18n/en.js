@@ -518,6 +518,7 @@ export const EN = {
   'bukhan.noticeRead': "📋 Read the notice",
   'bukhan.notice': "📋 If you meet a wild boar: stay calm, don't shout or run. Face it and back away slowly, and get behind a tree or a rock. Please don't feed wild animals.",
   'bike.offShort': 'Get off',
+  'bike.gear': 'Gear {n} of 3',
   'bike.off': 'Get off the bike',
   'car.off': 'Get out of the car',
   'wallet.title': "Wallet",

@@ -519,6 +519,7 @@ export const ID = {
   'bukhan.noticeRead': "📋 Baca papan",
   'bukhan.notice': "📋 Jika bertemu babi hutan: tetap tenang, jangan berteriak atau lari. Hadapi dan mundur pelan-pelan, lalu berlindung di balik pohon atau batu. Jangan beri makan satwa liar.",
   'bike.offShort': 'Turun',
+  'bike.gear': 'Gigi {n} dari 3',
   'bike.off': 'Turun dari sepeda',
   'car.off': 'Keluar dari mobil',
   'wallet.title': 'Dompet',

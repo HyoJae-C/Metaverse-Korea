@@ -519,6 +519,7 @@ export const PT = {
   "bukhan.noticeRead": "📋 Ler o aviso",
   "bukhan.notice": "📋 Se encontrar um javali: fique calmo, não grite nem corra. Olhe para ele, recue devagar e fique atrás de uma árvore ou pedra. Não alimente animais selvagens.",
   "bike.offShort": "Descer",
+  "bike.gear": "Marcha {n} de 3",
   "bike.off": "Descer da bicicleta",
   "car.off": "Sair do carro",
   "wallet.title": "Carteira",
