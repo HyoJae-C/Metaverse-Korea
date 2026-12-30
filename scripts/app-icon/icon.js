@@ -174,6 +174,65 @@ const P = {
     { look: { shirt: 'sky', hairStyle: 'bangs', dye: 'black', head: 'beanie-mustard' }, x: 0.34, z: 0.1, py: -0.2, turn: -0.1, moves: {} },
   ], { bg: ['#ff3d73', '#ffa24d', 'rgba(255,255,255,.12)'], dist: 3.35, y: 0.95 }),
 };
+// Haechi, second round (Yozi 12-30: "the design can be different"): a round
+// baby one. `o` picks its colours, its mane (swirls, tufts or flames) and horn.
+function swirl(g, color, [x, y, z], R, dir) { // a curl like the ones carved on stone haechi
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = dir * t * Math.PI * 3.1, k = R * (1 - t * 0.86); pts.push(new THREE.Vector3(Math.cos(a) * k, Math.sin(a) * k, t * R * 0.5)); }
+  const c = new THREE.CatmullRomCurve3(pts);
+  add(g, ball(R * 1.12), color, [x, y, z - R * 0.25], [1, 1, 0.5]);
+  add(g, new THREE.TubeGeometry(c, 60, R * 0.24, 12), color, [x, y, z + R * 0.12]);
+  for (const e of [pts[0], pts[40]]) add(g, ball(R * 0.24), color, [x + e.x, y + e.y, z + R * 0.12 + e.z]);
+}
+function babyHaechi(o) {
+  const g = new THREE.Group();
+  const { body, mane, belly = 0xfff0d8, horn = 0xffc21a, nose = 0x3a2230, inner = 0xffa3ab } = o;
+  if (o.style === 'swirl') {
+    for (let i = 0; i < 9; i++) { const a = -0.5 + i * (Math.PI + 1) / 8; swirl(g, mane[i % mane.length], [Math.cos(a) * 1.68, 0.1 + Math.sin(a) * 1.5, -0.55], 0.56, Math.cos(a) > 0 ? 1 : -1); }
+  } else if (o.style === 'cloud') {
+    for (const [n, R, rr, z, k] of [[9, 1.62, 0.62, -0.6, 0], [8, 1.3, 0.46, -0.1, 1]]) for (let i = 0; i < n; i++) { const a = -0.55 + i * (Math.PI + 1.1) / (n - 1); add(g, ball(rr), mane[k % mane.length], [Math.cos(a) * R * 1.08, 0.12 + Math.sin(a) * R * 0.98, z]); }
+  }
+  const A = 1.62, B = 1.47, C = 1.4;
+  add(g, ball(1), body, [0, 0, 0], [A, B, C]);
+  // Something laid on the face at (x, y), turned to follow its curve.
+  const on = (geo, color, x, y, scale, { lift = 0, rz = 0, ...m } = {}) => {
+    const z = C * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)), nrm = new THREE.Vector3(x / A ** 2, y / B ** 2, z / C ** 2).normalize();
+    const e = add(g, geo, color, [x + nrm.x * lift, y + nrm.y * lift, z + nrm.z * lift], scale, [0, 0, 0], m);
+    e.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rz)); return e;
+  };
+  const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const s of [-1, 1]) {
+    add(g, ball(0.42), body, [s * 1.12, 1.08, 0.2], [1, 1.05, 0.62], [0, 0, -s * 0.5]); add(g, ball(0.25), inner, [s * 1.13, 1.1, 0.37], [1, 1.05, 0.5], [0, 0, -s * 0.5]);
+    on(ball(0.15), o.brow ?? mane[0], s * 0.64, 0.6, [1.2, 0.72, 0.5], { rz: s * 0.18 });
+    on(ball(0.35), 0x2b1620, s * 0.72, 0.02, [0.92, 1.1, 0.32], { roughness: 0.12 });
+    on(ball(0.125), shine, s * 0.72 + 0.1, 0.16, [1, 1, 0.3], { lift: 0.1 }).castShadow = false;
+    on(ball(0.06), shine, s * 0.72 - 0.11, -0.12, [1, 1, 0.3], { lift: 0.1 }).castShadow = false;
+    on(ball(0.25), 0xff8296, s * 1.08, -0.42, [1.1, 0.72, 0.22], { roughness: 0.8, clearcoat: 0 });
+    add(g, ball(0.27), belly, [s * 0.17, -0.42, 1.3], [1, 0.8, 0.7]);
+    add(g, ball(0.42), body, [s * 0.72, -1.38, 0.95], [1, 0.82, 0.85]); // paws
+    for (const t of [-1, 0, 1]) add(g, ball(0.1), belly, [s * 0.72 + t * 0.17, -1.42 + (t ? 0 : -0.03), 1.27], [0.9, 1.1, 0.6]);
+  }
+  add(g, ball(0.19), 0xb3203a, [0, -0.6, 1.27], [1, 0.95, 0.6]); add(g, ball(0.12), 0xff7f8d, [0, -0.67, 1.35], [1, 0.65, 0.5]);
+  add(g, ball(0.13), nose, [0, -0.24, 1.5], [1.4, 0.95, 0.75]);
+  add(g, ball(0.28), horn, [0, 1.46, 0.45], [1, 1.25, 1], [0.15, 0, 0]); // one small round horn
+  for (const [x, y] of [[-0.17, 1.0], [0.17, 1.0], [0, 0.8]]) on(ball(0.09), o.spot ?? mane[0], x, y, [1, 1, 0.4]); // scales on the brow
+  return g;
+}
+const BABY = {
+  jade: { style: 'swirl', body: 0x2fc7a6, mane: [0xff7a2e], belly: 0xfff0d8 },
+  gold: { style: 'cloud', body: 0xffc02e, mane: [0xe8322f, 0xff7a3a], horn: 0x2fb8a0, brow: 0xe8322f },
+  blue: { style: 'swirl', body: 0x3fb0f5, mane: [0x2450c8, 0xff4438], spot: 0xffd23f, brow: 0x2450c8 },
+  white: { style: 'swirl', body: 0xfff1dc, mane: [0xff4a5e, 0xffb52e], belly: 0xffffff, brow: 0xff4a5e, spot: 0xff4a5e, horn: 0x35b8f5 },
+};
+const BG = { jade: ['#ffc21a', '#ffe07a', 'rgba(255,255,255,.2)'], gold: ['#1fa2ff', '#7ad8ff', 'rgba(255,255,255,.13)'], blue: ['#ffb300', '#ffd95a', 'rgba(255,255,255,.2)'], white: ['#12c2a4', '#7debc0', 'rgba(255,255,255,.16)'] };
+for (const k of Object.keys(BABY)) P['h-' + k] = () => {
+  sky(...BG[k]); const g = babyHaechi(BABY[k]); g.rotation.set(-0.02, -0.16, 0.03); scene.add(g);
+  cam.position.set(0, 0.4, 11.4); cam.lookAt(0, 0.08, 0);
+};
+// One of our people with a haechi beside them, cheek to cheek.
+for (const k of Object.keys(BABY)) P['with-' + k] = async () => {
+  await people([{ look: GIRL, x: -0.25, z: -0.1, turn: 0.12, tilt: -0.05 }], { bg: BG[k], dist: 2.75, y: 0.9 });
+  const g = babyHaechi(BABY[k]); g.scale.setScalar(0.138); g.position.set(0.21, 0.63, 0.35); g.rotation.set(-0.02, -0.18, 0.07); scene.add(g);
+};
 const d = q.get('d') || 'solo';
 await (P[d] || D[d])();
 cam.updateProjectionMatrix();
