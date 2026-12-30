@@ -48,7 +48,7 @@ export const branchElement = (b) => [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4][b];
 // wealth), 3 what rules you (관성, duty), 4 what feeds you (인성, support).
 export const relation = (mine, other) => mod(other - mine, 5);
 
-/** The reading: what to say, as indexes into the words (i18n/fortune). */
+/** The reading: what to say, as indexes into the words (i18n/saju). */
 export function readSaju(pillars, year) {
   const list = [pillars.year, pillars.month, pillars.day, pillars.hour];
   const me = stemOf(pillars.day), mine = stemElement(me), count = [0, 0, 0, 0, 0];
@@ -60,5 +60,42 @@ export function readSaju(pillars, year) {
   // Four times of life: childhood by the year's stem, youth by the month's, the
   // middle years by the day's branch, later years by the hour's stem.
   const life = [stemElement(stemOf(pillars.year)), stemElement(stemOf(pillars.month)), branchElement(branchOf(pillars.day)), pillars.hour == null ? null : stemElement(stemOf(pillars.hour))].map((e) => (e == null ? null : relation(mine, e)));
-  return { me, count, most, least, life, year: relation(mine, stemElement(stemOf(mod(year - 4, 60)))) };
+  // How much there is of each relation, yourself left out: 0 none, 1 some, 2 plenty (three letters or more).
+  const near = count.map((_, r) => count[(mine + r) % 5] - (r === 0 ? 1 : 0)), areas = near.map((n) => (n === 0 ? 0 : n < 3 ? 1 : 2));
+  // Strong or gentle (신강·신약): how much of the rest is like you or feeds you, the month's branch counted twice.
+  const own = [0, 4].includes(relation(mine, season)) ? 1 : 0, share = (near[0] + near[4] + own) / (near.reduce((a, b) => a + b) + 1);
+  const strength = share < 0.36 ? 0 : share <= 0.56 ? 1 : 2, day = branchOf(pillars.day), turn = mod(year - 4, 60);
+  return {
+    me, count, most, least, life, areas, strength, animal: day, love: life[2], stars: specialStars(pillars),
+    year: relation(mine, stemElement(stemOf(turn))), harmony: branchBond(day, branchOf(turn)), months: monthLuck(pillars.day, strength, year),
+  };
+}
+
+/** Two branches: 0 they clash (충), 2 they get on (육합 or 삼합), 1 neither. */
+export function branchBond(a, b) {
+  if (mod(a - b, 12) === 6) return 0;
+  return a !== b && ((a + b) % 12 === 1 || (a - b) % 4 === 0) ? 2 : 1;
+}
+
+// The special stars (신살) somebody has, of: 0 도화, 1 역마, 2 천을귀인, 3 화개.
+// Three of them go by the day's and the year's branch, looked for in the other
+// pillars; the noble helper goes by the day's stem.
+const NOBLE = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [1, 7], [2, 6], [3, 5], [3, 5]];
+export function specialStars(pillars) {
+  const at = ['year', 'month', 'day', 'hour'].filter((k) => pillars[k] != null).map((k) => [k, branchOf(pillars[k])]);
+  const from = (table) => ['day', 'year'].some((k) => at.some(([o, b]) => o !== k && b === table[branchOf(pillars[k]) % 4]));
+  const has = [from([9, 6, 3, 0]), from([2, 11, 8, 5]), at.some(([, b]) => NOBLE[stemOf(pillars.day)].includes(b)), from([4, 1, 10, 7])];
+  return has.flatMap((v, i) => (v ? [i] : []));
+}
+
+/** The twelve months of a year from 입춘 (February … next January), for a day
+ *  pillar: { rel: how the month's stem stands to you, luck: 1 … 5 }. A gentle
+ *  chart likes company and support, a strong one work to do. */
+export function monthLuck(day, strength, year) {
+  const mine = stemElement(stemOf(day)), good = [[0, 4], [0, 1, 2, 4], [1, 2, 3]][strength];
+  return Array.from({ length: 12 }, (_, k) => {
+    const stem = mod((mod(year - 4, 10) % 5) * 2 + 2 + k, 10), branch = mod(k + 2, 12), rel = relation(mine, stemElement(stem));
+    const luck = 2 + (good.includes(rel) ? 1 : 0) + (good.includes(relation(mine, branchElement(branch))) ? 1 : 0) + branchBond(branchOf(day), branch) - 1;
+    return { rel, luck: Math.max(1, Math.min(5, luck)) };
+  });
 }
