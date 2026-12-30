@@ -642,6 +642,8 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     // Near you its corners are round ('fine'), a little further sharp ('near'): one of the two is
     // drawn at a time (b.brims: which triangles; game/soft-near.js), or the sharp corners stick out.
     const band = (ring, steps, hex, lid) => {
+      const up = ((Math.imul(Math.round(b.p[0][0] * 50), 73856093) ^ Math.imul(Math.round(b.p[0][1] * 50), 19349663)) >>> 7) % 16 * 0.004; // (two roofs of one height that touch: never the same plane, or they flicker)
+      steps = steps.map(([o, y, k]) => [o, y + up, k]);
       if (part === 'big') { if (lid != null) flat(ring, steps[1][1], lid); return; }
       const near = part === 'near', from = rIdx.length;
       if (part !== 'all') steps = [...steps.slice(near ? 1 : 0, 2), [steps[2][0] - 0.03, steps[2][1], 0.8]]; // (near you closed from below too)

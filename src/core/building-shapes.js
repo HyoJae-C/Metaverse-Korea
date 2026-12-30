@@ -13,7 +13,7 @@ import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
 import { flatTop, moodOf } from './building-moods.js';
-import { CUTE, chubby, letterShapes } from './cute.js';
+import { CUTE, chubby, cornerCuts, letterShapes, roundRing } from './cute.js';
 import { lightSeed } from './night-lights.js';
 import { TRADES, STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
@@ -170,8 +170,9 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   const step = [1, 3, 5, 7][Math.floor(r(1) * 4)]; // (as many trades as there are: no name twice until all are up)
   let k = Math.floor(r(0) * trades.length);
   const board = (a, w, y, h, one = -1) => {
-    const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no), o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
+    const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no); let o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
     if (CUTE && E.small()) { // a fat board with soft edges, its letters thick
+      if (one >= 0) { o += 0.015; y -= 0.01; h += 0.02; } // (over its flat one, not in the same place)
       const lit = lightSeed(E.at[0], E.at[1], no * 7 + Math.round(y * 50)); // (all of one sign on or off together)
       const e = 0.035, hex = parseInt(TRADES[no % TRADES.length][1].slice(1), 16), P = (x, y2, o2) => on(a + x * w, o2, y + y2 * h), I = (x) => (x ? 1 - e / w : e / w), J = (x) => (x ? 1 - e / h : e / h);
       const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -333,9 +334,15 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   } else if (s.terrace) { // the top floor stops short: the rest of that roof is a terrace
     const { cut, left } = s.terrace, a = left ? cut : 0, c = left ? 1 : 1 - cut;
     mid = top - sh;
-    E.wall(p, foot, mid, v0, storeys - 1); E.flat(p, mid, 0xb9a88c); rim(p, mid, 0.26 * ST, 0x8fa9b5);
+    E.wall(p, foot, mid, v0, storeys - 1); E.flat(CUTE ? roundRing(p).map((q) => [q.x, q.z]) : p, mid, 0xb9a88c);
     roof = [at(p, a, 0), at(p, c, 0), at(p, c, 1), at(p, a, 1)];
     E.wall(roof, mid, top, storeys - 1, storeys);
+    // (its rail round the open part alone: along the top floor's own walls the two flickered, Yozi 2026-12-30)
+    const [k, l] = left ? [3, 0] : [1, 2], cuts = CUTE ? cornerCuts(p) : [0, 0, 0, 0], to = (i, j) => mix(p[i], p[j], cuts[i] / lenOf(p[i], p[j]));
+    const open = left ? [at(p, cut, 1), to(k, 2), to(k, l), to(l, k), to(l, 1), at(p, cut, 0)] : [at(p, 1 - cut, 0), to(k, 0), to(k, l), to(l, k), to(l, 3), at(p, 1 - cut, 1)];
+    fine(true);
+    for (let i = 0; i < 5; i++) { const a = open[i], c = open[i + 1]; if (lenOf(a, c) > 0.01) E.face([[a[0], mid, a[1]], [c[0], mid, c[1]], [c[0], mid + 0.26 * ST, c[1]], [a[0], mid + 0.26 * ST, a[1]]], 0x8fa9b5); }
+    fine(false);
     for (const v of [0.2, 0.5, 0.8]) box(at(p, left ? cut * 0.35 : 1 - cut * 0.35, v), fx, 0.3 * ST, 0.3 * ST, mid, 0.42 * ST, 0x6d9a58, 0x86b36c); // planters
   } else if (s.stairBay) { // one end of the front is the stairs' own bay, its door at the foot
     const m = fl / baysOf(fl), last = s.stairBay === 2, q = on(last ? fl - m : m, 0, 0), ring = [p[0], [q[0], q[2]], ...p.slice(1)];
@@ -373,7 +380,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
     const fu = (w / 2 + 0.01) / l0, fv = (d / 2 + 0.01) / l1, c = at(roof, s.hut.u ? 1 - fu : fu, s.hut.v ? 1 - fv : fv);
     box(c, ax, w, d, top, h, shade(wallHex, 1.04), shade(roofHex, 0.9));
     // Its door, on the side that looks over the roof.
-    const side = s.hut.v < 0.5 ? -1 : 1, px = [-ax[1] * side, ax[0] * side], dc = [c[0] + px[0] * (d / 2 + 0.004), c[1] + px[1] * (d / 2 + 0.004)], hw = 0.2 * ST;
+    const side = s.hut.v < 0.5 ? -1 : 1, px = [-ax[1] * side, ax[0] * side], dc = [c[0] + px[0] * (d / 2 + 0.012), c[1] + px[1] * (d / 2 + 0.012)], hw = 0.2 * ST;
     E.face([[dc[0] - ax[0] * hw, top, dc[1] - ax[1] * hw], [dc[0] + ax[0] * hw, top, dc[1] + ax[1] * hw], [dc[0] + ax[0] * hw, top + 0.66 * ST, dc[1] + ax[1] * hw], [dc[0] - ax[0] * hw, top + 0.66 * ST, dc[1] - ax[1] * hw]], 0x4a5058);
     if (s.tank) { tankAt = [c[0] - ax[0] * w * 0.14, c[1] - ax[1] * w * 0.14]; tankY = top + h; } // (the tank stands on the stair tower)
   }
