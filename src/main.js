@@ -98,7 +98,7 @@ import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js'
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
-import { createCamZoom, everydayDist, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
+import { createCamZoom, everydayDist, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR, streetDist } from './core/cam-zoom.js';
 import { AIM_K, BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
@@ -8270,7 +8270,7 @@ function guardPosition() {
   r.set(lastGood.x, 0, lastGood.z);
   cam.yaw = lastGood.yaw;
   if (!Number.isFinite(cam.pitch)) cam.pitch = 0.42;
-  if (!Number.isFinite(cam.dist)) cam.dist = everydayDist();
+  if (!Number.isFinite(cam.dist)) cam.dist = zoomRange().base;
   if (!lastGood.ok && square) r.set(square.x, 0, square.z + 3);
 }
 // Snow settles on the street (core/snow-cover.js): everything built by now,
@@ -8307,7 +8307,7 @@ import('./game/screen-shot.js').then(({ createScreenShot }) => {
 }).catch(() => { /* no button */ });
 // The zoom bar on the left (game/zoom-bar.js), and how near and far the camera goes.
 // (the zoo's Sea Animals hall is a room too: the camera stays under its ceiling)
-const zoomRange = () => (mode === 'store' ? { near: ROOM_NEAR, far: interior?.zooHall ? 6.5 : ROOM_FAR, base: everydayDist() } : { near: STREET_NEAR, far: STREET_FAR, base: everydayDist() });
+const zoomRange = () => (mode === 'store' ? { near: ROOM_NEAR, far: interior?.zooHall ? 6.5 : ROOM_FAR, base: everydayDist() } : { near: STREET_NEAR, far: STREET_FAR, base: streetDist() });
 let zoomBar = null, barZoomed = false; // (barZoomed: moved since the last frame)
 import('./game/zoom-bar.js').then(({ createZoomBar }) => {
   zoomBar = createZoomBar({ hud: $('hud'), cam, t, range: zoomRange, onZoom: () => { barZoomed = true; } });
@@ -8518,7 +8518,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, aimK = mode === 'street' ? AIM_K : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
+  const ck = mode === 'street' ? personK(me.root) : 1, aimK = mode === 'street' ? AIM_K : 1, camDist = mode === 'street' ? cam.dist * ck * CAM_K : cam.dist;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)

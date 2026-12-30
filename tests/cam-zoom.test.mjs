@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { barMarks, createCamZoom, everydayDist, FAST_DIST, fromBar, ROOM_FAR, ROOM_NEAR, STREET_FAR, STREET_NEAR, toBar } from '../src/core/cam-zoom.js';
+import { barMarks, createCamZoom, everydayDist, fromBar, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR, streetDist, toBar } from '../src/core/cam-zoom.js';
 import { distAt } from '../src/game/zoom-bar.js';
 
-const STREET_DIST = everydayDist(false), ROOM_DIST = STREET_DIST;
+const STREET_DIST = streetDist(false), ROOM_DIST = everydayDist(false);
 const street = { near: STREET_NEAR, far: STREET_FAR, base: STREET_DIST };
 
 test('the bar goes from nearest at the top to furthest at the bottom, and back to the same distance', () => {
@@ -40,18 +40,12 @@ test('a ride may step back; the street has the player\'s distance again after it
   assert.equal(cam.dist, 7);
 });
 
-test('running steps the near view back, and a chosen distance stays as it is', () => {
-  const cam = { dist: STREET_DIST }, z = createCamZoom(cam);
-  const run = (fast, s) => { let d; for (let i = 0; i < s * 60; i++) d = z.drawn(1 / 60, fast); return d; };
-  assert.equal(run(false, 1), STREET_DIST);
-  assert.ok(Math.abs(run(true, 3) - FAST_DIST) < 0.01);
-  assert.ok(run(false, 0.5) > FAST_DIST - 0.02); // (a short stop: no coming and going)
-  assert.ok(Math.abs(run(false, 4) - STREET_DIST) < 0.01);
-  assert.equal(cam.dist, STREET_DIST);
-  for (const d of [3.2, 7]) { cam.dist = d; assert.equal(run(true, 3), d); }
-});
-
 test('an upright phone stands further back than a wide screen', () => {
   assert.ok(everydayDist(true) > everydayDist(false));
-  assert.ok(everydayDist(true) <= FAST_DIST);
+  assert.ok(streetDist(true) > streetDist(false));
+});
+
+test('someone who never moved the bar gets the street\'s 1x, further back than a room\'s', () => {
+  assert.equal(savedStreetDist(), streetDist());
+  assert.ok(streetDist(false) > everydayDist(false));
 });
