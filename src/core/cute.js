@@ -1,6 +1,6 @@
 // The cute look, a draft (Yozi 2026-12-29: the people are round and cartoon,
 // the walls real brick and concrete; could the buildings be cute 3D too?).
-// Only on localhost with ?cute, so never on the site.
+// Off for everyone but an operator who turned it on (core/cute-switch.js), or ?cute on localhost.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
 // 1. the walls' textures painted again (chunky rounded windows, plain bright
@@ -12,12 +12,12 @@
 //    of the wall, and the signs' letters thick. They lie exactly over the
 //    painted ones, so nothing jumps when they come.
 import * as THREE from 'three';
-import { local } from './world-scale.js';
+import { cuteOn } from './cute-switch.js';
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR } from './wall-kinds.js';
 import { MODERN, FINS, FLATS, STAIR, GRID, BLANK, ARCH, DENSE } from './type-layers.js';
 import { LOBBY, SHOPFRONT, SHUTTER, HOUSE, SIDE, WINDOWS, BASEMENT } from './ground-floors.js';
 
-export const CUTE = local && new URLSearchParams(location.search).has('cute');
+export const CUTE = cuteOn();
 
 // ── Colours ──────────────────────────────────────────────────────────────
 const _c = new THREE.Color(), _h = {};
