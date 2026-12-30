@@ -116,15 +116,14 @@ test('every line in every language', () => {
   for (const id of Object.keys(SHAPES)) assert.ok(DALGONA_TEXT[id] && RULE.hard[id], id);
 });
 
-test('the cart stands clear of buildings, doors, the boards, the vote and the start', async () => {
+test('the cart stands clear of buildings, doors, the boards and the start', async () => {
   const read = (f) => JSON.parse(readFileSync(new URL('../public/regions/another-seoul/' + f, import.meta.url)));
   const map = await loadRegionMap(read('region.json'), async (f) => read(f));
   const walls = new CollisionMap([...map.buildings, ...(map.blockers || [])]);
-  const zone = read('zones.json').zones.find((z) => z.voteAt && z.boardsAt);
+  const zone = read('zones.json').zones.find((z) => z.tree && z.boardsAt);
   const stand = cart.cartPoint(cart.CART_STAND.x, cart.CART_STAND.z), far = (a, b, p = stand) => Math.hypot(a - p.x, b - p.z);
   for (const p of [cart.CART_SPOT, stand, ...cart.cartFootprints().flat().map(([x, z]) => ({ x, z }))]) assert.equal(walls.blocked(p.x, p.z, 2 * PEOPLE_K), false);
   for (const s of read('stores.json').stores) if (s.at) assert.ok(far(...s.at) > 3, s.id);
   for (const [b, x, z] of zone.boardsAt) assert.ok(far(x, z) > 2.4, `the ${b} board: ${far(x, z).toFixed(1)} m`);
-  assert.ok(far(...zone.voteAt.slice(0, 2)) > 3.5, 'the vote');
   assert.ok(far(-4, 42) > 4 && far(-4, 42) < 12, 'seen from the start');
 });

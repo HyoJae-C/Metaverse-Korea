@@ -17,6 +17,9 @@ const { quarterFetch, loadQuarter, moveShops } = await import('../src/game/quart
 const { quarterHeights, PEOPLE_K } = await import('../src/core/world-scale.js');
 const { facadeOf, storeysOf, baysOf } = await import('../src/core/facades.js');
 const { shopWalls } = await import('../src/core/wall-columns.js');
+const { cornerCuts } = await import('../src/core/cute.js');
+// (a cute building's bays share the wall between its round corners)
+const flat = ({ b, i, len }) => { const c = cornerCuts(b.p); return len - c[i] - c[(i + 1) % c.length]; };
 
 const root = new URL('../public/regions/another-seoul/', import.meta.url);
 const read = async (f) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
@@ -55,7 +58,7 @@ const wallOf = ({ x, z }) => {
     for (let i = 0; i < b.p.length; i++) {
       const [x1, z1] = b.p[i], [x2, z2] = b.p[(i + 1) % b.p.length], len = Math.hypot(x2 - x1, z2 - z1);
       const at = ((x - x1) * (x2 - x1) + (z - z1) * (z2 - z1)) / len;
-      if (at >= 0 && at <= len && Math.abs((x - x1) * (z2 - z1) - (z - z1) * (x2 - x1)) / len < 0.02) return { b, at, len };
+      if (at >= 0 && at <= len && Math.abs((x - x1) * (z2 - z1) - (z - z1) * (x2 - x1)) / len < 0.02) return { b, at, len, i };
     }
   }
   return null;
@@ -73,7 +76,7 @@ test('a shop door is taller than a person, stands on the street, and is a whole 
     const box = boxOf(i), high = box.max.y * k;
     assert.ok(high > 1.2 * PEOPLE_K && high < 0.9, `${id}: ${high.toFixed(2)} m high`);
     if (w.b.y && map.quarterSlope) assert.ok(Math.abs(y - map.quarterSlope(i.group.position.x, i.group.position.z)) < 0.1, `${id}: off the slope`);
-    if (facadeOf(w.b).kind && baysOf(w.len)) assert.ok(Math.abs((box.max.x - box.min.x) * k - w.len / baysOf(w.len)) < 0.02, `${id}: not a bay wide`);
+    if (facadeOf(w.b).kind && baysOf(w.len)) assert.ok(Math.abs((box.max.x - box.min.x) * k - flat(w) / baysOf(flat(w))) < 0.02, `${id}: not a bay wide`);
   }
 });
 

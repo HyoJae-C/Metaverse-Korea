@@ -1,23 +1,24 @@
-// The cute buildings' trial (core/cute.js), for operators alone until Yozi has
-// walked round with it on a real phone: "/귀여운건물" (/cute) in the chat turns it
-// on or off on this device and loads the game again. For anyone else the code
-// reads like a typo (am_operator, supabase/009_admin.sql). It changes only what
-// this one screen shows. On localhost ?cute does the same.
-import { local } from './world-scale.js';
+// The cute buildings (core/cute.js), on for everyone. DEFAULT false brings the
+// old ones back for all. An operator's "/귀여운건물" (/cute) in the chat turns them
+// off or on on this device alone and loads the game again, to compare. For anyone
+// else the code reads like a typo (am_operator, supabase/009_admin.sql). On
+// localhost ?cute and ?cute=0 choose.
+import { QUARTER, local } from './world-scale.js';
 
-const KEY = 'mk.cute';
+const KEY = 'mk.cute', DEFAULT = QUARTER; // (the old size, in local tests alone, keeps its old walls)
 export const cuteCode = (code) => /^(귀여운\s?건물|cute)$/i.test(String(code ?? '').trim());
 export function cuteOn(storage = globalThis.localStorage) {
-  if (local && new URLSearchParams(location.search).has('cute')) return true;
-  try { return storage?.getItem(KEY) === '1'; } catch { return false; }
+  const asked = local ? new URLSearchParams(location.search).get('cute') : null;
+  if (asked !== null) return asked !== '0';
+  try { const kept = storage?.getItem(KEY); return kept ? kept === '1' : DEFAULT; } catch { return DEFAULT; }
 }
 // Returns whether it is on now, or null when this account may not (or the device keeps nothing).
 export async function toggleCute(client, storage = globalThis.localStorage) {
   try {
     const { data, error } = await client.rpc('am_operator');
     if (error || data !== true) return null;
-    const on = storage.getItem(KEY) !== '1';
-    if (on) storage.setItem(KEY, '1'); else storage.removeItem(KEY);
+    const on = !cuteOn(storage);
+    storage.setItem(KEY, on ? '1' : '0');
     return on;
   } catch { return null; }
 }

@@ -1,4 +1,4 @@
-export default { d: '2026-12-30', e: '🧍', t: {
+export default { d: '2026-12-31', e: '🧍', t: {
   en: "You and everyone on the street are bigger now, and Seoul Dal and the river boats fit you too.",
   ko: "거리에서 캐릭터가 더 커졌어요. 서울달과 한강보트택시도 크기에 맞게 새로 만들었어요.",
   ja: "通りのキャラクターが大きくなりました。ソウルダルと漢江ボートタクシーも大きさを合わせました。",
