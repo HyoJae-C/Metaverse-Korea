@@ -2628,6 +2628,7 @@ const lipstick = createLipstick({
   get interior() { return interior; }, get bag() { return bag; }, get myLook() { return myLook; },
   refreshWallet: () => refreshWallet(), setLook: (l) => { myLook = { ...l }; setLook(myLook); }, saveLook: (l) => saveLook(l),
   showBubble: (text) => showBubble(myLabel, $('labels'), text, 2500),
+  openBeauty: (e) => { bagUi.hide(); styleUi.showBeauty(e); },
 });
 const HELD_KEY = 'mk.held';
 // The bag (core/bag.js): books, drinks and the umbrella you carry but don't

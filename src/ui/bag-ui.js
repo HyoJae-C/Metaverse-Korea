@@ -173,6 +173,13 @@ export class BagUI {
       if (this.preview && !this.preview.loaded) this.preview.ready?.().then((p) => { p.onThumbs = () => { if (!this.root.hidden) this.render(); }; this.render(); }, () => {});
     }
   }
+  // 🪞 Style on its 💄 page with the newest lipstick or blush like `e` picked (game/lipstick-how.js).
+  showBeauty(e) {
+    this.styleTab = 'beauty';
+    this.show();
+    this.vanSel = this.bag.vanityList().map((v) => v.kind + v.c).lastIndexOf(e.kind + e.c);
+    this.render();
+  }
   hide() { this.root.hidden = true; if (this.style && this.preview?.loaded) this.preview.stop(); } // (the backdrop goes with it: bag-look.css)
   get open() { return !this.root.hidden; }
 
