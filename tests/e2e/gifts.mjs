@@ -187,7 +187,10 @@ try {
     await a.waitForTimeout(1500);
     await bNear();
   }
-  await a.click('.wrap-panel .gift-person', { timeout: 5000 });
+  // (B's button was there, but 5 s went by without two frames for the click to
+  // see it hold still: the street is loading again after the shop, on a
+  // machine without a graphics chip. PR 1432's CI, 2026-12-30)
+  await a.click('.wrap-panel .gift-person', { timeout: 30000 });
   step = 'wrap: B opens it';
   await b.waitForSelector('.gift-card', { timeout: 10000 });
   if (shotDir) { await b.waitForTimeout(600); await b.screenshot({ path: shotDir + '/wrap-card.png' }); }
