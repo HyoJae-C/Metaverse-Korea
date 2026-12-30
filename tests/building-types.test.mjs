@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-globalThis.location ??= { hostname: 'localhost', search: '' }; // (the 1/4 size: core/world-scale.js)
+globalThis.location ??= { hostname: 'localhost', search: '?cute=0' }; // (the 1/4 size: core/world-scale.js; the plain walls: cute-far.test.mjs has the cute ones)
 const { castTypes, TYPES, VILLA, FLATS } = await import('../src/core/building-types.js');
 const { DISTRICTS, MOODS } = await import('../src/core/building-moods.js');
 const { SPOTS } = await import('../src/game/street-moods.js');

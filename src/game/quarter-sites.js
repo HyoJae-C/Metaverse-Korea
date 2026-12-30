@@ -22,11 +22,10 @@ export function withSite(map, site) {
 // Seongsu Square is its southern row here (quarter/seongsu.json "squares"). From
 // where new players start, looking down it: the tree in the middle of the next
 // block, two notice boards each side on the way to it, turned to whoever comes
-// (Yozi 2026-12-27). The size vote stands by the start.
+// (Yozi 2026-12-27).
 const SQUARES = { 'A-1': {
   tree: [-20.26, 35.8],
   boardsAt: [['news', -12.32, 36.45, 0.79], ['rank', -14.65, 36.42, 0.79], ['free', -13.69, 40.31, 1.67], ['ask', -15.52, 38.87, 1.67]],
-  voteAt: [-9.37, 41.9, 1.67],
 } };
 
 // What stands by DDP by its number elsewhere: the hall's door, the meeting spot, the
