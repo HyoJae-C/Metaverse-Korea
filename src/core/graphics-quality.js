@@ -8,8 +8,9 @@
 //   gfx.setSaver(true);   // the Battery saver switch in Settings
 //
 // - The frame rate chosen in Settings (Yozi 2026-12-27; setRate): 30, 60 or,
-//   on a computer, no limit but the screen's. Phones start at 30, computers
-//   at 60; 30 with Battery saver.
+//   on a computer, no limit but the screen's. 60 to start with (phones since
+//   2026-12-30, Yozi: 60 while moving, 30 standing still); 30 with Battery
+//   saver.
 // - If the frame rate stays low for a while, the picture steps down: first
 //   a lower resolution and smaller shadow map, then resolution 1 and no
 //   shadows. It doesn't step back up until the page is reloaded (going up and
@@ -18,8 +19,15 @@
 // - Phones at 60 (Yozi, 2026-11-21: phones got hot): standing still with hands off
 //   the screen for 2 s, 30 frames; the first touch, key or step is back to
 //   60. A phone that can't keep up (under 45 drawn frames a second for 8 s,
-//   after the first 10 s) stays at a steady 30 until the page is reloaded:
-//   jumping between 40 and 50 looks rougher than an even 30.
+//   after the first 20 s, when the city is still coming in) stays at a steady
+//   30, also on its next visits that day (a day, not a week: an iPhone in Low
+//   Power Mode shows 30 at most and looks slow too): jumping between 40 and 50 looks
+//   rougher than an even 30. Only at 30 can its picture step down too, so a
+//   phone loses frames before it loses sharpness. Choosing 60 in Settings
+//   lets it try again.
+// - Phones draw every 1st, 2nd or 3rd frame of their screen, never a mix: 60
+//   on a 90 Hz screen was one frame, then two, over and over, which looks like
+//   stutter. Such a screen gets an even 45.
 // - Phones at a board game (Yozi, 2026-11-27: hot playing Find the Skull and
 //   Bingo): setCalm(true) holds 30 even while cards are tapped. A turn game
 //   taps every few seconds, and each tap had been 60 again for 2 s, so the
@@ -43,7 +51,7 @@ export const QUALITY = [
 const PHONE_STEPS = [1, 0.86, 0.72];
 export const FPS = 60, SAVER_FPS = 30;
 export const IDLE_AFTER = 2000, SLOW_FPS = 45;
-export const MAX_PIXELS = 4.2e6, REMEMBER_MS = 7 * 86400000;
+export const MAX_PIXELS = 4.2e6, REMEMBER_MS = 7 * 86400000, SLOW_MS = 86400000;
 
 // The most pixels per CSS pixel for a canvas of `area` CSS pixels.
 export function pixelCap(area) {
@@ -52,15 +60,40 @@ export function pixelCap(area) {
 
 // Lets through at most `fps` frames a second from requestAnimationFrame.
 // The time not used carries over, so a 144 Hz screen gets about 60, not 48.
+// even: every 1st, 2nd, 3rd... frame of the screen instead (phones).
 export class FramePacer {
-  constructor(fps = FPS) { this.setFps(fps); this.prev = null; this.acc = 0; }
+  constructor(fps = FPS, { even = false } = {}) {
+    this.setFps(fps);
+    this.prev = null; this.acc = 0; this.even = even;
+    this.tick = 0; // ms between the screen's frames, once measured
+    this.seen = [];
+  }
   setFps(fps) { this.fps = fps; this.gap = 1000 / fps; }
+  // Of 40 gaps in a row, one of the shortest: a gap we drew in can be long.
+  measure(d) {
+    this.seen.push(d);
+    if (this.seen.length < 40) return;
+    this.tick = this.seen.sort((a, b) => a - b)[8];
+    this.seen.length = 0;
+  }
+  // Draw one of how many screen frames (a screen up to 30% faster: all).
+  get step() { return this.tick ? Math.max(1, Math.ceil(this.gap / this.tick - 0.3)) : 1; }
+  // The frames a second this can come to: 45 for 60 on a 90 Hz screen.
+  get goal() { const n = this.even ? this.step : 1; return n > 1 ? Math.min(this.fps, 1000 / (n * this.tick)) : this.fps; }
   ready(now) {
     if (this.prev == null) { this.prev = now; return true; }
     const d = now - this.prev;
     this.prev = now;
     if (d > 250 || d < 0) { this.acc = 0; return true; } // after a pause (a hidden tab)
     this.acc += d;
+    if (this.even) {
+      this.measure(d);
+      if (this.tick) {
+        if (this.acc < (this.step - 0.5) * this.tick) return false;
+        this.acc = 0;
+        return true;
+      }
+    }
     if (this.acc + 1.5 < this.gap) return false; // (a little slack for timer jitter)
     this.acc = Math.min(this.acc - this.gap, this.gap); // (a frame let through early is owed back)
     return true;
@@ -96,15 +129,17 @@ export class AutoQuality {
 }
 
 // A phone that can't hold 60: over each 4 s window of frames drawn while
-// aiming for 60, under SLOW_FPS twice in a row. The first 10 s and long
-// stalls don't count; windows spent at 30 (standing still) are skipped.
+// aiming for 60, under SLOW_FPS twice in a row (under 3/4 of what its screen
+// can show evenly, if that is less than 60). The first 20 s
+// and long stalls don't count; windows spent at 30 (standing still) are skipped.
 export class SlowPhone {
-  constructor({ warmup = 10000, window = 4000, fps = SLOW_FPS } = {}) {
-    Object.assign(this, { warmup, window, fps });
-    this.slow = false; this.age = 0; this.t = 0; this.n = 0; this.bad = 0;
+  constructor({ warmup = 20000, window = 4000, slow = false } = {}) {
+    Object.assign(this, { warmup, window, slow });
+    this.age = 0; this.t = 0; this.n = 0; this.bad = 0;
   }
-  // dt: ms since the last drawn frame; full: this frame aimed for 60.
-  frame(dt, full) {
+  // dt: ms since the last drawn frame; full: this frame aimed for 60; goal:
+  // what the screen makes of 60 (FramePacer.goal).
+  frame(dt, full, goal = FPS) {
     if (this.slow || !(dt > 0) || dt > 250) return false;
     this.age += dt;
     if (this.age < this.warmup) return false;
@@ -113,7 +148,7 @@ export class SlowPhone {
     if (this.t < this.window) return false;
     const rate = (this.n * 1000) / this.t;
     this.t = 0; this.n = 0;
-    if (rate >= this.fps) { this.bad = 0; return false; }
+    if (rate >= SLOW_FPS * goal / FPS) { this.bad = 0; return false; }
     if (++this.bad < 2) return false;
     this.slow = true;
     return true;
@@ -129,16 +164,21 @@ export class SlowPhone {
 // touch, key or movement; setStill(false) keeps 60 (a show in the sky).
 // area: the canvas's size in CSS pixels. store: { get(), set(v) } keeps a
 // step down between visits (localStorage in the game).
-export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1, saver = false, phone = false, rate = phone ? SAVER_FPS : FPS, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
-  const pacer = new FramePacer(saver ? SAVER_FPS : rate);
+export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1, saver = false, phone = false, rate = FPS, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
+  const pacer = new FramePacer(saver ? SAVER_FPS : rate, { even: phone });
   const remembered = (() => {
     try {
       const v = JSON.parse(store?.get() || 'null');
-      return v && clock() - v.at < REMEMBER_MS ? Math.min(QUALITY.length - 1, Math.max(0, v.level | 0)) : 0;
-    } catch { return 0; }
+      return {
+        level: v && clock() - v.at < REMEMBER_MS ? Math.min(QUALITY.length - 1, Math.max(0, v.level | 0)) : 0,
+        slowAt: v?.slowAt != null && clock() - v.slowAt < SLOW_MS ? v.slowAt : null,
+      };
+    } catch { return {}; }
   })();
-  const auto = new AutoQuality({ level: remembered });
-  const slowPhone = new SlowPhone();
+  const auto = new AutoQuality({ level: remembered.level });
+  const slowPhone = new SlowPhone({ slow: phone && remembered.slowAt != null });
+  let slowAt = remembered.slowAt ?? null; // when it was found slow
+  const keep = () => { try { store?.set(JSON.stringify({ level: auto.level, at: clock(), ...(slowAt != null && { slowAt }) })); } catch { /* ignore */ } };
   let last = null, lastActive = -Infinity, stillOk = true, calm = false;
   const seen = new Float64Array(16);
   const target = (now) => {
@@ -166,11 +206,11 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
       const fps = target(now);
       if (fps !== pacer.fps) pacer.setFps(fps);
       if (!pacer.ready(now)) return false;
-      if (last != null && !saver && auto.frame(now - last, Math.min(fps, FPS))) {
-        apply();
-        try { store?.set(JSON.stringify({ level: auto.level, at: clock() })); } catch { /* ignore */ }
+      if (last != null && !saver) {
+        // (a phone trying for 60 goes to 30 first; its picture may step down after)
+        if (!(phone && fps === FPS) && auto.frame(now - last, Math.min(pacer.goal, FPS))) { apply(); keep(); }
+        if (phone && slowPhone.frame(now - last, fps === FPS, pacer.goal)) { slowAt = clock(); keep(); }
       }
-      if (last != null && phone && !saver) slowPhone.frame(now - last, fps === FPS);
       last = now;
       return true;
     },
@@ -197,6 +237,7 @@ export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1
     // 30, 60 or Infinity (as many as the screen shows).
     setRate(fps) {
       rate = fps;
+      if (fps === FPS && slowPhone.slow) { Object.assign(slowPhone, new SlowPhone()); slowAt = null; keep(); } // (chosen by hand: try again)
       pacer.setFps(target(globalThis.performance?.now() ?? 0));
     },
     get saver() { return saver; },

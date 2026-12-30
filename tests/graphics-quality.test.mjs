@@ -108,9 +108,9 @@ test('computers never drop to 30 for standing still', () => {
 test('a phone that cannot keep up settles at a steady 30; a quick one does not', () => {
   const slow = fakeGfx({ phone: true });
   const keepBusy = { onFrame: (t) => slow.active(t), cost: 22 }; // (~40 fps while walking)
-  run(slow, 0, 9000, keepBusy);
-  assert.equal(slow.state().slow, false, 'not in the first 10 s');
-  run(slow, 9000, 12000, keepBusy);
+  run(slow, 0, 19000, keepBusy);
+  assert.equal(slow.state().slow, false, 'not in the first 20 s');
+  run(slow, 19000, 12000, keepBusy);
   assert.equal(slow.state().slow, true);
   assert.equal(slow.state().fps, 30);
   const fast = fakeGfx({ phone: true });
@@ -187,12 +187,11 @@ test('a computer: 30, 60 or as many as its screen shows', () => {
   assert.ok(Math.abs(count(30) - 30) < 1); assert.ok(Math.abs(count(60) - 60) < 2); assert.equal(count(Infinity), 144);
 });
 
-test('the rate to start at: phones 30, computers 60, or what was chosen', () => {
+test('the rate to start at: 60, or what was chosen', () => {
   const at = (phone, kept = {}) => savedRate(phone, (k) => kept[k] ?? null);
-  assert.equal(at(true), 30); assert.equal(at(false), 60);
-  assert.equal(at(true, { 'mk.batterySaver': '0' }), 60, 'turned Battery saver off by hand: as it was');
+  assert.equal(at(true), 60); assert.equal(at(false), 60);
   assert.equal(at(true, { 'mk.frameRate': '30', 'mk.batterySaver': '0' }), 30);
-  assert.equal(at(false, { 'mk.frameRate': 'max' }), Infinity); assert.equal(at(true, { 'mk.frameRate': 'max' }), 30);
+  assert.equal(at(false, { 'mk.frameRate': 'max' }), Infinity); assert.equal(at(true, { 'mk.frameRate': 'max' }), 60);
 });
 
 test('a phone that steps down keeps the small people readable, never back to blocks', () => {
@@ -206,4 +205,52 @@ test('a phone that steps down keeps the small people readable, never back to blo
   assert.ok(ratio > 1.2 && ratio < 1.75, `${ratio}`);
   gfx.setSaver(true);
   assert.equal(ratio, 1, 'Battery saver is asked for: the lightest');
+});
+
+// Yozi 2026-12-30: phones at 60 while moving.
+test('phone screens of any speed get an even pace', () => {
+  for (const [hz, fps, want] of [[60, 60, 60], [90, 60, 45], [120, 60, 60], [144, 60, 48], [60, 30, 30], [90, 30, 30], [120, 30, 30], [30, 60, 30]]) {
+    const p = new FramePacer(fps, { even: true }), gaps = new Set();
+    let last = null, n = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      const jitter = (i * 7919 % 10) / 10 - 0.5; // up to half a ms, as phones round it
+      if (!p.ready(i * 1000 / hz + jitter)) continue;
+      if (i > hz * 2) { gaps.add(i - last); n++; }
+      last = i;
+    }
+    assert.equal(gaps.size, 1, `${fps} at ${hz} Hz: ${[...gaps]}`);
+    assert.ok(Math.abs(n / 8 - want) < 1, `${fps} at ${hz} Hz → ${n / 8}`);
+  }
+});
+
+const onScreen = (gfx, hz, ms, cost) => { // walking on a screen of hz
+  let busy = 0;
+  for (let i = 0; i * 1000 / hz < ms; i++) {
+    const t = i * 1000 / hz;
+    if (t < busy) continue;
+    gfx.active(t);
+    if (gfx.frame(t)) busy = t + cost;
+  }
+};
+
+test('a quick 90 Hz phone is not taken for a slow one', () => {
+  const gfx = fakeGfx({ phone: true, sharp: 1.75 });
+  onScreen(gfx, 90, 60000, 8);
+  assert.deepEqual([gfx.state().slow, gfx.state().level], [false, 0]);
+});
+
+test('a phone goes to 30 before it loses sharpness, and is remembered; choosing 60 tries again', () => {
+  let saved = null;
+  const store = { get: () => saved, set: (v) => { saved = v; } }, make = () => fakeGfx({ phone: true, sharp: 1.75, store, clock: () => now });
+  let now = 0;
+  const gfx = make();
+  onScreen(gfx, 60, 60000, 25); // 30 a second is all it can do at 60, and it holds 30
+  assert.deepEqual([gfx.state().slow, gfx.state().level, gfx.state().ratio], [true, 0, 1.75]);
+  const again = make();
+  assert.equal(again.state().slow, true);
+  now = 86400000;
+  assert.equal(make().state().slow, false, 'a day later it tries again');
+  now = 0;
+  again.setRate(60);
+  assert.deepEqual([again.state().slow, make().state().slow], [false, false]);
 });

@@ -38,7 +38,7 @@ in the first, list it in the second.
 
 The game draws at most 60 frames a second (30 with Battery saver in
 Settings; on phones, 30 while standing still with hands off the screen for
-2 s, and for good on a phone that can't hold 45), and steps down resolution and shadows by itself when the frame
+2 s, and for a day on a phone that can't hold 45; an even 45 on a 90 Hz phone), and steps down resolution and shadows by itself when the frame
 rate stays low (`src/core/graphics-quality.js`). Anything big added to the
 street that is not in `FarCull` (main.js) is drawn even 2 km away behind the
 fog: the zoo alone cost ~1,500 draw calls a frame from Bukchon until it was

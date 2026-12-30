@@ -1,16 +1,17 @@
-// Settings: how many frames a second (Yozi 2026-12-27). Computers: 30, 60 (to
-// start with) or no limit but the screen's; phones: 30 (to start with) or 60.
+// Settings: how many frames a second (Yozi 2026-12-27). Computers: 30, 60 or
+// no limit but the screen's; phones: 30 or 60. Both start at 60; phones since
+// 2026-12-30 (Yozi), 60 while moving and 30 standing still.
 // core/graphics-quality.js draws by it.
-const KEY = 'mk.frameRate', SAVER_KEY = 'mk.batterySaver';
+const KEY = 'mk.frameRate';
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const RATES = { 30: 30, 60: 60, max: Infinity };
 const choices = (phone) => (phone ? ['30', '60'] : ['30', '60', 'max']);
 
-// The rate to start at. Who turned Battery saver off by hand on a phone chose 60.
+// The rate to start at.
 export function savedRate(phone, read = get) {
   const v = read(KEY);
   if (choices(phone).includes(v)) return RATES[v];
-  return phone && read(SAVER_KEY) !== '0' ? 30 : 60;
+  return 60;
 }
 
 // row: the Settings row, its value in .setting-val; a tap goes to the next one.
