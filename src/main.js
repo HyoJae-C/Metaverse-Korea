@@ -889,7 +889,7 @@ Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, n
 const SAVER_KEY = 'mk.batterySaver', onPhone = matchMedia('(pointer: coarse)').matches;
 const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel2'), set: (v) => localStorage.setItem('mk.gfxLevel2', v) } });
 sun.shadow.bias = -0.0005;
-// Phones at 60: 30 frames while standing still, 60 from the first touch or key.
+// Phones: 30 frames while standing still, 60 from the first touch or key.
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => gfx.active(), { passive: true, capture: true });
 scene.add(sun, sun.target);
 
