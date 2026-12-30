@@ -149,7 +149,8 @@ const at = (q, u, v) => mix(mix(q[0], q[1], u), mix(q[3], q[2], u), v); // (a po
 // (E.fine: what follows is small, and is made only near you: game/fine-detail.js)
 // The signs along the front: over the ground floor's shops, on each floor
 // above, and one hung out from the wall at the corner. Quads of the wall mesh.
-function drawSigns(E, s, { on, fl, base, sh, storeys }) {
+// line(f): where floor f starts. rows: how many floors.
+function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   const g = s.signs, r = (k) => hash(g.seed + 400 + k), m = fl / Math.max(1, baysOf(fl));
   const from = s.stairBay === 1 ? m : 0, to = s.stairBay === 2 ? fl - m : fl, wide = to - from;
   const trades = g.trades;
@@ -167,7 +168,7 @@ function drawSigns(E, s, { on, fl, base, sh, storeys }) {
     for (let i = 0; i < n; i++) if (r(salt + i) < share) board(from + cell * i + (cell - w) / 2, w, y, h);
   };
   if (g.ground) row(Math.min(g.n, Math.round(wide / (2.2 * BAY_M))), base + sh * 0.795, 0.2 * ST, 1, 10);
-  if (g.up) for (let f = g.from; f < Math.min(storeys, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), base + f * sh + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);
+  if (g.up) for (let f = g.from; f < Math.min(rows, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), line(f) + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);
   E.fine?.(false);
   if (g.top >= 0 && storeys >= 3) { const h = 0.34 * ST, w = Math.min(wide * 0.8, h * 5.5); board(from + (wide - w) / 2, w, base + sh * (storeys - 0.18) - h / 2, h, g.top); }
   if (g.blade >= 0) {
@@ -201,7 +202,7 @@ export function drawShape(E, b, p, f, base, top, wallHex, roofHex, free) {
   const F0 = p[0], F1 = p[1], fl = lenOf(F0, F1), fx = [(F1[0] - F0[0]) / fl, (F1[1] - F0[1]) / fl], fo = [-fx[1], fx[0]];
   const on = (m, o, y) => [F0[0] + fx[0] * m + fo[0] * o, y, F0[1] + fx[1] * m + fo[1] * o]; // (m: metres along)
   const fine = (on) => E.fine?.(on);
-  if (s.signs) drawSigns(E, s, { on, fl, base, sh, storeys });
+  if (s.signs) drawSigns(E, s, { on, fl, base, sh, storeys, rows: b.fl || storeys, line: b.fl > 1 ? (f) => base + sh + ((f - 1) * (top - base - sh)) / (b.fl - 1) : (f) => base + f * sh });
   fine(true);
   if (s.stairs) { // up the front to the first floor's own door
     const run = 1.5 * ST, wide = 0.3 * ST, n = 6, m0 = s.stairs > 0 ? 0.06 * ST : fl - 0.06 * ST, dir = s.stairs, end = m0 + dir * run;

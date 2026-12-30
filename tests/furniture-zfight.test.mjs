@@ -9,6 +9,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }) };
 globalThis.__noPack = true; // (core/furniture-winter.js bakes its boxes together: read them apart)
 const { FURNITURE, buildFurniture } = await import('../src/core/furniture.js');
+await import('../src/core/furniture-shop.js'); // (how the shops' pieces are drawn)
 
 // Each box's visible faces (axis-aligned boxes only), in the piece's frame.
 function faces(g) {

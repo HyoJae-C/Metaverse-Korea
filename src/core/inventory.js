@@ -9,7 +9,7 @@ import { FINISHES } from './home-finish.js';
 import { APPLIANCE_KIND } from './appliances.js';
 import { TV_IDS } from './tv-pieces.js';
 import { CAROL_RECORDS, RECORD_PRICE, RECORD_SECS } from '../data/carol-records.js';
-import { WINTER_TIMED, WINTER_SECS } from './furniture-winter.js';
+import { WINTER_TIMED, WINTER_SECS } from './furniture-list.js';
 import { XMAS_ITEMS, XMAS_SECS } from './xmas-decor.js';
 import { REWARD_PIECES } from './level-rewards.js';
 

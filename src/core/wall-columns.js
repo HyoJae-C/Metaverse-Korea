@@ -60,9 +60,11 @@ export function plainColumns(walls, doors) {
   // Which bays of which wall (a wall: four vertices from 4q).
   const cut = new Map();
   for (const d of doors) {
+    let first = -1; // (a wall in two pieces, one over the other, is cut in both: a building with its real floors, core/world.js)
     for (let q = 0; q < pos.length / 12; q++) {
       const a = q * 12, x1 = pos[a], z1 = pos[a + 2], dx = pos[a + 3] - x1, dz = pos[a + 5] - z1;
       if (Math.abs(d.x - x1) > Math.abs(dx) + 0.1 || Math.abs(d.z - z1) > Math.abs(dz) + 0.1) continue;
+      if (first >= 0 && [0, 2, 3, 5].some((i) => pos[first + i] !== pos[a + i])) continue;
       const len = Math.hypot(dx, dz);
       const n = Math.round(uv[q * 8 + 2]);
       if (!(FACADE_WIN[layerOf(layer[q * 4])] > 0) || n < 1 || len < 1) continue;
@@ -70,7 +72,7 @@ export function plainColumns(walls, doors) {
       if (t < 0 || t > len || Math.abs((d.x - x1) * dz - (d.z - z1) * dx) / len > 0.08) continue;
       if (!cut.has(q)) cut.set(q, new Set());
       cut.get(q).add(Math.min(n - 1, Math.floor((t / len) * n)));
-      break;
+      if (first < 0) first = a;
     }
   }
   if (!cut.size) return 0;

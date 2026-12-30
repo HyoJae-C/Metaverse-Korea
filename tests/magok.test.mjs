@@ -5,6 +5,7 @@ import { toGame } from '../src/core/seoul-grid.js';
 import { GREENHOUSE, greenhouseLayout, wallPieces } from '../src/core/botanic-layout.js';
 import { PLANTS, isRarePlant } from '../src/core/house-plants.js';
 import { FURNITURE, buildFurniture, isSmall } from '../src/core/furniture.js';
+import '../src/core/furniture-shop.js'; // (how the shops' pieces are drawn)
 import { ITEMS } from '../src/core/inventory.js';
 import { CollisionMap } from '../src/core/collision.js';
 

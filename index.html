@@ -210,6 +210,7 @@
       <div class="sheet board-panel love-lock-panel wish-panel" id="bukchon-panel" role="dialog" aria-modal="false" hidden></div>
       <div class="sheet friends-panel" id="friends-panel" hidden></div>
       <div class="sheet train-panel" id="train-panel" hidden>
+        <button class="train-fold" id="train-fold" type="button" aria-controls="train-options"></button>
         <strong class="wallet-title" id="train-title"></strong>
         <p class="fine" id="train-status"></p>
         <div class="train-progress" id="train-progress" hidden>
@@ -445,12 +446,49 @@
 
     <!-- Start screen -->
     <div class="overlay" id="start">
-      <!-- Scenes from the game behind the start panel, 3 s each (style.css .start-scenes; src/data/promos.js) -->
+      <!-- Scenes from the game behind the start panel, 3 s each (small windows and phones on their side; pictures in style.css .start-scenes; src/data/promos.js) -->
       <div class="start-scenes" aria-hidden="true">
-        <div class="scene" style="background-image: url('assets/promo/busking.webp?v=1')"><span data-i18n="promo.busking">🎸 Busking in Hongdae</span></div>
-        <div class="scene" style="background-image: url('assets/promo/palace.webp?v=1')"><span data-i18n="promo.palace">👑 The royal procession at Gyeongbokgung</span></div>
-        <div class="scene" style="background-image: url('assets/promo/bukchon.webp?v=1')"><span data-i18n="promo.bukchon">🏯 Bukchon Hanok Village</span></div>
-        <div class="scene" style="background-image: url('assets/promo/cablecar.webp?v=1')"><span data-i18n="promo.cablecar">🚡 Namsan cable car</span></div>
+        <div class="scene s-busking"><span data-i18n="promo.busking">🎸 Busking in Hongdae</span></div>
+        <div class="scene s-palace"><span data-i18n="promo.palace">👑 The royal procession at Gyeongbokgung</span></div>
+        <div class="scene s-bukchon"><span data-i18n="promo.bukchon">🏯 Bukchon Hanok Village</span></div>
+        <div class="scene s-cablecar"><span data-i18n="promo.cablecar">🚡 Namsan cable car</span></div>
+      </div>
+      <!-- Wide screens: pictures on both sides of the card, so nothing worth seeing is behind it: four
+           a side, or two in narrower windows (style.css .start-wall). Each has a second picture, loaded
+           once the game is up. -->
+      <div class="start-wall" aria-hidden="true">
+        <div class="tile left">
+          <div class="wall-pic p-hanbok"><span data-i18n="promo.hanbok">👘 A palace walk in hanbok</span></div>
+          <div class="wall-pic p-claw"><span data-i18n="promo.claw">🧸 Claw machines</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-land"><span data-i18n="promo.land">🎡 Theme park rides</span></div>
+          <div class="wall-pic p-concert"><span data-i18n="promo.concert">🎤 A dome concert</span></div>
+        </div>
+        <div class="tile left">
+          <div class="wall-pic p-dalgona"><span data-i18n="promo.dalgona">🍯 Dalgona candy</span></div>
+          <div class="wall-pic p-fishing"><span data-i18n="promo.fishing">🎣 Fishing at the Han River</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-pet"><span data-i18n="promo.pet">🐶 Walks with your pet</span></div>
+          <div class="wall-pic p-bowling"><span data-i18n="promo.bowling">🎳 Bowling</span></div>
+        </div>
+        <div class="tile left">
+          <div class="wall-pic p-greenhouse"><span data-i18n="promo.greenhouse">🌺 Botanic garden</span></div>
+          <div class="wall-pic p-boardgame"><span data-i18n="promo.boardgame">🎲 Board games</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-ice"><span data-i18n="promo.ice">⛸️ Ice skating</span></div>
+          <div class="wall-pic p-forest"><span data-i18n="promo.forest">🍁 Seoul Forest</span></div>
+        </div>
+        <div class="tile left">
+          <div class="wall-pic p-bike"><span data-i18n="promo.bike">🚲 Rides by the Han River</span></div>
+          <div class="wall-pic p-ballpark"><span data-i18n="promo.ballpark">⚾ A day at the ballpark</span></div>
+        </div>
+        <div class="tile right">
+          <div class="wall-pic p-cat"><span data-i18n="promo.cat">🐱 Cat café</span></div>
+          <div class="wall-pic p-bbq"><span data-i18n="promo.bbq">🥓 Korean barbecue</span></div>
+        </div>
       </div>
       <!-- People from the game waving over the start card (made from the game's own characters) -->
       <!-- Phones held upright: the card covers the scenes, so a drawn sky and
@@ -481,6 +519,7 @@
         <button class="primary" id="next-btn" data-i18n="start.next"></button>
         <!-- Google sign-in is offered here, not asked as a screen of its own (main.js showLogin) -->
         <a class="login-link" id="login-link" href="#" hidden data-i18n="start.haveSave"></a>
+        <div class="start-info" id="start-info" hidden></div>
         <p class="disclaimer" data-i18n="app.disclaimer"></p>
         <!-- Google Form for players who want to help build the game (opens in a new tab): a small link
              under the fine print, so "Next" is the only button on this screen (UI check 2026-11-19) -->

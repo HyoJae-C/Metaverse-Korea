@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ITEMS, canHaveMany } from '../src/core/inventory.js';
 import { XMAS_ITEMS, XMAS_SECS, XMAS_UNTIL, ORNAMENTS, TREE_LIGHTS, MAX_ORNAMENTS, TREE_ID, readDress, writeDress } from '../src/core/xmas-decor.js';
 import { buildFurniture, furnitureById } from '../src/core/furniture.js';
+import '../src/core/furniture-shop.js'; // (how the shops' pieces are drawn)
 import { startTimed, canExtend, extendTimed, dueTimed } from '../src/core/timed-wear.js';
 import { Receipts } from '../src/core/resale.js';
 import { placeClosed } from '../src/game/live-stage.js';

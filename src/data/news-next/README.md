@@ -18,6 +18,9 @@ export default { d: '2026-12-17', e: '🌱', t: {
 slipped). Every language is needed, 6 to 110 characters (`npm test` checks
 the queue too).
 
+A big one can also take a line in `src/data/start-news.js` (the start screen on
+computers, 4 lines).
+
 The queue is not on the TVs yet. `node scripts/news-gather.mjs` moves every
 queued line to the top of `news.js`, newest first, keeps 12 and deletes the
 queued files; run it in a small news PR of its own, for example with the

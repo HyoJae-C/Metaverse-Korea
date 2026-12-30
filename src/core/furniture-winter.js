@@ -6,6 +6,7 @@
 // every one placed is a copy sharing that geometry.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EGG_HOOK } from './furniture-list.js';
 
 const CREAM = '#f3ece0', STONE = '#e9e1d3', OAK = '#c89a63', WALNUT = '#7a5136', IRON = '#2b2a2d', LEATHER = '#a8622f', NAVY = '#2f4a72', RED = '#d8432f';
 
@@ -52,33 +53,8 @@ const quilt = () => pic('quilt', 512, 512, (g, w) => { // navy patchwork: plain 
   for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s + 4, 0); g.lineTo(i * s + 4, w); g.moveTo(0, i * s + 4); g.lineTo(w, i * s + 4); g.stroke(); }
 });
 
-// Limited-time ones (Yozi 2026-12-26): gone 7 days after buying; buying one
-// again adds 7 days, once. The server drops them too (supabase/260).
-export const WINTER_TIMED = ['f-fireplace', 'f-quilt-table', 'f-tent'];
-export const WINTER_SECS = 7 * 24 * 3600;
-// Pieces with a light or a fire of their own, switched like a lamp (core/furniture.js isLamp).
-export const WINTER_LIT = ['f-fireplace', 'f-pocha', 'f-loft-bed', 'f-tent'];
-// How high the hanging chair's hook is: what it swings about (core/furniture.js SWINGS).
-export const EGG_HOOK = 1.78;
-// Where people sit and lie, in the piece's own x (right) and z (front); y:
-// the height of what they lie or sit on, when it isn't a chair. also: the
-// other place offered with this one.
-const LOFT_TOP = { x: 0, z: -0.17, y: 1.51, lie: true, bed: true, mat: true, reach: 0.5, stand: [1.05, 0.5] };
-export const WINTER_SEATS = {
-  quilt: { seat: 4, floor: true, spots: [[0, -0.72, 0], [0, 0.72, Math.PI], [-0.8, 0, Math.PI / 2], [0.8, 0, -Math.PI / 2]].map(([x, z, ry]) => ({ x, z, ry, mat: true, cushion: true, y: 0.02, stand: [x * 1.65, z * 1.75] })) },
-  pocha: { seat: 2, spots: [-0.45, 0.45].map((x) => ({ x, z: 0.44, ry: Math.PI, stand: [x, 1.15] })) },
-  loft: { seat: 2, floor: true, spots: [{ x: 0.08, z: 0.3, ry: Math.PI / 2, y: 0.11, mat: true, cushion: true, reach: 1, stand: [1.05, 0.3], also: LOFT_TOP }, LOFT_TOP] },
-  tent: { seat: 2, floor: true, spots: [-0.33, 0.33].map((x) => ({ x, z: -0.15, y: 0.1, lie: true, bed: true, mat: true, reach: 0.9, stand: [x, 1.45] })) },
-  egg: { seat: true, spots: [{ x: 0, z: 0.05, recline: true, stand: [0, 1.1] }] }, // (the legs out over the rim)
-  recliner: { seat: true, spots: [{ x: 0, z: 0.05, recline: true, stand: [0, 1.15] }] },
-};
-export const FIRE_TEXT = {
-  on: { en: 'Light the fire', ko: '불 피우기', ja: '火をつける', zh: '生火', es: 'Encender el fuego', fr: 'Allumer le feu', pt: 'Acender o fogo', id: 'Nyalakan api', th: 'จุดไฟ', vi: 'Nhóm lửa', ar: 'أشعل النار' },
-  off: { en: 'Put out the fire', ko: '불 끄기', ja: '火を消す', zh: '熄火', es: 'Apagar el fuego', fr: 'Éteindre le feu', pt: 'Apagar o fogo', id: 'Padamkan api', th: 'ดับไฟ', vi: 'Dập lửa', ar: 'أطفئ النار' },
-};
-
-const PIECES = [
-  ['f-fireplace', '🔥', [1.5, 0.5], false, { en: 'Stone fireplace', ko: '벽난로', ja: '暖炉', zh: '壁炉' }, (g, part, box, glow) => {
+const PIECES = {
+  'f-fireplace': (g, part, box, glow) => {
     box(1.5, 0.07, 0.5, 0, 0.035, 0, '#8d857a'); // the hearth stone
     // Stone sides and top: blocks, a hair apart, of three close shades.
     const shades = [CREAM, STONE, '#ded4c3'];
@@ -104,8 +80,8 @@ const PIECES = [
     const p = part(new THREE.PlaneGeometry(0.35, 0.23), new THREE.MeshLambertMaterial({ map: pic('hill', 128, 84, (c) => { c.fillStyle = '#a9c0cf'; c.fillRect(0, 0, 128, 84); c.fillStyle = '#7d97a8'; c.beginPath(); c.moveTo(0, 60); c.lineTo(34, 26); c.lineTo(62, 50); c.lineTo(92, 18); c.lineTo(128, 54); c.lineTo(128, 84); c.lineTo(0, 84); c.fill(); c.fillStyle = '#f6f8f8'; c.beginPath(); c.moveTo(0, 66); c.quadraticCurveTo(60, 48, 128, 68); c.lineTo(128, 84); c.lineTo(0, 84); c.fill(); }) }), 0.02, 1.266, -0.105); p.rotation.x = -0.1;
     part(new THREE.CylinderGeometry(0.045, 0.055, 0.13, 14), '#5b7a80', 0.56, 1.185, 0);
     for (let i = 0; i < 6; i++) { const a = i * 1.05; const t = part(new THREE.ConeGeometry(0.028, 0.26, 6), i % 2 ? '#3f6a4a' : '#527d58', 0.56 + Math.cos(a) * 0.05, 1.35, Math.sin(a) * 0.05); t.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); }
-  }],
-  ['f-egg-chair', '🥚', [1.05, 1.05], 'egg', { en: 'Hanging rattan chair', ko: '라탄 행잉 체어', ja: 'ラタンのハンギングチェア', zh: '藤编吊椅' }, (g, part) => {
+  },
+  'f-egg-chair': (g, part) => {
     const RAT = '#c99e66', RAT2 = '#b5874f';
     part(new THREE.TorusGeometry(0.46, 0.025, 8, 36).rotateX(Math.PI / 2), IRON, 0, 0.03, 0);
     part(pipe([[0, 0.03, -0.46], [0, 0.7, -0.52], [0, 1.45, -0.47], [0, 1.83, -0.2], [0, 1.85, 0], [0, 1.78, 0.03]], 0.026, 36), IRON);
@@ -131,8 +107,8 @@ const PIECES = [
     add(new THREE.SphereGeometry(0.33, 22, 12).scale(1, 0.28, 0.95), CREAM, 0, 0.29, 0.02); // the seat cushion (its top 0.38 m)
     add(new THREE.SphereGeometry(0.31, 20, 14).scale(1, 1.05, 0.34), CREAM, 0, 0.66, -0.24).rotation.x = -0.15; // the back one
     add(pad(0.26, 0.09, 0.26, 0.05).rotateX(Math.PI / 2), '#6f8f72', 0.2, 0.52, -0.08).rotation.set(-0.3, -0.4, 0.2); // a sage pillow
-  }],
-  ['f-quilt-table', '🍊', [1.7, 1.5], 'quilt', { en: 'Warm quilt table', ko: '이불 난로 탁자', ja: 'こたつ', zh: '暖被桌' }, (g, part) => {
+  },
+  'f-quilt-table': (g, part) => {
     // The quilt: a square dome, flat under the top, spreading over the floor in soft folds.
     const N = 48, pos = [], uv = [], idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
@@ -152,8 +128,8 @@ const PIECES = [
     for (let i = 0; i < 5; i++) { const a = i * 1.257; const p = part(new THREE.SphereGeometry(0.035, 8, 6).scale(1, 0.18, 0.55), '#f2912a', 0.27 + Math.cos(a) * 0.04, 0.38, 0.2 + Math.sin(a) * 0.04); p.rotation.y = -a; }
     part(new THREE.SphereGeometry(0.03, 10, 8).scale(1, 0.8, 1), '#ffb457', 0.27, 0.4, 0.2);
     for (const [x, z, c] of [[-0.25, 0.16, CREAM], [-0.24, -0.2, '#6f8f72']]) { part(new THREE.CylinderGeometry(0.036, 0.032, 0.075, 14), c, x, 0.41, z); part(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 12), '#9a6a3c', x, 0.447, z); part(new THREE.TorusGeometry(0.021, 0.006, 5, 12), c, x - 0.04, 0.41, z); }
-  }],
-  ['f-pocha', '🍢', [1.8, 1.3], 'pocha', { en: 'Home pojangmacha', ko: '홈 포장마차', ja: 'おうちポジャンマチャ', zh: '居家布帐马车' }, (g, part, box, glow) => {
+  },
+  'f-pocha': (g, part, box, glow) => {
     // Seats at the front, facing the counter (you look at the food).
     const steel = '#b9bec4';
     for (const x of [-0.84, 0.84]) for (const z of [-0.56, 0.1]) box(0.035, 1.72, 0.035, x, 0.86, z, steel); // the frame
@@ -181,8 +157,8 @@ const PIECES = [
     for (const x of [-0.4, 0.45]) { part(new THREE.CylinderGeometry(0.075, 0.05, 0.05, 16), '#7fb6a5', x, 0.748, 0.03); part(new THREE.CylinderGeometry(0.066, 0.066, 0.006, 16), '#d8a55c', x, 0.77, 0.03); }
     for (const x of [-0.5, 0, 0.5]) { bar(part, [x, 1.76, -0.1], [x, 1.52, -0.1], 0.005, IRON); part(new THREE.SphereGeometry(0.055, 14, 10), glow('#ffe2a0'), x, 1.48, -0.1); } // bare bulbs
     for (const x of [-0.45, 0.45]) { part(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), '#3673b8', x, 0.355, 0.44); part(new THREE.CylinderGeometry(0.13, 0.17, 0.33, 14, 1, true), new THREE.MeshLambertMaterial({ color: '#2f65a3', side: THREE.DoubleSide }), x, 0.165, 0.44); } // blue plastic stools
-  }],
-  ['f-loft-bed', '🪜', [1.25, 1.75], 'loft', { en: 'Loft bed with a den', ko: '아지트 벙커 침대', ja: 'ロフトベッド', zh: '阁楼床' }, (g, part, box, glow) => {
+  },
+  'f-loft-bed': (g, part, box, glow) => {
     const H = 1.42, W = 1.1, L = 1.75; // H: the mattress board
     for (const x of [-1, 1]) for (const z of [-1, 1]) box(0.075, H + 0.42, 0.075, x * (W / 2 - 0.04), (H + 0.42) / 2, z * (L / 2 - 0.04), OAK);
     box(W - 0.03, 0.08, L - 0.03, 0, H, 0, OAK); // the board
@@ -201,8 +177,8 @@ const PIECES = [
     for (const y of [0.1, 0.38]) for (let i = 0; i < 13; i++) { const h = 0.15 + ((i * 7) % 4) * 0.012; box(0.05, h, 0.16, -0.36 + i * 0.058, y + h / 2, -0.5, cols[(i * 5 + (y > 0.2 ? 2 : 0)) % 6]); }
     for (let i = 0; i < 9; i++) { const t = i / 8, z = -0.8 + t * 1.6, y = H - 0.09 - 0.07 * Math.sin(t * Math.PI * 4) ** 2; part(new THREE.SphereGeometry(0.024, 8, 6), glow('#ffe2a0'), W / 2 - 0.03, y, z); }
     part(pipe(Array.from({ length: 17 }, (_, i) => { const t = i / 16; return [W / 2 - 0.03, H - 0.07 - 0.07 * Math.sin(t * Math.PI * 4) ** 2, -0.8 + t * 1.6]; }), 0.004, 48, 4), IRON);
-  }],
-  ['f-tent', '⛺', [1.9, 1.8], 'tent', { en: 'Indoor camping tent', ko: '실내 캠핑 텐트', ja: '室内キャンプテント', zh: '室内露营帐篷' }, (g, part, box, glow) => {
+  },
+  'f-tent': (g, part, box, glow) => {
     const W = 1.8, H = 1.5, L = 1.7, cloth = new THREE.MeshLambertMaterial({ color: CREAM, side: THREE.DoubleSide }), in2 = new THREE.MeshLambertMaterial({ color: '#d9b98a', side: THREE.DoubleSide });
     part(pad(W - 0.02, 0.1, L, 0.05), '#5d7b66', 0, 0.055, 0); // the mat
     for (const z of [-L / 2, L / 2]) for (const s of [-1, 1]) bar(part, [s * (W / 2 + 0.02), 0, z], [-s * 0.09, H + 0.17, z], 0.02, OAK); // crossed poles
@@ -221,8 +197,8 @@ const PIECES = [
     // A lantern outside the door.
     const lx = 0.72;
     part(new THREE.CylinderGeometry(0.06, 0.07, 0.04, 14), IRON, -lx, 0.13, 0.72); part(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 14), glow('#ffd98a'), -lx + 0.02, 0.2, 0.72); part(new THREE.CylinderGeometry(0.03, 0.06, 0.04, 14), IRON, -lx + 0.02, 0.28, 0.72);
-  }],
-  ['f-recliner', '💺', [0.95, 1.25], 'recliner', { en: 'Leather recliner', ko: '가죽 리클라이너', ja: 'レザーリクライナー', zh: '真皮躺椅' }, (g, part) => {
+  },
+  'f-recliner': (g, part) => {
     const L2 = '#8f4f24';
     part(new THREE.CylinderGeometry(0.27, 0.29, 0.04, 26), WALNUT, 0, 0.02, -0.14); part(new THREE.CylinderGeometry(0.05, 0.07, 0.14, 12), IRON, 0, 0.11, -0.14);
     part(pad(0.62, 0.13, 0.52, 0.08), L2, 0, 0.225, -0.14); part(pad(0.56, 0.14, 0.52, 0.1), LEATHER, 0, 0.312, -0.13); // seat (top 0.38 m)
@@ -236,8 +212,8 @@ const PIECES = [
     part(pad(0.52, 0.07, 0.36, 0.07), L2, 0, 0.285, 0.32).rotation.x = 0.06; part(pad(0.46, 0.06, 0.32, 0.07), LEATHER, 0, 0.332, 0.32).rotation.x = 0.06;
     for (const x of [-0.18, 0.18]) bar(part, [x, 0.17, 0.12], [x, 0.26, 0.3], 0.014, IRON);
     part(pad(0.05, 0.02, 0.17, 0.015), IRON, 0.385, 0.59, 0.0); // the TV remote on the arm
-  }],
-];
+  },
+};
 
 const LAMBERT = new THREE.MeshLambertMaterial({ vertexColors: true });
 const LAMBERT2 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -285,7 +261,7 @@ function flicker(g) {
 }
 
 const made = new Map();
-export const WINTER_FURNITURE = PIECES.map(([id, emoji, size, seat, name, make]) => [id, emoji, size, seat, name, (g, part, box, glow) => {
+export const WINTER_BUILDS = Object.fromEntries(Object.entries(PIECES).map(([id, make]) => [id, (g, part, box, glow) => {
   if (globalThis.__noPack) { make(g, part, box, glow); return; } // (tests/furniture-zfight.test.mjs reads the parts)
   if (!made.has(id)) {
     const p = new THREE.Group();
@@ -298,4 +274,4 @@ export const WINTER_FURNITURE = PIECES.map(([id, emoji, size, seat, name, make])
   const sw = g.getObjectByName('swing');
   if (sw) g.userData.swing = sw;
   if (id === 'f-fireplace') flicker(g);
-}]);
+}]));

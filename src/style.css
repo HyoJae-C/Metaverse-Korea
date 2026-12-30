@@ -1331,6 +1331,27 @@ a.setting-row { text-decoration: none; color: inherit; }
 .train-map-hint { display: block; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
 .train-panel .train-none { grid-column: 1 / -1; text-align: center; margin: 12px 0; }
 .train-panel #train-status { margin: 2px 0 8px; }
+.train-panel > #train-title { padding-right: 40px; }
+.train-fold { position: absolute; top: 12px; right: 12px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1; }
+/* Open: the action button stands on the picker, and its list opens over it. */
+#hud:has(.train-panel:not([hidden], .folded)) .action { bottom: calc(max(16px, calc(env(safe-area-inset-bottom) + 12px)) + var(--train-h, 62vh) + 14px); }
+#hud:has(.train-panel:not([hidden], .folded)) .action-menu { z-index: 6; }
+/* Folded (a station is picked): a small card at the top, out of the way of the button and the joystick. */
+.train-panel.folded { top: 14px; bottom: auto; width: min(320px, calc(100vw - 24px)); padding: 10px 54px 10px 16px; border-radius: 20px; cursor: pointer; }
+.train-panel.folded > :is(#train-title, .train-find, .train-recent, .train-tabs, #train-options) { display: none; }
+.train-panel.folded:has(.train-progress:not([hidden])) #train-status { display: none; }
+.train-panel.folded :is(#train-status, .train-progress) { margin: 0; text-align: left; }
+.train-panel.folded .train-fold { top: 50%; right: 10px; transform: translateY(-50%); }
+.train-panel.folded #train-off { margin-top: 8px; }
+@media (pointer: coarse) {
+  .train-panel.folded { top: calc(max(12px, env(safe-area-inset-top)) + 98px); }
+  .train-panel.on-map { max-height: min(70vh, 720px); max-height: min(70dvh, 720px); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .train-panel.folded { top: calc(max(12px, env(safe-area-inset-top)) + 46px); }
+  .train-panel:not(.folded) { max-height: calc(100vh - 142px); max-height: calc(100dvh - 142px); padding: 12px 18px; }
+  .train-panel .train-tabs { display: none; } /* the search and the map stay: room for the stations */
+}
 .train-progress { display: grid; gap: 4px; margin: -2px 0 10px; flex: 0 0 auto; }
 .train-progress-bar { height: 10px; border-radius: 999px; background: rgba(0,0,0,0.1); overflow: hidden; }
 .train-progress-bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.25s linear; }
@@ -2382,9 +2403,15 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
 .start-scenes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .start-scenes::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(40, 32, 26, 0.05), rgba(40, 32, 26, 0.35)); }
 .start-scenes .scene {
-  position: absolute; inset: 0; background: center / cover no-repeat;
+  position: absolute; inset: 0; background-position: center; background-size: cover;
   opacity: 0; animation: start-scene 12s infinite;
 }
+/* Pictures here, not in index.html: a phone that lays the page out before this
+   file arrives would download scenes it never shows. */
+.s-busking { background-image: url('/assets/promo/busking.webp?v=1'); }
+.s-palace { background-image: url('/assets/promo/palace.webp?v=1'); }
+.s-bukchon { background-image: url('/assets/promo/bukchon.webp?v=1'); }
+.s-cablecar { background-image: url('/assets/promo/cablecar.webp?v=1'); }
 .start-scenes .scene:nth-child(2) { animation-delay: 3s; }
 .start-scenes .scene:nth-child(3) { animation-delay: 6s; }
 .start-scenes .scene:nth-child(4) { animation-delay: 9s; }
@@ -2462,6 +2489,76 @@ html[lang='ar'] .gift-cards, html[lang='ar'] .gift-panel { direction: rtl; }
   /* Banner and card sit high, so the skyline shows below them. */
   #start { align-content: start; padding-top: max(20px, calc(env(safe-area-inset-top) + 8px)); }
 }
+/* Wide screens: the card covered the middle of every scene, so the pictures
+   stand on both sides of it instead, four a side (two in narrower windows),
+   and change to their second one once the game is up (not downloaded before
+   that; ui/start-wall.js makes them move). --mid is the room the card needs: wider for the character screen. */
+.start-wall { display: none; }
+@media (min-width: 1000px) and (min-height: 601px) {
+  .start-scenes { display: none; }
+  #start { --mid: 480px; background: linear-gradient(180deg, #ffd23f, #ff9f45); }
+  #start:has(#step-look:not([hidden])) { --mid: 672px; }
+  .start-wall {
+    position: absolute; inset: 0; padding: 14px; pointer-events: none;
+    display: grid; gap: 14px 0; grid-template: 1fr 1fr / 1fr var(--mid) 1fr;
+  }
+  .start-wall .tile { position: relative; overflow: hidden; border-radius: 28px; border: 5px solid #fff; background: #fff; box-shadow: 0 6px 0 rgba(150, 70, 0, 0.25); }
+  .start-wall .left { grid-column: 1; }
+  .start-wall .right { grid-column: 3; }
+  .start-wall .tile:nth-child(n + 5) { display: none; }
+  .wall-pic { position: absolute; inset: 0; background: center 62% / cover no-repeat; }
+  .p-hanbok { background-image: url('/wall/hanbok.webp'); }
+  [data-game-up] .p-claw { background-image: url('/wall/claw.webp'); }
+  .p-land { background-image: url('/wall/land.webp'); }
+  [data-game-up] .p-concert { background-image: url('/wall/concert.webp'); }
+  .p-dalgona { background-image: url('/wall/dalgona.webp'); }
+  [data-game-up] .p-fishing { background-image: url('/wall/fishing.webp'); }
+  .p-pet { background-image: url('/wall/pet.webp'); }
+  [data-game-up] .p-bowling { background-image: url('/wall/bowling.webp'); }
+  .p-greenhouse { background-image: url('/wall/greenhouse.webp'); }
+  [data-game-up] .p-boardgame { background-image: url('/wall/boardgame.webp'); }
+  .p-ice { background-image: url('/wall/ice.webp'); }
+  [data-game-up] .p-forest { background-image: url('/wall/forest.webp'); }
+  .p-bike { background-image: url('/wall/bike.webp'); }
+  [data-game-up] .p-ballpark { background-image: url('/wall/ballpark.webp'); }
+  .p-cat { background-image: url('/wall/cat.webp'); }
+  [data-game-up] .p-bbq { background-image: url('/wall/bbq.webp'); }
+  .wall-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
+  .p-pet, .p-pet video { background-position: 0 62%; object-position: 0 62%; }
+  .start-wall .wall-pic + .wall-pic { transform: translateY(101%); }
+  [data-game-up] .start-wall .wall-pic + .wall-pic { animation: wall-turn 12s infinite; }
+  .start-wall .tile:nth-child(8n + 2) .wall-pic + .wall-pic { animation-delay: 3s; }
+  .start-wall .tile:nth-child(8n + 3) .wall-pic + .wall-pic { animation-delay: 4.5s; }
+  .start-wall .tile:nth-child(8n + 4) .wall-pic + .wall-pic { animation-delay: 1.5s; }
+  .start-wall .tile:nth-child(8n + 5) .wall-pic + .wall-pic { animation-delay: 5.2s; }
+  .start-wall .tile:nth-child(8n + 6) .wall-pic + .wall-pic { animation-delay: 0.7s; }
+  .start-wall .tile:nth-child(8n + 7) .wall-pic + .wall-pic { animation-delay: 2.2s; }
+  .start-wall .tile:nth-child(8n + 8) .wall-pic + .wall-pic { animation-delay: 3.7s; }
+  .start-wall span {
+    position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 7px 15px; border-radius: 20px;
+    background: #fff; color: #4a3f35; font: 600 17px/1.3 var(--font-display);
+  }
+  /* The first card reaches from the banner to the foot of the screen, with
+     today's shows and news under its button (ui/start-info.js). */
+  #step-lang { display: flex; flex-direction: column; justify-content: safe center; height: calc(100dvh - 244px); }
+  #step-lang h2 { margin: 12px 0 8px; }
+  #step-lang .region { margin: 10px 0; }
+  #step-lang[hidden] { display: none; }
+  #step-lang > .region { align-self: center; }
+}
+@media (min-width: 1500px) and (min-height: 601px) {
+  .start-wall { gap: 14px; grid-template-columns: 1fr 1fr calc(var(--mid) - 28px) 1fr 1fr; }
+  .start-wall .right { grid-column: 4; }
+  .start-wall .tile:nth-child(n + 5) { display: block; }
+  .start-wall .tile:nth-child(-n + 2) { grid-row: 1; }
+  .start-wall .tile:nth-child(n + 3) { grid-row: 2; }
+  .start-wall .tile:nth-child(5), .start-wall .tile:nth-child(6) { grid-row: 1; }
+  .start-wall .left:nth-child(n + 5) { grid-column: 2; }
+  .start-wall .right:nth-child(n + 5) { grid-column: 5; }
+}
+/* The second picture slides over the first, stays, and slides off again. */
+@keyframes wall-turn { 0%, 42% { transform: translateY(101%); } 46%, 92% { transform: none; } 96%, 100% { transform: translateY(-101%); } }
+@media (prefers-reduced-motion: reduce) { [data-game-up] .start-wall .wall-pic + .wall-pic { animation: none; } }
 @keyframes cloud-drift { from { translate: -10px 0; } to { translate: 14px 0; } }
 @media (max-height: 600px) {
   .start-banner { display: none; }

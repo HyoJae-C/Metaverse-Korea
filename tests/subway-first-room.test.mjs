@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.document = { getElementById: () => ({ classList: { add() {}, remove() {} } }) };
+globalThis.ResizeObserver = class { observe() {} };
 const { createSubway } = await import('../src/game/subway.js');
 
 test('the first room being a station: wait for the rooms, then stand at the stairs', async () => {

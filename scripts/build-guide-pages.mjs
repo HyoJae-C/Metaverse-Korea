@@ -11,6 +11,7 @@
 // writes these files with the about pages and lists them in the sitemap:
 //   node scripts/build-seo-pages.mjs
 import { PLACES, HOW_TO_PLAY, FAQ, GUIDE_HOME, UPDATES, REVIEWED } from './data/guide-text.mjs';
+import { GAME_EXTRA } from './data/guide-game.mjs';
 
 const SITE = 'https://moduseoul.com/';
 const CONTACT = 'yozi999a@gmail.com'; // the same address as privacy.html
@@ -63,6 +64,9 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n` : '
   a { color: var(--accent); }
   ul.places { padding-left: 20px; }
   ul.places li { margin: 8px 0; }
+  figure { margin: 22px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
   footer { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -87,16 +91,25 @@ const paras = (path, list) => list.map((t) => `<p>${inline(path, t)}</p>`).join(
 const sections = (path, list) => list.map(([h, ps]) => `<h2>${esc(h)}</h2>\n${paras(path, ps)}`).join('\n');
 const bySlug = (slug) => PLACES.find((p) => p.slug === slug);
 
+// A screenshot from the game (public/guide/<slug>/<file>.webp, 960x600).
+const shot = (slug, [file, alt, caption], lazy) => `<figure><img src="${rel(placePath(slug), `guide/${slug}/${file}.webp`)}" width="960" height="600" alt="${esc(alt)}"${lazy ? ' loading="lazy"' : ''} /><figcaption>${esc(caption)}</figcaption></figure>`;
+
 export function placePage(p) {
   const path = placePath(p.slug);
+  const extra = GAME_EXTRA[p.slug] || { shots: [], tryIt: [] };
+  const [first, ...rest] = extra.shots;
+  const tryIt = extra.tryIt.length ? `<h3>Things to try there in the game</h3>\n<ul>\n${extra.tryIt.map((t) => `<li>${inline(path, t)}</li>`).join('\n')}\n</ul>` : '';
   const related = p.related.map(bySlug).map((q) => `<li><a href="${rel(path, placePath(q.slug))}">${esc(q.name)}</a></li>`).join('\n');
   const body = `<p class="soft"><a href="${rel(path, 'guide/')}">Seoul guide</a> › ${esc(p.name)}</p>
 <h1>${esc(p.name)} <span class="ko" lang="ko">${esc(p.ko)}</span></h1>
 <p class="lead">${inline(path, p.lead)}</p>
+${first ? shot(p.slug, first, false) : ''}
 ${sections(path, p.sections)}
 <section class="game">
 <h2>In Modu Seoul</h2>
 ${paras(path, p.game)}
+${rest.map((s) => shot(p.slug, s, true)).join('\n')}
+${tryIt}
 <p><a class="play" href="${rel(path, '')}">▶ Walk it in 3D</a></p>
 </section>
 <h2>More of Seoul</h2>

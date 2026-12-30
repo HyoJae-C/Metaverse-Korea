@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createCharacter } from '../../src/core/character.js';
 import { buildInterior } from '../../src/core/interior.js';
 import { buildFurniture, furnitureSeats } from '../../src/core/furniture.js';
+import '../../src/core/furniture-shop.js';
 import { createSeatFit } from '../../src/game/seat-fit.js';
 import { SIT_UNDER, SIT_KNEE } from '../../src/core/model-pack.js';
 import { skyAt } from '../../src/core/sky-deck.js';

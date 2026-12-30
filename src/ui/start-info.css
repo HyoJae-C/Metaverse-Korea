@@ -1,0 +1,18 @@
+.start-info { display: grid; gap: 8px; margin-top: 14px; text-align: start; }
+.start-info[hidden] { display: none; }
+.start-info section { padding: 9px 14px; border-radius: 18px; background: #fff; }
+.start-info .si-shows { background: #e6e0ff; }
+.start-info .si-news { background: #ffe9a8; }
+.start-info .si-keys { background: #d3f3ea; }
+.start-info h3 { margin: 0 0 5px; font: 600 15px/1.3 var(--font-display); color: #4a3f35; }
+.start-info p { margin: 0; padding: 1px 0; font-size: 13.5px; line-height: 1.4; color: #4a3f35; }
+.start-info .si-shows p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+.start-info .si-keys div { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #4a3f35; }
+.start-info .si-keys span { white-space: nowrap; }
+.start-info kbd { margin-inline-end: 2px; }
+/* Shorter windows: the button stays in sight; the last parts go first. */
+@media (max-height: 1009px) { .start-info .si-keys { display: none; } }
+@media (max-height: 904px) { .start-info .si-news { display: none; } }
+@media (max-height: 759px) { .start-info { display: none; } }
+/* The language list needs the room while it is open. */
+.lang-grid:has(.lang-list:not([hidden])) ~ .start-info { display: none; }
