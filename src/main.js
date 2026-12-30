@@ -97,7 +97,7 @@ import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
 import { createCamZoom, everydayDist, ROOM_FAR, ROOM_NEAR, savedStreetDist, STREET_FAR, STREET_NEAR } from './core/cam-zoom.js';
-import { BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
+import { AIM_K, BIKE_BASIC, BIKE_K, CAM_K, FEET, ON_FOOT, PEOPLE_K, PACE_K, QUARTER, quarterHeights } from './core/world-scale.js';
 import { createLookEditor, saveLook, loadLook } from './core/look-editor.js';
 import { preloadModel, hoodOf, coversCrown, SIT_UNDER, SIT_KNEE } from './core/model-pack.js';
 import { OUTFIT_ITEM, randomLook, DEFAULT_LOOK } from './data/appearance.js';
@@ -4133,11 +4133,6 @@ let squareTree = null;
 if (square?.zone.tree) setTimeout(() => import('./game/square-tree.js').then(({ createSquareTree }) => {
   squareTree = createSquareTree({ scene, collision, labels: $('labels'), hud: $('hud'), at: square.zone.tree, cloud, name: () => nickname, toast: (m) => shop.toast(m), dark: () => darkness(), sfx, onHung: () => me.play('clap') });
 }).catch(() => {}), 4500);
-// The vote on Seongsu Square, the city's size until now or the new one (game/size-vote.js).
-let sizeVote = null;
-if (square?.zone.voteAt) setTimeout(() => import('./game/size-vote.js').then(({ createSizeVote }) => {
-  sizeVote = createSizeVote({ scene, hud: $('hud'), at: square.zone.voteAt, clear: (x, z) => !collision.blocked(x, z, 0.4) && !onAnyRoad(map.roads, x, z, 0.5), cloud, toast: (m) => shop.toast(m), cull: farCull, base: BASE });
-}).catch(() => {}), 4700);
 const ginkgo = createGinkgo({
   scene, trees: ginkgoSpots, get bag() { return bag; }, get me() { return me; }, t, get sfx() { return sfx; },
   toast: (m) => shop.toast(m),
@@ -4732,7 +4727,7 @@ addEventListener('keydown', (e) => {
 onLanguageChange(() => { chooser.sig = ''; });
 // Space is also the karaoke tap and the key for a focused button, so only
 // treat it as "act" when no game or sheet is taking keys.
-const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, dalgonaCart.ui, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, sizeVote, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf, fortune].some((g) => g?.open)
+const spaceBusy = () => { try { return [basketUi, ...Object.values(folkYard.uis), pochaUi, jobUi, karaokeUi, noraebang, runwayUi, photoUi, clawUi, dalgonaCart.ui, battingUi, bowlingUi, climbUi, aimUi, fightUi, galleryUi, hauntUi, dartsUi, duckUi, emblemUi, infoUi, saunaUi, gymUi, bookUi, academyUi, boardUi, loveLockUi, wishUi, templeLanterns.ui, squareTree, bukchonUi, orderUi, grillTable, fishingUi, marketUi, fishBait.ui, dishUpgrade.ui, farm.ui, seedShop.ui, resaleUi, usedFurnUi, potatoMarket, ramenUi, kimchiUi, japchaeUi, kimbapUi, tteokUi, bibimbapUi, kimchiSellUi, tarot.tarotUi, counterUi, bagUi, dexUi, recipes.ui, fishBookUi, farmLogUi, escapeBook, stampUi, museumUi, boardGames.panel, weeklyTitles.ui, screenGolf, fortune].some((g) => g?.open)
   || !$('map-panel').hidden || !$('settings-panel').hidden || !$('notes-panel').hidden || helpBook.open; } catch { return true; } };
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target?.isContentEditable) return;
@@ -4763,7 +4758,6 @@ addEventListener('keydown', (e) => {
     else if (wishUi.open) wishUi.close();
     else if (templeLanterns.ui.open) templeLanterns.ui.close();
     else if (squareTree?.open) squareTree.close();
-    else if (sizeVote?.open) sizeVote.close();
     else if (fishBait.ui.open) fishBait.ui.close();
     else if (farm.ui.open) farm.ui.close();
     else if (seedShop.ui.open) seedShop.ui.close();
@@ -7573,7 +7567,7 @@ function nearestSeat(p) {
 }
 function sitDown(seat) {
   seated = seat;
-  const fit = globalThis.__noSeatFit ? null : seatFit(activeScene, seat, [me.root, ...[...others.players.values()].map((q) => q.ch.root)]); // on the seat's real top (game/seat-fit.js; __noSeatFit: the old fixed height, for comparing)
+  const fit = globalThis.__noSeatFit ? null : seatFit(activeScene, seat, [me.root, ...[...others.players.values()].map((q) => q.ch.root)], personK(me.root)); // on the seat's real top (game/seat-fit.js; __noSeatFit: the old fixed height, for comparing)
   me.root.position.set(fit?.x ?? seat.x, fit?.y ?? (seat.y || 0), fit?.z ?? seat.z); // (y: low on the edge of a stream)
   me.root.rotation.y = seat.ry;
   if (seat.bumper != null) cam.yaw = seat.ry + Math.PI; // a bumper car (a park ride): behind the wheel
@@ -7677,7 +7671,6 @@ function moreActions(p, door) {
     hi5s();
     const g = guideAct(p); if (g) out.push(g);
     const b = boardAt(p); if (b) out.push(boardAct(b));
-    const sv = !seated && sizeVote?.act(p); if (sv) out.push(sv);
     const st = stampStands.nearest(p.x, p.z); if (st) out.push(stampAct(st));
     const bkc = bukchonAct(p); if (bkc) out.push(bkc);
     const jmc = jongmyoAct(p); if (jmc) out.push(jmc);
@@ -7801,7 +7794,6 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && fishContest.act(p)) next = fishContest.act(p); // a friend asked me to a fishing contest (before the high five)
     else if (hi5Target(p)) next = hi5Action(hi5Target(p));
     else if (!riding && boardAt(p)) next = boardAct(boardAt(p));
-    else if (!riding && !seated && sizeVote?.act(p)) next = sizeVote.act(p); // the size vote's board
     else if (!riding && !seated && prayer.act(p)) next = prayer.act(p); // in front of a temple's Buddha (game/prayer.js)
     else if (!riding && stampStands.nearest(p.x, p.z)) next = stampAct(stampStands.nearest(p.x, p.z));
     else if (!riding && bukchonAct(p)) next = bukchonAct(p);
@@ -8517,7 +8509,7 @@ renderer.setAnimationLoop((now) => {
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
   // (people are smaller on the street with the 1/4 switch: the camera comes in by as much)
-  const ck = mode === 'street' ? personK(me.root) : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
+  const ck = mode === 'street' ? personK(me.root) : 1, aimK = mode === 'street' ? AIM_K : 1, camDist = mode === 'street' ? camZoom.drawn(dt, !!riding || Math.hypot(p.x - px0, p.z - pz0) > 3 * dt) * ck * CAM_K : cam.dist;
   let horiz = Math.cos(cam.pitch) * camDist;
   const sy = Math.sin(cam.yaw), cy0 = Math.cos(cam.yaw);
   const wall = mode === 'street' && !sky.busy && !heli.busy && !boatTaxi.openView ? (d) => (byStream?.low ? streamCollision : collision).blocked(p.x + sy * d, p.z + cy0 * d, 0.3 * ck, true)
@@ -8543,7 +8535,7 @@ renderer.setAnimationLoop((now) => {
   const cz = p.z + Math.cos(cam.yaw) * camHoriz;
   // Lower the camera with the distance so a close camera doesn't look straight down.
   const camWant = Math.cos(cam.pitch) * camDist, camRise = Math.sin(cam.pitch) * camDist * Math.min(1, camHoriz / camWant);
-  let cy = p.y + ck + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
+  let cy = p.y + ck * aimK + (alleyRise && wall && mode === 'street' ? alleyRise({ back: camHoriz, want: camWant, dist: camDist, rise: camRise, pitch: cam.pitch }) : camRise);
   if (cam.pitch < 0.12) cy = Math.max(cy, p.y + 0.35 * ck); // looking up at the drones: not under the grass
   if (mode === 'street') { const gy = bukhan.y(cx, cz); if (gy) cy = Math.max(cy, gy + bukhan.camOver); } // (on Bukhansan the slope behind you is higher than you are: the camera stays over it, not inside the mountain)
   // (going toward the camera, it backs away with you at once: easing after you, it let you run up close)
@@ -8555,7 +8547,7 @@ renderer.setAnimationLoop((now) => {
   // tall phone screen, where the panel takes more of the height).
   gymLow += ((gymUi.open ? (innerHeight > innerWidth ? 1.7 : 1.1) : 0) - gymLow) * Math.min(1, dt * 6);
   if (beauty.beautyCam?.look) camera.lookAt(...beauty.beautyCam.look); // the mirror, or the face on the bed
-  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : (1.1 - gymLow) * ck + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
+  else camera.lookAt(p.x, p.y + (hatWorkshop.hatDraft || beauty.beautyCam ? 0.05 : (1.1 - gymLow) * ck * aimK + towerLook.lift(cam.pitch, camHoriz)), p.z); // workshop: character sits above the panel; Modu Tower: tilted up
   if (DEBUG_TOP) {
     camera.position.set(p.x, DEBUG_TOP, p.z + DEBUG_TOP * 0.35);
     camera.lookAt(p.x, 0, p.z);
@@ -8745,7 +8737,6 @@ renderer.setAnimationLoop((now) => {
   // Christmas markets', the farm stand's and the seed shop's. Indoors their name tags go, or they would hang over the room.
   if (mode === 'street') for (const o of (streetStaff = [hanParks.staffNear(p), nightCarts, bungeoTruck, dalgonaCart, xmasMarket, farm, seedShop].flatMap((g) => g.staffNear?.() ?? g))) placeLabels(o, camera, w, h);
   else if (streetStaff.length) { for (const o of streetStaff) for (const el of [o.tag, o.bubble]) if (el) el.style.display = 'none'; streetStaff = []; }
-  sizeVote?.update(dt, p, mode === 'street');
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
   if (seoulSanta) { seoulSanta.tick(mode === 'street' && !mapUp); if (seoulSanta.done()) seoulSanta = null; } // Santa over Seoul, Christmas night (game/seoul-santa.js)
   if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
@@ -9108,7 +9099,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     product: (i) => shop.openProduct(interior.products[i].product),
     held: () => held && { ...held },
     perfumeIds: () => [...perfumes.keys()],
-    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), xmasStreets: () => xmasStreets?.state(), worldFlags: () => worldFlags?.state(), squareTree: () => squareTree?.state(), sizeVote: () => sizeVote?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
+    ginkgo: () => ginkgo, xmasTrees: () => xmasTrees?.state(), xmasStreets: () => xmasStreets?.state(), worldFlags: () => worldFlags?.state(), squareTree: () => squareTree?.state(), boardShow: (b) => boardUi.show(b), // (tests/e2e/report-posts.mjs)
     scentNow: () => myScent, // (tests/e2e/ginkgo.mjs)
     holdNew: (h) => holdNew(h),
     takeout: (i = 0) => orderFood(interior.store.products[i], true),

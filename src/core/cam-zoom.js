@@ -15,7 +15,8 @@ const KEY = 'mk.camZoom';
 export const WIDE_DIST = 4.2, UPRIGHT_DIST = 5.2;
 export const everydayDist = (upright = globalThis.innerHeight > globalThis.innerWidth) => (upright ? UPRIGHT_DIST : WIDE_DIST);
 // As near as you still fit on the screen, head to feet, at the usual tilt (Yozi 2026-12-29 asked to come nearer; it was 3).
-export const STREET_NEAR = 1.5, STREET_FAR = 28;
+// On the street as much further as the people grew (2026-12-30, 25% to 40%).
+export const STREET_NEAR = 2.4, STREET_FAR = 28;
 export const ROOM_NEAR = 1.5, ROOM_FAR = 9;
 // Running or riding on the street at the near view, the camera is this far
 // back: the ground rushing by from closer made players dizzy (2026-12-29).

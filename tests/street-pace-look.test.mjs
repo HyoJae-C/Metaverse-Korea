@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.location = { search: '', hostname: 'moduseoul.com', href: 'https://moduseoul.com/' }; // (the 1/4 size)
-const { CAM_K, LEGS, ON_FOOT } = await import('../src/core/world-scale.js');
+const { CAM_K, LEGS, ON_FOOT, PEOPLE_K } = await import('../src/core/world-scale.js');
 const { MotionSound, STEP_GAP, STREET_STEP_GAP } = await import('../src/core/motion-sound.js');
 
 // Yozi 2026-12-27: it should look less fast.  Running a quarter slower again 2026-12-29.
 test('the small people: the camera a little back, the legs quicker, the speeds lower', () => {
-  assert.ok(CAM_K > 0.95 && CAM_K < 1.15, `${CAM_K}`);
+  const m = CAM_K * PEOPLE_K; // (in metres where it was behind the people at 25%, whatever their size)
+  assert.ok(m > 0.34 && m < 0.41, `${m}`);
   assert.ok(LEGS.walk > LEGS.run && LEGS.run > 1 && LEGS.walk < 2);
   assert.deepEqual([ON_FOOT.walk, ON_FOOT.run], [2.25, 3.375]);
 });

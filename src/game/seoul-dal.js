@@ -30,17 +30,19 @@ import * as THREE from 'three';
 import { matCache, addBox, canvasTex } from '../core/three-kit.js';
 import { DAL, dalAt, gateOpen, opensIn, dalClock, riderSpot, clock } from '../core/seoul-dal.js';
 import { TarotQueue } from '../core/tarot-queue.js';
+import { QUARTER } from '../core/world-scale.js';
 import { did } from '../core/did.js';
 
 const mat = matCache();
 const box = (g, sx, sy, sz, x, y, z, c) => addBox(g, mat, sx, sy, sz, x, y, z, c);
 const R = 9; // the balloon's radius
 const HANG = 4; // from the gondola floor to the bottom of the balloon
+const K = DAL.k; // all of it is drawn this much smaller
 const GATE = 8.6; // the gate, from the cable (towards the path)
 const DECK_IN = 1.6, DECK_OUT = 4.6;
 const FLAME_Y = HANG - 0.95; // the burner, under the balloon's mouth
-const WALK = 1.8; // m/s, walking round the deck
-const EDGE_IN = DECK_IN + 0.45, EDGE_OUT = DECK_OUT - 0.45; // where you can stand
+const WALK = QUARTER ? 0.8 : 1.8; // m/s, walking round the deck
+const EDGE_IN = (DECK_IN + 0.45) * K, EDGE_OUT = (DECK_OUT - 0.45) * K; // where you can stand
 
 function buildPad(g) {
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(7, 7.3, 0.25, 32), mat('#b9c3cc'));
@@ -187,15 +189,20 @@ export function createSeoulDal(game, at) {
   const world = (x, z) => [ox + x * cos + z * sin, oz - x * sin + z * cos];
   const root = new THREE.Group();
   root.position.set(ox, 0, oz); root.rotation.y = ry;
-  buildPad(root);
+  root.name = 'seoul-dal'; // (game/drawn-floor.js: feet on the pad)
+  const pad = new THREE.Group();
+  pad.scale.setScalar(K);
+  buildPad(pad);
+  root.add(pad);
   root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; o.receiveShadow = true; } });
   const balloon = buildBalloon();
+  balloon.scale.setScalar(K);
   root.add(balloon);
-  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 5).translate(0, 0.5, 0), mat('#4a4f58'));
-  cable.position.y = 0.9;
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * K, 0.05 * K, 1, 5).translate(0, 0.5, 0), mat('#4a4f58'));
+  cable.position.y = 0.9 * K;
   root.add(cable);
   game.scene.add(root);
-  const gate = world(0, GATE);
+  const gate = world(0, GATE * K);
 
   // The view from the gondola, while it's in the air: the camera stands in
   // the gondola between the cable and the rail, under the balloon, looking
@@ -272,7 +279,7 @@ export function createSeoulDal(game, at) {
     const taken = new Set();
     for (const o of game.others.players.values()) {
       const r = o.ch.root.position, dx = r.x - ox, dz = r.z - oz;
-      if (Math.hypot(dx, dz) > DECK_OUT) continue;
+      if (Math.hypot(dx, dz) > DECK_OUT * K) continue;
       const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
       taken.add(Math.round(((Math.atan2(lx, lz) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * DAL.slots) % DAL.slots);
     }
@@ -346,7 +353,7 @@ export function createSeoulDal(game, at) {
     if (root.visible) {
       balloon.position.y = s.h + DAL.deck;
       balloon.rotation.y = s.h * 0.004; // (a slow turn as it climbs)
-      cable.scale.y = Math.max(0.01, s.h + DAL.deck - 0.9);
+      cable.scale.y = Math.max(0.01, s.h + DAL.deck - 0.9 * K);
       // The flame: a soft flicker, and a short gentle burst now and then
       // (on the shared clock, so everyone sees the same burst).
       const now = dalClock(), b = now % 9 < 1.4 ? Math.sin(((now % 9) / 1.4) * Math.PI) : 0;
@@ -419,8 +426,8 @@ export function createSeoulDal(game, at) {
     const down = Math.min(1.1, Math.max(0, c.pitch));
     // Looking out: from inside the rail, the riders beside you; looking
     // down: out over the rail, so the park is below and not your own head.
-    const r = 2.4 + 2.6 * Math.min(1, Math.max(0, (down - 0.3) / 0.45));
-    const y = s.h + DAL.deck + 2.1; // (under the balloon, which starts HANG up)
+    const r = (2.4 + 2.6 * Math.min(1, Math.max(0, (down - 0.3) / 0.45))) * K;
+    const y = s.h + DAL.deck + 2.1 * K; // (under the balloon, which starts HANG up)
     cameraObj.position.set(ox + lx * r, y, oz + lz * r);
     // The lines up to the balloon right in front would be thick posts this
     // close: hide those few (on my screen only).

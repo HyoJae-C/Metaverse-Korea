@@ -7,7 +7,7 @@ import { glowAtNight, dimAtNight } from './weather.js';
 import { lightSeed } from './night-lights.js';
 import { cap, drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
-import { CUTE, FLAT_ONLY, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
+import { CUTE, HOME_M, FLAT_ONLY, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
 import { GROUND_SHIFT, WINDOWS } from './ground-floors.js';
 import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
@@ -525,19 +525,31 @@ export function makeRibbons(roads, color, y) {
 // mats: { walls, roofs } to wear (another call's; game/quarter-fill.js), else its own.
 // shops: true if shops' doors may stand on these buildings. part: 'big' (walls
 // and roofs) or 'fine' (the small things on them, made only near you:
-// game/fine-detail.js), else all.
+// game/fine-detail.js), else all. Cute (core/cute.js), 'near' is the big part
+// again with its corners round (game/soft-near.js). Every building keeps the
+// look it was first given, for its later parts.
 export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all') {
   const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [], wLight = [];
   const rPos = [], rIdx = [], rCol = [];
-  const wLod = [], rLod = []; // (cute: a corner's 1 drawn near only, 2 afar only, else always: core/cute.js nearAndFar)
+  const wHome = [], rHome = [], homes = new Map(); // (cute: which HOME_M square a corner's building is of: game/split-mesh.js)
   const wBend = new Map(), rBend = new Map(); // (cute: corner -> its own normal, not its face's)
   let small = false;
-  const skip = () => part === (small ? 'big' : 'fine');
+  const skip = () => (small ? part === 'big' || part === 'near' : part === 'fine');
   const roofCol = new THREE.Color(), faceCol = new THREE.Color();
   const col = new THREE.Color();
 
-  const facades = facadesFor(buildings);
+  const facades = part === 'near' ? buildings.map((b) => b.look) : facadesFor(buildings), home = CUTE && part === 'big';
   buildings.forEach((b, bi) => {
+    if (home) {
+      b.look = facades[bi]; b.no = bi;
+      const k = Math.floor(b.p[0][0] / HOME_M) + ',' + Math.floor(b.p[0][1] / HOME_M);
+      if (!homes.has(k)) homes.set(k, homes.size);
+      raise(b, bi);
+      while (wHome.length < wPos.length / 3) wHome.push(homes.get(k));
+      while (rHome.length < rPos.length / 3) rHome.push(homes.get(k));
+    } else raise(b, bi);
+  });
+  function raise(b, bi) {
     let p = b.p;
     if (p.length < 3) return;
     if (b.custom) return; // drawn by its landmark (e.g. Olympic Park Pool); still a wall and a shop front
@@ -547,7 +559,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     // walls start lower, at the lowest ground under it (b.y0).
     const base = b.y0 ?? (b.m || 0);
     const top = b.h + (b.y || 0);
-    const tint = (bi * 7 + p.length) % WALL_TINTS.length;
+    const tint = ((part === 'near' ? b.no : bi) * 7 + p.length) % WALL_TINTS.length;
     col.setHex(WALL_TINTS[tint]);
     roofCol.setHex(ROOF_TINTS[tint]);
     if (b.wall) col.set(b.wall); // (a landmark building in its own stone, e.g. the War Memorial)
@@ -577,20 +589,16 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         for (const k of [lo, lo, hi, hi]) { wCol.push(col.r * k, col.g * k, col.b * k); wKind.push(layer); wLight.push(light); }
         if (n1) { wBend.set(s, n1); wBend.set(s + 1, n2); wBend.set(s + 2, n2); wBend.set(s + 3, n1); }
         wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
-        for (let k = 0; k < 4; k++) wLod[s + k] = near;
       };
-      const pts = roundRing(ring);
-      let near = 0;
+      const pts = part === 'big' ? [] : roundRing(ring);
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], c = pts[(i + 1) % pts.length], len = Math.hypot(c.x - a.x, c.z - a.z);
         if (len < 0.004) continue;
-        near = 1;
         const o = own?.[a.side], bays = baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
         if (a.side < 0) { if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
         put(a.x, a.z, c.x, c.z, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), layer, lightSeed(b.p[0][0], b.p[0][1], a.side));
       }
-      near = 2;
-      for (let i = 0; i < ring.length; i++) { // from afar: the walls alone, corner to corner
+      if (part === 'big') for (let i = 0; i < ring.length; i++) { // from afar: the walls alone, corner to corner
         const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), o = own?.[i], bays = baysOf(len);
         if (len > 0.01) put(x1, z1, x2, z2, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), o?.layer ?? wallLayer(b, facades[bi], bays), lightSeed(b.p[0][0], b.p[0][1], i));
       }
@@ -631,12 +639,11 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     };
     // Strips round a ring, each edge moved out by o and up to y: a soft band. lid: the top closed.
     const band = (ring, steps, hex, lid) => {
-      const far = part === 'big'; // (from afar one strip and sharp corners; the whole of it near you, over that)
-      if (far) steps = [steps[1], [steps[2][0] - 0.03, steps[2][1], 0.8]]; else steps = steps.map(([o, y, up]) => [o + 0.006, y + 0.006, up]);
-      const pts = roundRing(ring, far ? 0 : 1), n = pts.length;
+      if (part === 'big') { if (lid != null) flat(ring, steps[1][1], lid); return; }
+      const near = part === 'near'; // (one strip and sharp corners; the whole of it nearer you still, over that)
+      if (near) steps = [steps[1], [steps[2][0] - 0.03, steps[2][1], 0.8]]; else steps = steps.map(([o, y, up]) => [o + 0.006, y + 0.006, up]);
+      const pts = roundRing(ring, near ? 0 : 1), n = pts.length;
       if (n < 3) return;
-      if (far && lid != null) { const at = rPos.length / 3; flat(ring, steps[1][1], lid); for (let k = at; k < rPos.length / 3; k++) rLod[k] = 2; }
-      const first = rPos.length / 3;
       faceCol.setHex(hex);
       const s = rPos.length / 3;
       for (const [o, y, up] of steps) for (const q of pts) {
@@ -645,13 +652,12 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       }
       for (let e = 0; e + 1 < steps.length; e++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = s + e * n; rIdx.push(a + i, a + j, a + n + j, a + i, a + n + j, a + n + i); }
       if (lid != null) { const [o, y] = steps[steps.length - 1]; lidOf(pts.map((q) => [q.x + q.nx * o, q.z + q.nz * o]), y, lid); }
-      if (far) for (let k = first; k < rPos.length / 3; k++) rLod[k] = 1;
     };
     const lidOf = (ring, y, hex) => { const was = small; small = part === 'fine'; flat(ring, y, hex); small = was; };
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
     // own: { side: { layer, u0, u1 } }, the sides that are not the building's usual wall.
     const wall = (ring, y0, y1, sv0, sv1, own, round) => {
-      if (CUTE && kind !== PLAIN && part !== 'big' && !(rows && sv0 < 1 && sv1 > 1)) frames(ring, y0, y1, rows ? rows(sv0) : sv0, rows ? rows(sv1) : sv1, own);
+      if (CUTE && kind !== PLAIN && part !== 'big' && part !== 'near' && !(rows && sv0 < 1 && sv1 > 1)) frames(ring, y0, y1, rows ? rows(sv0) : sv0, rows ? rows(sv1) : sv1, own);
       if (skip() && !(CUTE && rows && sv0 < 1 && sv1 > 1)) return;
       if (rows && sv0 < 1 && sv1 > 1) { // (the ground floor by itself)
         const y = y0 + ((y1 - y0) * (1 - sv0)) / (sv1 - sv0);
@@ -712,10 +718,10 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => part !== 'big' && small, at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => small && !skip(), at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     if (CUTE && kind !== PLAIN) cap({ band }, p, top, col.getHex(), roofCol.getHex()); else flat(p, top, roofCol.getHex());
-  });
+  }
   const bend = (g, by) => { // (and each such face wound the way its normals look)
     if (!by.size) return;
     const n = g.attributes.normal, ix = g.index;
@@ -737,7 +743,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     g.setIndex(wIdx);
     g.computeVertexNormals();
     bend(g, wBend);
-    if (CUTE && part === 'big') g.setAttribute('lod', new THREE.BufferAttribute(Uint8Array.from({ length: wPos.length / 3 }, (_, i) => wLod[i] || 0), 1));
+    if (home) { g.setAttribute('home', new THREE.BufferAttribute(new Uint16Array(wHome), 1)); g.userData.homes = [...homes.keys()]; }
     const wallMat = mats.walls || useFacades(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff }), makeFacadeTextures(lowSpec ? 128 : 256));
     if (!mats.walls) { glowAtNight(wallMat, 0.85); dimAtNight(wallMat, WALL_NIGHT); }
     walls = new THREE.Mesh(g, wallMat);
@@ -750,7 +756,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     g.setIndex(rIdx);
     g.computeVertexNormals();
     bend(g, rBend);
-    if (CUTE && part === 'big') g.setAttribute('lod', new THREE.BufferAttribute(Uint8Array.from({ length: rPos.length / 3 }, (_, i) => rLod[i] || 0), 1));
+    if (home) { g.setAttribute('home', new THREE.BufferAttribute(new Uint16Array(rHome), 1)); g.userData.homes = [...homes.keys()]; }
     const roofMat = mats.roofs || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     if (!mats.roofs) dimAtNight(roofMat, WALL_NIGHT);
     roofs = new THREE.Mesh(g, roofMat);

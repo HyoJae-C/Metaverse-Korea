@@ -64,10 +64,10 @@ test('Seongsu Square is its southern row, with real blocks and most of the shops
   const inside = ([x, z], p) => p.reduce((on, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !on : on; }, false);
   assert.ok(!map.buildings.some((b) => inside(mid(b.p), square)), 'nothing built on it');
   const sq = ddpMoves({}, { exits: {}, stores: {}, zones: {}, stamps: {} }).zones([{ id: 'A-1' }])[0];
-  for (const at of [[-4, 42], [-29.6, 30.6], ...[sq.tree, sq.voteAt, ...sq.boardsAt.map(([, x, z]) => [x, z])]]) assert.ok(inside(at, square), 'the start, the signpost, the tree and the boards are on it');
+  for (const at of [[-4, 42], [-29.6, 30.6], ...[sq.tree, ...sq.boardsAt.map(([, x, z]) => [x, z])]]) assert.ok(inside(at, square), 'the start, the signpost, the tree and the boards are on it');
   // Off the lanes, and never "read the board" and "hang an ornament" from one spot.
   const lane = ([x, z]) => map.roads.some((r) => r.p.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = r.p[i - 1], dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * k, z - az - dz * k) < (r.w || 2) / 2; }));
-  for (const [, x, z, ry] of sq.boardsAt.concat([['vote', ...sq.voteAt]])) {
+  for (const [, x, z, ry] of sq.boardsAt) {
     for (const s of [-0.5, 0, 0.5]) assert.ok(!lane([x + Math.cos(ry) * s, z - Math.sin(ry) * s]), `a board on a lane at ${x}, ${z}`);
     assert.ok(Math.hypot(x - sq.tree[0], z - sq.tree[1]) > 5, 'a board too close to the tree');
   }

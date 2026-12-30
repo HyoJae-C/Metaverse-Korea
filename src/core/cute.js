@@ -1,6 +1,6 @@
-// The cute look, a draft (Yozi 2026-12-29: the people are round and cartoon,
+// The cute look (Yozi 2026-12-29: the people are round and cartoon,
 // the walls real brick and concrete; could the buildings be cute 3D too?).
-// Off for everyone but an operator who turned it on (core/cute-switch.js), or ?cute on localhost.
+// core/cute-switch.js turns it on or off.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
 // 1. the walls' textures painted again (chunky rounded windows, plain bright
@@ -73,16 +73,16 @@ const LAYER = {
   [ARCH]: each((x, y) => [W(x + 20, y + 8, 24, 44, { r: 12, foot: 3, bars: 0, stained: 1 })]),
   [DENSE]: [0, 64].flatMap((y) => [0, 1, 2, 3].map((i) => W(i * 32 + 5, y + 14, 22, 28, { r: 7, bars: 0 }))),
 };
-// A ground floor's (128 × 64). door: a leaf down to the pavement.
+// A ground floor's (128 × 64). door: a leaf down to the pavement, higher than a person at 40% of real (0.68 m; 64 units are 0.825 m).
 const SHOW = { f: INK, r: 8 };
 const GROUND = {
-  [LOBBY]: [W(4, 16, 56, 38, { ...SHOW, bars: 2 }), W(76, 15, 40, 49, { door: 2, r: 14, foot: 0 })],
-  [SHOPFRONT]: [W(5, 17, 54, 37, SHOW), W(75, 14, 42, 50, { door: 2, r: 16, foot: 0, f: WOOD })],
-  [SHUTTER]: [W(77, 15, 34, 49, { door: 1, r: 10, foot: 0, solid: '#5fa08f' })],
-  [HOUSE]: [W(14, 18, 36, 30, { r: 9, box: 1 }), W(78, 13, 34, 51, { door: 1, r: 16, foot: 0, solid: '#c9674b' })],
+  [LOBBY]: [W(4, 16, 56, 38, { ...SHOW, bars: 2 }), W(76, 9, 42, 55, { door: 2, r: 16, foot: 0 })],
+  [SHOPFRONT]: [W(5, 17, 54, 37, SHOW), W(75, 9, 42, 55, { door: 2, r: 16, foot: 0, f: WOOD })],
+  [SHUTTER]: [W(77, 9, 34, 55, { door: 1, r: 10, foot: 0, solid: '#5fa08f' })],
+  [HOUSE]: [W(14, 18, 36, 30, { r: 9, box: 1 }), W(78, 9, 34, 55, { door: 1, r: 16, foot: 0, solid: '#c9674b' })],
   [SIDE]: [W(20, 18, 24, 22, { r: 11 }), W(84, 18, 24, 22, { r: 11 })],
   [WINDOWS]: [W(5, 17, 54, 37, SHOW), W(69, 17, 54, 37, SHOW)],
-  [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 11, 34, 47, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
+  [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 7, 34, 51, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
 export const CUTE_WIN = [30, 38, 40, 0, 44, 0, 26, 30, 46, 32, 0, 48, 50, 28, 44, 48, 46, 46];
@@ -196,6 +196,12 @@ const doors = new Map(), CELL = 16;
 export function doorsAre(list, plain) {
   for (const [ds, tall] of [[list, false], [plain, true]]) for (const d of ds) { const k = Math.floor(d.x / CELL) + ',' + Math.floor(d.z / CELL); doors.has(k) ? doors.get(k).push({ ...d, tall }) : doors.set(k, [{ ...d, tall }]); }
 }
+// The doors in a box, as core/wall-columns.js wants them: [all, those with a bare bay over them].
+export function doorsIn({ min, max }) {
+  const all = [], tall = [];
+  for (let a = Math.floor(min.x / CELL); a <= Math.floor(max.x / CELL); a++) for (let c = Math.floor(min.z / CELL); c <= Math.floor(max.z / CELL); c++) for (const d of doors.get(a + ',' + c) || []) (d.tall ? tall : all).push(d);
+  return [all, tall];
+}
 // The doors on a wall: [how far along it, m; whether its whole bay is bare].
 export function doorsOn(x1, z1, x2, z2) {
   if (!doors.size) return [];
@@ -207,28 +213,7 @@ export function doorsOn(x1, z1, x2, z2) {
   return out;
 }
 
-// The rounding is for near you, the plain box for afar: both are in the mesh,
-// its triangles in the order far, always, near, and only one run of them is drawn.
-const swaps = new Set(), SOFT = 12, HARD = 18; // m from you to its box
-export function nearAndFar(mesh) {
-  const g = mesh.geometry, lod = g.attributes.lod;
-  if (!lod) return;
-  const by = [[], [], []], ix = g.index;
-  for (let i = 0; i < ix.count; i += 3) by[lod.getX(ix.getX(i))].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-  g.setIndex(new THREE.BufferAttribute(new ix.array.constructor([...by[2], ...by[0], ...by[1]]), 1));
-  g.deleteAttribute('lod');
-  if (!g.boundingBox) g.computeBoundingBox();
-  const all = ix.count, far = by[2].length, near = by[1].length;
-  const s = { mesh, box: g.boundingBox, set(soft) { s.soft = soft; g.setDrawRange(soft ? far : 0, all - (soft ? far : near)); } };
-  s.set(false); swaps.add(s);
-}
-export function softenNear(p) {
-  for (const s of swaps) {
-    if (!s.mesh.parent) { swaps.delete(s); continue; }
-    const d = Math.hypot(Math.max(s.box.min.x - p.x, 0, p.x - s.box.max.x), Math.max(s.box.min.z - p.z, 0, p.z - s.box.max.z));
-    if (d < SOFT !== s.soft && (d < SOFT || d > HARD)) s.set(d < SOFT);
-  }
-}
+export const HOME_M = 80; // m: the squares whose buildings get their round corners together (game/soft-near.js)
 
 // One window's frame as a soft ring: [[points, normals] × quads], in the
 // window's own units (x right, y up from its foot; o out of the wall).

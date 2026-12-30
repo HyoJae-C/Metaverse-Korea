@@ -8,7 +8,9 @@
 // that top. And where the seat's front edge is behind the knees (a deep
 // stone step), you sit forward to it so the shins hang over the edge
 // instead of going into the seat. Only the meshes under the spot are read,
-// once, as you sit down.
+// once, as you sit down. On the street people are drawn at k of their size
+// (core/street-size.js), and so are the pose and these reaches: at 1, a small
+// person sank into the bench up to the chest.
 import * as THREE from 'three';
 
 const UP = 1.2; // look for a seat top up to this far above the spot
@@ -22,23 +24,23 @@ const STEP = 0.02, LOOK = 0.6; // how finely and how far ahead to look for the f
 
 // How far forward to sit so the front edge (metres ahead of the spot, null:
 // none found) is just in front of the knees.
-export function seatAhead(edge, knee) {
-  if (edge == null || edge <= knee) return 0;
-  return Math.min(edge - knee, AHEAD, Math.max(0, edge - HIPS));
+export function seatAhead(edge, knee, k = 1) {
+  if (edge == null || edge <= knee * k) return 0;
+  return Math.min(edge - knee * k, AHEAD * k, Math.max(0, edge - HIPS * k));
 }
 
 // The feet's height so the body's underside rests on the seat. tops[i]: the
 // top found under[i][0] metres in front of the feet's spot (null: none, the
 // seat ended there). Returns null if nothing was found at the spot itself.
-export function seatLift(tops, under) {
+export function seatLift(tops, under, k = 1) {
   const at = under.findIndex(([d]) => d >= 0);
   const top0 = tops[at];
   if (top0 == null) return null;
-  let lift = top0 - under[at][1];
+  let lift = top0 - under[at][1] * k;
   for (let i = 0; i < under.length; i++) {
     const top = tops[i];
-    if (i === at || top == null || top > top0 + TOO_HIGH) continue;
-    lift = Math.max(lift, top - under[i][1] - LEGS_IN);
+    if (i === at || top == null || top > top0 + TOO_HIGH * k) continue;
+    lift = Math.max(lift, top - (under[i][1] + LEGS_IN) * k);
   }
   return lift;
 }
@@ -73,7 +75,8 @@ export function createSeatFit({ under, knee = 0.2 }) {
   }
   // Where the feet go for sitting on `seat` in `scene`: { x, y, z } (null:
   // the seat's own place). people: the characters' roots, not part of any seat.
-  return function fit(scene, seat, people = []) {
+  // k: how big they are drawn there.
+  return function fit(scene, seat, people = [], k = 1) {
     if (seat.lie || seat.mat || seat.recline || seat.bumper != null || seat.duck != null) return null; // (not a seat you sit up on)
     const base = seat.y || 0;
     skip = new Set(people);
@@ -87,13 +90,13 @@ export function createSeatFit({ under, knee = 0.2 }) {
     meshes.length = 0;
     if (top0 == null) return null;
     const near = [...new Set(hits.filter((h) => h.point.y >= top0 - DOWN).map((h) => h.object))];
-    const at = (d) => topAt(near, seat.x + fx * d, top0 + TOO_HIGH, seat.z + fz * d, TOO_HIGH + DOWN);
+    const at = (d) => topAt(near, seat.x + fx * d, top0 + TOO_HIGH * k, seat.z + fz * d, TOO_HIGH * k + DOWN);
     let edge = null;
-    for (let d = STEP; d <= LOOK; d += STEP) { const t = at(d); if (t == null || t < top0 - 0.05) { edge = d; break; } }
-    const ahead = seatAhead(edge, knee);
-    const tops = under.map(([d]) => (d === 0 && !ahead ? top0 : at(d + ahead)));
+    for (let d = STEP * k; d <= LOOK * k; d += STEP * k) { const t = at(d); if (t == null || t < top0 - 0.05 * k) { edge = d; break; } }
+    const ahead = seatAhead(edge, knee, k);
+    const tops = under.map(([d]) => (d === 0 && !ahead ? top0 : at(d * k + ahead)));
     if (tops[0] == null) tops[0] = top0;
-    const y = seatLift(tops, under);
+    const y = seatLift(tops, under, k);
     return y != null && Math.abs(y - base) <= MOST ? { y, x: seat.x + fx * ahead, z: seat.z + fz * ahead } : null;
   };
 }
