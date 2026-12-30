@@ -31,3 +31,14 @@ test('the game and the server open it at the same level, and pay 60 · 90 · 120
   assert.match(sql, /array\[60, 90, 120\]/);
   assert.match(sql, /p_lv >= 80 then 3 when p_lv >= 60 then 2/);
 });
+
+test('169: every cooking round counts, and a word counts when it moves up a step', () => {
+  const fix = readFileSync(new URL('../supabase/169_regular_errands_count.sql', import.meta.url), 'utf8');
+  const refs = fix.match(/ref_like = '([^']+)'/)[1].split('|').map((r) => r.replace(':%', ''));
+  const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  for (const f of ['ui/kimchi-ui.js', 'ui/japchae-ui.js', 'ui/kimbap-ui.js', 'ui/cook-class-ui.js', 'ui/pocha-ui.js', 'ui/ramen-ui.js', 'game/grill-table.js']) {
+    const kind = src(f).match(/xpPlay\('(\w+)'\)/)?.[1];
+    assert.ok(refs.includes(kind), f + ' counts: ' + kind);
+  }
+  assert.match(fix, /xp_kind = 'word_step'/);
+});
