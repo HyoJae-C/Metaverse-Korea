@@ -176,7 +176,6 @@ function sign(p) { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, z1
 // a wall starts, -1 along a corner. nx, nz: which way is out (longer at a sharp corner, so
 // that moving out by d along it moves both walls out by d). p: counter-clockwise in x, -z.
 export function roundRing(p, steps = STEPS) {
-  if (!steps) p = p.filter((c, i) => { const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length], ux = c[0] - a[0], uz = c[1] - a[1], vx = b[0] - c[0], vz = b[1] - c[1]; return ux * vx + uz * vz < 0.998 * Math.hypot(ux, uz) * Math.hypot(vx, vz); });
   const n = p.length, cut = steps ? cornerCuts(p) : [], out = [], norm = (i) => { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
   const to = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l]; };
   for (let i = 0; i < n; i++) {

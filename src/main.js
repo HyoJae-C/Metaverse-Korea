@@ -649,6 +649,7 @@ $('back-btn').onclick = () => {
 };
 const optionalJson = (file) => fetch(`${BASE}regions/${regionId}/${file}`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const splitterPromise = QUARTER ? import('./game/split-mesh.js').catch(() => null) : null;
 const storesPromise = optionalJson('stores.json');
 const homesPromise = optionalJson('homes.json');
 const zonesPromise = optionalJson('zones.json');
@@ -913,6 +914,7 @@ const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], all
 for (const d of map.decks || []) collision.addDeck(d);
 const treeCollision = allExits.length || streams.length ? new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.map((e) => footprintOf(e)), streamWalls)) : collision;
 const streamCollision = new CollisionMap(streams.flatMap(streamLowBlockers));
+const splitter = QUARTER ? await splitterPromise : null; // (game/split-mesh.js, used at the end of this file)
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
 if (!QUARTER) storeData.splice(0, storeData.length, ...storeData.filter((s) => !s.quarter)); // (doors only the new map has)
 if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
@@ -1115,7 +1117,7 @@ if (square) {
   const lang = getLanguage();
   billboard = new Billboard(shownStores(storeData).filter((s) => s.category !== 'home').map((s) => ({
     title: s.name.ko, sub: localName(s.tagline || {}, lang), bg: s.colors.sign, tag: t('quest.adTag'),
-  })), { label: '게임 관련 및 기타 문의', icon: '📷', handle: 'Instagram @hyojae.t' });
+  })), { label: '게임 관련 및 기타 문의', icon: '📷', handle: 'Instagram @hyojae.t' }, lowSpec ? 512 : 1024);
   // Raised decks (the station) you can walk under, but a tall screen can't
   // stand there.
   const overhead = new CollisionMap(map.buildings.filter((b) => b.m > 2).map((b) => ({ ...b, m: 0 })));
@@ -4119,8 +4121,8 @@ setTimeout(() => import('./game/xmas-streets.js').then(({ createXmasStreets }) =
 }).catch(() => {}), 4200);
 // Street lamps, with the size switch (game/street-lamps.js).
 let streetLamps = null;
-if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStreetLamps }) => {
-  streetLamps = createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
+if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(async ({ createStreetLamps }) => {
+  streetLamps = await createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
   for (const o of streetLamps.group.children) farCull.add(o);
 }).catch(() => {}), 1500);
 // The real buildings between the districts, with the size switch (game/quarter-fill.js).
@@ -8283,7 +8285,8 @@ splitInstances(scene);
 for (const o of scene.getObjectByName('world')?.children || []) if (o.isInstancedMesh && o.material.fog !== false) farCull.add(o);
 // The walls, roofs and roads too, with the size switch: real blocks are many (game/split-mesh.js).
 if (QUARTER) import('./game/later-cells.js').then(({ createLaterCells, letGo }) => { laterHanok = createLaterCells(hanokLater, (o) => { enclosureSkip.add(o); farCull.add(o); }, undefined, undefined, (o) => { enclosureSkip.delete(o); farCull.remove(o); letGo(o); }); }).catch(() => {});
-if (QUARTER) import('./game/split-mesh.js').then(({ splitCity }) => splitCity(scene.getObjectByName('world'), farCull, map.buildings)).catch(() => {});
+// Before the first frame: drawn whole once, it was sent to the graphics chip twice and cut up while you took your first steps.
+splitter?.splitCity(scene.getObjectByName('world'), farCull, map.buildings);
 const farPeople = new FarPeople();
 coverScene(scene);
 let snowCoverAt = 0;
@@ -8779,14 +8782,14 @@ renderer.setAnimationLoop((now) => {
     if (mode === 'street') { g.ch.animate(dt, 0); placeLabels(g, camera, w, h); }
     else for (const el of [g.tag, g.bubble]) if (el) el.style.display = 'none';
   }
-  billboard?.update(dt);
   if (newsTags[0]?.visible) { const ts = performance.now() / 1000; for (const tag of newsTags) { if (!tag.parent?.visible) continue; tag.position.y = 3.75 + Math.sin(ts * 3.3) * 0.12; tag.userData.tick(ts); } }
   // Big screens: only the ones on camera are redrawn, the far ones less
   // often; far ones let their canvas go (WallScreen.sleep). Gangnam
   // Station's six were all redrawn 15 times a second, behind you too, and
   // each redraw sends the whole canvas to the graphics chip (walking out of
   // the station stuttered, Yozi 2026-11-25).
-  if (wallScreens.length) screenView.setFromProjectionMatrix(screenViewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (wallScreens.length || billboard) screenView.setFromProjectionMatrix(screenViewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (billboard) { const { x, z } = billboard.root.position, d = Math.hypot(x - p.x, z - p.z); billboard.update(dt, mode === 'street' && d < 300 && screenView.intersectsObject(billboard.screen) ? (d < 120 ? 15 : 5) : 0); } // (the square's, by the same rule)
   for (const ws of wallScreens) {
     const d = Math.hypot(ws.root.position.x - me.root.position.x, ws.root.position.z - me.root.position.z);
     if (mode === 'street' && d < 300) { if (ws.root.visible && screenView.intersectsObject(ws.screen)) ws.update(dt, d < 120 ? 15 : 5); }

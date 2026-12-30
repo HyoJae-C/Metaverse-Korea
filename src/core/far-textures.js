@@ -17,6 +17,7 @@ import * as THREE from 'three';
 export const NEAR = 170, FAR = 220; // m
 const SMALL = 32; // px, the longer side of the stand-in
 const SWEEP_MS = 1000;
+export const PER_FRAME = 1200; // objects looked at in one frame
 export const PER_SWEEP = { grow: 12, shrink: 8 }; // textures changed per sweep, at most
 
 export function farFree(tex) {
@@ -27,29 +28,44 @@ export function farFree(tex) {
 const states = new WeakMap(); // source -> { full, busy, blob, w, h }
 const pos = new THREE.Vector3();
 let lastSweep = 0;
+let todo = null, seen = null; // a sweep under way: objects still to look at; source -> { d, textures }
 
-// Call every frame on the street; checks distances once a second.
+function look(o, x, z) {
+  const mats = o.material;
+  if (!mats) return;
+  for (const m of Array.isArray(mats) ? mats : [mats]) {
+    const t = m?.map;
+    if (!t?.userData.farFree) continue;
+    o.getWorldPosition(pos);
+    const d = Math.hypot(pos.x - x, pos.z - z);
+    const e = seen.get(t.source);
+    if (e) { e.d = Math.min(e.d, d); e.textures.add(t); } else seen.set(t.source, { d, textures: new Set([t]) });
+  }
+}
+
+// Call every frame on the street; checks distances about once a second. The
+// whole scene is some 20,000 objects: looked through in one go it was a late
+// frame every second on a phone (2026-12-30), so each frame does a part.
 export function updateFarTextures(scene, x, z, now = performance.now()) {
-  if (now - lastSweep < SWEEP_MS) return;
-  lastSweep = now;
-  const seen = new Map(); // source -> { d, textures }
-  scene.traverse((o) => {
-    const mats = o.material;
-    if (!mats) return;
-    for (const m of Array.isArray(mats) ? mats : [mats]) {
-      const t = m?.map;
-      if (!t?.userData.farFree) continue;
-      o.getWorldPosition(pos);
-      const d = Math.hypot(pos.x - x, pos.z - z);
-      const e = seen.get(t.source);
-      if (e) { e.d = Math.min(e.d, d); e.textures.add(t); } else seen.set(t.source, { d, textures: new Set([t]) });
-    }
-  });
+  if (!todo) {
+    if (now - lastSweep < SWEEP_MS) return;
+    lastSweep = now;
+    todo = [scene];
+    seen = new Map();
+  }
+  for (let n = 0; n < PER_FRAME && todo.length; n++) {
+    const o = todo.pop();
+    look(o, x, z);
+    for (const c of o.children) todo.push(c);
+  }
+  if (todo.length) return;
+  const found = seen;
+  todo = seen = null;
   // A few each second, nearest first: after a taxi ride hundreds of signs
   // change sides at once, and saving each one as a PNG stalls the page
   // (about 2 s on a slow phone when they all went in one go).
   const grows = [], shrinks = [];
-  for (const [source, { d, textures }] of seen) {
+  for (const [source, { d, textures }] of found) {
     let s = states.get(source);
     if (!s) states.set(source, (s = { full: true, busy: false }));
     if (s.busy) continue;

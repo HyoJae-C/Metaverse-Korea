@@ -13,7 +13,11 @@ const KEY = 'mk.camZoom';
 // took from a phone screenshot on 2026-12-27: nearer, the action button covers
 // your legs.
 export const WIDE_DIST = 4.2, UPRIGHT_DIST = 5.2;
-export const everydayDist = (upright = globalThis.innerHeight > globalThis.innerWidth) => (upright ? UPRIGHT_DIST : WIDE_DIST);
+// (Asked for every frame, and reading the window's size makes the browser lay the page out: kept until it changes.)
+let tall = null;
+globalThis.addEventListener?.('resize', () => { tall = null; });
+const isTall = () => (tall ??= globalThis.innerHeight > globalThis.innerWidth);
+export const everydayDist = (upright = isTall()) => (upright ? UPRIGHT_DIST : WIDE_DIST);
 // As near as you still fit on the screen, head to feet, at the usual tilt (Yozi 2026-12-29 asked to come nearer; it was 3).
 // On the street as much further as the people grew (2026-12-30, 25% to 40%).
 export const STREET_NEAR = 2.4, STREET_FAR = 28;

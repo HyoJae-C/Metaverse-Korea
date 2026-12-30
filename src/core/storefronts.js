@@ -458,26 +458,31 @@ export class Storefronts {
     }
   }
 
-  // (cute) The letters of the signs near you, thick: over the painted ones, two a call at most.
+  // (cute) The letters of the signs near you, thick: over the painted ones, one board a call at most (a shop with two took two late frames' time).
   thickLetters(x, z) {
-    let made = 0;
+    let made = false;
     for (const it of this.items) {
       if (!it.sign || !it.signMat || it.hanokStyle) continue;
       const d = Math.hypot(it.door.x - x, it.door.z - z);
-      if (it.letters && (d > 40 || it.letters.at(-1).lang !== this.translated)) { for (const m of it.letters) { m.removeFromParent(); m.geometry.dispose(); } it.letters = null; }
-      if (it.letters || d > 32 || made >= 2) continue;
-      made++;
+      if (it.letters && (d > 40 || it.letters[0].lang !== this.translated)) { for (const m of it.letters) { m.removeFromParent(); m.geometry.dispose(); } it.letters = null; }
+      if (made || (it.letters ? it.letters.done : d > 32)) continue;
+      made = true;
       const [t, sub] = this._signText(it), on = [[it.sign, it.shape]];
       const board = it.boardMat && it.group.children.find((o) => o.material?.[0] === it.boardMat);
       if (board) on.push([board, 'short']);
-      it.letters = on.map(([parent, shape]) => { const { w, h, blade } = SIGN_SHAPES[shape], m = letterMesh(signLetters(t, sub, shape), w, h, blade, it.store.colors.sign); m.lang = this.translated; parent.add(m); return m; });
+      const done = it.letters || (it.letters = []), [parent, shape] = on[done.length], { w, h, blade } = SIGN_SHAPES[shape];
+      const m = letterMesh(signLetters(t, sub, shape), w, h, blade, it.store.colors.sign);
+      m.lang = this.translated;
+      parent.add(m);
+      done.push(m);
+      done.done = done.length === on.length;
     }
   }
 
   // Returns the store whose entrance the player is standing at, if any.
   nearby(x, z, t) {
-    let hit = null, drawn = 0;
-    if (CUTE) this.thickLetters(x, z);
+    let hit = null, drew = false;
+    const end = performance.now() + 4;
     for (const it of this.items) {
       if (it.outdoor) continue;
       const s = 1 + Math.sin(t * 3) * 0.08;
@@ -487,11 +492,12 @@ export class Storefronts {
       // Badges show through walls, so fade them out with distance.
       const d = Math.hypot(it.door.x - x, it.door.z - z);
       it.ring.visible = d < RING_FAR; // (a faint ring on the pavement: no one sees it from further, but it was a draw call per shop)
-      if (it.signMat.map ? d > SIGN_FAR : d < SIGN_NEAR && drawn++ < 6) this.showSign(it, !it.signMat.map); // (a few new faces a frame, so walking never stutters)
+      if (it.signMat.map ? d > SIGN_FAR : d < SIGN_NEAR && (!drew || performance.now() < end)) { drew ||= !it.signMat.map; this.showSign(it, !it.signMat.map); } // (new faces for 4 ms a frame, one at least: six were a late frame each time on a phone that had just come in)
       it.badge.visible = it.badge.userData.home && d < 60;
       it.badge.material.opacity = d < 40 ? 1 : 1 - (d - 40) / 20;
       if (Math.hypot(it.door.x - x, it.door.z - z) < REACH) hit = it;
     }
+    if (CUTE && !drew) this.thickLetters(x, z); // (the painted ones first)
     return hit;
   }
 

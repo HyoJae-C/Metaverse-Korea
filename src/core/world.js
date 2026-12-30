@@ -551,6 +551,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
   });
   function raise(b, bi) {
     let p = b.p;
+    if (part === 'near') b.brims = [];
     if (p.length < 3) return;
     if (b.custom) return; // drawn by its landmark (e.g. Olympic Park Pool); still a wall and a shop front
     // Ensure counter-clockwise (in x,-z) so wall normals face outward.
@@ -638,11 +639,13 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       }
     };
     // Strips round a ring, each edge moved out by o and up to y: a soft band. lid: the top closed.
+    // Near you its corners are round ('fine'), a little further sharp ('near'): one of the two is
+    // drawn at a time (b.brims: which triangles; game/soft-near.js), or the sharp corners stick out.
     const band = (ring, steps, hex, lid) => {
       if (part === 'big') { if (lid != null) flat(ring, steps[1][1], lid); return; }
-      const near = part === 'near'; // (one strip and sharp corners; the whole of it nearer you still, over that)
-      if (near) steps = [steps[1], [steps[2][0] - 0.03, steps[2][1], 0.8]]; else steps = steps.map(([o, y, up]) => [o + 0.006, y + 0.006, up]);
-      const pts = roundRing(ring, near ? 0 : 1), n = pts.length;
+      const near = part === 'near', from = rIdx.length;
+      if (part !== 'all') steps = [...steps.slice(near ? 1 : 0, 2), [steps[2][0] - 0.03, steps[2][1], 0.8]]; // (near you closed from below too)
+      const pts = roundRing(ring, near ? 0 : 1).filter((q, i, all) => q.side < 0 || all.at(i - 1).side < 0 || Math.hypot(q.nx, q.nz) > 1.002), n = pts.length; // (no point on a straight wall)
       if (n < 3) return;
       faceCol.setHex(hex);
       const s = rPos.length / 3;
@@ -652,6 +655,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       }
       for (let e = 0; e + 1 < steps.length; e++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = s + e * n; rIdx.push(a + i, a + j, a + n + j, a + i, a + n + j, a + n + i); }
       if (lid != null) { const [o, y] = steps[steps.length - 1]; lidOf(pts.map((q) => [q.x + q.nx * o, q.z + q.nz * o]), y, lid); }
+      if (near) b.brims.push([from, rIdx.length]);
     };
     const lidOf = (ring, y, hex) => { const was = small; small = part === 'fine'; flat(ring, y, hex); small = was; };
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
@@ -718,7 +722,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => small && !skip(), at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ plain: part === 'big', wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => small && !skip(), at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
     if (CUTE && kind !== PLAIN) cap({ band }, p, top, col.getHex(), roofCol.getHex()); else flat(p, top, roofCol.getHex());
   }

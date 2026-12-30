@@ -113,7 +113,7 @@ try {
     if (i < 0) return false;
     __mk.pick(i);
     return true;
-  }, null, { timeout: 10000 });
+  }, null, { timeout: 30000 }); // (B's step beside A reaches A only once B has changed cells: 9 s on a busy CI machine, PR 1431)
   await a.waitForSelector('.fc-rules:not([hidden]) button.chip', { timeout: 5000 });
   if (shotDir) await a.screenshot({ path: shotDir + '/contest-rules.png' });
   await a.click('.fc-rules .fc-rule-list button:nth-child(2)');
