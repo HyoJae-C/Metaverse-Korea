@@ -647,6 +647,7 @@ $('back-btn').onclick = () => {
 };
 const optionalJson = (file) => fetch(`${BASE}regions/${regionId}/${file}`)
   .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const splitterPromise = QUARTER ? import('./game/split-mesh.js').catch(() => null) : null;
 const storesPromise = optionalJson('stores.json');
 const homesPromise = optionalJson('homes.json');
 const zonesPromise = optionalJson('zones.json');
@@ -911,6 +912,7 @@ const collision = new CollisionMap(solidBuildings.concat(map.blockers || [], all
 for (const d of map.decks || []) collision.addDeck(d);
 const treeCollision = allExits.length || streams.length ? new CollisionMap(solidBuildings.concat(map.blockers || [], allExits.map((e) => footprintOf(e)), streamWalls)) : collision;
 const streamCollision = new CollisionMap(streams.flatMap(streamLowBlockers));
+const splitter = QUARTER ? await splitterPromise : null; // (game/split-mesh.js, used at the end of this file)
 const storeData = [...((await storesPromise)?.stores || []), ...((await homesPromise)?.homes || [])];
 if (!QUARTER) storeData.splice(0, storeData.length, ...storeData.filter((s) => !s.quarter)); // (doors only the new map has)
 if (map.quarterShops) (await import('./game/quarter-map.js')).moveShops(storeData, map.quarterShops, map.quarterDoor, map.quarterLake);
@@ -1113,7 +1115,7 @@ if (square) {
   const lang = getLanguage();
   billboard = new Billboard(shownStores(storeData).filter((s) => s.category !== 'home').map((s) => ({
     title: s.name.ko, sub: localName(s.tagline || {}, lang), bg: s.colors.sign, tag: t('quest.adTag'),
-  })), { label: '게임 관련 및 기타 문의', icon: '📷', handle: 'Instagram @hyojae.t' });
+  })), { label: '게임 관련 및 기타 문의', icon: '📷', handle: 'Instagram @hyojae.t' }, lowSpec ? 512 : 1024);
   // Raised decks (the station) you can walk under, but a tall screen can't
   // stand there.
   const overhead = new CollisionMap(map.buildings.filter((b) => b.m > 2).map((b) => ({ ...b, m: 0 })));
@@ -4114,8 +4116,8 @@ setTimeout(() => import('./game/xmas-streets.js').then(({ createXmasStreets }) =
 }).catch(() => {}), 4200);
 // Street lamps, with the size switch (game/street-lamps.js).
 let streetLamps = null;
-if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(({ createStreetLamps }) => {
-  streetLamps = createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
+if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(async ({ createStreetLamps }) => {
+  streetLamps = await createStreetLamps({ scene, roads: map.roads, blocked: (x, z, r) => collision.blocked(x, z, r), trees: treeSpots, dark: () => darkness() });
   for (const o of streetLamps.group.children) farCull.add(o);
 }).catch(() => {}), 1500);
 // The real buildings between the districts, with the size switch (game/quarter-fill.js).
@@ -8278,7 +8280,8 @@ splitInstances(scene);
 for (const o of scene.getObjectByName('world')?.children || []) if (o.isInstancedMesh && o.material.fog !== false) farCull.add(o);
 // The walls, roofs and roads too, with the size switch: real blocks are many (game/split-mesh.js).
 if (QUARTER) import('./game/later-cells.js').then(({ createLaterCells, letGo }) => { laterHanok = createLaterCells(hanokLater, (o) => { enclosureSkip.add(o); farCull.add(o); }, undefined, undefined, (o) => { enclosureSkip.delete(o); farCull.remove(o); letGo(o); }); }).catch(() => {});
-if (QUARTER) import('./game/split-mesh.js').then(({ splitCity }) => splitCity(scene.getObjectByName('world'), farCull, map.buildings)).catch(() => {});
+// Before the first frame: drawn whole once, it was sent to the graphics chip twice and cut up while you took your first steps.
+splitter?.splitCity(scene.getObjectByName('world'), farCull, map.buildings);
 const farPeople = new FarPeople();
 coverScene(scene);
 let snowCoverAt = 0;

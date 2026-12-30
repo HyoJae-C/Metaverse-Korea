@@ -481,8 +481,8 @@ export class Storefronts {
 
   // Returns the store whose entrance the player is standing at, if any.
   nearby(x, z, t) {
-    let hit = null, drawn = 0;
-    if (CUTE) this.thickLetters(x, z);
+    let hit = null, drew = false;
+    const end = performance.now() + 4;
     for (const it of this.items) {
       if (it.outdoor) continue;
       const s = 1 + Math.sin(t * 3) * 0.08;
@@ -492,11 +492,12 @@ export class Storefronts {
       // Badges show through walls, so fade them out with distance.
       const d = Math.hypot(it.door.x - x, it.door.z - z);
       it.ring.visible = d < RING_FAR; // (a faint ring on the pavement: no one sees it from further, but it was a draw call per shop)
-      if (it.signMat.map ? d > SIGN_FAR : d < SIGN_NEAR && drawn++ < 6) this.showSign(it, !it.signMat.map); // (a few new faces a frame, so walking never stutters)
+      if (it.signMat.map ? d > SIGN_FAR : d < SIGN_NEAR && (!drew || performance.now() < end)) { drew ||= !it.signMat.map; this.showSign(it, !it.signMat.map); } // (new faces for 4 ms a frame, one at least: six were a late frame each time on a phone that had just come in)
       it.badge.visible = it.badge.userData.home && d < 60;
       it.badge.material.opacity = d < 40 ? 1 : 1 - (d - 40) / 20;
       if (Math.hypot(it.door.x - x, it.door.z - z) < REACH) hit = it;
     }
+    if (CUTE && !drew) this.thickLetters(x, z); // (the painted ones first)
     return hit;
   }
 

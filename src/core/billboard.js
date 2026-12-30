@@ -113,7 +113,9 @@ function drawContact(g, c) {
 
 export class Billboard {
   // contact: { label, handle, icon } shown on every slide (optional).
-  constructor(slides, contact = null) {
+  // px: the canvas's width (512 on phones, as the other big screens).
+  constructor(slides, contact = null, px = W) {
+    this.k = px / W;
     this.contact = contact; this.strip = contact ? STRIP : 0;
     // The animated title card first, then again after every three ads.
     const card = { anim: drawTitleCard, seconds: 10 };
@@ -123,8 +125,9 @@ export class Billboard {
     this.i = 0;
     this.t = 0;
     this.canvas = document.createElement('canvas');
-    this.canvas.width = W; this.canvas.height = H;
+    this.canvas.width = W * this.k; this.canvas.height = H * this.k;
     this.g = this.canvas.getContext('2d');
+    this.g.scale(this.k, this.k); // (the slides are drawn in W x H)
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this._draw();
