@@ -75,6 +75,8 @@ import { RIDES as PARK_RIDES, DROP_T, RIDE_PRICE, RIDE_PASS, RIDE_CYCLE, canBoar
 import { createRideCam, rideNear } from './game/ride-cam.js';
 import { createFirstPerson } from './game/first-person.js';
 import { createSpendAsk } from './game/spend-ask.js';
+import { createGear } from './core/bike-gear.js';
+import { createGearButton } from './game/gear-button.js';
 import { createTouchSteer } from './game/touch-steer.js';
 import { createTurnBack } from './game/turn-back.js';
 import { createFollowCam } from './game/follow-cam.js';
@@ -1416,12 +1418,14 @@ const CAR = 26; // car: big roads only
 const MOTO = 24; // motorbike (from a developer code)
 // My bikes (core/bike-garage.js): faster models from the bike shop; they wear out slowly.
 const garage = new Garage();
+const gear = createGear(); // 1, 2 or 3 on the street (core/bike-gear.js)
+const gearK = () => (mode === 'street' && (riding === 1 || riding === 2) && !inSkate ? gear.k : 1);
 const isCar = (k) => k === 4 || k === 6 || k === CART; // sports car, limousine, the zoo's cart
 let inSkate = false; // in the skate park (rides slow down there; see skateTick)
 const skater = new Skater();
 let skateY = 0; // ground (or air) height in the skate park
 let skateTk = null; // { code, at }: the last trick, sent to others for a moment
-const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED * PEOPLE_K, garage.speed()) : garage.speed() * BIKE_K) : BIKE);
+const rideSpeed = () => (riding === CART ? CART_SPEED : isCar(riding) ? CAR : riding === 5 ? MOTO : riding === 1 ? (inSkate ? Math.min(PARK_SPEED * PEOPLE_K, garage.speed()) : garage.speed() * BIKE_K * gearK()) : BIKE * gearK());
 const STORE_WALK = 4.2, STORE_RUN = 7;
 // Steady walk (a setting, PC and phone): a pace between walking and running
 // that never turns into a run, however long you keep moving. No stamina used;
@@ -3256,7 +3260,8 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
 // (game/ride-choice.js), tap again to get off. Cars go anywhere too, as the bikes do.
 const rideChoice = createRideChoice({ garage, owns: (item) => inventory.has(item) });
 $('bike-btn').onclick = () => setRiding(riding ? 0 : rideChoice.kind);
-onLanguageChange(() => { $('bike-label').textContent = t(riding ? 'bike.offShort' : 'hud.bike'); });
+const gearBtn = createGearButton({ hud: $('hud'), gear, t, can: () => mode === 'street' && (riding === 1 || riding === 2) && !inSkate, busy: () => spaceBusy() });
+onLanguageChange(() => { $('bike-label').textContent = t(riding ? 'bike.offShort' : 'hud.bike'); gearBtn.redraw(); });
 
 function teacherLabel() { return L({ en: 'Teacher', ko: '선생님', ja: '先生', zh: '老师' }); }
 const dayPasses = new DayPasses();
@@ -4355,7 +4360,7 @@ const mapView = lazyPanel(async () => new (await import('./ui/map-view.js')).Map
   onTaxi: (dest) => rideTaxi(dest),
   // 🚲 on the place card: guided there on your own bike (on it already: as you are)
   onBike: (g) => { if (mode === 'store') leaveStore(); setGuide(g); if (!riding) setRiding(true); },
-  bikeSpeed: () => garage.speed() * BIKE_K * PACE_K, // (the card's bike time: core/trip-times.js)
+  bikeSpeed: () => garage.speed() * BIKE_K * PACE_K * gear.k, // (the card's bike time: core/trip-times.js)
   noTaxi: () => taxiCantCome(), // why not, in words (inside a shop, or far from any road a car can use): the map says it
 }), { hide: () => {}, tick: () => {}, _guAt: undefined });
 
@@ -8335,6 +8340,7 @@ renderer.setAnimationLoop((now) => {
   camZoom.update({ onStreet: mode === 'street', plain: plainView, zoomed: !!look.zoom || barZoomed });
   barZoomed = false;
   zoomBar?.update(plainView);
+  gearBtn.update();
 
   // Movement relative to the camera. While the stick is held in one
   // direction we keep the camera angle from when it was pushed, so the

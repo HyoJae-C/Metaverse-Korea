@@ -519,6 +519,7 @@ export const VI = {
   'bukhan.noticeRead': "📋 Đọc bảng",
   'bukhan.notice': "📋 Nếu gặp lợn rừng: bình tĩnh, đừng la hét hay bỏ chạy. Nhìn về phía nó, lùi chậm và nấp sau cây hoặc tảng đá. Đừng cho động vật hoang dã ăn.",
   'bike.offShort': 'Xuống xe',
+  'bike.gear': 'Số {n} trên 3',
   'bike.off': 'Xuống xe đạp',
   'car.off': 'Xuống ô tô',
   'wallet.title': 'Ví',

@@ -519,6 +519,7 @@ export const ZH = {
   'bukhan.noticeRead': "📋 看告示板",
   'bukhan.notice': "📋 遇到野猪时：保持冷静，不要大喊或奔跑。面对它慢慢后退，躲到树或岩石后面。请不要投喂野生动物。",
   'bike.offShort': '下车',
+  'bike.gear': '{n}档（共3档）',
   'bike.off': '下车',
   'car.off': '下车',
   'wallet.title': "钱包",

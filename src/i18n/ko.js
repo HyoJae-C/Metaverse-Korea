@@ -519,6 +519,7 @@ export const KO = {
   'bukhan.noticeRead': "📋 게시판 읽기",
   'bukhan.notice': "📋 멧돼지를 만나면: 침착하게, 소리 지르거나 뛰지 마세요. 눈을 보며 천천히 뒷걸음질하고, 나무나 바위 뒤로 피하세요. 야생동물에게 먹이를 주지 마세요.",
   'bike.offShort': '내리기',
+  'bike.gear': '기어 {n}단 (3단까지)',
   'bike.off': '자전거에서 내리기',
   'car.off': '차에서 내리기',
   'wallet.title': "지갑",

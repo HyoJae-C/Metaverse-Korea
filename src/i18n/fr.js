@@ -517,6 +517,7 @@ export const FR = {
   'bukhan.noticeRead': "📋 Lire le panneau",
   'bukhan.notice': "📋 Si tu croises un sanglier : reste calme, ne crie pas et ne cours pas. Fais-lui face, recule lentement et mets-toi derrière un arbre ou un rocher. Ne nourris pas les animaux sauvages.",
   'bike.offShort': 'Descendre',
+  'bike.gear': 'Vitesse {n} sur 3',
   'bike.off': 'Descendre du vélo',
   'car.off': 'Sortir de la voiture',
   'wallet.title': 'Portefeuille',
