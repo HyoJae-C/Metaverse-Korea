@@ -5,6 +5,9 @@
 
 import { trackById } from '../data/tracks.js';
 
+// Notes are booked this far ahead (s): a page that stops for up to about a
+// second (a neighbourhood loading) leaves no hole in the song.
+const AHEAD = 1.2;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 // A track's tune ([note, eighths] one after another) as [step, note, eighths].
@@ -102,6 +105,27 @@ export class Music {
     this.track = next;
     this.step = 0;
     this.loops = 0;
+    this._cut();
+  }
+
+  // Where the notes go, on the way to the master.
+  _newOut() {
+    this.out = this.ctx.createGain();
+    this.out.connect(this.master);
+  }
+
+  // Drop the notes booked ahead (another song, or the music went off): fade
+  // them out at once, their echo too, and go on from now.
+  _cut() {
+    if (!this.out) return;
+    const now = this.ctx.currentTime, old = this.out;
+    old.gain.setValueAtTime(1, now);
+    old.gain.linearRampToValueAtTime(0, now + 0.06);
+    setTimeout(() => old.disconnect(), 200);
+    this.hall = this.room = null;
+    this.lp.frequency.cancelScheduledValues(now);
+    this._newOut();
+    this.nextTime = now + 0.06;
   }
 
   _rand() {
@@ -120,6 +144,7 @@ export class Music {
     lp.frequency.value = 2400;
     this.master.connect(lp).connect(ctx.destination);
     this.lp = lp;
+    this._newOut();
     // short noise buffer for drums and vinyl crackle
     const len = ctx.sampleRate;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -163,6 +188,7 @@ export class Music {
         if (this.on) return;
         clearInterval(this.timer);
         this.timer = null;
+        this._cut();
         this.ctx.suspend();
       }, 700);
     }
@@ -176,7 +202,7 @@ export class Music {
     // were missed. Played late they would all sound at once, a jumble over
     // the song (Yozi 2026-12-08: "겹쳐서 다른 게 들릴 때가 있어").
     if (this.nextTime < now - 0.1) for (let n = 0; this.nextTime < now && n < 100000; n++) this._advance();
-    while (this.nextTime < now + 0.25) {
+    while (this.nextTime < now + AHEAD) {
       this._playStep(this.step, this.nextTime);
       this._advance();
     }
@@ -262,19 +288,28 @@ export class Music {
     for (const [at, m, len] of tuneSteps(tr)) if (at === s) this._organ(hz(m), t, BEAT * len / 2 - 0.06, 0.034);
   }
 
+  // An echo of `sec` seconds: noise dying away in both ears (made once each).
+  echo(sec, fall) {
+    const c = this.ctx, made = (this.echoes ||= {});
+    if (!made[sec]) {
+      const len = c.sampleRate * sec, ir = (made[sec] = c.createBuffer(2, len, c.sampleRate));
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** fall; }
+    }
+    const node = c.createConvolver();
+    node.buffer = made[sec];
+    return node;
+  }
+
   _organ(f, t, dur, vol, pedal = false) {
     const c = this.ctx;
-    if (!this.hall) { // a 3 s echo, made once: decaying noise in both ears
-      const len = c.sampleRate * 3, ir = c.createBuffer(2, len, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
-      this.hall = c.createConvolver();
-      this.hall.buffer = ir;
+    if (!this.hall) {
+      this.hall = this.echo(3, 3);
       const wet = c.createGain();
       wet.gain.value = 0.55;
-      this.hall.connect(wet).connect(this.master);
+      this.hall.connect(wet).connect(this.out);
     }
     const g = c.createGain();
-    g.connect(this.master);
+    g.connect(this.out);
     g.connect(this.hall);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.09);
@@ -301,7 +336,7 @@ export class Music {
     o.type = 'triangle';
     o.frequency.value = f;
     o.detune.value = (this._rand() - 0.5) * 8;
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.out);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -319,7 +354,7 @@ export class Music {
       o.frequency.setValueAtTime(f * 0.94, t);
       o.frequency.exponentialRampToValueAtTime(f, t + 0.18);
     } else o.frequency.value = f;
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.out);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -346,7 +381,7 @@ export class Music {
     g2.gain.value = bell ? 0.25 : 0.4;
     o.connect(g);
     o2.connect(g2).connect(g);
-    g.connect(this.master);
+    g.connect(this.out);
     this._env(g, t, vol, dur);
     o.start(t);
     o2.start(t);
@@ -360,7 +395,7 @@ export class Music {
     const g = c.createGain();
     o.type = 'sine';
     o.frequency.value = f;
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.out);
     this._env(g, t, vol, dur);
     o.start(t);
     o.stop(t + dur + 0.05);
@@ -372,7 +407,7 @@ export class Music {
     const g = c.createGain();
     o.frequency.setValueAtTime(110, t);
     o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.out);
     this._env(g, t, 0.28, 0.3);
     o.start(t);
     o.stop(t + 0.35);
@@ -387,7 +422,7 @@ export class Music {
     f.type = type;
     f.frequency.value = freq;
     const g = c.createGain();
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.out);
     this._env(g, t, vol, dur);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.05);

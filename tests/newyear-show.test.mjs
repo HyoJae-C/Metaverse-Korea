@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gameHour } from '../src/core/show-clock.js';
 import { daylight } from '../src/core/weather.js';
 import { sunsetAt } from '../src/core/sunset-sky.js';
-import { BOSINGAK } from '../src/data/bosingak.js';
+import { BOSINGAK, newYearRinging } from '../src/data/bosingak.js';
 import { MIDNIGHT, SHOW, PHOTO, LIGHTS_OUT, HANDOVER, SUNRISE, SHOWS, showStart, TOWER_END, ALERT, NIGHT, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
 
 test('midnight in Korea, the numbers and the light', () => {
@@ -43,6 +43,10 @@ test('Bosingak rings after the tower\'s fireworks, all 33 strokes still at night
   const { starts, strikes, gap, comeOut } = BOSINGAK.newYear, from = starts[0] * 60;
   assert.ok(from - SHOW >= 600 && from - SHOW <= 660, 'ten minutes after the last shell (Yozi)');
   assert.ok(from - comeOut > SHOW && from + strikes * gap < LIGHTS_OUT);
+  // Again after the show at 4:30 (Yozi), not the one at 3:50, and only in 2027.
+  const at = SHOWS.map((s) => newYearRinging(MIDNIGHT + (s + from) * 1000)?.stroke ?? null);
+  assert.deepEqual(at, [0, null, 0]);
+  assert.equal(newYearRinging(MIDNIGHT + (365 * 86400 + SHOWS[2] + from) * 1000), null);
 });
 
 test('the first sunrise: drums that quicken up to the sun, a sun bigger than any other day\'s', async () => {

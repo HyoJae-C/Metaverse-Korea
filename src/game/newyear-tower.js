@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWER, towerOutline } from '../core/haneul.js';
-import { BOSINGAK } from '../data/bosingak.js';
+import { BOSINGAK, newYearRinging } from '../data/bosingak.js';
 import { createFirstSunrise, FIRST_SUN } from './newyear-sunrise.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
 import { MIDNIGHT, ALERT, LIT, FILL, SHOW, LIGHTS_OUT, TOWER_END, HANDOVER, SUNRISE, showStart, PHOTO, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
@@ -54,6 +54,7 @@ const CROWD_NEAR = 130;
 // notice as the fireworks end, and more people round the square (the district's metres), off the
 // steps and the spot where players ring it.
 const BELL_AT = BOSINGAK.newYear.starts[0] * 60;
+const belled = (start) => !!newYearRinging(MIDNIGHT + (start + BELL_AT) * 1000); // (not after every show again)
 const BELL_CROWD = [[146, 173.8], [147.2, 175.1], [148.6, 174], [149.4, 175.5], [154.4, 175.4], [155.2, 174], [156.4, 175], [156.7, 172.7], [156.9, 171.2]], BELL_NEAR = 70;
 const BELL_OVER = BELL_AT + BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap;
 // And the first sunrise from Baegundae's top: people on the rock, east of the
@@ -219,7 +220,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
   const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
   const said = new Set();
   const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
-  let shownAt = 0, made = null, people = null, listeners = null, hikers = null, first = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
+  let shownAt = 0, rings = true, made = null, people = null, listeners = null, hikers = null, first = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
   const tower = () => { // where it stands and its size in the city now
     const o = game.tower(); if (!o) return null;
     o.updateWorldMatrix(true, false);
@@ -286,13 +287,13 @@ export function createNewYearTower(game, { test = 0 } = {}) {
       const real = clock(), start = showStart(real), t = real - start;
       game.hold(hourAt(real));
       if (real > HANDOVER - 60) { sunrise(dt, p, street, real); return; }
-      if (start !== shownAt) { shownAt = start; drop(); cheer = -1e9; for (const k of ['soon', 'lit', 'photo', 'happy']) said.delete(k); } // (the show again)
+      if (start !== shownAt) { shownAt = start; rings = belled(start); drop(); cheer = -1e9; for (const k of ['soon', 'lit', 'photo', 'happy', 'bell']) said.delete(k); } // (the show again)
       if (!(T ||= tower())) return;
       once('soon', t > -ALERT && t < -20, 9000, { m: Math.max(1, Math.round(-t / 60)) });
       const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < TOWER_END;
       playing = on && t < SHOW + 15;
       once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15);
-      once('bell', !start && t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
+      once('bell', rings && t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
       const n = countAt(t);
       if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
       if (on && !made) build();
@@ -324,7 +325,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
         people.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 3 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
       }
       // Those at Bosingak: from its notice until the tower's lights go out; they clap once it has rung.
-      if (game.bell && !start && t > SHOW + 12) {
+      if (game.bell && rings && t > SHOW + 12) {
         const [ox, oz] = game.bell, at = [ox + BOSINGAK.at[0], oz + BOSINGAK.at[1]], near = street && t < TOWER_END && Math.hypot(p.x - at[0], p.z - at[1]) < BELL_NEAR;
         if (near) listeners ||= gather(BELL_CROWD.map(([x, z]) => [ox + x, oz + z]), at);
         const over = t - BELL_OVER, clap = near && over > 0 && over < 8 && t - cheer > 2 && ((cheer = t), true);

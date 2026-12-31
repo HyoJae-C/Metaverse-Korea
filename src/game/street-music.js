@@ -74,14 +74,11 @@ export async function startStreetMusic(music, now) {
 export function voice(music, kind, f, t, dur, vol, verb = 0) {
   const c = music.ctx;
   const g = c.createGain();
-  g.connect(music.master);
+  g.connect(music.out);
   if (verb) {
-    if (!music.room) { // a 2 s room, made once
-      const len = c.sampleRate * 2, ir = c.createBuffer(2, len, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4; }
-      music.room = c.createConvolver();
-      music.room.buffer = ir;
-      music.room.connect(music.master);
+    if (!music.room) {
+      music.room = music.echo(2, 4);
+      music.room.connect(music.out);
     }
     const send = c.createGain();
     send.gain.value = verb;

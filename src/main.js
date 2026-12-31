@@ -94,7 +94,7 @@ import { createTimedWear } from './game/timed-wear.js';
 import { BUKCHON, ViewBook, PartBook, EXPLORER_REWARD, inside as inPolygonXZ, nearestAt, ground as bukchonGround } from './data/bukchon.js';
 import { Enclosure, FarCull } from './core/enclosure.js';
 import { buildBukchonHill, LANE_UP } from './core/bukchon-models.js';
-import { createFrameRateSetting, savedRate } from './game/frame-rate-setting.js';
+import { createFrameRateSetting, savedRate, savedSaver } from './game/frame-rate-setting.js';
 import { allSteps, buildHanoks, hanokSteps } from './core/hanok.js';
 import { BukchonMarks } from './core/bukchon-marks.js';
 import { createCharacter, setStreetScene, personK } from './core/character.js';
@@ -886,8 +886,8 @@ Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, n
 // Resolution, shadows and the frame rate, lowered when the frame rate drops or
 // with Battery saver in Settings (core/graphics-quality.js).
 // (mk.gfxLevel2: what mk.gfxLevel remembered was wrong for phones held at 30, until 2026-12-27.)
-const SAVER_KEY = 'mk.batterySaver', onPhone = matchMedia('(pointer: coarse)').matches;
-const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: (() => { try { return localStorage.getItem(SAVER_KEY) === '1'; } catch { return false; } })(), store: { get: () => localStorage.getItem('mk.gfxLevel2'), set: (v) => localStorage.setItem('mk.gfxLevel2', v) } });
+const onPhone = matchMedia('(pointer: coarse)').matches;
+const gfx = createGraphicsQuality({ renderer, sun, capable: !lowSpec && !softwareGL, sharp: QUARTER && !softwareGL ? 1.75 : 1, phone: onPhone, rate: savedRate(onPhone), saver: savedSaver(), store: { get: () => localStorage.getItem('mk.gfxLevel2'), set: (v) => localStorage.setItem('mk.gfxLevel2', v) } });
 sun.shadow.bias = -0.0005;
 // Phones: 30 frames while standing still, 60 from the first touch or key.
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => gfx.active(), { passive: true, capture: true });
@@ -3959,13 +3959,7 @@ $('sfx-btn').onclick = () => {
   if (sfx.on) sfx.doorbell(); // preview
   else motionSound.stopAll();
 };
-$('saver-btn').setAttribute('aria-pressed', String(gfx.saver));
-$('saver-btn').onclick = () => {
-  gfx.setSaver(!gfx.saver);
-  $('saver-btn').setAttribute('aria-pressed', String(gfx.saver));
-  try { localStorage.setItem(SAVER_KEY, gfx.saver ? '1' : '0'); } catch { /* ignore */ }
-};
-createFrameRateSetting({ row: $('fps-btn'), gfx, phone: onPhone, t, onLanguageChange });
+createFrameRateSetting({ row: $('fps-btn'), saverRow: $('saver-btn'), gfx, phone: onPhone, t, onLanguageChange });
 $('steady-btn').setAttribute('aria-pressed', String(steadyWalk));
 $('steady-btn').onclick = () => {
   steadyWalk = !steadyWalk;

@@ -24,7 +24,8 @@ const TODAY = {
   // after the fireworks at Modu Tower end, so one can see both: Yozi 2026-12-31) and
   // again at noon, 33 strokes each. (starts: minutes into the day.) The bell keeper comes out a little
   // before and goes back in a little after.
-  newYear: { strikes: 33, gap: 15, starts: [14, 720], comeOut: 120, stay: 60 },
+  // (again: once more in 2027 at 4:44, after the tower's show again at 4:30: Yozi.)
+  newYear: { strikes: 33, gap: 15, starts: [14, 720], again: { 2027: [284] }, comeOut: 120, stay: 60 },
   // How far the bell carries (metres from the pavilion): a ring by a player
   // only round the square; the New Year's ringings along all of Jongno.
   hear: { ring: 20, ceremony: 450 },
@@ -111,9 +112,9 @@ const kst = (ms) => new Date(ms + 9 * 3600e3);
 // (0..32 while ringing, -1 before the first and after the last), keeper (true
 // while the bell keeper is out) }. Everyone's clock gives the same answer, so
 // every player hears the same stroke.
-export function newYearRinging(ms, { strikes, gap, starts, comeOut, stay } = BOSINGAK.newYear) {
+export function newYearRinging(ms, { strikes, gap, starts, again, comeOut, stay } = BOSINGAK.newYear) {
   const y = kst(ms).getUTCFullYear();
-  for (const yr of [y, y + 1]) for (const m of starts) {
+  for (const yr of [y, y + 1]) for (const m of [...starts, ...(again?.[yr] ?? [])]) {
     const start = Date.UTC(yr, 0, 1, 0, m) - 9 * 3600e3, s = (ms - start) / 1000, end = strikes * gap;
     if (s < -comeOut || s >= end + stay) continue;
     return { start, stroke: s >= 0 && s < end ? Math.floor(s / gap) : -1, keeper: true };
