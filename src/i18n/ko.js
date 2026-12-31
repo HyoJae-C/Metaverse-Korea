@@ -1963,6 +1963,7 @@ export const KO = {
   "escape.train.title": "00:17, 없는 막차",
   "escape.prison.title": "강철교도소: 새벽 5시 점호",
   "escape.double.title": "범인은 나",
+  "escape.mannequin.title": "눈 떼지 마",
   "escape.masque.title": "자정의 가면무도회",
   "ledger.screenGolf": "스크린골프",
   "golf.open": "스크린골프",

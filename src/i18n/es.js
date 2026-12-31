@@ -1959,6 +1959,7 @@ export const ES = {
   "escape.train.title": "00:17, el tren que no existe",
   "escape.prison.title": "Prisión de Acero: el recuento de las 5",
   "escape.double.title": "El culpable soy yo",
+  "escape.mannequin.title": "No apartes la vista",
   "escape.masque.title": "El baile de máscaras de medianoche",
   "ledger.screenGolf": "Golf virtual",
   "golf.open": "Golf virtual",

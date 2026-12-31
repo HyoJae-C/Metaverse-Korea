@@ -247,6 +247,17 @@ export const ITEMS = {
       ja: 'ホテルのロビーの黄金の亀を小さくかたどり、赤いベルベットのクッションにのせました。1107号室で濡れ衣を晴らした人だけがもらえます。家の「模様替え」で置けます。',
       zh: '酒店大堂金龟的小型复制品，放在红丝绒垫上。只有在1107号房洗清冤屈的人才能得到。在家里点“装饰”就能摆放。',
     } },
+  // Don't Look Away's keepsake: a small jointed wooden mannequin
+  // (core/escape-mannequin-rules.js). Never sold, never traded.
+  'escape-mannequin-doll': {
+    emoji: '🪆', furniture: true,
+    name: { en: 'The little wooden mannequin', ko: '작은 나무 마네킹', ja: '小さな木のマネキン', zh: '小木头人偶' },
+    desc: {
+      en: 'A jointed wooden mannequin with a red scarf, one arm raised. Only for those who walked out of the clothes mall in the morning. It does not move. Put it in your home: Decorate, then pick it.',
+      ko: '빨간 목도리를 두르고 한 팔을 든 관절 나무 마네킹이에요. 새벽 의류 상가를 걸어서 빠져나온 사람만 받아요. 움직이지 않아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: '赤いマフラーを巻き、片腕を上げた関節つきの木のマネキン。夜明けに衣料ビルから歩いて出た人だけがもらえます。動きません。家の「模様替え」で置けます。',
+      zh: '围着红围巾、举起一只手臂的关节木偶。只有在清晨走出服装商场的人才能得到。它不会动。在家里点“装饰”就能摆放。',
+    } },
   // Seoul Station's escape room's keepsake: the departure board at 00:17
   // (core/escape-train-rules.js). Never sold.
   'escape-train-board': {
@@ -421,7 +432,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'escape-double-turtle', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
+const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'escape-double-turtle', 'escape-mannequin-doll', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp || PLUSHIES[id]) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

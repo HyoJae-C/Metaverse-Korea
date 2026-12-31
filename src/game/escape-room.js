@@ -1473,6 +1473,7 @@ export function createEscapeRoom(game) {
       endSplash();
       endCount();
       closeup?.dispose();
+      X?.leave?.(); // (what a room has put over the screen goes with me)
       tune(false);
       costume(false);
       hud.hidden = true;
@@ -1490,6 +1491,7 @@ export function createEscapeRoom(game) {
     get marks() { return marks?.children.length || 0; },
     haul: () => !!closeup?.haul(), get count() { return countEl?.textContent || null; },
     turn: (i, dir) => !!closeup?.turn(i, dir), get dial() { return view?.dial ? view.dial.digits.join('') : null; }, get dialNear() { return !!closeup?.near; },
+    get mq() { return (playing() && X?.mq) || null; }, // (what my team needs to know of me, in a room with its own picture)
     get net() { return netKey; }, setNet(k) { netKey = k; game.netRoom?.(k); }, // (tests: the team's own room)
     get splash() { return splashEl ? (splashEl.classList.contains('go') ? 'go' : splashEl.classList.contains('end') ? 'end' : 'title') : null; },
     get tune() { return game.music?.track?.id; },

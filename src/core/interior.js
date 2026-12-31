@@ -47,6 +47,7 @@ import { buildEscapeStudy, ROOM_ESCAPE_STUDY } from './escape-study.js';
 import { buildEscapePrison, ROOM_ESCAPE_PRISON } from './escape-prison.js';
 import { buildEscapeMasque, ROOM_ESCAPE_MASQUE } from './escape-masque.js';
 import { buildEscapeDouble, ROOM_ESCAPE_DOUBLE } from './escape-double.js';
+import { buildEscapeMannequin, ROOM_ESCAPE_MANNEQUIN } from './escape-mannequin.js';
 import { buildEscapeTrain, ROOM_ESCAPE_TRAIN } from './escape-train.js';
 import { buildEscapeCheshire, ROOM_ESCAPE_CHESHIRE } from './escape-cheshire.js';
 import { createHomeView } from './home-view.js';
@@ -132,12 +133,13 @@ export const ROOM_SIZES = {
   'escape-prison': ROOM_ESCAPE_PRISON, // Steel Prison, Itaewon: a cell, a tunnel, the laundry, the guard room, the sewer, the yard (see escape-prison.js)
   'escape-masque': ROOM_ESCAPE_MASQUE, // The Midnight Masquerade, Jamsil: a cloakroom, a ballroom and its balcony, a kitchen, the chandelier's machine room (see escape-masque.js)
   'escape-double': ROOM_ESCAPE_DOUBLE, // I Am the Culprit, Myeongdong: a hotel's lobby, two rooms alike and the corridor before them (see escape-double.js)
+  'escape-mannequin': ROOM_ESCAPE_MANNEQUIN, // Don't Look Away, Dongdaemun: a stall by a clothes mall's back stairs (see escape-mannequin.js)
   'escape-train': ROOM_ESCAPE_TRAIN, // 00:17, the train that isn't there: Seoul Station at night (see escape-train.js)
   'escape-cheshire': ROOM_ESCAPE_CHESHIRE, // The Place a Smile Was Left: a tea house, and its table as large as a street (see escape-cheshire.js)
 };
 // Escape rooms after the first, by the store's escapeRoom: its builder (as buildEscapePress: the
 // built room has .escape = { layout, set(state) }). Its size goes in ROOM_SIZES above.
-const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam, jewel: buildEscapeJewel, study: buildEscapeStudy, train: buildEscapeTrain, cheshire: buildEscapeCheshire, prison: buildEscapePrison, masque: buildEscapeMasque, double: buildEscapeDouble };
+const ESCAPE_BUILD = { shaman: buildEscapeShaman, hongdae: buildEscapeHongdae, seongsu: buildEscapeSeongsu, gangnam: buildEscapeGangnam, jewel: buildEscapeJewel, study: buildEscapeStudy, train: buildEscapeTrain, cheshire: buildEscapeCheshire, prison: buildEscapePrison, masque: buildEscapeMasque, double: buildEscapeDouble, mannequin: buildEscapeMannequin };
 export const roomOf = (store) => store.roomDims || ROOM_SIZES[store.size] || ROOM_SIZES.medium; // (roomDims: a home's size by its level, core/home-stages.js)
 export const exitOf = (room) => ({ x: 0, z: (room.z1 ?? room.d / 2) - 0.9 });
 // A room's walkable box (most rooms are centred on 0).
