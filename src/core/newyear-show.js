@@ -3,31 +3,40 @@
 // game/newyear-tower.js. Times are seconds from midnight, negative before.
 //
 // Midnight is a sunny morning in the game's four-hour day (7:42), so that
-// day's night goes on: all of Seoul stays dark from 23:40, when it would have
-// ended, through the notice and the show (Yozi: "그 시간은 밤이어야겠네"),
-// and when it lifts it is the first morning of 2027.
+// night goes on (Yozi: "그 시간은 밤이어야겠네"), and on until the real morning
+// (Yozi: "2027년 첫 아침은 실제 아침시간이어야지"): the clock of all Seoul is held
+// in the evening for the show and then goes slowly to midnight by 7:20 KST,
+// when the game's own night (7:00-7:40) takes it from there. Its own sunrise
+// then comes at 7:46, a minute from the real one in Seoul on 1 January (7:47):
+// the first sun of 2027, to be seen from Baegundae.
 //
 // Short (3½ minutes) and once only: a show is rare (Yozi 2026-11-12). What is
 // its own is the tower: it fills with light for a minute, and the fireworks
 // come out of its walls, on six levels, and from the lake beside it, as at the
 // real tower in Jamsil, whose wall also turns red, counts down from 60 and
 // carries greetings (looked up 2026-12-31). No rings, no pictures (his taste, fireworks-show.js).
-import { smooth } from './show-clock.js';
+import { gameHour } from './show-clock.js';
 import { COLORS, GOLD } from './fireworks-show.js';
 
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 15); // 2027-01-01 0:00 KST
-export const NIGHT = -1380; // 23:37: the city's night is kept from here
+export const NIGHT = -1380, HANDOVER = 26400; // 23:37, 7:20: the city's clock is held between them
+export const SUNRISE = 27960; // 7:46: the sun on the horizon
 export const ALERT = 600, LIT = 240, FILL = 60, COUNT = 10; // seconds before midnight: the notice, the wall lights up, the light climbs, the numbers
 export const OPENING = [-150, -122]; // a send-off to 2026 over the lake
 export const SHOW = 210; // the last shell
-export const DAWN = [1680, 1800]; // 0:28-0:30: the night lifts; till then the tower stays lit in gold (Yozi: "밤을 더 길게 해도 돼")
+export const LIGHTS_OUT = 1680, TOWER_END = 1805; // 0:28: till then the tower stays lit in gold
 export const PHOTO = [105, 135], FINALE = 185;
-export const END = DAWN[1] + 5;
+export const END = 29100; // 8:05: the sun is up, all of it is over
 
-export function nightAt(t) {
-  if (t <= NIGHT || t >= DAWN[1]) return 0;
-  if (t < DAWN[0]) return smooth((t - NIGHT) / 120); // (while the game's own night is still on)
-  return 1 - smooth((t - DAWN[0]) / (DAWN[1] - DAWN[0]));
+// The hour of the game's day all over Seoul, or null: the clock's own. Dark
+// all the while, so only the windows show it (core/night-lights.js): they come
+// back on for the show, and go out one by one through the night.
+const EVENING = 20;
+export function hourAt(t) {
+  if (t <= NIGHT || t >= END) return null;
+  const k = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), own = gameHour(MIDNIGHT + NIGHT * 1000) + 24;
+  if (t < 0) return (own + (EVENING - own) * k(NIGHT, -ALERT)) % 24;
+  return t < HANDOVER ? EVENING + (24 - EVENING) * k(LIGHTS_OUT, HANDOVER) : gameHour(MIDNIGHT + t * 1000);
 }
 // How high the light stands in the tower (0 the foot, 1 the tip).
 export const fillAt = (t) => Math.min(1, Math.max(0, (t + FILL) / FILL));
@@ -35,7 +44,7 @@ export const fillAt = (t) => Math.min(1, Math.max(0, (t + FILL) / FILL));
 // { number } or { sheep } (2027 is the year of the red sheep), or null.
 const GREETINGS = ['2027', '新年快乐', 'HAPPY NEW YEAR', 'あけましておめでとう', '새해복많이받으세요'];
 export function wallAt(t) {
-  if (t < -LIT || t >= DAWN[0] + 40) return null;
+  if (t < -LIT || t >= LIGHTS_OUT + 40) return null;
   if (t < OPENING[0]) return { words: 'SEOUL' };
   if (t < -FILL) return { words: 'ADIEU 2026' };
   if (t < 0) return { number: Math.ceil(-t) };
