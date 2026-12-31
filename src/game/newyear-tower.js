@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWER, towerOutline } from '../core/haneul.js';
 import { BOSINGAK } from '../data/bosingak.js';
+import { createFirstSunrise, FIRST_SUN } from './newyear-sunrise.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
 import { MIDNIGHT, ALERT, LIT, FILL, SHOW, LIGHTS_OUT, TOWER_END, HANDOVER, SUNRISE, PHOTO, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
 
@@ -56,8 +57,9 @@ const BELL_AT = BOSINGAK.newYear.starts[0] * 60;
 const BELL_CROWD = [[146, 173.8], [147.2, 175.1], [148.6, 174], [149.4, 175.5], [154.4, 175.4], [155.2, 174], [156.4, 175], [156.7, 172.7], [156.9, 171.2]], BELL_NEAR = 70;
 const BELL_OVER = BELL_AT + BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap;
 // And the first sunrise from Baegundae's top: people on the rock, east of the
-// flag, looking east (metres from the flag), off the end of the steps.
-const HIKERS = [[3.2, -1.2], [3.6, 0.9], [2.6, 2.4], [1.2, -3.4], [2.4, -2.6], [0.6, 4.4], [-1, 5.2]];
+// flag, looking east (metres from the flag), off the end of the steps and the
+// middle, where the sun is seen best: that is for the players.
+const HIKERS = [[3.2, -1.2], [2.6, 2.4], [1.2, -3.4], [2.4, -2.6], [0.6, 4.4], [-1, 5.2], [3.9, -2.4], [-2.6, 5.6]];
 
 // The light on the tower: a thin skin just off its glass, dark until lit, with
 // a picture four times round it, turned to face whoever looks (uWall: white where it is drawn).
@@ -209,7 +211,7 @@ function screenNumber() {
   };
 }
 
-// game: { scene, camera, tower (its landmark), bell (its district's offset), bellHouse(), peak { at, y(x, z) } (Baegundae's flag), sfx(), toast(text, ms), L(table),
+// game: { scene, camera, tower (its landmark), bell (its district's offset), bellHouse(), peak { at, y(x, z) } (Baegundae's flag), sunset (the sky's low sun), sfx(), toast(text, ms), L(table),
 // makeNpc(name, look), randomLook(), light (a plain phone), dark(), hold(hour) }
 export function createNewYearTower(game, { test = 0 } = {}) {
   const shift = test ? MIDNIGHT - (Date.now() + test * 1000) : 0;
@@ -217,7 +219,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
   const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
   const said = new Set();
   const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
-  let made = null, people = null, listeners = null, hikers = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
+  let made = null, people = null, listeners = null, hikers = null, first = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
   const tower = () => { // where it stands and its size in the city now
     const o = game.tower(); if (!o) return null;
     o.updateWorldMatrix(true, false);
@@ -262,10 +264,13 @@ export function createNewYearTower(game, { test = 0 } = {}) {
 
   // The first morning: the game's own sunrise (core/sunset-sky.js).
   function sunrise(dt, p, street, t) {
-    drop(); playing = false;
+    drop(); game.sunset.own = FIRST_SUN;
     once('climb', t > HANDOVER && t < SUNRISE - 120, 12000, { m: Math.round((SUNRISE - t) / 60) }); once('sun', t > SUNRISE, 9000);
-    const k = game.peak; if (!k?.at) return;
+    const k = game.peak; if (!k?.at) { playing = false; return; }
     const near = street && t < END && Math.hypot(p.x - k.at[0], p.z - k.at[1]) < 90;
+    playing = near && t > SUNRISE - 300;
+    if (near) first ||= createFirstSunrise({ scene: game.scene, peak: new THREE.Vector3(k.at[0], k.y(k.at[0], k.at[1]), k.at[1]), sun: () => game.sunset, sfx: game.sfx, light: game.light });
+    first?.update(t, dt, near);
     if (near && !hikers) { hikers = gather(HIKERS.map(([x, z]) => [k.at[0] + x, k.at[1] + z]), [k.at[0] + 400, k.at[1] + 70]); for (const o of hikers) o.ch.root.position.y = k.y(o.ch.root.position.x, o.ch.root.position.z); }
     const hurrah = near && t > SUNRISE && t < SUNRISE + 12 && t - cheer > 2 && ((cheer = t), true);
     hikers?.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 2 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
@@ -329,6 +334,6 @@ export function createNewYearTower(game, { test = 0 } = {}) {
     },
     set: (t) => { frozen = t; }, now: clock,
     ms: () => MIDNIGHT + clock() * 1000, // (Bosingak's bell keeps the same time, also under ?newyear=)
-    done: () => (clock() > END ? (drop(), home(hikers), game.hold(null), true) : false),
+    done: () => (clock() > END ? (drop(), home(hikers), first?.dispose(), game.sunset.own = null, game.hold(null), true) : false),
   };
 }

@@ -7512,7 +7512,7 @@ if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.sea
 let newYear = null;
 { const test = +new URLSearchParams(location.search).get('newyear') || 0, from = Date.UTC(2026, 11, 31, 14, 36), until = Date.UTC(2026, 11, 31, 23, 4);
   const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (newYear || (!test && n < from)) return; clearInterval(iv);
-    import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), bell: bosingakAt, bellHouse: () => landmarks.children.find((g) => g.userData.landmark === 'bosingak'), peak: { at: bukhan.summit, y: bukhan.y }, hold: holdHour, sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
+    import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), bell: bosingakAt, bellHouse: () => landmarks.children.find((g) => g.userData.landmark === 'bosingak'), peak: { at: bukhan.summit, y: bukhan.y }, hold: holdHour, sunset: weather.sunset, sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
   const iv = setInterval(tryLoad, 20e3); tryLoad(); }
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);

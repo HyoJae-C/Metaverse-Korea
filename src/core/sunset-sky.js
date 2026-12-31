@@ -200,10 +200,10 @@ export function createSunsetSky(scene) {
   };
   // The day's look into the uniforms (only when it changes).
   const haze = new THREE.Color(), light = new THREE.Color(0xff8a4a);
-  let look = -1;
+  let look = -1, own = null; // own: a look of its own for one day (the first sunrise of 2027, game/newyear-sunrise.js)
   const setLook = (i) => {
     look = i;
-    const L = SUNSETS[i];
+    const L = own || SUNSETS[i];
     haze.set(L.haze);
     for (const [u, k] of [['uMid', 'mid'], ['uTop', 'top'], ['uGlow', 'glow'], ['uLit', 'lit'], ['uDark', 'dark'], ['uDiscCol', 'sun']]) uni[u].value.set(L[k]);
     uni.uCover.value = L.cover; uni.uStretch.value = L.stretch; uni.uRipple.value = L.ripple;
@@ -216,7 +216,8 @@ export function createSunsetSky(scene) {
   return {
     offset, dome, light,
     get mix() { return mix; },
-    get look() { return SUNSETS[look]?.id; },
+    get look() { return (own || SUNSETS[look])?.id; },
+    set own(L) { if (L === own) return; own = L; setLook(sunsetLook()); },
     // hour: the game's hour; overcast 0-1; sky: weather's sky colour now
     // (the haze at the horizon, so far-off things fade into it); dt: s.
     update(hour, overcast, sky, dt = 0) {
