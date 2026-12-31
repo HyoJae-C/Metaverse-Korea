@@ -158,9 +158,10 @@ try {
   await close(); await place(L.lift.x - 0.4, L.lift.z); await shot('hall', 1200);
   await actAt(L.lift.x - 0.4, L.lift.z, '🛗');
   await page.waitForFunction(() => __mk.me()[1] > 11, null, { timeout: 5000 });
-  await place(0, 18.8); await shot('guests', 1500);
+  await place(0, 18.8); await shot('guests', 1500); console.log('draws', await page.evaluate(() => __mk.gpu?.().calls ?? null));
   c = await clue();
   const thief = c.guests.findIndex((g) => g.left && g.neck);
+  if (shotDir) { const g = L.props.find((q) => q.id === 'g' + thief); await place(g.x * 0.72, 15.6 + (g.z - 15.6) * 0.72 + 1.2); for (const n of [1, 2, 3]) await shot('thief' + n, 1500); }
   await look('g' + thief); await shot('close-guest', 1200);
   await pick(`button[data-guest="${thief}"]`);
   await page.waitForFunction(() => (__mk.escape.state.run?.done & 128) || __mk.escape.state.run?.state === 'clear', null, { timeout: 10000 });

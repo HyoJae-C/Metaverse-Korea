@@ -49,7 +49,7 @@ export const DOUBLE_LAYOUT = {
     { id: 'chair', x: -4.3, z: 0.85 }, { id: 'lamp', x: -3.9, z: -3.45 }, { id: 'wardrobe', x: -0.36, z: 0.75 }, { id: 'waydoor', x: -0.15, z: 0.75 },
     { id: 'towels', x: -5.8, z: 1.7 }, { id: 'mydoor', x: -2.5, z: 3.9 }, { id: 'case', x: -1.35, z: 3.5 },
     // 1109
-    { id: 'waydoor2', x: 0.15, z: 0.75 }, { id: 'photos', x: 6.05, z: 1.4 }, { id: 'rack', x: 3.3, z: 1.2 }, { id: 'wig', x: 0.42, z: -2.6 },
+    { id: 'waydoor2', x: 0.15, z: 0.75 }, { id: 'photos', x: 6.05, z: 1.4 }, { id: 'rack', x: 0.6, z: 2.75 }, { id: 'wig', x: 0.42, z: -2.6 },
     { id: 'bar2', x: 0.6, z: -1.5 }, { id: 'bed2', x: 5.5, z: -1.2 }, { id: 'plant2', x: 7.1, z: -3.5 }, { id: 'bath2', x: 5.6, z: 3.5 }, { id: 'door2', x: 2.5, z: 3.9 },
   ],
 };
@@ -231,16 +231,16 @@ function buildRooms(scene, colliders) {
       b.add(new THREE.SphereGeometry(0.022, 8, 6), '#d42f2f', x0 + dx, y + 0.22, z - 0.05);
     });
     for (const [i, j] of [[0, 1], [1, 5], [5, 2], [2, 3], [4, 5], [5, 6]]) { const [ax, ay] = at[i], [bx, by] = at[j], dx = bx - ax, dy = by - ay; b.box(Math.hypot(dx, dy), 0.012, 0.012, x0 + (ax + bx) / 2, (ay + by) / 2 + 0.22, z - 0.055, '#d42f2f', { rz: Math.atan2(dy, dx) }); }
-    const rx = 3.3, rz0 = 1.2;
-    for (const dx of [-0.75, 0.75]) { b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.45, 8), C.steel, rx + dx, 0.75, rz0); b.box(0.04, 0.04, 0.5, rx + dx, 0.05, rz0, C.steel); }
-    b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.56, 8), C.steel, rx, 1.47, rz0, { rz: Math.PI / 2 });
-    block(rx, rz0, 1.6, 0.5);
+    const rx = 0.42, rz0 = 2.75; // (along the wall between the rooms: out of the way of what the recorder shows)
+    for (const dz of [-0.75, 0.75]) { b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.45, 8), C.steel, rx, 0.75, rz0 + dz); b.box(0.5, 0.04, 0.04, rx, 0.05, rz0 + dz, C.steel); }
+    b.add(new THREE.CylinderGeometry(0.02, 0.02, 1.56, 8), C.steel, rx, 1.47, rz0, { rx: Math.PI / 2 });
+    block(rx, rz0, 0.5, 1.6);
     const cloth = {}; for (const k of ['shirt', 'pants', 'hair']) { cloth[k] = new Batch(); }
     for (let i = 0; i < 6; i++) { // three of my tops, three of my trousers
-      const x = rx - 0.6 + i * 0.24, c = '#ffffff', q = i % 2 ? cloth.pants : cloth.shirt;
-      b.add(new THREE.TorusGeometry(0.035, 0.006, 6, 12), C.steel, x, 1.5, rz0, { ry: Math.PI / 2 });
-      if (i % 2) for (const dz of [-0.075, 0.075]) q.box(0.07, 0.62, 0.13, x, 1.1, rz0 + dz, c);
-      else { q.box(0.09, 0.46, 0.34, x, 1.2, rz0, c); for (const s of [-1, 1]) q.box(0.08, 0.26, 0.13, x, 1.3, rz0 + s * 0.22, c, { rx: s * -0.5 }); }
+      const z = rz0 - 0.6 + i * 0.24, c = '#ffffff', q = i % 2 ? cloth.pants : cloth.shirt;
+      b.add(new THREE.TorusGeometry(0.035, 0.006, 6, 12), C.steel, rx, 1.5, z);
+      if (i % 2) for (const dx of [-0.075, 0.075]) q.box(0.13, 0.62, 0.07, rx + dx, 1.1, z, c);
+      else { q.box(0.34, 0.46, 0.09, rx, 1.2, z, c); for (const s of [-1, 1]) q.box(0.13, 0.26, 0.08, rx + s * 0.22, 1.3, z, c, { rz: s * 0.5 }); }
     }
     // on the desk: a foam head in a wig of my hair
     const hx = 0.42, hz = -2.5;
@@ -376,10 +376,16 @@ export function buildEscapeDouble(store, ROOM, EXIT) {
   const news0 = { m: null };
   {
     const b = new Batch(), [x1, x2, z1, z2] = ZONES.lobby, w = x2 - x1, d = z2 - z1, H = 3.4, cz = (z1 + z2) / 2;
-    b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), C.marble, 0, 0, cz);
-    for (let i = 1; i < 8; i++) b.box(0.02, 0.004, d, x1 + i * 2, 0.003, cz, C.marbleDark);
-    for (let i = 1; i < 6; i++) b.box(w, 0.004, 0.02, 0, 0.003, z1 + i * 1.83, C.marbleDark);
-    b.add(new THREE.CylinderGeometry(1.75, 1.75, 0.012, 48), '#6b2f38', 0, 0.007, 15.4); b.add(new THREE.CylinderGeometry(1.5, 1.5, 0.014, 48), '#7d3a44', 0, 0.007, 15.4);
+    // (a floor of cream and brown marble squares, a dark border with a brass line)
+    b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), '#5b463a', 0, 0, cz);
+    b.box(w - 0.9, 0.004, d - 0.9, 0, 0.002, cz, C.brass); b.box(w - 1, 0.006, d - 1, 0, 0.003, cz, '#d8c9ae');
+    for (let i = 0; i < 15; i++) for (let j = i % 2; j < 10; j += 2) b.add(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), '#a98f72', -7 + i, 0.008, z1 + 1 + j);
+    b.add(new THREE.CylinderGeometry(1.75, 1.75, 0.012, 48), '#6b2f38', 0, 0.012, 15.4); b.add(new THREE.CylinderGeometry(1.5, 1.5, 0.014, 48), '#7d3a44', 0, 0.013, 15.4);
+    // pilasters along the walls, a wall lamp on each other one; a round brass light over the stand
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { if (s > 0 && (i === 2 || i === 3)) continue; /* (the television, the keys) */ const z = z1 + 0.35 + i * 2.57; b.box(0.12, H - 0.14, 0.36, s * 7.94, H / 2 - 0.07, z, '#efe0c4'); b.box(0.18, 0.16, 0.46, s * 7.92, 0.08, z, C.panelDark); b.box(0.18, 0.12, 0.46, s * 7.92, H - 0.2, z, C.trim); }
+    for (const s of [-1, 1]) for (const x of [2.1, 5.2]) { b.box(0.36, H - 0.14, 0.12, s * x, H / 2 - 0.07, z1 + 0.06, '#efe0c4'); b.box(0.46, 0.16, 0.18, s * x, 0.08, z1 + 0.09, C.panelDark); b.box(0.46, 0.12, 0.18, s * x, H - 0.2, z1 + 0.09, C.trim); b.box(0.06, 0.24, 0.08, s * x, 1.72, z1 + 0.16, C.brass); b.add(new THREE.CylinderGeometry(0.08, 0.13, 0.24, 14, 1, true), C.shade, s * x, 1.94, z1 + 0.2, { basic: true }); }
+    for (const s of [-1, 1]) { b.box(1.5, 1.05, 0.05, s * 3.65, 1.95, z1 + 0.04, C.brass); b.box(1.38, 0.93, 0.06, s * 3.65, 1.95, z1 + 0.05, s < 0 ? '#2f5d62' : '#39506e'); for (let i = 0; i < 4; i++) b.box(0.3 - i * 0.03, 0.16 + ((i * 7 + (s > 0 ? 3 : 0)) % 4) * 0.13, 0.02, s * 3.65 - 0.48 + i * 0.32, 1.52 + (0.16 + ((i * 7 + (s > 0 ? 3 : 0)) % 4) * 0.13) / 2, z1 + 0.09, ['#d8b26a', '#c26b4a', '#e8dcc4', '#8fae8b'][i]); }
+    b.add(new THREE.CylinderGeometry(1.0, 0.9, 0.06, 40), C.brass, 0, H - 0.03, 15.4); b.add(new THREE.CylinderGeometry(0.82, 0.7, 0.08, 40), '#fff4d8', 0, H - 0.07, 15.4, { basic: true }); // (flat to the ceiling: the camera goes under it)
     b.add(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), C.ceil, 0, H, cz);
     b.add(new THREE.PlaneGeometry(w, H), C.wall, 0, H / 2, z1); b.add(new THREE.PlaneGeometry(w, H), C.wall, 0, H / 2, z2, { ry: Math.PI });
     for (const s of [-1, 1]) b.add(new THREE.PlaneGeometry(d, H), C.wall, s * 8, H / 2, cz, { ry: -s * Math.PI / 2 });
@@ -410,7 +416,7 @@ export function buildEscapeDouble(store, ROOM, EXIT) {
     news0.m = picture(down, 2.08, 1.17, newsTexture(null), 7.87, 1.95, 16.4, -Math.PI / 2);
     for (const s of [-1, 1]) block(s * 8, cz, 0.2, d);
     block(0, z1, w, 0.2); block(0, z2, w, 0.2);
-    for (const [x, z] of [[-3.5, 16.5], [3.5, 18]]) { const l = new THREE.PointLight('#ffe6c0', 9, 14, 1.0); l.position.set(x, 2.6, z); scene.add(l); }
+    for (const [x, z] of [[-3.5, 16.5], [3.5, 18]]) { const l = new THREE.PointLight('#ffe6c0', 3.6, 14, 1.0); l.position.set(x, 2.6, z); scene.add(l); }
   }
   // The guests' little tables stand there only in the game's last step.
   const tables = new THREE.Group(), cups = [];

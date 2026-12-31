@@ -24,7 +24,7 @@ const CSS = `
 .db-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; align-items: center; }
 .db-btn { min-width: 48px; min-height: 48px; border-radius: 12px; border: 2px solid rgba(0,0,0,.15); background: #fff; color: #2a2118; font: inherit; font-weight: 800; font-size: 16px; padding: 6px 12px; cursor: pointer; touch-action: manipulation; }
 .db-big { font-size: 28px; text-align: center; font-weight: 800; line-height: 1.3; }
-.db-plan { position: relative; width: 304px; height: 320px; margin: 8px auto; background: #3d5257; border: 4px solid #e9dfcd; border-radius: 4px; }
+.db-plan { position: relative; width: 243px; height: 256px; margin: 8px auto; background: #3d5257; border: 4px solid #e9dfcd; border-radius: 4px; }
 .db-plan i { position: absolute; background: #fbf8f1; border-radius: 3px; opacity: .85; font-style: normal; font-size: 15px; display: grid; place-items: center; }
 .db-plan button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px dashed #ffd43b; background: rgba(0,0,0,.45); color: #fff; font-size: 18px; padding: 0; cursor: pointer; touch-action: manipulation; }
 .db-plan button.on { border-style: solid; background: #ffd43b; }
@@ -33,6 +33,7 @@ const CSS = `
 .db-hand button { border: 0; border-radius: 50%; width: 44px; height: 44px; background: #fff; color: #2c2118; font-size: 16px; cursor: pointer; }
 .db-rec { position: fixed; left: 50%; top: max(118px, calc(env(safe-area-inset-top) + 112px)); transform: translateX(-50%); z-index: 6; width: min(94vw, 420px); box-sizing: border-box; background: rgba(24, 20, 17, .9); color: #fff; border-radius: 16px; padding: 6px 8px; border: 1px solid #c9a25a; font-weight: 800; }
 body:has(.esc-panel:not([hidden])) .db-hand, body:has(.esc-splash) .db-rec, body:has(.esc-panel:not([hidden])) .db-rec:not(.in) { display: none; }
+@media (min-width: 760px) { .db-rec:not(.in) { left: auto; right: 12px; top: max(130px, calc(env(safe-area-inset-top) + 126px)); transform: none; width: 330px; } } /* (beside me, not before what is played back) */
 .db-rec.in { position: static; transform: none; width: auto; margin: 8px 0; }
 .db-line { display: flex; gap: 6px; align-items: center; }
 .db-line button { flex: 0 0 auto; min-width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(255,255,255,.16); color: #fff; font: inherit; font-size: 18px; padding: 0 8px; cursor: pointer; touch-action: manipulation; }
@@ -172,7 +173,7 @@ export function createUi(api) {
     await move('shot', { t: Math.round(Math.min(rec.t, ACT_KINDS.length * ACT_S - 0.02) * 100) / 100 }, { bad: T('ui.shotBad') });
   }
   function drawBar() {
-    const on = api.playing() && has(done(), 0);
+    const on = api.playing() && has(done(), 0) && zone() !== 'lobby'; // (what it plays is all upstairs)
     if (!on) { bar?.box.remove(); bar = null; inner = null; return; }
     if (!bar) { bar = { box: div('db-rec') }; document.body.append(bar.box); }
     for (const h of bars()) {
@@ -369,7 +370,7 @@ export function createUi(api) {
     return () => {
       if (has(done(), 1)) return [say('ui.pushDone')];
       if (!api.ready(1)) return [say('ui.pushEarly')];
-      const S = 40, plan = div('db-plan'), at = clue().at || {};
+      const S = 32, plan = div('db-plan'), at = clue().at || {};
       const put = (u, z, w, d, text) => { const i = el('i', null, text || ''); Object.assign(i.style, { left: (7.6 - u - w / 2) * S + 'px', top: (z + 4 - d / 2) * S + 'px', width: w * S + 'px', height: d * S + 'px' }); plan.append(i); };
       put(6.35, -1.2, 2.3, 2.1, '🛏️'); put(0.35, -2.1, 0.6, 2, '📺'); put(3.1, -2.7, 0.8, 0.8, '🫖'); put(3.5, -3.92, 4.2, 0.16); put(6.15, 2.8, 2.8, 2.3, '🛁'); put(2.5, 3.9, 1.1, 0.2);
       PLACES[piece].slice(0, SLOTS[piece]).forEach((q, i) => {
@@ -527,7 +528,7 @@ export function createUi(api) {
       caught = { i }; start();
       sfx('reveal');
       api.toast('👮 ' + T('ui.caught'));
-      setTimeout(() => { b?.news?.(newsTexture(live.mine, { tag: T('news.tag'), line: T('news.hero'), hero: true })); api.toast('📺 ' + T('ui.hero')); }, 2400);
+      setTimeout(() => { b?.news?.(newsTexture(live.mine, { tag: T('news.tag'), line: T('news.hero'), hero: true })); api.game.warp?.(4.6, 16.4, Math.PI / 2); api.toast('📺 ' + T('ui.hero')); }, 2400); // (before the television: what it says now)
       setTimeout(() => { caught = false; const L = api.layout(); if (L) api.game.warp?.(L.out.x, L.out.z, 0); finish(); }, 6400);
     },
     solved(k) {
