@@ -3245,7 +3245,7 @@ const screenGolf = lazyPanel(() => import('./game/screen-golf.js').then(({ creat
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
-  cloud, renderer, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
+  cloud, renderer, restView: (on) => restView(on), refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a tap a room refuses without a word: the operator's error list)
   get myLook() { return myLook; }, get currentLook() { return currentLook; }, setLook: (l) => setLook(l),
   get streetScene() { return scene; }, storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)
@@ -8247,6 +8247,7 @@ function updateGuide(p, dt) {
 
 // ---------- Loop ----------
 function resize() {
+  if (viewResting) return; // (measured again when it is back)
   const w = innerWidth, h = innerHeight;
   gfx.fit();
   renderer.setSize(w, h, false);
@@ -8254,6 +8255,14 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
+// A room with its own picture over the whole screen: nothing of ours on the graphics card meanwhile (game/gpu-janitor.js freeAll).
+let viewResting = false;
+function restView(on) {
+  if (on === viewResting) return;
+  viewResting = on;
+  canvas.style.visibility = on ? 'hidden' : '';
+  if (on) { gpuJanitor.freeAll(); renderer.setSize(2, 2, false); } else resize();
+}
 resize();
 
 const timer = new THREE.Timer();
@@ -8814,7 +8823,7 @@ renderer.setAnimationLoop((now) => {
 
   // The full map covers the screen, so there is nothing to see behind it:
   // the game keeps going but the 3D view is not drawn (Yozi, to keep phones cool).
-  if (mapView.open || screenCovered(dt)) { updateDelivery(); return; } // (and the textbook reader, the gallery game, the bag, MODUTALK: game/screen-covered.js)
+  if (mapView.open || screenCovered(dt) || viewResting) { updateDelivery(); return; } // (and the textbook reader, the gallery game, the bag, MODUTALK: game/screen-covered.js)
   renderScenes(); // (the street, the room you're in, open parks: renderScenes)
   // Skip people too far away to see (core/far-people.js): after drawing, so
   // everyone's matrixWorld is this frame's; never your own character.

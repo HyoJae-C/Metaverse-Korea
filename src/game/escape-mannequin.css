@@ -25,4 +25,8 @@ body:has(.esc-brief) .mq-say { top: max(17%, 330px); } /* (under the story, whil
 /* The street's own buttons rest meanwhile; the room's bar and panels, and the chat, stay. */
 body.mq-on #hud > *:not(.mq, .esc-hud, .esc-panel, .esc-pad, .esc-brief) { visibility: hidden; }
 body.mq-on #hud #chat-btn, body.mq-on #hud #chat-log, body.mq-on #hud #chat-bar { visibility: visible; z-index: 6; }
+/* Music and sounds, on and off (the settings are out of reach in here: Yozi 2027-01-01). */
+.mq-ears { position: absolute; right: 14px; top: 38%; display: grid; gap: 8px; }
+.mq-ears button { width: 48px; padding: 0 !important; background: #000b; color: #eceae4; border: 1px solid #eceae455 !important; font-size: 20px !important; }
+.mq-ears button[aria-pressed="false"] { opacity: .75; background: linear-gradient(45deg, transparent 47%, #eceae4 48% 52%, transparent 53%), #000b; }
 body.mq-on .credit { visibility: hidden; }

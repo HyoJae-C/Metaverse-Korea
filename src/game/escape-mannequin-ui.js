@@ -10,7 +10,7 @@ export function createUi(api) {
   // (the server says n = 1 to every team, supabase/132: how many we are is in the names)
   const team = (r) => (r?.names?.length || 1) > 1;
   let stage = null, opening = false, shown = false, tried = 0, ending = false;
-  const page = (on) => { document.body.classList.toggle('mq-on', on); shown = on; };
+  const page = (on) => { document.body.classList.toggle('mq-on', on); shown = on; api.game.restView?.(on); }; // (the street leaves the graphics card before the mall comes: a phone can't hold both)
   const steps = (r) => stepsDone(r.done, r.clue?.got);
   async function open(r) {
     if (opening || Date.now() < tried) return;

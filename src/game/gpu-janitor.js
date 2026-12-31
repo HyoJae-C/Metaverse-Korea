@@ -47,6 +47,26 @@ export function sweep(roots, now, idle = IDLE_MS) {
   return n;
 }
 
+/**
+ * Everything of these scenes off the graphics card at once, for a room that
+ * draws its own picture over the whole screen (three.js uploads it again by
+ * itself when it is next drawn). An iPhone could not hold both and dropped
+ * the page as the mannequin mall opened (Yozi 2027-01-01).
+ */
+export function freeAll(roots) {
+  const tex = new Set(), geos = new Set();
+  for (const r of roots) r?.traverse?.((o) => {
+    for (const m of [o.material].flat()) if (m) texturesOf(m, tex);
+    if (o.skeleton?.boneTexture) tex.add(o.skeleton.boneTexture);
+    // (one that let its own copy go after the upload has to stay)
+    if (o.geometry && Object.values(o.geometry.attributes).every((a) => a.array || a.data?.array)) geos.add(o.geometry);
+    if (o.isLight && o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+  });
+  for (const t of tex) if (!keepable(t)) { t.dispose(); t.__freed = true; }
+  for (const g of geos) g.dispose();
+  return { textures: tex.size, geometries: geos.size };
+}
+
 /** roots(): the scenes to look after. Returns stop(). */
 export function createGpuJanitor({ roots, every = SWEEP_MS, idle = IDLE_MS }) {
   stampDraws();
@@ -57,5 +77,5 @@ export function createGpuJanitor({ roots, every = SWEEP_MS, idle = IDLE_MS }) {
     if (document.hidden) return;
     try { sweep(roots(), clock, idle); } catch (e) { console.warn('gpu janitor', e); }
   }, every);
-  return { stop: () => { clearInterval(tick); clearInterval(timer); }, sweepNow: () => sweep(roots(), clock, idle) };
+  return { stop: () => { clearInterval(tick); clearInterval(timer); }, sweepNow: () => sweep(roots(), clock, idle), freeAll: () => freeAll(roots()) };
 }
