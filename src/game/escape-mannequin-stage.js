@@ -261,7 +261,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     return [...S.men, ...S.still].some((m) => !m.thru && Math.hypot(m.x - x, m.z - z) < 0.5 && Math.hypot(m.x - x, m.z - z) < Math.hypot(m.x - p.x, m.z - p.z));
   }
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, drag = { id: null, x: 0, y: 0 };
-  let heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
+  let waited = 0, heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
   const figs = [...men, ...still, ...back.figs], room = (z) => (z > 2.6 ? 0 : z > -7.2 ? 1 : z > -14.2 ? 2 : z > -22.2 ? 3 : z > -30.2 ? 4 : 5);
   function play(dt) {
     clock += dt;
@@ -293,7 +293,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
       if (lead()) m.t = stepMan(m) ? 0 : back.pace() * 0.8;
     });
     // the shutter: up while something stands on the pad, and for good once all of us are through
-    jolt = Math.max(0, jolt - dt); if (S.fitted && !S.through && V.every((v) => v.z < 1.9)) win('through');
+    jolt = Math.max(0, jolt - dt); if (S.fitted && !S.through) { const inside = V.filter((v) => v.z < 1.9).length; waited = inside ? waited + dt : 0; if (inside === V.length || waited > 30) win('through'); } // (somebody who has stopped playing does not hold up the rest)
     const on = S.through ? true : S.fitted ? rules.onPad(V) : false, inWay = V.some((v) => Math.abs(v.z - 3) < 0.75 && v.x > 2.4 && v.x < 5.6);
     if (on !== padWas) { if (padWas !== null) sound.pad(on); padWas = on; }
     const up0 = S.up, want = on ? 1 : jolt > 0 ? 0.28 : inWay && S.up > 0.5 ? 1 : 0; S.up += clamp(want - S.up, -dt * 0.9, dt * 0.75); if ((S.up !== up0) !== rolling) rolling = !rolling; sound.shutter(rolling);

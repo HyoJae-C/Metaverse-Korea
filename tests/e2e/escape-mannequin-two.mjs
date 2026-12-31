@@ -16,8 +16,8 @@ let game = null;
 const view = (me) => {
   const g = game;
   if (!g || !g.in.includes(me)) return null;
-  return { id: g.id, room: 'mannequin', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: g.in.length, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: Array(rules.puzzles).fill(0), lens: Array(rules.puzzles).fill(null), wait_ms: 0, ends_at: g.ends,
-    clue: g.state === 'playing' && g.paid[me] ? rules.cluesFor(g.puz, g.done, 1, g.in.length, { extra: g.extra }) : null, reveal: {}, result: g.state === 'clear' ? { ms: 60000, stars: 3, hints: 0, team: g.in.length, tries: g.tries, first: true } : null };
+  return { id: g.id, room: 'mannequin', state: g.state, leader: me === 0, me: g.in.indexOf(me), quit: false, paid: !!g.paid[me], names: g.in.map((i) => NAMES[i]), n: 1, done: g.done, tries: g.tries, hints: 0, hint_max: 6, hint_lv: Array(rules.puzzles).fill(0), lens: Array(rules.puzzles).fill(null), wait_ms: 0, ends_at: g.ends,
+    clue: g.state === 'playing' && g.paid[me] ? rules.cluesFor(g.puz, g.done, 1, 1, { extra: g.extra }) : null, reveal: {}, result: g.state === 'clear' ? { ms: 60000, stars: 3, hints: 0, team: g.in.length, tries: g.tries, first: true } : null };
 };
 function rpc(me, fn, a) {
   const ok = (o = {}) => ({ status: 'ok', ...o });

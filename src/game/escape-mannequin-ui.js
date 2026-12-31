@@ -7,6 +7,8 @@ import { stepsDone } from '../core/escape-mannequin-rules.js';
 
 export function createUi(api) {
   const T = (k, o) => api.t('escape.mannequin.' + k, o);
+  // (the server says n = 1 to every team, supabase/132: how many we are is in the names)
+  const team = (r) => (r?.names?.length || 1) > 1;
   let stage = null, opening = false, shown = false, tried = 0, ending = false;
   const page = (on) => { document.body.classList.toggle('mq-on', on); shown = on; };
   const steps = (r) => stepsDone(r.done, r.clue?.got);
@@ -46,8 +48,8 @@ export function createUi(api) {
     hintWhere: (k) => T('hint.where.' + k),
     hintProps: () => [],
     reveal: (k) => api.el('p', 'esc-story', T('hint.do.' + k)),
-    pollMs: (r) => (r.n > 1 ? 1500 : 0),
-    get mq() { return stage && api.run()?.n > 1 ? stage.mq : null; }, // (sent only when somebody else is in it)
+    pollMs: (r) => (team(r) ? 1500 : 0),
+    get mq() { return stage && team(api.run()) ? stage.mq : null; }, // (sent only when somebody else is in it)
     get stage() { return stage; }, get shown() { return shown; }, // (tests)
     leave: shut,
   };
