@@ -1,7 +1,7 @@
 // The frame cap and the automatic quality steps (core/graphics-quality.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { savedRate } from '../src/game/frame-rate-setting.js';
+import { createFrameRateSetting, savedRate } from '../src/game/frame-rate-setting.js';
 import { FramePacer, AutoQuality, createGraphicsQuality, QUALITY, pixelCap } from '../src/core/graphics-quality.js';
 
 const drawn = (hz, fps, seconds = 10) => {
@@ -253,4 +253,23 @@ test('a phone goes to 30 before it loses sharpness, and is remembered; choosing 
   now = 0;
   again.setRate(60);
   assert.deepEqual([again.state().slow, make().state().slow], [false, false]);
+});
+
+// Yozi 2026-12-31: the frame rate and Battery saver seemed to get in each other's way.
+test('the frame rate row says what is drawn, and picking 60 turns Battery saver off', () => {
+  for (const phone of [false, true]) {
+    const gfx = fakeGfx({ phone, rate: 60 }), val = { textContent: '' };
+    const row = { querySelector: () => val }, saverRow = { setAttribute(k, v) { this.on = v === 'true'; } };
+    createFrameRateSetting({ row, saverRow, gfx, phone, t: () => 'max', onLanguageChange() {} });
+    const state = () => [val.textContent, saverRow.on];
+    let at = 0;
+    const draws = (want) => { const n = run(gfx, at, 3000, { onFrame: (t) => gfx.active(t) }); at += 3000; assert.ok(Math.abs(n - want) < 2, `${n}, not ${want}`); };
+    assert.deepEqual(state(), ['60', false]); draws(60);
+    saverRow.onclick();
+    assert.deepEqual(state(), ['30', true]); draws(30);
+    saverRow.onclick();
+    assert.deepEqual(state(), ['60', false], 'off again: the rate from before'); draws(60);
+    saverRow.onclick(); row.onclick();
+    assert.deepEqual(state(), ['60', false]); draws(60);
+  }
 });
