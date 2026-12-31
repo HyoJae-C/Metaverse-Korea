@@ -55,21 +55,21 @@ const LIGHT_FRAG = /* glsl */`
     float panes = smoothstep(0.1, 0.3, fract(up * 56.0)) * (0.55 + 0.45 * smoothstep(0.1, 0.3, fract(round * 40.0)));
     vec3 gold = vec3(1.0, 0.62, 0.18), red = vec3(1.0, 0.06, 0.1), c;
     float lit;
-    if (uT < -60.0) { c = red; lit = 0.32 + 0.12 * sin(up * 9.0 - uT * 1.6); }
+    if (uT < -60.0) { c = red; lit = 0.6 + 0.15 * sin(up * 9.0 - uT * 1.6); }
     else if (uT < 0.0) { // filling: red, a bright gold line at the top of it
       float edge = exp(-abs(up - uFill) * 45.0);
       c = mix(red, gold, edge);
-      lit = 0.1 + step(up, uFill) * 0.5 + edge * 1.2;
+      lit = 0.16 + step(up, uFill) * 0.62 + edge * 1.2;
       if (uT > -10.0) lit *= 0.75 + 0.75 * pow(1.0 - fract(uT), 3.0); // a beat with every number
     } else {
       float calm = smoothstep(${(PHOTO[0] - 1).toFixed(1)}, ${(PHOTO[0] + 2).toFixed(1)}, uT) * (1.0 - smoothstep(${(PHOTO[1] - 1).toFixed(1)}, ${(PHOTO[1] + 1).toFixed(1)}, uT)) + smoothstep(198.0, 200.0, uT);
       float wave = up * 1.4 + abs(fract(round * 2.0) - 0.5) - uT * 0.11;
       c = mix(mix(hue(wave), vec3(1.0), 0.06), gold, min(1.0, calm));
-      lit = 0.3 + 0.35 * pow(0.5 + 0.5 * sin((up * 3.0 - uT * 0.45) * 6.2832), 2.0) + 1.4 * exp(-uT * 1.1);
-      lit = mix(lit, 0.34 + 0.2 * sin(up * 40.0 + uT * 5.0), min(1.0, calm)); // gold running down it
+      lit = 0.5 + 0.4 * pow(0.5 + 0.5 * sin((up * 3.0 - uT * 0.45) * 6.2832), 2.0) + 1.4 * exp(-uT * 1.1);
+      lit = mix(lit, 0.6 + 0.25 * sin(up * 40.0 + uT * 5.0), min(1.0, calm)); // gold running down it
     }
     float ink = texture2D(uWall, vec2(fract(0.5 - (round - uFace) * 4.0), up)).r; // (the middle of a picture faces you, wherever you stand)
-    gl_FragColor = vec4((c * lit * panes * (1.0 - 0.75 * ink) + vec3(1.0, 0.97, 0.86) * ink * 1.15) * uOn, 1.0);
+    gl_FragColor = vec4((c * lit * panes * (1.0 - 0.75 * ink) + vec3(1.0, 0.97, 0.86) * ink * 1.15) * uOn, 0.8 * uOn);
   }`;
 
 // The picture on the wall: one side of the tower, about 1 : 12.
@@ -140,7 +140,7 @@ function towerLight(tower, wall) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG, uniforms: { uT: { value: -999 }, uFill: { value: 0 }, uOn: { value: 0 }, uFace: { value: 0 }, uWall: { value: wall } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG, uniforms: { uT: { value: -999 }, uFill: { value: 0 }, uOn: { value: 0 }, uFace: { value: 0 }, uWall: { value: wall } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false }));
   mesh.position.copy(tower.at); mesh.scale.setScalar(tower.k);
   mesh.renderOrder = 4; mesh.userData.noShadow = true; mesh.frustumCulled = false;
   return mesh;
@@ -213,7 +213,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
     const wall = wallPicture(), light = towerLight(T, wall.map), number = bigNumber(T), laser = beams(T);
     game.scene.add(light, number, laser);
     const spot = (b) => { const w = towerOutline(b.a, Math.min(TOWER.tip, b.h / T.k), 0.8), r = b.r; return r == null ? [T.at.x + w[0] * T.k, T.at.z + w[1] * T.k] : [T.at.x + Math.cos(b.a) * r, T.at.z + Math.sin(b.a) * r]; };
-    const sky = createFireworksSky(game.scene, { phone: game.light, site: { program: newYearProgram(T.tip), spot, origin: [T.at.x, T.at.z], far: 1100, slots: game.light ? 110 : 190 } });
+    const sky = createFireworksSky(game.scene, { phone: game.light, site: { program: newYearProgram(T.tip), spot, origin: [T.at.x, T.at.z], far: 1100, size: 1.5, slots: game.light ? 110 : 190 } });
     made = { light, number, sky, wall, laser };
   }
   function gather() {

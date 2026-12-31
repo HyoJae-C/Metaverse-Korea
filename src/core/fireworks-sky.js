@@ -15,7 +15,7 @@ import { atUV, BARGES, U as RIVER, RISE, LIFE as LIVES, RADIUS as WIDE, ORIGIN, 
 import { programOf } from './fireworks-patterns.js';
 
 const DRAG = 1.7; // how quickly sparks slow down
-const LIFE = { ...LIVES, jet: 2.2, fall: 5 }, RADIUS = { ...WIDE, jet: 24, fall: 6 }; // (jet, fall: out of a tower's wall, core/newyear-show.js)
+const LIFE = { ...LIVES, jet: 2.2, fall: 5 }, RADIUS = { ...WIDE, jet: 24, fall: 11 }; // (jet, fall: out of a tower's wall, core/newyear-show.js)
 const GRAVITY = 6; // m/s² (gentle: the sparks hang in the air)
 
 // Each star is drawn as a few points on the same path, each a moment
@@ -175,7 +175,7 @@ function makeSkyline() {
 
 // site: another place's show (the New Year's countdown at Modu Tower,
 // game/newyear-tower.js): { program (its bursts), spot(b) → [x, z], origin,
-// far (m it is seen from), slots }. Without one, Yeouido's.
+// far (m it is seen from), slots, size (how big its sparks are) }. Without one, Yeouido's.
 export function createFireworksSky(scene, { phone = false, site = null } = {}) {
   const U = site ? [1, 0] : RIVER, origin = site?.origin || ORIGIN, seen = site?.far || 900;
   const SLOTS = site?.slots || (phone ? 84 : 132), STARS = phone ? 26 : 44, PER = STARS * TRAIL.length, N = SLOTS * PER;
@@ -270,7 +270,7 @@ export function createFireworksSky(scene, { phone = false, site = null } = {}) {
         if (at && b.t >= t - 0.5) fired.push({ ...at, t: b.t });
       }
       mat.uniforms.uTime.value = t;
-      mat.uniforms.uScale.value = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      mat.uniforms.uScale.value = (site?.size || 1) * height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       // Faint in a daylight sky, bright at night; fainter far away.
       const far = Math.hypot(camera.position.x - origin[0], camera.position.z - origin[1]);
       mat.uniforms.uBright.value = (0.25 + 0.75 * night) * Math.max(0.35, Math.min(1, 1.25 - far / 800));

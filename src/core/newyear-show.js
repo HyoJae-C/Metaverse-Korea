@@ -98,9 +98,9 @@ export function newYearProgram(tip) {
     const f = i / 63, y = round % 2 ? 1 - f : f, t = 60.5 + round * 14.5 + f * 9;
     for (let k = 0; k < (round ? 2 : 1); k++) add(t, 'jet', f * turn * 4 + k * Math.PI, null, tip * (0.1 + 0.86 * y), COOL[(Math.floor(i / 8) + k) % 5], '#ffffff');
   }
-  for (let t = 63; t < 104.5; t += 1.4 + r() * 0.6) flowers(t, COOL, ['peony', 'pistil', 'dahlia'], pick([1, 2]), 0.7, 1.25);
+  for (let t = 63; t < 104.5; t += 1.4 + r() * 0.6) flowers(t, COOL, ['peony', 'pistil', 'dahlia'], pick([1, 2, 2]), 0.7, 1.25);
   // Photo time: golden willows from the crown, nothing else.
-  for (let t = PHOTO[0] + 1; t < PHOTO[1] - 2; t += 1.5) for (let k = 0; k < 2; k++) add(t + k * 0.2, 'willow', r() * turn, 10 + r() * 22, tip * (1 + r() * 0.2), GOLD, GOLD, { scale: 1.2 });
+  for (let t = PHOTO[0] + 1; t < PHOTO[1] - 2; t += 1.3) for (let k = 0; k < 3; k++) add(t + k * 0.2, 'willow', ((k + r() * 0.8) / 3) * turn, 14 + r() * 34, tip * (1 + r() * 0.2), GOLD, GOLD, { scale: 1.35 });
   // Build-up: every colour, faster and faster.
   for (let t = PHOTO[1]; t < FINALE - 0.5;) { const k = (t - PHOTO[1]) / (FINALE - PHOTO[1]); flowers(t, COLORS, ['peony', 'pistil', 'dahlia', 'rainbow', 'kamuro', 'small'], pick([1, 2, 3]), 0.4, 1.2); t += 1.1 - 0.65 * k; }
   for (const t of [143, 153, 162, 170, 177]) blast(t, COLORS, { up: 0.8, down: t % 2 === 0 });
@@ -108,7 +108,7 @@ export function newYearProgram(tip) {
   for (let t = FINALE; t < 198; t += 0.5) flowers(t, COLORS, ['peony', 'rainbow', 'pistil', 'peony', 'willow'], 2, 0.5, 1.25);
   for (let t = FINALE + 0.4; t < 198; t += 1.1) lake(t, COLORS, ['peony', 'rainbow', 'pistil'], 2);
   for (const t of [FINALE, 189, 193, 197]) blast(t, COLORS, { up: 0.5 });
-  for (let t = 199; t < 207; t += 0.8) for (let k = 0; k < 8; k++) add(t, 'fall', ((k + (Math.round(t / 0.8) % 2) / 2) / 8) * turn, null, tip * (0.97 - 0.09 * (k % 3)), GOLD, '#fff1c9');
+  for (let t = 199; t < 207; t += 0.8) for (let k = 0; k < 12; k++) add(t, 'fall', ((k + (Math.round(t / 0.8) % 2) / 2) / 12) * turn, null, tip * (0.97 - 0.2 * (k % 3)), GOLD, '#fff1c9');
   for (let k = 0; k < 5; k++) add(200 + k * 0.25, 'kamuro', (k / 5) * turn, 26, tip * 1.15, GOLD, GOLD, { scale: 1.5 });
   return out.sort((x, y) => x.t - y.t);
 }
