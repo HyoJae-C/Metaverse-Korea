@@ -18,7 +18,7 @@ export function createUi(api) {
     try {
       const { createStage } = await import('./escape-mannequin-stage.js');
       const s = await createStage({
-        host: document.getElementById('hud') || document.body, puzzle: r.clue, at: steps(r), T, sfx: api.game.sfx, look: plain(api.game.myLook), id: api.game.myId || 'me',
+        host: document.getElementById('hud') || document.body, puzzle: r.clue, at: steps(r), T, sfx: api.game.sfx, look: plain(api.game.myLook), id: api.game.myId || 'me', onWalk: () => document.querySelector('.esc-brief')?.click(),
         mates: () => (api.game.mates?.() || []).filter((m) => m.mq), tell: (what, arg) => api.act(what, arg),
       });
       if (!s) return;
