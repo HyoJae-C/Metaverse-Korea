@@ -106,7 +106,7 @@ const STYLE = `
 .esc-hud .clock.low { color: #ff8a80; }
 .esc-hud .dots { display: flex; gap: 3px; }
 @media (max-width: 1100px) { .esc-hud { gap: 6px; padding-left: 10px; } .esc-hud button { padding: 6px 7px; } }
-@media (max-width: 520px) { .esc-hud { gap: 3px; padding-left: 8px; } .esc-hud .dots:has(i:nth-child(9)) { flex: 0 0 78px; flex-wrap: wrap; } } /* (a long game: rows of eight) */
+@media (max-width: 520px) { .esc-hud { gap: 3px; padding-left: 8px; } .esc-hud .clock { flex: none; } .esc-hud button { flex: none; } .esc-hud:has(i:nth-child(9)) { width: max-content; } .esc-hud:has(i:nth-child(9)) button { padding: 6px 5px; } .esc-hud .dots:has(i:nth-child(9)) { flex: 0 0 57px; flex-wrap: wrap; } } /* (a long game: rows of six, so the time and the operators' key fit too) */
 .esc-hud .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
 .esc-hud .dots i.done { background: #3fd07a; }
 .esc-hud .dots i.now { background: #f5c518; }

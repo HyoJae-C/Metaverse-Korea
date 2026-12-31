@@ -15,6 +15,21 @@ function addScare(root, head) {
   root.parent.add(g); g.updateMatrixWorld(true); head.updateMatrixWorld(true); head.attach(g); g.visible = false;
   return { g, set(k) { g.visible = k > 0; eyes.forEach((e) => { e.scale.set(0.034 + 0.016 * k, 0.045 + 0.02 * k, 0.018); }); pupils.forEach((o) => o.scale.setScalar(0.009 - 0.004 * k)); } };
 }
+// The trousers and shoes of the characters are wound inside out: by day it hardly shows, by a torch they stayed black
+// (Yozi 2027-01-01). In here every surface faces whoever sees it.
+const OUT = '#include <normal_fragment_begin>\n if (dot(normal, vViewPosition) < 0.0) normal = -normal;';
+const outward = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', OUT); };
+// The same for a character left in its own colours (a friend in the mall): its materials are shared with the street, so it gets copies.
+export function litOutward(who) {
+  const made = new Map();
+  const copy = (m) => {
+    if (!m.isMeshLambertMaterial && !m.isMeshPhongMaterial && !m.isMeshStandardMaterial) return m;
+    if (!made.has(m)) { const c = m.clone(); c.onBeforeCompile = (sh, r) => { m.onBeforeCompile(sh, r); outward(sh); }; c.customProgramCacheKey = () => m.customProgramCacheKey() + '|out'; made.set(m, c); }
+    return made.get(m);
+  };
+  who.ready.then(() => who.root.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material); }));
+  return who;
+}
 export function createMannequin(look) {
   const who = createCharacter(look), uFace = { value: 0 }, uBody = { value: 0.1 }, bones = {}, mats = new Map();
   const plastic = (m, face) => {
@@ -22,7 +37,7 @@ export function createMannequin(look) {
     if (!mats.has(k)) {
       const c = new THREE.MeshPhongMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, shininess: 70, specular: 0x5a5a5a, side: m.side, vertexColors: m.vertexColors });
       c.onBeforeCompile = (sh) => {
-        sh.uniforms.uShow = face ? uFace : uBody;
+        outward(sh); sh.uniforms.uShow = face ? uFace : uBody;
         sh.fragmentShader = 'uniform float uShow;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
           { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); vec3 p = vec3(0.80, 0.77, 0.72);
             vec3 dead = mix(p * smoothstep(0.02, 0.42, l), diffuseColor.rgb, 0.25);
