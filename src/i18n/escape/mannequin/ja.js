@@ -101,7 +101,7 @@ export default {
   "escape.mannequin.say.torch": "懐中電灯がついた。折りたたみ扉の横に色つきのボタンが四つある。",
   "escape.mannequin.say.open": "扉が上がっていく。奥に帽子の箱とマネキンが見える。",
   "escape.mannequin.say.step": "背後で、コツ、と音がした。",
-  "escape.mannequin.say.colours": "ボタンの光が全部消えた。",
+  "escape.mannequin.say.colours": "扉がガタンとして止まり、ボタンの光が全部消えた。順番が違うようだ。",
   "escape.mannequin.say.bell": "ベルが鳴り、足音が遠ざかった。",
   "escape.mannequin.say.handle": "赤いハンドルが入っている。先が四角い。",
   "escape.mannequin.say.empty": "空だ。明かりがちらついた。",

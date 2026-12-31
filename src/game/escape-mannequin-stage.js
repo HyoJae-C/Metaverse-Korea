@@ -22,6 +22,7 @@ import { createBack } from './escape-mannequin-back.js';
 import { decorate, garment, CUTS, DYES, signs } from './escape-mannequin-decor.js';
 import './escape-mannequin.css';
 
+const DIM = 0.68; // (a mall with its lights off: Yozi found it too bright)
 const TALL = 2.3, EYE = 1.08, clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 // Where I stand when I come (back) into a game with so many steps done: [x, z, the way I look].
@@ -29,7 +30,7 @@ const SPAWN = [...Array(5).fill([START.x, START.z, Math.PI / 2]), [3.5, 1.3, Mat
   [14.4, -15.2, -2.4], [14.4, -15.2, -2.4], [7, -18, -1.57], [7, -18, -1.57], [3, -23.1, Math.PI], [12, -31.2, -1.57], [2, -32, -1.57]];
 const fovOf = (aspect) => (aspect >= 1 ? 60 : 78);
 
-export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx = null, tell, id = 'me', mates = () => [], onProgress = () => {} }) {
+export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx = null, tell, id = 'me', mates = () => [], onProgress = () => {}, onWalk = () => {} }) {
   const TOUCH = matchMedia('(pointer: coarse)').matches;
   // ---- the page
   const root = el('div', 'mq'), cv = el('canvas', 'mq-view'), edge = el('div', 'mq-edge'), ui = el('div', 'mq-ui');
@@ -42,7 +43,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   setTimeout(() => { keysEl.classList.add('gone'); }, 25000);
 
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !TOUCH, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 1.75)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = DIM;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.Fog(0x07080b, 5, 17);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.03, 40);
   function size() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = fovOf(camera.aspect); camera.updateProjectionMatrix(); }
@@ -77,11 +78,12 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   const torchThing = add(mergeGeometries([new THREE.CylinderGeometry(0.035, 0.035, 0.24, 10), new THREE.CylinderGeometry(0.06, 0.035, 0.08, 10).translate(0, 0.15, 0)]), new THREE.MeshPhongMaterial({ color: 0xd8b13a }), COUNTER[0] - 0.12, 0.88, COUNTER[1]); torchThing.rotation.z = Math.PI / 2;
   const slats = (n, w, x, z) => { const g = []; for (let i = 0; i < n; i++) g.push(boxAt(w, 0.15, 0.08, x, 0.09 + i * 0.17, z), boxAt(w, 0.02, 0.1, x, 0.17 + i * 0.17, z)); const o = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(g), lam(0x9aa3ad)); m.castShadow = true; o.add(m); scene.add(o); return o; };
   const gate = slats(13, 2, 12.5, 17), shutter = slats(12, 3, 4, 3);
+  const knobs = [];
   // 1: beside it a picture (four shirts, small to large) and four coloured buttons; the shirts themselves hang along the aisle
   const teeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   [[5, 17.56, 0], [8.2, 20.44, Math.PI], [9.4, 17.56, 0], [15.44, 18.6, -Math.PI / 2]].forEach(([x, z, ry], i) => { const o = add(garment('tee', TEES[i], [0.75, 1, 1.3, 1.65][S.sizes[i]]), teeMat, x, 1.72, z); o.rotation.y = ry; });
   { const c = document.createElement('canvas'); c.width = 360; c.height = 200; const q = c.getContext('2d'); q.fillStyle = '#efe6cf'; q.fillRect(0, 0, 360, 200); q.fillStyle = '#2a2c31'; [0.42, 0.56, 0.74, 0.96].forEach((k, i) => { const x = [38, 106, 192, 297][i], u = 118 * k; q.beginPath(); [[-0.17, 0], [0.17, 0], [0.5, 0.24], [0.4, 0.42], [0.28, 0.34], [0.28, 1], [-0.28, 1], [-0.28, 0.34], [-0.4, 0.42], [-0.5, 0.24]].forEach(([a, b], n) => q[n ? 'lineTo' : 'moveTo'](x + a * u, 135 - u + b * u)); q.fill(); }); q.lineWidth = 7; q.strokeStyle = '#c33d31'; q.beginPath(); q.moveTo(30, 168); q.lineTo(325, 168); q.moveTo(305, 154); q.lineTo(328, 168); q.lineTo(305, 182); q.stroke();
-    const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; add(boxAt(0.8, 0.48, 0.02, 11.05, 1.3, 17.51), lam(0x6a4a38)); add(new THREE.PlaneGeometry(0.72, 0.4), lam(0xffffff, { map: m }), 11.05, 1.3, 17.525); add(boxAt(0.72, 0.16, 0.03, 11.05, 0.97, 17.515), lam(0x2d2f35)); TEES.forEach((k, i) => add(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 14).rotateX(Math.PI / 2), lam(k, { emissive: k, emissiveIntensity: 0.25 }), 10.8 + i * 0.165, 0.97, 17.54)); }
+    const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; add(boxAt(0.8, 0.48, 0.02, 11.05, 1.3, 17.51), lam(0x6a4a38)); add(new THREE.PlaneGeometry(0.72, 0.4), lam(0xffffff, { map: m }), 11.05, 1.3, 17.525); add(boxAt(0.72, 0.16, 0.03, 11.05, 0.97, 17.515), lam(0x2d2f35)); TEES.forEach((k, i) => knobs.push(add(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 14).rotateX(Math.PI / 2), lam(k, { emissive: k, emissiveIntensity: 0.25 }), 10.8 + i * 0.165, 0.97, 17.54))); }
   add(boxAt(3, 0.35, 1, 4, 2.13, 3), lam(0x5b6672));
   // the crank's box on the wall, the pad, and a cable on the floor from one to the other
   add(boxAt(0.4, 0.5, 0.16, CRANK[0] + 0.2, 0.85, 3.58), lam(0x3f6b55));
@@ -261,7 +263,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     return [...S.men, ...S.still].some((m) => !m.thru && Math.hypot(m.x - x, m.z - z) < 0.5 && Math.hypot(m.x - x, m.z - z) < Math.hypot(m.x - p.x, m.z - p.z));
   }
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, drag = { id: null, x: 0, y: 0 };
-  let waited = 0, heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
+  let walked = false, waited = 0, heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
   const figs = [...men, ...still, ...back.figs], room = (z) => (z > 2.6 ? 0 : z > -7.2 ? 1 : z > -14.2 ? 2 : z > -22.2 ? 3 : z > -30.2 ? 4 : 5);
   function play(dt) {
     clock += dt;
@@ -270,6 +272,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     if (keys.has('ArrowLeft')) p.yaw += dt * 2.2; if (keys.has('ArrowRight')) p.yaw -= dt * 2.2;
     if (turn) { const d = Math.min(Math.abs(turn), dt * 9); p.yaw += Math.sign(turn) * d; turn = Math.abs(turn) - d < 0.001 ? 0 : turn - Math.sign(turn) * d; }
     if (p.seat) { mx = mz = 0; turn = 0; p.yaw = Math.PI; p.pitch = 0.02; }
+    if (l > 0.3 && !walked && (walked = clock > 1)) onWalk(); // (the story card hides the walls: 📜 has it again)
     const sp = 2.05 * back.slow() * dt, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), dx = (fx * mz - fz * mx) * sp, dz = (fz * mz + fx * mx) * sp;
     if (!solid(p.x + dx, p.z)) p.x += dx; if (!solid(p.x, p.z + dz)) p.z += dz;
     // Nobody can wall me in: leaning on a mannequin for a moment, I squeeze past it.
@@ -340,7 +343,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   }
   let outDone = null;
   function outroTick(dt) {
-    if (back.outro(dt, (k) => { sky.intensity = 1 + k * 1.6; torch.intensity = 0; tube.position.set(2, 1.8, -32); tube.color.setHex(0xffdcb0); tube.intensity = 9 + k * 16; fit.position.set(6, 1.9, -32); fit.intensity = k * 9; edge.style.opacity = 0; scene.fog.far = 17 + k * 20; ui.style.opacity = 0; })) { mode = 'end'; const f = outDone; outDone = null; f?.(); }
+    if (back.outro(dt, (k) => { renderer.toneMappingExposure = DIM + k * (1 - DIM); sky.intensity = 1 + k * 1.6; torch.intensity = 0; tube.position.set(2, 1.8, -32); tube.color.setHex(0xffdcb0); tube.intensity = 9 + k * 16; fit.position.set(6, 1.9, -32); fit.intensity = k * 9; edge.style.opacity = 0; scene.fog.far = 17 + k * 20; ui.style.opacity = 0; })) { mode = 'end'; const f = outDone; outDone = null; f?.(); }
   }
   let raf = 0, last = 0, hold = false;
   function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (hold) return; tick(dt); renderer.render(scene, camera); }
@@ -366,6 +369,14 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   });
   cv.addEventListener('pointermove', (e) => {
     if (e.pointerId === stick.id) { const b = root.getBoundingClientRect(); let x = (e.clientX - b.left - stick.ox) / 42, y = (e.clientY - b.top - stick.oy) / 42; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; knob.style.transform = `translate(${x * 32}px,${y * 32}px)`; } else if (e.pointerId === drag.id) { const k = e.pointerType === 'mouse' ? 0.0042 : 0.0072; p.yaw -= (e.clientX - drag.x) * k; p.pitch = clamp(p.pitch + (e.clientY - drag.y) * k * 0.7, -0.45, 0.75); drag.x = e.clientX; drag.y = e.clientY; }
+  });
+  // The buttons on the wall itself can be tapped too (a tap, not a drag).
+  const ray = new THREE.Raycaster(), tapAt = new Map(), spot = new THREE.Vector3();
+  cv.addEventListener('pointerdown', (e) => tapAt.set(e.pointerId, [e.clientX, e.clientY]));
+  cv.addEventListener('pointerup', (e) => {
+    const d = tapAt.get(e.pointerId); tapAt.delete(e.pointerId); if (!d || colours.hidden || mode !== 'play' || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 10) return;
+    const b = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camera);
+    let best = -1, bd = 0.1; knobs.forEach((k, i) => { const q = ray.ray.distanceToPoint(k.getWorldPosition(spot)); if (q < bd) { bd = q; best = i; } }); if (best >= 0) colours.children[best].click();
   });
   const lift = (e) => { if (e.pointerId === stick.id) { Object.assign(stick, { id: null, x: 0, y: 0 }); stickEl.hidden = true; } if (e.pointerId === drag.id) drag.id = null; };
   cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);

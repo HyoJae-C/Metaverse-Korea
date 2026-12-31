@@ -101,7 +101,7 @@ export default {
   "escape.mannequin.say.torch": "手电筒亮了。折叠门旁有四个彩色按钮。",
   "escape.mannequin.say.open": "折叠门升起来了。里面是帽盒，还有更多人偶。",
   "escape.mannequin.say.step": "身后传来“嗒”的一声。",
-  "escape.mannequin.say.colours": "按钮的灯全灭了。",
+  "escape.mannequin.say.colours": "门哐地动了一下又停住，按钮的灯全灭了。顺序好像不对。",
   "escape.mannequin.say.bell": "铃声响起，脚步声远去了。",
   "escape.mannequin.say.handle": "里面有一个红色摇把，末端是方的。",
   "escape.mannequin.say.empty": "是空的。灯闪了一下。",
