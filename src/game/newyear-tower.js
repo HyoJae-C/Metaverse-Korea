@@ -13,7 +13,7 @@ import { TOWER, towerOutline } from '../core/haneul.js';
 import { BOSINGAK } from '../data/bosingak.js';
 import { createFirstSunrise, FIRST_SUN } from './newyear-sunrise.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
-import { MIDNIGHT, ALERT, LIT, FILL, SHOW, LIGHTS_OUT, TOWER_END, HANDOVER, SUNRISE, PHOTO, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
+import { MIDNIGHT, ALERT, LIT, FILL, SHOW, LIGHTS_OUT, TOWER_END, HANDOVER, SUNRISE, showStart, PHOTO, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
 
 const TEXT = {
   soon: {
@@ -219,7 +219,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
   const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
   const said = new Set();
   const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
-  let made = null, people = null, listeners = null, hikers = null, first = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
+  let shownAt = 0, made = null, people = null, listeners = null, hikers = null, first = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
   const tower = () => { // where it stands and its size in the city now
     const o = game.tower(); if (!o) return null;
     o.updateWorldMatrix(true, false);
@@ -283,15 +283,16 @@ export function createNewYearTower(game, { test = 0 } = {}) {
     get on() { return playing; },
     // Every frame. street: out on the streets (not inside, not on the map).
     tick(dt, p, street) {
-      const t = clock();
-      game.hold(hourAt(t));
-      if (t > HANDOVER - 60) { sunrise(dt, p, street, t); return; }
+      const real = clock(), start = showStart(real), t = real - start;
+      game.hold(hourAt(real));
+      if (real > HANDOVER - 60) { sunrise(dt, p, street, real); return; }
+      if (start !== shownAt) { shownAt = start; drop(); cheer = -1e9; for (const k of ['soon', 'lit', 'photo', 'happy']) said.delete(k); } // (the show again)
       if (!(T ||= tower())) return;
       once('soon', t > -ALERT && t < -20, 9000, { m: Math.max(1, Math.round(-t / 60)) });
       const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < TOWER_END;
       playing = on && t < SHOW + 15;
       once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15);
-      once('bell', t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
+      once('bell', !start && t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
       const n = countAt(t);
       if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
       if (on && !made) build();
@@ -323,7 +324,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
         people.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 3 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
       }
       // Those at Bosingak: from its notice until the tower's lights go out; they clap once it has rung.
-      if (game.bell && t > SHOW + 12) {
+      if (game.bell && !start && t > SHOW + 12) {
         const [ox, oz] = game.bell, at = [ox + BOSINGAK.at[0], oz + BOSINGAK.at[1]], near = street && t < TOWER_END && Math.hypot(p.x - at[0], p.z - at[1]) < BELL_NEAR;
         if (near) listeners ||= gather(BELL_CROWD.map(([x, z]) => [ox + x, oz + z]), at);
         const over = t - BELL_OVER, clap = near && over > 0 && over < 8 && t - cheer > 2 && ((cheer = t), true);

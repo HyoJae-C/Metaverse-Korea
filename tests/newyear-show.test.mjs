@@ -4,7 +4,7 @@ import { gameHour } from '../src/core/show-clock.js';
 import { daylight } from '../src/core/weather.js';
 import { sunsetAt } from '../src/core/sunset-sky.js';
 import { BOSINGAK } from '../src/data/bosingak.js';
-import { MIDNIGHT, SHOW, PHOTO, LIGHTS_OUT, HANDOVER, SUNRISE, NIGHT, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
+import { MIDNIGHT, SHOW, PHOTO, LIGHTS_OUT, HANDOVER, SUNRISE, SHOWS, showStart, TOWER_END, ALERT, NIGHT, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
 
 test('midnight in Korea, the numbers and the light', () => {
   assert.equal(new Date(MIDNIGHT).toISOString(), '2026-12-31T15:00:00.000Z');
@@ -52,4 +52,11 @@ test('the first sunrise: drums that quicken up to the sun, a sun bigger than any
   for (let i = 2; i < DRUMS.length; i++) assert.ok(DRUMS[i] - DRUMS[i - 1] <= DRUMS[i - 1] - DRUMS[i - 2] + 0.02);
   assert.deepEqual(Object.keys(FIRST_SUN).sort(), Object.keys(SUNSETS[0]).sort());
   assert.ok(SUNSETS.every((s) => s.disc < FIRST_SUN.disc));
+});
+
+test('the tower\'s show again at 3:50 and 4:30 KST, each dark before the next one\'s notice', () => {
+  assert.deepEqual(SHOWS.map((s) => new Date(MIDNIGHT + s * 1000 + 9 * 3600e3).toISOString().slice(11, 16)), ['00:00', '03:50', '04:30']);
+  SHOWS.forEach((s, i) => { if (i) assert.ok(s - ALERT > SHOWS[i - 1] + LIGHTS_OUT + 40); assert.equal(showStart(s - ALERT), s); assert.equal(showStart(s + LIGHTS_OUT + 40), s); });
+  assert.equal(showStart(-2000), 0);
+  assert.ok(SHOWS.at(-1) + TOWER_END < HANDOVER - 60, 'over before the sunrise');
 });
