@@ -6237,7 +6237,7 @@ function updateJongmyo(p, dt) {
 // Bosingak on Jongno (data/bosingak.js): in front of the steps, ring the
 // bell (the striker swings, the hum follows; people round the square hear
 // it too). The first ring ever pays a little and shows what the pavilion is.
-// On 1 January at midnight and at noon (KST) the bell keeper comes out and
+// On 1 January at 0:14 and at noon (KST) the bell keeper comes out and
 // rings it 33 times, heard all along Jongno, the same moment for everyone.
 const bosingakAt = (region.districts || []).find((d) => d.id === BOSINGAK.district)?.offset || null;
 const bosingakShow = bosingakAt ? new BosingakShow(scene, bosingakAt, $('labels')) : null;
@@ -6291,7 +6291,7 @@ const bosingakAboutAct = () => ({ key: 'bosingak-about', label: 'ℹ️ ' + L(BO
 // Each frame on the street: the people on the square, and the New Year's ringings.
 function updateBosingak(p, dt, w, h) {
   if (!bosingakAt) return;
-  const r = newYearRinging(Date.now());
+  const r = newYearRinging(newYear?.ms() ?? Date.now());
   bosingakShow.update(dt, p, camera, w, h, placeLabels, r);
   if (!r || r.stroke < 0) return;
   const key = r.start + ':' + r.stroke;
@@ -7512,7 +7512,7 @@ if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.sea
 let newYear = null;
 { const test = +new URLSearchParams(location.search).get('newyear') || 0, from = Date.UTC(2026, 11, 31, 14, 36), until = Date.UTC(2026, 11, 31, 15, 31);
   const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (newYear || (!test && n < from)) return; clearInterval(iv);
-    import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
+    import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), bell: bosingakAt, sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
   const iv = setInterval(tryLoad, 20e3); tryLoad(); }
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);

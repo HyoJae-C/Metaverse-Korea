@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isGameNight } from '../src/core/show-clock.js';
+import { BOSINGAK } from '../src/data/bosingak.js';
 import { MIDNIGHT, SHOW, PHOTO, DAWN, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
 
 test('midnight in Korea, the numbers and the light', () => {
@@ -32,4 +33,10 @@ test('the wall: red and counting for the last minute, the year at midnight', () 
   assert.equal(wallAt(-300), null);
   assert.deepEqual([wallAt(-59.5), wallAt(-0.5), wallAt(0)], [{ number: 60 }, { number: 1 }, { words: '2027' }]);
   for (let t = -240; t < DAWN[0]; t++) assert.ok(wallAt(t), String(t));
+});
+
+test('Bosingak rings after the tower\'s fireworks, all 33 strokes still at night', () => {
+  const { starts, strikes, gap, comeOut } = BOSINGAK.newYear, from = starts[0] * 60;
+  assert.ok(from - SHOW >= 600 && from - SHOW <= 660, 'ten minutes after the last shell (Yozi)');
+  assert.ok(from - comeOut > SHOW && from + strikes * gap < DAWN[0]);
 });

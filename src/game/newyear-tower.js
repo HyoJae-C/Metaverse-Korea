@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWER, towerOutline } from '../core/haneul.js';
+import { BOSINGAK } from '../data/bosingak.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
 import { MIDNIGHT, ALERT, LIT, FILL, SHOW, DAWN, PHOTO, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
 
@@ -29,6 +30,10 @@ const TEXT = {
     en: '📸 Photo time! Golden willows are falling from the tower', ko: '📸 사진 찍을 시간! 탑에서 금빛 버드나무 불꽃이 내려와요', ja: '📸 撮影タイム！タワーから金色の柳の花火', zh: '📸 拍照时间！金色柳树烟花从塔上落下',
     es: '📸 ¡Hora de la foto! Caen sauces dorados de la torre', fr: '📸 C\'est le moment photo ! Des saules dorés tombent de la tour', pt: '📸 Hora da foto! Salgueiros dourados caem da torre', id: '📸 Waktunya foto! Kembang api emas berjatuhan dari menara', th: '📸 ได้เวลาถ่ายรูป! พลุสีทองโปรยลงมาจากหอคอย', vi: '📸 Đến giờ chụp ảnh! Pháo hoa vàng buông xuống từ tháp', ar: '📸 وقت الصور! ألعاب نارية ذهبية تتساقط من البرج',
   },
+  bell: {
+    en: '🔔 In {m} min Bosingak\'s bell rings 33 times for the New Year. Search "Bosingak" on the map', ko: '🔔 {m}분 뒤 보신각에서 제야의 종을 33번 울려요. 지도에서 "보신각"을 찾아 오세요', ja: '🔔 {m}分後、普信閣で除夜の鐘が33回鳴ります。地図で「Bosingak」を検索', zh: '🔔 {m}分钟后普信阁将敲响33声新年钟。在地图上搜索“Bosingak”',
+    es: '🔔 En {m} min la campana de Bosingak suena 33 veces por Año Nuevo. Busca "Bosingak" en el mapa', fr: '🔔 Dans {m} min, la cloche de Bosingak sonne 33 fois pour le Nouvel An. Cherche « Bosingak » sur la carte', pt: '🔔 Em {m} min o sino de Bosingak toca 33 vezes pelo Ano Novo. Procure "Bosingak" no mapa', id: '🔔 {m} menit lagi lonceng Bosingak berbunyi 33 kali menyambut Tahun Baru. Cari "Bosingak" di peta', th: '🔔 อีก {m} นาที ระฆังโพชินกักจะดัง 33 ครั้งรับปีใหม่ ค้นหา "Bosingak" บนแผนที่', vi: '🔔 {m} phút nữa chuông Bosingak sẽ ngân 33 tiếng mừng năm mới. Tìm "Bosingak" trên bản đồ', ar: '🔔 بعد {m} دقائق يُقرع جرس Bosingak 33 مرة احتفالًا بالعام الجديد. ابحث عن "Bosingak" في الخريطة',
+  },
   dawn: {
     en: '🌅 The first morning of 2027 is here', ko: '🌅 2027년 첫 아침이 밝았어요', ja: '🌅 2027年、最初の朝です', zh: '🌅 2027年的第一个早晨来了',
     es: '🌅 Llega la primera mañana de 2027', fr: '🌅 Voici le premier matin de 2027', pt: '🌅 Chegou a primeira manhã de 2027', id: '🌅 Pagi pertama 2027 telah tiba', th: '🌅 เช้าแรกของปี 2027 มาถึงแล้ว', vi: '🌅 Buổi sáng đầu tiên của năm 2027 đã đến', ar: '🌅 أشرق أول صباح في 2027',
@@ -39,6 +44,11 @@ const TEXT = {
 // open paving to its east and south, off the doors (east) and the walks.
 const CROWD = [[-0.62, 15], [-0.5, 16.2], [-0.42, 14.4], [0.3, 17], [0.42, 15.4], [0.5, 18], [0.78, 14.6], [0.9, 16.4], [1.02, 14.8], [1.3, 15], [1.42, 16.6], [1.55, 14.4], [1.78, 15.6], [1.9, 14.2]];
 const CROWD_NEAR = 130;
+// Then Bosingak's bell, ten minutes after the last shell (data/bosingak.js): its own
+// notice as the fireworks end, and more people round the square (the district's metres), off the
+// steps and the spot where players ring it.
+const BELL_AT = BOSINGAK.newYear.starts[0] * 60;
+const BELL_CROWD = [[146, 173.8], [147.2, 175.1], [148.6, 174], [149.4, 175.5], [154.4, 175.4], [155.2, 174], [156.4, 175], [156.7, 172.7], [156.9, 171.2]], BELL_NEAR = 70;
 
 // The light on the tower: a thin skin just off its glass, dark until lit, with
 // a picture four times round it, turned to face whoever looks (uWall: white where it is drawn).
@@ -190,7 +200,7 @@ function screenNumber() {
   };
 }
 
-// game: { scene, camera, tower (its landmark), sfx(), toast(text, ms), L(table),
+// game: { scene, camera, tower (its landmark), bell (its district's offset), sfx(), toast(text, ms), L(table),
 // makeNpc(name, look), randomLook(), light (a plain phone), dark() }
 export function createNewYearTower(game, { test = 0 } = {}) {
   const shift = test ? MIDNIGHT - (Date.now() + test * 1000) : 0;
@@ -198,7 +208,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
   const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
   const said = new Set();
   const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
-  let made = null, people = null, count = null, lastBoom = 0, cheer = 0;
+  let made = null, people = null, listeners = null, count = null, lastBoom = 0, cheer = 0;
   const tower = () => { // where it stands and its size in the city now
     const o = game.tower(); if (!o) return null;
     o.updateWorldMatrix(true, false);
@@ -216,20 +226,20 @@ export function createNewYearTower(game, { test = 0 } = {}) {
     const sky = createFireworksSky(game.scene, { phone: game.light, site: { program: newYearProgram(T.tip), spot, origin: [T.at.x, T.at.z], far: 1100, size: 1.5, slots: game.light ? 110 : 190 } });
     made = { light, number, sky, wall, laser };
   }
-  function gather() {
-    people = CROWD.map(([a, r], i) => {
+  function gather(spots, at) {
+    return spots.map(([x, z], i) => {
       const n = game.makeNpc('', game.randomLook()), root = n.ch.root;
       n.tag.style.display = 'none';
-      root.position.set(T.at.x + Math.cos(a) * r, 0, T.at.z + Math.sin(a) * r);
-      root.rotation.y = Math.atan2(T.at.x - root.position.x, T.at.z - root.position.z) + ((i * 7) % 5 - 2) * 0.12;
+      root.position.set(x, 0, z);
+      root.rotation.y = Math.atan2(at[0] - x, at[1] - z) + ((i * 7) % 5 - 2) * 0.12;
       game.scene.add(root);
       return n;
     });
   }
   function drop() {
     if (made) { for (const o of [made.light, made.number, made.laser]) { o.removeFromParent(); o.geometry?.dispose(); o.material.map?.dispose(); o.material.dispose(); } made.wall.map.dispose(); made.sky.dispose(); made = null; }
-    for (const n of people || []) { n.ch.root.removeFromParent(); n.tag.remove(); }
-    people = null; count?.remove(); count = null;
+    for (const n of [...people || [], ...listeners || []]) { n.ch.root.removeFromParent(); n.tag.remove(); }
+    people = listeners = null; count?.remove(); count = null;
   }
 
   return {
@@ -245,6 +255,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
       const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < END;
       playing = on && t < SHOW + 15;
       once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15); once('dawn', street && t > DAWN[1] - 40);
+      once('bell', t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
       const n = countAt(t);
       if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
       if (on && !made) build();
@@ -269,14 +280,22 @@ export function createNewYearTower(game, { test = 0 } = {}) {
         }
       }
       // The crowd: there from the notice until the morning.
-      if (!people && d < CROWD_NEAR && t > -ALERT && t < END) gather();
+      if (!people && d < CROWD_NEAR && t > -ALERT && t < END) people = gather(CROWD.map(([a, r]) => [T.at.x + Math.cos(a) * r, T.at.z + Math.sin(a) * r]), [T.at.x, T.at.z]);
       if (people) {
         const near = d < CROWD_NEAR && t < END;
         const hurrah = near && (t >= 0 && t < 12 || t > SHOW - 5 && t < SHOW + 4) && t - cheer > 1.8 && ((cheer = t), true);
         people.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 3 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
       }
+      // Those at Bosingak: from its notice until the morning; they clap once it has rung.
+      if (game.bell && t > SHOW + 12) {
+        const [ox, oz] = game.bell, at = [ox + BOSINGAK.at[0], oz + BOSINGAK.at[1]], near = street && t < END && Math.hypot(p.x - at[0], p.z - at[1]) < BELL_NEAR;
+        if (near) listeners ||= gather(BELL_CROWD.map(([x, z]) => [ox + x, oz + z]), at);
+        const over = t - BELL_AT - BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap, clap = near && over > 0 && over < 8 && t - cheer > 2 && ((cheer = t), true);
+        listeners?.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (clap) o.ch.play(i % 3 ? 'clap' : 'cheer'); o.ch.animate(dt, 0); });
+      }
     },
     set: (t) => { frozen = t; }, now: clock,
+    ms: () => MIDNIGHT + clock() * 1000, // (Bosingak's bell keeps the same time, also under ?newyear=)
     done: () => (clock() > END ? (drop(), true) : false),
   };
 }
