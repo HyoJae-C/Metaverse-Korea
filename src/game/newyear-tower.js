@@ -120,7 +120,12 @@ function wallPicture() {
 // Beams of light sweeping round from the crown: one mesh.
 function beams(T) {
   const geos = Array.from({ length: 8 }, (_, i) => new THREE.CylinderGeometry(1.5, 0.15, 170, 5, 1, true).translate(0, 85, 0).rotateZ(i % 2 ? 0.75 : 1.12).rotateY((i / 8) * Math.PI * 2));
-  const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: '#ff5a6e', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  for (const g of geos) { // (fading out along the way: five sides, the far ring first)
+    const n = g.attributes.position.count, col = new Float32Array(n * 3).fill(1);
+    col.fill(0, 0, (n / 2) * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: '#ff5a6e', vertexColors: true, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   geos.forEach((g) => g.dispose());
   m.position.copy(T.at); m.position.y += T.tip * 0.97;
   m.renderOrder = 4; m.userData.noShadow = true; m.frustumCulled = false;
