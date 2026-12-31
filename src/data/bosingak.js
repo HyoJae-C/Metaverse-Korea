@@ -20,10 +20,11 @@ const TODAY = {
   ring: { at: [149, 169], r: 4 }, // stand here, in front of the steps, to ring the bell
   cooldown: 7, // seconds before the bell can be rung again (it hums that long)
   firstRing: 10000, // won for the first ring (once; reward rule 'view')
-  // The New Year's ringings on 1 January (KST): at midnight (제야의 종) and
-  // again at noon, 33 strokes each. The bell keeper comes out a little
+  // The New Year's ringings on 1 January (KST): at 0:14 (제야의 종, ten minutes
+  // after the fireworks at Modu Tower end, so one can see both: Yozi 2026-12-31) and
+  // again at noon, 33 strokes each. (starts: minutes into the day.) The bell keeper comes out a little
   // before and goes back in a little after.
-  newYear: { strikes: 33, gap: 15, starts: [0, 12], comeOut: 120, stay: 60 },
+  newYear: { strikes: 33, gap: 15, starts: [14, 720], comeOut: 120, stay: 60 },
   // How far the bell carries (metres from the pavilion): a ring by a player
   // only round the square; the New Year's ringings along all of Jongno.
   hear: { ring: 20, ceremony: 450 },
@@ -112,8 +113,8 @@ const kst = (ms) => new Date(ms + 9 * 3600e3);
 // every player hears the same stroke.
 export function newYearRinging(ms, { strikes, gap, starts, comeOut, stay } = BOSINGAK.newYear) {
   const y = kst(ms).getUTCFullYear();
-  for (const yr of [y, y + 1]) for (const h of starts) {
-    const start = Date.UTC(yr, 0, 1, h) - 9 * 3600e3, s = (ms - start) / 1000, end = strikes * gap;
+  for (const yr of [y, y + 1]) for (const m of starts) {
+    const start = Date.UTC(yr, 0, 1, 0, m) - 9 * 3600e3, s = (ms - start) / 1000, end = strikes * gap;
     if (s < -comeOut || s >= end + stay) continue;
     return { start, stroke: s >= 0 && s < end ? Math.floor(s / gap) : -1, keeper: true };
   }

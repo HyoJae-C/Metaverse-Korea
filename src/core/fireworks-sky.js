@@ -11,10 +11,11 @@
 // trail of points (TRAIL), and the lead one draws the climbing shell.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { atUV, BARGES, U, RISE, LIFE, RADIUS, ORIGIN, COLORS } from './fireworks-show.js';
+import { atUV, BARGES, U as RIVER, RISE, LIFE as LIVES, RADIUS as WIDE, ORIGIN, COLORS } from './fireworks-show.js';
 import { programOf } from './fireworks-patterns.js';
 
 const DRAG = 1.7; // how quickly sparks slow down
+const LIFE = { ...LIVES, jet: 2.2, fall: 5 }, RADIUS = { ...WIDE, jet: 24, fall: 11 }; // (jet, fall: out of a tower's wall, core/newyear-show.js)
 const GRAVITY = 6; // m/s² (gentle: the sparks hang in the air)
 
 // Each star is drawn as a few points on the same path, each a moment
@@ -28,6 +29,7 @@ const GRAVITY = 6; // m/s² (gentle: the sparks hang in the air)
 const TRAIL = [[0, 1], [0.08, 0.72], [0.18, 0.5], [0.3, 0.34], [0.45, 0.21], [0.62, 0.12]];
 const VERT = /* glsl */`
   uniform float uTime, uScale;
+  uniform vec2 uFrom; // a tower's middle: shells with lead 2 are shot out of it
   attribute vec3 aCenter, aDir, aCol, aCol2; // aCol2: the colour its stars turn into
   attribute vec4 aInfo; // t0 (already a little later for a trailing point), life, gravity, lead (1: this star draws the climbing shell)
   attribute float aW; // its brightness in the star's trail (1 at the head)
@@ -45,7 +47,8 @@ const VERT = /* glsl */`
       float w = sin(k * 9.0 + aCenter.x) * 0.6 * (1.0 - k);
       float tail = (1.0 - aW) * 9.0 * (1.0 - k * 0.6); // the tail hangs a few metres below the shell
       p = vec3(aCenter.x + w, max(1.5, mix(1.5, aCenter.y, 1.0 - (1.0 - k) * (1.0 - k)) - tail), aCenter.z + w * 0.5);
-      vA = aInfo.w * aW * (0.8 + 0.2 * sin(age * 50.0 + aW * 9.0));
+      if (aInfo.w > 1.5) { float q = 1.0 - (1.0 - k) * (1.0 - k); p = vec3(mix(uFrom.x, aCenter.x, q), aCenter.y - 24.0 * (1.0 - q) - tail * 0.5, mix(uFrom.y, aCenter.z, q)); }
+      vA = min(1.0, aInfo.w) * aW * (0.8 + 0.2 * sin(age * 50.0 + aW * 9.0));
       vCol = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.95, 0.8), aW);
       size = 2.0 + aW * 1.6;
     } else if (age >= 0.0 && age < aInfo.y) {
@@ -76,10 +79,14 @@ const FRAG = /* glsl */`
 
 // Unit directions for a kind of burst. Flat shapes are drawn in the plane
 // that faces the lawn: across it along the river (h) and up (y).
-function directions(kind, n, rand) {
+// a: for a jet or a fall, the way out of the wall (an angle).
+function directions(kind, n, rand, a0 = 0) {
   const out = [];
   const flat = (x, y) => out.push([x, y, (rand() - 0.5) * 0.12]);
-  if (kind === 'fan') for (let i = 0; i < n; i++) { // low on the barge: nine rays fanning up, like the festival's water fans
+  if (kind === 'jet' || kind === 'fall') for (let i = 0; i < n; i++) { // out of a wall: a cone shot out and up, or a loose spill
+    const jet = kind === 'jet', a = a0 + (rand() - 0.5) * (jet ? 0.75 : 1.3), len = 0.3 + 0.7 * rand();
+    out.push([Math.cos(a) * len, jet ? (0.1 + 0.6 * rand()) * len : rand() * 0.3, Math.sin(a) * len]);
+  } else if (kind === 'fan') for (let i = 0; i < n; i++) { // low on the barge: nine rays fanning up, like the festival's water fans
     const ray = i % 9, a = ((ray - 4) / 4) * 1.1 + (rand() - 0.5) * 0.04, len = 0.25 + 0.75 * rand();
     out.push([Math.sin(a) * len, Math.cos(a) * len * 1.2, (rand() - 0.5) * 0.06]);
   } else if (kind === 'ring') for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; flat(Math.cos(a), Math.sin(a)); }
@@ -130,7 +137,7 @@ function makeSkyline() {
   group.name = 'fireworks-skyline';
   const [x0, z0] = atUV(0, -285);
   group.position.set(x0, 0, z0);
-  group.rotation.y = -Math.atan2(U[1], U[0]); // local x along the river, local z towards the lawn
+  group.rotation.y = -Math.atan2(RIVER[1], RIVER[0]); // local x along the river, local z towards the lawn
   const towers = [], lit = [], shade = new THREE.Color();
   let seed = 7;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -168,8 +175,13 @@ function makeSkyline() {
   return group;
 }
 
-export function createFireworksSky(scene, { phone = false } = {}) {
-  const SLOTS = phone ? 84 : 132, STARS = phone ? 26 : 44, PER = STARS * TRAIL.length, N = SLOTS * PER;
+// site: another place's show (the New Year's countdown at Modu Tower,
+// game/newyear-tower.js): { program (its bursts), spot(b) → [x, z], origin,
+// far (m it is seen from), slots, size (how big its sparks are) }. A burst with
+// `out` is shot from the tower at the origin, not up from the ground. Without one, Yeouido's.
+export function createFireworksSky(scene, { phone = false, site = null } = {}) {
+  const U = site ? [1, 0] : RIVER, origin = site?.origin || ORIGIN, seen = site?.far || 900;
+  const SLOTS = site?.slots || (phone ? 84 : 132), STARS = phone ? 26 : 44, PER = STARS * TRAIL.length, N = SLOTS * PER;
   const g = new THREE.BufferGeometry();
   const attr = (k, size) => { const a = new THREE.BufferAttribute(new Float32Array(N * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
   const position = attr('position', 3); // (unused by the shader, but three.js wants it)
@@ -177,7 +189,7 @@ export function createFireworksSky(scene, { phone = false } = {}) {
   for (let i = 0; i < N; i++) info.array[i * 4] = -1e6; // every slot starts free (long over)
   void position;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uBright: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uBright: { value: 1 }, uFrom: { value: new THREE.Vector2(...origin) } },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   });
   const points = new THREE.Points(g, mat);
@@ -192,8 +204,8 @@ export function createFireworksSky(scene, { phone = false } = {}) {
   // across the water, so without it the fireworks hung over an empty
   // horizon (Yozi, after the Ttukseom drone show's backdrop). Only there
   // while Yeouido's show night is on, so nobody sees it from elsewhere.
-  const skyline = makeSkyline();
-  points.add(skyline);
+  const skyline = site ? null : makeSkyline();
+  if (skyline) points.add(skyline);
 
   let start = null, list = [], next = 0, slot = 0, lastT = -Infinity;
   const busyUntil = new Float32Array(SLOTS).fill(-1e6);
@@ -208,12 +220,12 @@ export function createFireworksSky(scene, { phone = false } = {}) {
     const picture = b.kind === 'tree' || b.kind === 'star', trail = b.trail || 1; // (pictures fall slowly, to keep their shape; trail: how much longer the streaks are)
     const life = LIFE[b.kind] * (hangs || picture ? 1 : b.scale) * (b.kind === 'small' || b.kind === 'fan' ? 1 : 1.2); // (a little longer, to glitter out)
     busyUntil[s] = b.t + life * 1.15 + TRAIL.at(-1)[0] * trail;
-    const [bu, bv] = BARGES[b.barge];
-    const [x, z] = atUV(bu + b.du, bv);
+    const [x, z] = site ? site.spot(b) : atUV(BARGES[b.barge][0] + b.du, BARGES[b.barge][1]);
+    const wall = b.kind === 'jet' || b.kind === 'fall'; // (no shell climbs to these)
     const n = b.kind === 'small' ? Math.round(STARS * 0.6) : STARS;
     let seed = b.seed;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const dirs = directions(b.kind, n, rand);
+    const dirs = directions(b.kind, n, rand, b.a);
     const speed = RADIUS[b.kind] * b.scale * DRAG;
     c1.set(b.color); c2.set(b.color2);
     for (let k = 0; k < STARS; k++) {
@@ -234,7 +246,7 @@ export function createFireworksSky(scene, { phone = false } = {}) {
         dir.array.set([(h * U[0] + nn * -U[1]) * speed, y * speed, (h * U[1] + nn * U[0]) * speed], i * 3);
         col.array.set([c.r, c.g, c.b], i * 3);
         col2.array.set([e.r, e.g, e.b], i * 3);
-        info.array.set([b.t + lag * trail, starLife, picture ? 0.3 : hangs ? 1.6 : b.kind === 'dahlia' ? 1.3 : 1, k === 0 ? 1 : 0], i * 4);
+        info.array.set([b.t + lag * trail, starLife, picture ? 0.3 : hangs ? 1.6 : b.kind === 'dahlia' || b.kind === 'fall' ? 1.3 : 1, k === 0 && !wall ? (b.out ? 2 : 1) : 0], i * 4);
       });
     }
     for (const [a, size] of [[center, 3], [dir, 3], [col, 3], [col2, 3], [info, 4], [weight, 1]]) { a.addUpdateRange(s * PER * size, PER * size); a.needsUpdate = true; }
@@ -248,7 +260,7 @@ export function createFireworksSky(scene, { phone = false } = {}) {
     // bursts that went off this frame ({ x, y, z, kind }), for their sound.
     update(showStart, t, night, camera, height) {
       const fired = [];
-      if (showStart !== start) { start = showStart; list = showStart ? programOf(showStart) : []; next = 0; lastT = -Infinity; busyUntil.fill(-1e6); for (let i = 0; i < N; i++) info.array[i * 4] = -1e6; info.needsUpdate = true; }
+      if (showStart !== start) { start = showStart; list = !showStart ? [] : site ? site.program : programOf(showStart); next = 0; lastT = -Infinity; busyUntil.fill(-1e6); for (let i = 0; i < N; i++) info.array[i * 4] = -1e6; info.needsUpdate = true; }
       // Arriving mid-show (or after a pause): skip what's long over.
       if (t < lastT || t - lastT > 3) {
         next = 0;
@@ -261,18 +273,17 @@ export function createFireworksSky(scene, { phone = false } = {}) {
         if (at && b.t >= t - 0.5) fired.push({ ...at, t: b.t });
       }
       mat.uniforms.uTime.value = t;
-      mat.uniforms.uScale.value = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      mat.uniforms.uScale.value = (site?.size || 1) * height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       // Faint in a daylight sky, bright at night; fainter far away.
-      const far = Math.hypot(camera.position.x - ORIGIN[0], camera.position.z - ORIGIN[1]);
+      const far = Math.hypot(camera.position.x - origin[0], camera.position.z - origin[1]);
       mat.uniforms.uBright.value = (0.25 + 0.75 * night) * Math.max(0.35, Math.min(1, 1.25 - far / 800));
-      points.visible = !!showStart && far < 900;
-      skyline.visible = night > 0.02;
-      skyline.userData.windows.material.opacity = Math.min(1, night * 1.2);
+      points.visible = !!showStart && far < seen;
+      if (skyline) { skyline.visible = night > 0.02; skyline.userData.windows.material.opacity = Math.min(1, night * 1.2); }
       return fired;
     },
     dispose() {
       scene.remove(points); g.dispose(); mat.dispose();
-      skyline.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      skyline?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     },
   };
 }

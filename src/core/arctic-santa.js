@@ -53,7 +53,7 @@ function team(light) {
   return { root, legs, wave, own };
 }
 
-// at / spot / flight / scale: another sky's schedule and path (game/seoul-santa.js).
+// at / spot / flight / scale: another sky's schedule and path.
 export function createSantaFlight(scene, { light = false, at = santaAt, spot = santaSpot, flight = FLIGHT, scale = 2.1 } = {}) {
   let T = null;
   const N = light ? 90 : 200, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();

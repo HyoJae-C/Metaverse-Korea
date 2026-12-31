@@ -68,9 +68,9 @@ test('a message of my own (152): cleaned, at most TREE.maxNote characters, kept 
   assert.equal([...cleanNote('🎄'.repeat(50))].length, TREE.maxNote, 'counted by character, not by UTF-16 unit');
   assert.equal(cleanNote('   '), '');
   const s = new LocalSquareTree(memory());
-  const a = await s.hang(ask({ note: '  Merry from Taipei!  ' }));
+  const a = await s.hang(ask({ note: '  Merry from Taipei!  ' }), KST(2026, 12, 20)); // (a day in its season, whatever today is)
   assert.equal(a.ornament.note, 'Merry from Taipei!');
-  assert.equal((await s.list()).rows[0].note, 'Merry from Taipei!');
+  assert.equal((await s.list(KST(2026, 12, 20))).rows[0].note, 'Merry from Taipei!');
   const s2 = new LocalSquareTree(memory());
   assert.equal('note' in (await s2.hang(ask({ note: '  ' }))).ornament, false, 'blank = the picked wish');
 });
