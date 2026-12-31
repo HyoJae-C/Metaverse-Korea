@@ -10,6 +10,21 @@ const load = async (id, NAME) => {
 };
 
 export const ROOMS = {
+  async double() {
+    const m = await load('double', 'DOUBLE_LAYOUT'), HIDE = ['bed2', 'bar2', 'plant2', 'bath2'];
+    const NEXT = ['waydoor2', 'photos', 'rack', 'wig', 'door2', ...HIDE];
+    const dark = (k) => [[k, 'curtain', 'curtain', { on: true }], [k, 'light', 'switch', { on: false }]];
+    // (the photo, the memory and the recorder are the hand's and the bar's: 'bag')
+    return { ...m, shut: (id, d, ex) => (/^g\d$/.test(id) ? !has(d, 6) : id === 'waydoor' ? !ex.at?.wardrobe : NEXT.includes(id) && !ex.door), way: (p) => [
+      ...dark(0), [0, 'find', p.spot, { id: p.spot }],
+      ...['chair', 'lamp', 'wardrobe'].map((piece) => [1, 'push', piece, { piece, to: p.was[piece] }]),
+      [2, 'towel', 'towels', { i: p.ans[2] }],
+      [3, 'door', 'waydoor', { hand: 'card' }], [3, 'take', 'photos', {}], [3, 'match', 'bag', { hand: 'photo', i: p.view }],
+      [4, 'load', 'bag', {}], [5, 'load', 'bag', {}], [4, 'shot', 'bag', { t: p.slip * 4 + 2 }], [5, 'search', HIDE[p.hide], { i: p.hide }],
+      [6, 'record', 'mydoor', { pts: Array.from({ length: 40 }, () => [-2.5, 1]) }], ...dark(6), [6, 'hide', 'waydoor2', { room: 'other' }],
+      [7, 'accuse', 'g' + p.thief, { i: p.thief }],
+    ] };
+  },
   async masque() {
     const m = await load('masque', 'MASQUE_LAYOUT');
     const RACK = ['coats', 'coats2', 'coats3'];
