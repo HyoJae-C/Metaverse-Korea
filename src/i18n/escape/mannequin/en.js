@@ -2,8 +2,8 @@
 // first, then into ko, ja and zh. Loaded with the room (core/escape-rules.js).
 export default {
   "escape.mannequin.intro.name": "Back stairs, 4:20 a.m.",
-  "escape.mannequin.intro.line": "HORROR: loud sounds, and a face right in front of you. A clothes mall in the middle of the night, the lights off. The mannequins stand still while you look at them. 12 steps, 60 minutes. Sound on.",
-  "escape.mannequin.brief": "4:20 in the morning. You were trying on one last coat when the lights of the mall went out. You draw the curtain: nobody. Only mannequins.\n\nThey do not move. Not while you look at them.\n\nThe shutter is down and the way out is on the far side. Find it before the mall opens again.",
+  "escape.mannequin.intro.line": "HORROR: loud sounds, and a face right in front of you. A clothes mall in the middle of the night, the lights off. 12 steps, 60 minutes. Sound on.",
+  "escape.mannequin.brief": "4:20 in the morning. You were trying on one last coat when the lights of the mall went out. You draw the curtain: nobody. Only mannequins.\n\nThe shutter is down and the way out is on the far side. Find it before the mall opens again.",
   "escape.mannequin.story": "Outside it is morning. You look back through the glass. They are not mannequins any more: the guard, the porter, the one who sewed. They were not chasing you. They wanted to go home too.",
   "escape.mannequin.failText": "5:20. The lights come on and the mall opens. A customer stops before you and feels your sleeve. \"This one looks so real.\"",
   "escape.mannequin.puz.0": "Four buttons",

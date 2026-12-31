@@ -40,6 +40,14 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   TEES.forEach((c, i) => { const b = el('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', T('ui.colour.' + i)); colours.append(b); });
   [0, 1, 2].forEach((j) => joints.append(el('button', null, T('ui.joint.' + j))));
   ui.append(itemEl, sayEl, bar, actEl, colours, joints, about, keysEl, stickEl); root.append(cv, edge, ui); host.append(root);
+  // The game's own two switches, pressed for me (the settings rest behind the mall).
+  const ears = el('div', 'mq-ears'); ui.append(ears);
+  for (const [icon, id] of [['🎵', 'music-btn'], ['🔊', 'sfx-btn']]) {
+    const sw = document.getElementById(id), b = el('button', null, icon); if (!sw) continue;
+    const show = () => b.setAttribute('aria-pressed', sw.getAttribute('aria-pressed'));
+    b.setAttribute('aria-label', sw.querySelector('.setting-label')?.textContent || icon); show();
+    b.onclick = () => { sw.click(); show(); setTimeout(show, 300); }; ears.append(b); // (the music takes a moment)
+  }
   setTimeout(() => { keysEl.classList.add('gone'); }, 25000);
 
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !TOUCH, powerPreference: 'high-performance' });
@@ -346,7 +354,8 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     if (back.outro(dt, (k) => { renderer.toneMappingExposure = DIM + k * (1 - DIM); sky.intensity = 1 + k * 1.6; torch.intensity = 0; tube.position.set(2, 1.8, -32); tube.color.setHex(0xffdcb0); tube.intensity = 9 + k * 16; fit.position.set(6, 1.9, -32); fit.intensity = k * 9; edge.style.opacity = 0; scene.fog.far = 17 + k * 20; ui.style.opacity = 0; })) { mode = 'end'; const f = outDone; outDone = null; f?.(); }
   }
   let raf = 0, last = 0, hold = false;
-  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (hold) return; tick(dt); renderer.render(scene, camera); }
+  let sfxOn = sfx?.on !== false; // (the sounds switched on or off in the settings meanwhile)
+  function frame(now) { raf = requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if ((sfx?.on !== false) !== sfxOn) { sfxOn = !sfxOn; if (sfxOn) wake(sfx); else sleep(); } if (hold) return; tick(dt); renderer.render(scene, camera); }
 
   // ---- keys and fingers
   const turnRound = () => { if (!turn && mode === 'play' && !p.seat) turn = Math.PI; };

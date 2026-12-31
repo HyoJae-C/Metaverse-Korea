@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { sweep } from '../src/game/gpu-janitor.js';
+import { sweep, freeAll } from '../src/game/gpu-janitor.js';
 
 const freed = (t) => { let d = false; t.addEventListener('dispose', () => { d = true; }); return () => d; };
 
@@ -22,4 +22,14 @@ test('frees idle textures, keeps drawn and shared ones', () => {
   assert.equal(sweep([scene], 121_000, 60_000), 0, 'not freed twice');
   close.__drawn = 0; far.__drawn = 125_000; // drawn again: back in use
   assert.equal(sweep([scene], 130_000, 60_000), 1, 'near is idle now');
+});
+
+test('freeAll takes everything off the card but what can not come back', () => {
+  const scene = new THREE.Scene(), map = new THREE.Texture(), rt = new THREE.WebGLRenderTarget(4, 4).texture;
+  const a = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map })), b = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ map: rt }));
+  b.geometry.attributes.position.array = null; // (let go after the upload, like the ground round Bukhansan)
+  scene.add(a, b);
+  const f = [map, rt, a.geometry, b.geometry].map(freed);
+  freeAll([scene, null]);
+  assert.deepEqual(f.map((x) => x()), [true, false, true, false]);
 });
