@@ -54,8 +54,8 @@ test('the first sunrise: drums that quicken up to the sun, a sun bigger than any
   assert.ok(SUNSETS.every((s) => s.disc < FIRST_SUN.disc));
 });
 
-test('the tower\'s show again at 3:30 and 4:30 KST, each over before the next one\'s notice', () => {
-  assert.deepEqual(SHOWS.map((s) => new Date(MIDNIGHT + s * 1000 + 9 * 3600e3).toISOString().slice(11, 16)), ['00:00', '03:30', '04:30']);
+test('the tower\'s show again at 3:40 and 4:30 KST, each over before the next one\'s notice', () => {
+  assert.deepEqual(SHOWS.map((s) => new Date(MIDNIGHT + s * 1000 + 9 * 3600e3).toISOString().slice(11, 16)), ['00:00', '03:40', '04:30']);
   SHOWS.forEach((s, i) => { if (i) assert.ok(s - ALERT > SHOWS[i - 1] + TOWER_END + 5); assert.equal(showStart(s - ALERT), s); assert.equal(showStart(s + TOWER_END + 5), s); });
   assert.equal(showStart(-2000), 0);
   assert.ok(SHOWS.at(-1) + TOWER_END < HANDOVER - 60, 'over before the sunrise');

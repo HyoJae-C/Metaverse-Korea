@@ -38,9 +38,9 @@ export function hourAt(t) {
   if (t < 0) return (own + (EVENING - own) * k(NIGHT, -ALERT)) % 24;
   return t < HANDOVER ? EVENING + (24 - EVENING) * k(LIGHTS_OUT, HANDOVER) : gameHour(MIDNIGHT + t * 1000);
 }
-// The tower's show again at 3:30 and 4:30 KST (Yozi: hardly anyone saw the first): the start
+// The tower's show again at 3:40 and 4:30 KST (Yozi: hardly anyone saw the first): the start
 // (seconds from midnight) of the one on now, from its notice until the next one's.
-export const SHOWS = [0, 12600, 16200];
+export const SHOWS = [0, 13200, 16200];
 export const showStart = (t) => SHOWS.findLast((s) => t >= s - ALERT) ?? 0;
 // How high the light stands in the tower (0 the foot, 1 the tip).
 export const fillAt = (t) => Math.min(1, Math.max(0, (t + FILL) / FILL));
