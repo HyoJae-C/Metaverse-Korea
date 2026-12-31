@@ -2,9 +2,10 @@
 // 2026-12-31): when, and the program of bursts. Pure, no DOM; it is drawn by
 // game/newyear-tower.js. Times are seconds from midnight, negative before.
 //
-// Midnight is a sunny morning in the game's four-hour day (7:42), so the sky
-// round the tower turns to night for the show, as Yeouido's does, and when
-// that night lifts it is the first morning of 2027.
+// Midnight is a sunny morning in the game's four-hour day (7:42), so that
+// day's night goes on: all of Seoul stays dark from 23:40, when it would have
+// ended, through the notice and the show (Yozi: "그 시간은 밤이어야겠네"),
+// and when it lifts it is the first morning of 2027.
 //
 // Short (3½ minutes) and once only: a show is rare (Yozi 2026-11-12). What is
 // its own is the tower: it fills with light for a minute, and the fireworks
@@ -15,28 +16,26 @@ import { smooth } from './show-clock.js';
 import { COLORS, GOLD } from './fireworks-show.js';
 
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 15); // 2027-01-01 0:00 KST
-export const ALERT = 600, DUSK = 300, FILL = 60, COUNT = 10; // seconds before midnight: the notice, the sky darkens, the light climbs, the numbers
+export const NIGHT = -1380; // 23:37: the city's night is kept from here
+export const ALERT = 600, LIT = 240, FILL = 60, COUNT = 10; // seconds before midnight: the notice, the wall lights up, the light climbs, the numbers
 export const OPENING = [-150, -122]; // a send-off to 2026 over the lake
 export const SHOW = 210; // the last shell
-export const DAWN = [240, 360]; // the night lifts
+export const DAWN = [1680, 1800]; // 0:28-0:30: the night lifts; till then the tower stays lit in gold (Yozi: "밤을 더 길게 해도 돼")
 export const PHOTO = [105, 135], FINALE = 185;
 export const END = DAWN[1] + 5;
 
 export function nightAt(t) {
-  if (t <= -DUSK || t >= DAWN[1]) return 0;
-  if (t < DAWN[0]) return smooth((t + DUSK) / 150);
+  if (t <= NIGHT || t >= DAWN[1]) return 0;
+  if (t < DAWN[0]) return smooth((t - NIGHT) / 120); // (while the game's own night is still on)
   return 1 - smooth((t - DAWN[0]) / (DAWN[1] - DAWN[0]));
 }
-// How far the show's night reaches, by metres from the tower: all of Jamsil,
-// the lake and the far bank of the river, gone by 1 km.
-export const reach = (d) => 1 - smooth((d - 700) / 300);
 // How high the light stands in the tower (0 the foot, 1 the tip).
 export const fillAt = (t) => Math.min(1, Math.max(0, (t + FILL) / FILL));
 // What the tower's wall shows: { words } (each character stacked up the wall),
 // { number } or { sheep } (2027 is the year of the red sheep), or null.
 const GREETINGS = ['2027', '新年快乐', 'HAPPY NEW YEAR', 'あけましておめでとう', '새해복많이받으세요'];
 export function wallAt(t) {
-  if (t < -240 || t >= DAWN[0] + 40) return null;
+  if (t < -LIT || t >= DAWN[0] + 40) return null;
   if (t < OPENING[0]) return { words: 'SEOUL' };
   if (t < -FILL) return { words: 'ADIEU 2026' };
   if (t < 0) return { number: Math.ceil(-t) };

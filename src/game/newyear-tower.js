@@ -1,6 +1,6 @@
 // The New Year's countdown at Modu Tower, midnight 1 January 2027 KST (Yozi
 // 2026-12-31). The times and the bursts are in core/newyear-show.js; here:
-// the night round the tower, the light climbing it, the numbers, the
+// the city's night, the light climbing it, the numbers, the
 // fireworks (core/fireworks-sky.js) and the people watching. One night only:
 // main.js downloads it a few minutes before the first notice, and this file,
 // its core file and the hook can go afterwards.
@@ -10,16 +10,16 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWER, towerOutline } from '../core/haneul.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
-import { MIDNIGHT, ALERT, DUSK, FILL, SHOW, DAWN, PHOTO, END, nightAt, reach, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
+import { MIDNIGHT, ALERT, LIT, FILL, SHOW, DAWN, PHOTO, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
 
 const TEXT = {
   soon: {
     en: '🎆 New Year countdown at Modu Tower in {m} min! Search "Modu Tower" on the map', ko: '🎆 {m}분 뒤 모두타워에서 신년 카운트다운! 지도에서 "모두타워"를 찾아 오세요', ja: '🎆 {m}分後、モドゥタワーで新年カウントダウン！地図で「モドゥタワー」を検索', zh: '🎆 {m}分钟后Modu塔新年倒数！在地图上搜索“Modu塔”',
     es: '🎆 ¡Cuenta atrás de Año Nuevo en Modu Tower en {m} min! Busca "Modu Tower" en el mapa', fr: '🎆 Compte à rebours du Nouvel An à Modu Tower dans {m} min ! Cherche « Modu Tower » sur la carte', pt: '🎆 Contagem regressiva de Ano Novo na Modu Tower em {m} min! Procure "Modu Tower" no mapa', id: '🎆 Hitung mundur Tahun Baru di Modu Tower {m} menit lagi! Cari "Modu Tower" di peta', th: '🎆 นับถอยหลังปีใหม่ที่ Modu Tower ในอีก {m} นาที! ค้นหา "Modu Tower" บนแผนที่', vi: '🎆 Đếm ngược năm mới tại Modu Tower sau {m} phút! Tìm "Modu Tower" trên bản đồ', ar: '🎆 العد التنازلي للعام الجديد عند Modu Tower بعد {m} دقيقة! ابحث عن "Modu Tower" في الخريطة',
   },
-  dusk: {
-    en: '🌃 Night is falling over Modu Tower. Drag the view up to see the top!', ko: '🌃 모두타워 하늘이 어두워지고 있어요. 화면을 끌어 꼭대기를 올려다보세요!', ja: '🌃 モドゥタワーの空が暗くなってきました。画面をドラッグして見上げて！', zh: '🌃 Modu塔的天空暗下来了。拖动画面，抬头看塔顶！',
-    es: '🌃 Anochece sobre Modu Tower. ¡Arrastra la vista para mirar arriba!', fr: '🌃 La nuit tombe sur Modu Tower. Fais glisser la vue pour lever les yeux !', pt: '🌃 Anoitece na Modu Tower. Arraste a tela para olhar para cima!', id: '🌃 Malam turun di Modu Tower. Geser layar untuk melihat puncaknya!', th: '🌃 ท้องฟ้าเหนือ Modu Tower กำลังมืดลง ลากหน้าจอเพื่อมองขึ้นไปบนยอด!', vi: '🌃 Trời đang tối dần trên Modu Tower. Kéo màn hình để ngước nhìn đỉnh tháp!', ar: '🌃 يحل الليل فوق Modu Tower. اسحب الشاشة لتنظر إلى القمة!',
+  lit: {
+    en: '🌃 Modu Tower lights up. Drag the view up to see the top!', ko: '🌃 모두타워에 불이 켜졌어요. 화면을 끌어 꼭대기를 올려다보세요!', ja: '🌃 モドゥタワーに明かりがつきました。画面をドラッグして見上げて！', zh: '🌃 Modu塔亮灯了。拖动画面，抬头看塔顶！',
+    es: '🌃 Modu Tower se ilumina. ¡Arrastra la vista para mirar arriba!', fr: '🌃 Modu Tower s\'illumine. Fais glisser la vue pour lever les yeux !', pt: '🌃 A Modu Tower se acende. Arraste a tela para olhar para cima!', id: '🌃 Modu Tower menyala. Geser layar untuk melihat puncaknya!', th: '🌃 Modu Tower เปิดไฟแล้ว ลากหน้าจอเพื่อมองขึ้นไปบนยอด!', vi: '🌃 Modu Tower đã lên đèn. Kéo màn hình để ngước nhìn đỉnh tháp!', ar: '🌃 أضاء Modu Tower. اسحب الشاشة لتنظر إلى القمة!',
   },
   happy: {
     en: 'Happy New Year!', ko: '새해 복 많이 받으세요!', ja: 'あけましておめでとう！', zh: '新年快乐！',
@@ -205,7 +205,7 @@ export function createNewYearTower(game, { test = 0 } = {}) {
     const k = new THREE.Vector3().setFromMatrixScale(o.matrixWorld).x;
     return { at: new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), k, tip: TOWER.tip * k };
   };
-  let T = null;
+  let T = null, playing = false;
   const inView = () => { const v = new THREE.Vector3(T.at.x, T.at.y + T.tip * 0.35, T.at.z).project(game.camera); return Math.abs(v.x) < 0.8 && v.z < 1 && v.y > -0.8 && v.y < 1; };
   const away = (p) => Math.hypot(p.x - T.at.x, p.z - T.at.z);
 
@@ -233,15 +233,18 @@ export function createNewYearTower(game, { test = 0 } = {}) {
   }
 
   return {
-    // The show's night where you stand (0-1): main.js adds it to the sky's.
-    night(p, street) { if (!street || !(T ||= tower())) return 0; return nightAt(clock()) * reach(away(p)); },
+    // The show's own night over Seoul (0-1): main.js adds it to the sky's.
+    night: (street) => (street ? nightAt(clock()) : 0),
+    // By the tower while it plays (phones keep 60 frames then, standing still or not)
+    get on() { return playing; },
     // Every frame. street: out on the streets (not inside, not on the map).
     tick(dt, p, street) {
       const t = clock();
       if (!(T ||= tower())) return;
       once('soon', t > -ALERT && t < -20, 9000, { m: Math.max(1, Math.round(-t / 60)) });
-      const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -DUSK && t < END;
-      once('dusk', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15); once('dawn', on && t > DAWN[1] - 40);
+      const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < END;
+      playing = on && t < SHOW + 15;
+      once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15); once('dawn', street && t > DAWN[1] - 40);
       const n = countAt(t);
       if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
       if (on && !made) build();
@@ -252,11 +255,11 @@ export function createNewYearTower(game, { test = 0 } = {}) {
         if (pic) { wall.show(pic); light.material.uniforms.uFace.value = Math.atan2(game.camera.position.z - T.at.z, game.camera.position.x - T.at.x) / (Math.PI * 2); }
         laser.visible = on && (t > -10 && t < PHOTO[0] || t > PHOTO[1] && t < SHOW - 10); laser.rotation.y = t * 0.35; laser.material.color.setHSL(((t * 0.04) % 1 + 1) % 1, 1, 0.65);
         light.material.uniforms.uT.value = t; light.material.uniforms.uFill.value = fillAt(t);
-        light.material.uniforms.uOn.value = Math.min(1, Math.max(0, (t + 240) / 6)) * (1 - Math.min(1, Math.max(0, (t - DAWN[0]) / 40)));
+        light.material.uniforms.uOn.value = Math.min(1, Math.max(0, (t + LIT) / 6)) * (1 - Math.min(1, Math.max(0, (t - DAWN[0]) / 40)));
         if (on) number.userData.show(n ? String(n) : t >= 0 && t < DAWN[0] ? '2027' : null);
         if (!on) sky.points.visible = false;
         else {
-          const night = Math.max(nightAt(t) * reach(d), game.dark());
+          const night = Math.max(nightAt(t), game.dark());
           for (const b of sky.update(MIDNIGHT, t, night, game.camera, h)) {
             const far = Math.hypot(d, b.y), soft = b.kind === 'jet' || b.kind === 'small' ? 0.45 : b.kind === 'fall' ? 0 : 1, now = performance.now();
             if (!soft || now - lastBoom < 140) continue;

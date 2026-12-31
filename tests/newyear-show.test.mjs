@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIDNIGHT, SHOW, PHOTO, DAWN, END, nightAt, reach, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
+import { isGameNight } from '../src/core/show-clock.js';
+import { MIDNIGHT, SHOW, PHOTO, DAWN, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
 
 test('midnight in Korea, the numbers and the light', () => {
   assert.equal(new Date(MIDNIGHT).toISOString(), '2026-12-31T15:00:00.000Z');
@@ -8,12 +9,11 @@ test('midnight in Korea, the numbers and the light', () => {
   assert.deepEqual([-61, -30, 0].map(fillAt), [0, 0.5, 1]);
 });
 
-test('night round the tower for the whole show, and morning after it', () => {
-  assert.equal(nightAt(-301), 0);
-  for (let t = -150; t <= DAWN[0]; t += 5) assert.equal(nightAt(t), 1);
+test('night all over Seoul from the end of its own to the end of the show, then the first morning', () => {
+  assert.equal(isGameNight(MIDNIGHT - 1201e3), true); assert.equal(isGameNight(MIDNIGHT - 1199e3), false); // 23:40
+  for (let t = -1201; t <= DAWN[0]; t += 5) assert.equal(nightAt(t), 1, String(t));
   assert.equal(nightAt(DAWN[1]), 0);
   assert.ok(END > DAWN[1]);
-  assert.equal(reach(500), 1); assert.equal(reach(1000), 0);
 });
 
 test('the bursts: in order, over by the end, gold only at photo time, few enough at once for a phone', () => {

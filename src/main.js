@@ -6716,7 +6716,7 @@ function updateFireworks() {
   const p = op ? atWorld(me.root.position) : me.root.position, street = mode === 'street' || !!op;
   const near = street ? nearYeouido(p.x, p.z) : 0;
   const night = s ? s.night * near : 0;
-  weather.nightMix = Math.max(night, droneNight(p, street), newYear?.night(p, street) || 0);
+  weather.nightMix = Math.max(night, droneNight(p, street), newYear?.night(street) || 0);
   weather.setShowClear(weather.nightMix > 0.05); // a clear sky in front of either show
   fireworks.look = night > 0.5;
   if (!s) { if (fireworks.sky) fireworks.sky.points.visible = false; return; }
@@ -7510,7 +7510,7 @@ if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.sea
 }); }, (e) => console.warn('santa', e));
 // The New Year's countdown at Modu Tower, midnight 1 January 2027 KST (game/newyear-tower.js): downloaded only just before its notice.
 let newYear = null;
-{ const test = +new URLSearchParams(location.search).get('newyear') || 0, from = Date.UTC(2026, 11, 31, 14, 47), until = Date.UTC(2026, 11, 31, 15, 6);
+{ const test = +new URLSearchParams(location.search).get('newyear') || 0, from = Date.UTC(2026, 11, 31, 14, 36), until = Date.UTC(2026, 11, 31, 15, 31);
   const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (newYear || (!test && n < from)) return; clearInterval(iv);
     import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
   const iv = setInterval(tryLoad, 20e3); tryLoad(); }
@@ -8742,7 +8742,7 @@ renderer.setAnimationLoop((now) => {
   mapPause += dt;
   const mapUp = mapView.open;
   camera.updateMatrixWorld(); // (this frame's camera for the name tags: set above, but three.js only rebuilds its matrix when drawing)
-  gfx.watch(camera.matrixWorld.elements, now); gfx.setStill(weather.nightMix <= 0.05); // (phones: a moving view, or a show in the sky, keeps 60)
+  gfx.watch(camera.matrixWorld.elements, now); gfx.setStill(newYear ? !newYear.on : weather.nightMix <= 0.05); // (phones: a moving view, or a show in the sky, keeps 60)
   gfx.setCalm(boardGames.panel.open); // (phones: a board game is a turn game, 30 even while cards are tapped)
   if (!mapUp || mapPause >= 0.25) { others.update(mapUp ? mapPause : dt, streetCam(), w, h); mapPause = 0; }
   heli.update(dt); // (after everyone has moved: the pilot and the passengers sit in it)
