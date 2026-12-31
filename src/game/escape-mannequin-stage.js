@@ -141,11 +141,11 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     const m = S.men[i], b = BOXES[S.target], v = prey(m), d = Math.max(Math.abs(m.x - Math.round(v.x)), Math.abs(m.z - Math.round(v.z)));
     const close = d <= 1 && m.steps > 0, to = Math.atan2(v.x - m.x, v.z - m.z), points = i === 0 && !S.handle;
     if (points) m.ry = Math.atan2(b[0] - m.x, b[1] - m.z) + 0.52; else if (close) m.ry = to; else m.ry ??= -0.8;
-    men[i].stand(m.x, m.z, m.ry, i ? 2 : 4, close ? to - m.ry || 1e-6 : 0); men[i].uFace.value = close ? 1 : 0;
+    men[i].stand(m.x, m.z, m.ry, i ? 2 : 4, close ? to - m.ry || 1e-6 : 0); men[i].uFace.value = close && !m.calm ? 1 : 0;
   }
   const side = (x, z) => -Math.sin(Math.atan2(x - p.x, z - p.z) - p.yaw), far = (x, z) => Math.hypot(x - p.x, z - p.z);
   // One of them has a new place (moved here, or by the one who moves them).
-  function moved(i, loud = true) { const m = S.men[i]; m.t = 0; m.fresh = true; m.steps += 1; dress(i); if (loud) sound.step(side(m.x, m.z), far(m.x, m.z)); }
+  function moved(i, loud = true) { const m = S.men[i]; m.t = 0; m.fresh = true; m.calm = false; m.steps += 1; dress(i); if (loud) sound.step(side(m.x, m.z), far(m.x, m.z)); }
 
   // ---- what hands have changed, the same for the whole team: the newest wins
   // o: boxes opened, d: lockers opened (bits); f: right touches in the storeroom, l: the change last touched; m: the mirror's turns;
@@ -260,7 +260,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     camera.fov = base + (46 - base) * e; camera.updateProjectionMatrix();
     under.position.set(fp.x + Math.sin(show.a) * 0.55, fp.y - 0.5, fp.z + Math.cos(show.a) * 0.55); under.intensity = (0.9 + Math.random() * 0.5) * e; sky.intensity = 0.12; torch.intensity = 0;
     if (show.t < show.len) return;
-    under.intensity = 0; m.scare(0); ui.style.opacity = 1; camera.fov = base; camera.updateProjectionMatrix(); S.men[show.i].t = 0; S.men[show.i].seen = true; show = null; mode = 'play';
+    under.intensity = 0; m.scare(0); ui.style.opacity = 1; camera.fov = base; camera.updateProjectionMatrix(); S.men[show.i].t = 0; S.men[show.i].seen = true; S.men[show.i].calm = true; show = null; mode = 'play'; // (its eyes go blank again, until its next step: Yozi)
   }
 
   // ---- the frame
@@ -314,7 +314,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     const L = S.through && p.z < 2.5 ? back.lamps() || deep?.lamps() : null; if (L) for (const [o, k] of [[tube, L.a], [fit, L.b]]) { o.position.set(k[0], k[1], k[2]); o.intensity = k[3] * flick; o.color.setHex(k[4]); }
     else { const up = p.z < 16.5; tube.position.set(up ? 8 : COUNTER[0] - 0.6, 2.05, up ? 10 : 19); tube.color.setHex(0xdfe9ff); tube.intensity = 9 * flick; fit.position.set(up ? 4 : 1.5, 2, up ? 5 : 19); fit.color.setHex(0xffd9b0); fit.intensity = 3; }
     const here = room(p.z); for (const f of figs) { const o = f.root.position, d = Math.hypot(o.x - p.x, o.z - p.z), cast = d < 5; f.root.visible = !f.hide && d < 15 && Math.abs(room(o.z) - here) < 2; if (cast !== f.cast) { f.cast = cast; f.root.traverse((m) => { if (m.isMesh) m.castShadow = cast; }); } } // (only the near ones throw a shadow)
-    decor.near(p.z);
+    decor.near(p.z); if (!S.lamp) S.men.forEach((m, i) => { const u = men[i].uFace; if (m.calm && u.value > 0) u.value = Math.max(0, u.value - dt * 1.5); });
     torch.intensity = S.torch ? 17 * flick : 0; torch.position.set(p.x - fz * 0.2, 0.95, p.z + fx * 0.2); torch.target.position.set(p.x + fx * 4, 1 - Math.sin(p.pitch) * 4, p.z + fz * 4);
     edge.style.opacity = near01; sound.tick(dt, near01);
     act = action(); actEl.hidden = !act; if (act) { const w = T('do.' + act[0]); if (actEl.textContent !== w) actEl.textContent = w; } colours.hidden = S.open || !near2(11.2, 17.6, 1.7);
