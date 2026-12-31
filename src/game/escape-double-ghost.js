@@ -30,7 +30,7 @@ export function sampleTrack(keys, t) {
 // Bone offsets ([x, y, z] radians, core/model-pack.js) over the clip: a hand reaching out (left or right), the lean of a heavy bag.
 export function ghostPose({ pose, hand, load, walk }, t) {
   const o = {}, side = (left) => (left ? ['armL', 'foreL'] : ['armR', 'foreR']);
-  if (pose === 'reach') { const [arm, fore] = side(hand === 'left'); o[arm] = [-1.75 + Math.sin(t * 3) * 0.06, 0, 0]; o[fore] = [-0.25, 0, 0]; }
+  if (pose === 'reach') { const [arm, fore] = side(hand === 'left'); o[arm] = [-2.35 + Math.sin(t * 3) * 0.08, 0, 0]; o[fore] = [-0.15, 0, 0]; }
   if (load) { // (load > 0: the bag hangs from the right hand, so the body leans left)
     const s = Math.sign(load), k = Math.min(1, Math.abs(load)), [arm, fore] = side(s < 0);
     o.spine = [walk ? 0.12 * k : 0, 0, 0.24 * s * k];
