@@ -57,8 +57,9 @@ const BELL_AT = BOSINGAK.newYear.starts[0] * 60;
 const BELL_CROWD = [[146, 173.8], [147.2, 175.1], [148.6, 174], [149.4, 175.5], [154.4, 175.4], [155.2, 174], [156.4, 175], [156.7, 172.7], [156.9, 171.2]], BELL_NEAR = 70;
 const BELL_OVER = BELL_AT + BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap;
 // And the first sunrise from Baegundae's top: people on the rock, east of the
-// flag, looking east (metres from the flag), off the end of the steps.
-const HIKERS = [[3.2, -1.2], [3.6, 0.9], [2.6, 2.4], [1.2, -3.4], [2.4, -2.6], [0.6, 4.4], [-1, 5.2], [3.9, -2.4], [-2.6, 5.6]];
+// flag, looking east (metres from the flag), off the end of the steps and the
+// middle, where the sun is seen best: that is for the players.
+const HIKERS = [[3.2, -1.2], [2.6, 2.4], [1.2, -3.4], [2.4, -2.6], [0.6, 4.4], [-1, 5.2], [3.9, -2.4], [-2.6, 5.6]];
 
 // The light on the tower: a thin skin just off its glass, dark until lit, with
 // a picture four times round it, turned to face whoever looks (uWall: white where it is drawn).
