@@ -136,15 +136,17 @@ function hazeAbove(material) {
   material.customProgramCacheKey = () => 'tower-haze';
   return material;
 }
+const half = (y) => TOWER.a * (1 - TOWER.taper * (y / TOWER.body) ** 1.5);
+// A point of the tower's outline, angle t round it at height y: square with
+// round corners at the foot, rounder higher up. (Also game/newyear-tower.js.)
+export function towerOutline(t, y, grow = 0) {
+  const T = TOWER, e = 2 / (4 - 1.2 * Math.min(1, y / T.body)), a = half(Math.min(y, T.body)) * (y > T.body ? 1 - 0.45 * ((y - T.body) / (T.tip - T.body)) : 1) + grow;
+  const c = Math.cos(t), s = Math.sin(t);
+  return [a * Math.sign(c) * Math.abs(c) ** e, a * Math.sign(s) * Math.abs(s) ** e];
+}
 export function haneulTower(g) {
   const T = TOWER, K = 40, J = 20;
-  const half = (y) => T.a * (1 - T.taper * (y / T.body) ** 1.5);
-  // A point of the outline at height y: square with round corners at the foot, rounder higher up.
-  const at = (k, y, grow = 0) => {
-    const t = (k / K) * Math.PI * 2, e = 2 / (4 - 1.2 * Math.min(1, y / T.body)), a = half(Math.min(y, T.body)) * (y > T.body ? 1 - 0.45 * ((y - T.body) / (T.tip - T.body)) : 1) + grow;
-    const c = Math.cos(t), s = Math.sin(t);
-    return [a * Math.sign(c) * Math.abs(c) ** e, a * Math.sign(s) * Math.abs(s) ** e];
-  };
+  const at = (k, y, grow = 0) => towerOutline((k / K) * Math.PI * 2, y, grow);
   // The body: smooth, one skin.
   const pos = [], idx = [];
   for (let j = 0; j <= J; j++) for (let k = 0; k < K; k++) { const y = (j / J) * T.body, [x, z] = at(k, y); pos.push(x, y, z); }

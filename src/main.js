@@ -6716,7 +6716,7 @@ function updateFireworks() {
   const p = op ? atWorld(me.root.position) : me.root.position, street = mode === 'street' || !!op;
   const near = street ? nearYeouido(p.x, p.z) : 0;
   const night = s ? s.night * near : 0;
-  weather.nightMix = Math.max(night, droneNight(p, street));
+  weather.nightMix = Math.max(night, droneNight(p, street), newYear?.night(p, street) || 0);
   weather.setShowClear(weather.nightMix > 0.05); // a clear sky in front of either show
   fireworks.look = night > 0.5;
   if (!s) { if (fireworks.sky) fireworks.sky.points.visible = false; return; }
@@ -7508,11 +7508,11 @@ if (Date.now() < Date.UTC(2026, 11, 27, 15) || /[?&]santa=1\b/.test(location.sea
   panel: $('daily-panel'), // (no 🧭 to Santa: finding him is the game)
   refresh: () => { refreshWallet(); refreshItems(); action = STALE; },
 }); }, (e) => console.warn('santa', e));
-// Santa's sleigh over Seoul, Christmas night 2026 (game/seoul-santa.js): downloaded only just before its passes.
-let seoulSanta = null;
-{ const test = /[?&]santasky=1\b/.test(location.search), from = Date.UTC(2026, 11, 25, 14, 43), until = Date.UTC(2026, 11, 25, 15, 0);
-  const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (seoulSanta || (!test && n < from)) return; clearInterval(iv);
-    import('./game/seoul-santa.js').then((m) => { seoulSanta = m.createSeoulSanta({ scene, camera, me: () => me.root.position, sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), lang: getLanguage, light: lowSpec, test }); }, (e) => console.warn('seoul-santa', e)); };
+// The New Year's countdown at Modu Tower, midnight 1 January 2027 KST (game/newyear-tower.js): downloaded only just before its notice.
+let newYear = null;
+{ const test = +new URLSearchParams(location.search).get('newyear') || 0, from = Date.UTC(2026, 11, 31, 14, 47), until = Date.UTC(2026, 11, 31, 15, 6);
+  const tryLoad = () => { const n = Date.now(); if (n > until && !test) return clearInterval(iv); if (newYear || (!test && n < from)) return; clearInterval(iv);
+    import('./game/newyear-tower.js').then((m) => { newYear = m.createNewYearTower({ scene, camera, tower: () => landmarks.getObjectByName('another-tower'), sfx: () => sfx, toast: (m2, ms) => shop.toast(m2, ms), L, makeNpc: (name, look) => makeNpc($('labels'), name, look), randomLook, light: lowSpec, dark: darkness }, { test }); }, (e) => { console.warn('newyear-tower', e); }); };
   const iv = setInterval(tryLoad, 20e3); tryLoad(); }
 daily.onChange(renderDaily);
 onLanguageChange(renderDaily);
@@ -8755,7 +8755,7 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street') for (const o of (streetStaff = [hanParks.staffNear(p), nightCarts, bungeoTruck, dalgonaCart, xmasMarket, farm, seedShop].flatMap((g) => g.staffNear?.() ?? g))) placeLabels(o, camera, w, h);
   else if (streetStaff.length) { for (const o of streetStaff) for (const el of [o.tag, o.bubble]) if (el) el.style.display = 'none'; streetStaff = []; }
   squareTree?.update(dt, p, mode === 'street', camera, w, h); // the square's tree everyone decorates (and its names)
-  if (seoulSanta) { seoulSanta.tick(mode === 'street' && !mapUp); if (seoulSanta.done()) seoulSanta = null; } // Santa over Seoul, Christmas night (game/seoul-santa.js)
+  if (newYear) { newYear.tick(dt, p, mode === 'street' && !mapUp); if (newYear.done()) newYear = null; } // the countdown at Modu Tower (game/newyear-tower.js)
   if (arctic.loaded) arctic.tick(dt, p, camera, w, h); // (the North Pole's people, fishing and Santa's roof)
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
@@ -8967,6 +8967,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     gpuSweep: () => gpuJanitor.sweepNow(), // free textures not drawn for a minute (game/gpu-janitor.js)
     gpu: () => ({ ...renderer.info.memory, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     fountain: () => ({ mix: +(weather.nightMix || 0).toFixed(3), jets: !!rainbowFountain.jets, visible: !!rainbowFountain.jets?.group.visible }),
+    newYear: (t) => { if (t !== undefined) newYear?.set(t); return newYear?.now(); },
     fireworks: () => ({ mix: +(weather.nightMix || 0).toFixed(3), sky: !!fireworks.sky, visible: !!fireworks.sky?.points.visible, look: fireworks.look }),
     droneShow: () => { const sh = dronePark()?.show; return { night: +(sh?.night || 0).toFixed(3), drones: !!sh?.sky, lit: sh?.sky?.lit() || 0, sky: +(weather.nightMix || 0).toFixed(3), stamp: !!stampStands.items.find((i) => i.stamp.id === 'drone-show')?.up, pitch: +cam.pitch.toFixed(2) }; },
     openBank: () => bankGame.openBank(),

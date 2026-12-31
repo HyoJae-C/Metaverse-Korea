@@ -1,0 +1,274 @@
+// The New Year's countdown at Modu Tower, midnight 1 January 2027 KST (Yozi
+// 2026-12-31). The times and the bursts are in core/newyear-show.js; here:
+// the night round the tower, the light climbing it, the numbers, the
+// fireworks (core/fireworks-sky.js) and the people watching. One night only:
+// main.js downloads it a few minutes before the first notice, and this file,
+// its core file and the hook can go afterwards.
+//
+// ?newyear=75: midnight comes 75 seconds after the page opens (testing).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TOWER, towerOutline } from '../core/haneul.js';
+import { createFireworksSky } from '../core/fireworks-sky.js';
+import { MIDNIGHT, ALERT, DUSK, FILL, SHOW, DAWN, PHOTO, END, nightAt, reach, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
+
+const TEXT = {
+  soon: {
+    en: '🎆 New Year countdown at Modu Tower in {m} min! Search "Modu Tower" on the map', ko: '🎆 {m}분 뒤 모두타워에서 신년 카운트다운! 지도에서 "모두타워"를 찾아 오세요', ja: '🎆 {m}分後、モドゥタワーで新年カウントダウン！地図で「モドゥタワー」を検索', zh: '🎆 {m}分钟后Modu塔新年倒数！在地图上搜索“Modu塔”',
+    es: '🎆 ¡Cuenta atrás de Año Nuevo en Modu Tower en {m} min! Busca "Modu Tower" en el mapa', fr: '🎆 Compte à rebours du Nouvel An à Modu Tower dans {m} min ! Cherche « Modu Tower » sur la carte', pt: '🎆 Contagem regressiva de Ano Novo na Modu Tower em {m} min! Procure "Modu Tower" no mapa', id: '🎆 Hitung mundur Tahun Baru di Modu Tower {m} menit lagi! Cari "Modu Tower" di peta', th: '🎆 นับถอยหลังปีใหม่ที่ Modu Tower ในอีก {m} นาที! ค้นหา "Modu Tower" บนแผนที่', vi: '🎆 Đếm ngược năm mới tại Modu Tower sau {m} phút! Tìm "Modu Tower" trên bản đồ', ar: '🎆 العد التنازلي للعام الجديد عند Modu Tower بعد {m} دقيقة! ابحث عن "Modu Tower" في الخريطة',
+  },
+  dusk: {
+    en: '🌃 Night is falling over Modu Tower. Drag the view up to see the top!', ko: '🌃 모두타워 하늘이 어두워지고 있어요. 화면을 끌어 꼭대기를 올려다보세요!', ja: '🌃 モドゥタワーの空が暗くなってきました。画面をドラッグして見上げて！', zh: '🌃 Modu塔的天空暗下来了。拖动画面，抬头看塔顶！',
+    es: '🌃 Anochece sobre Modu Tower. ¡Arrastra la vista para mirar arriba!', fr: '🌃 La nuit tombe sur Modu Tower. Fais glisser la vue pour lever les yeux !', pt: '🌃 Anoitece na Modu Tower. Arraste a tela para olhar para cima!', id: '🌃 Malam turun di Modu Tower. Geser layar untuk melihat puncaknya!', th: '🌃 ท้องฟ้าเหนือ Modu Tower กำลังมืดลง ลากหน้าจอเพื่อมองขึ้นไปบนยอด!', vi: '🌃 Trời đang tối dần trên Modu Tower. Kéo màn hình để ngước nhìn đỉnh tháp!', ar: '🌃 يحل الليل فوق Modu Tower. اسحب الشاشة لتنظر إلى القمة!',
+  },
+  happy: {
+    en: 'Happy New Year!', ko: '새해 복 많이 받으세요!', ja: 'あけましておめでとう！', zh: '新年快乐！',
+    es: '¡Feliz Año Nuevo!', fr: 'Bonne année !', pt: 'Feliz Ano Novo!', id: 'Selamat Tahun Baru!', th: 'สวัสดีปีใหม่!', vi: 'Chúc mừng năm mới!', ar: 'سنة جديدة سعيدة!',
+  },
+  photo: {
+    en: '📸 Photo time! Golden willows are falling from the tower', ko: '📸 사진 찍을 시간! 탑에서 금빛 버드나무 불꽃이 내려와요', ja: '📸 撮影タイム！タワーから金色の柳の花火', zh: '📸 拍照时间！金色柳树烟花从塔上落下',
+    es: '📸 ¡Hora de la foto! Caen sauces dorados de la torre', fr: '📸 C\'est le moment photo ! Des saules dorés tombent de la tour', pt: '📸 Hora da foto! Salgueiros dourados caem da torre', id: '📸 Waktunya foto! Kembang api emas berjatuhan dari menara', th: '📸 ได้เวลาถ่ายรูป! พลุสีทองโปรยลงมาจากหอคอย', vi: '📸 Đến giờ chụp ảnh! Pháo hoa vàng buông xuống từ tháp', ar: '📸 وقت الصور! ألعاب نارية ذهبية تتساقط من البرج',
+  },
+  dawn: {
+    en: '🌅 The first morning of 2027 is here', ko: '🌅 2027년 첫 아침이 밝았어요', ja: '🌅 2027年、最初の朝です', zh: '🌅 2027年的第一个早晨来了',
+    es: '🌅 Llega la primera mañana de 2027', fr: '🌅 Voici le premier matin de 2027', pt: '🌅 Chegou a primeira manhã de 2027', id: '🌅 Pagi pertama 2027 telah tiba', th: '🌅 เช้าแรกของปี 2027 มาถึงแล้ว', vi: '🌅 Buổi sáng đầu tiên của năm 2027 đã đến', ar: '🌅 أشرق أول صباح في 2027',
+  },
+};
+
+// The people already there: [angle round the tower, m from its middle]. On the
+// open paving to its east and south, off the doors (east) and the walks.
+const CROWD = [[-0.62, 15], [-0.5, 16.2], [-0.42, 14.4], [0.3, 17], [0.42, 15.4], [0.5, 18], [0.78, 14.6], [0.9, 16.4], [1.02, 14.8], [1.3, 15], [1.42, 16.6], [1.55, 14.4], [1.78, 15.6], [1.9, 14.2]];
+const CROWD_NEAR = 130;
+
+// The light on the tower: a thin skin just off its glass, dark until lit, with
+// a picture four times round it, turned to face whoever looks (uWall: white where it is drawn).
+const LIGHT_VERT = /* glsl */`
+  varying vec2 vAt;
+  void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const LIGHT_FRAG = /* glsl */`
+  uniform float uT, uFill, uOn, uFace;
+  uniform sampler2D uWall;
+  varying vec2 vAt; // round it, up it (0-1)
+  vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+  void main() {
+    float up = vAt.y, round = vAt.x;
+    float panes = smoothstep(0.1, 0.3, fract(up * 56.0)) * (0.55 + 0.45 * smoothstep(0.1, 0.3, fract(round * 40.0)));
+    vec3 gold = vec3(1.0, 0.62, 0.18), red = vec3(1.0, 0.06, 0.1), c;
+    float lit;
+    if (uT < -60.0) { c = red; lit = 0.32 + 0.12 * sin(up * 9.0 - uT * 1.6); }
+    else if (uT < 0.0) { // filling: red, a bright gold line at the top of it
+      float edge = exp(-abs(up - uFill) * 45.0);
+      c = mix(red, gold, edge);
+      lit = 0.1 + step(up, uFill) * 0.5 + edge * 1.2;
+      if (uT > -10.0) lit *= 0.75 + 0.75 * pow(1.0 - fract(uT), 3.0); // a beat with every number
+    } else {
+      float calm = smoothstep(${(PHOTO[0] - 1).toFixed(1)}, ${(PHOTO[0] + 2).toFixed(1)}, uT) * (1.0 - smoothstep(${(PHOTO[1] - 1).toFixed(1)}, ${(PHOTO[1] + 1).toFixed(1)}, uT)) + smoothstep(198.0, 200.0, uT);
+      float wave = up * 1.4 + abs(fract(round * 2.0) - 0.5) - uT * 0.11;
+      c = mix(mix(hue(wave), vec3(1.0), 0.06), gold, min(1.0, calm));
+      lit = 0.3 + 0.35 * pow(0.5 + 0.5 * sin((up * 3.0 - uT * 0.45) * 6.2832), 2.0) + 1.4 * exp(-uT * 1.1);
+      lit = mix(lit, 0.34 + 0.2 * sin(up * 40.0 + uT * 5.0), min(1.0, calm)); // gold running down it
+    }
+    float ink = texture2D(uWall, vec2(fract(0.5 - (round - uFace) * 4.0), up)).r; // (the middle of a picture faces you, wherever you stand)
+    gl_FragColor = vec4((c * lit * panes * (1.0 - 0.75 * ink) + vec3(1.0, 0.97, 0.86) * ink * 1.15) * uOn, 1.0);
+  }`;
+
+// The picture on the wall: one side of the tower, about 1 : 12.
+const WW = 128, WH = 1536;
+function wallPicture() {
+  const c = document.createElement('canvas'); c.width = WW; c.height = WH;
+  const x = c.getContext('2d'), map = new THREE.CanvasTexture(c);
+  map.anisotropy = 4;
+  let shown = null;
+  // A character in the box (0, y) - (WW, y + h), stretched to fill it.
+  const glyph = (ch, y, h, wide = 0.74) => {
+    x.save(); x.font = '900 100px "Helvetica Neue", Arial, "Noto Sans KR", system-ui, sans-serif';
+    const m = x.measureText(ch), top = m.actualBoundingBoxAscent, tall = top + m.actualBoundingBoxDescent || 1, w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight || 1;
+    const sx = Math.min((WW * wide) / w, (h * 0.86) / tall * 1.1), sy = Math.min((h * 0.84) / tall, sx * 1.9);
+    x.translate(WW / 2, y + h / 2); x.scale(sx, sy); x.fillText(ch, m.actualBoundingBoxLeft - w / 2, top - tall / 2); x.restore();
+  };
+  // A sheep's head, for 2027: a woolly cloud, ears, curled horns, a face.
+  const sheep = (cy) => {
+    const dot = (dx, dy, rx, k = '#fff', ry = rx, turn = 0) => { x.fillStyle = k; x.beginPath(); x.ellipse(64 + dx, cy + dy, rx, ry, turn, 0, 7); x.fill(); };
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 - Math.PI / 2; dot(Math.cos(a) * 28, Math.sin(a) * 34, 15); }
+    dot(0, 0, 30);
+    for (const s of [-1, 1]) {
+      dot(s * 42, 4, 15, '#000', 9, s * 0.4); dot(s * 43, 4, 12, '#fff', 6, s * 0.4); // ears
+      x.strokeStyle = '#000'; x.lineWidth = 5; x.beginPath(); x.arc(64 + s * 27, cy - 18, 9, s < 0 ? Math.PI : 0, Math.PI * (s < 0 ? -0.6 : 1.6), s < 0); x.stroke(); // horns
+    }
+    dot(0, 12, 23, '#000', 27); dot(0, 12, 19, '#fff', 23);
+    dot(-8, 8, 3.6, '#000', 5); dot(8, 8, 3.6, '#000', 5); dot(0, 21, 4, '#000', 3);
+  };
+  return {
+    map,
+    show(w) {
+      const key = JSON.stringify(w);
+      if (key === shown) return;
+      shown = key;
+      x.fillStyle = '#000'; x.fillRect(0, 0, WW, WH); x.fillStyle = '#fff';
+      if (w?.number) { // big, three times up the wall
+        const s = String(w.number), h = WH / 3;
+        for (let k = 0; k < 3; k++) [...s].forEach((ch, i) => glyph(ch, k * h + 24 + (i * (h - 48)) / s.length, (h - 48) / s.length, 0.7));
+      } else if (w?.words) {
+        const chars = [...w.words], room = chars.reduce((n, ch) => n + (ch === ' ' ? 0.45 : 1), 0), h = Math.min(330, (WH - 70) / room);
+        let y = (WH - h * room) / 2;
+        for (const ch of chars) { if (ch !== ' ') glyph(ch, y, h); y += ch === ' ' ? h * 0.45 : h; }
+      } else if (w?.sheep) for (let k = 0; k < 7; k++) sheep(130 + k * 212);
+      map.needsUpdate = true;
+    },
+  };
+}
+// Beams of light sweeping round from the crown: one mesh.
+function beams(T) {
+  const geos = Array.from({ length: 8 }, (_, i) => new THREE.CylinderGeometry(1.5, 0.15, 170, 5, 1, true).translate(0, 85, 0).rotateZ(i % 2 ? 0.75 : 1.12).rotateY((i / 8) * Math.PI * 2));
+  const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: '#ff5a6e', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  geos.forEach((g) => g.dispose());
+  m.position.copy(T.at); m.position.y += T.tip * 0.97;
+  m.renderOrder = 4; m.userData.noShadow = true; m.frustumCulled = false;
+  return m;
+}
+function towerLight(tower, wall) {
+  const K = 48, J = 48, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= J; j++) for (let k = 0; k <= K; k++) {
+    const y = 4 + (j / J) * (TOWER.tip - 12), [x, z] = towerOutline((k / K) * Math.PI * 2, y, 0.55);
+    pos.push(x, y, z); uv.push(k / K, j / J);
+    if (j < J && k < K) { const a = j * (K + 1) + k; idx.push(a, a + K + 1, a + 1, a + 1, a + K + 1, a + K + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LIGHT_VERT, fragmentShader: LIGHT_FRAG, uniforms: { uT: { value: -999 }, uFill: { value: 0 }, uOn: { value: 0 }, uFace: { value: 0 }, uWall: { value: wall } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  mesh.position.copy(tower.at); mesh.scale.setScalar(tower.k);
+  mesh.renderOrder = 4; mesh.userData.noShadow = true; mesh.frustumCulled = false;
+  return mesh;
+}
+
+// The number over the tower's tip, read from every side.
+function bigNumber(tower) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false }));
+  s.scale.set(60, 30, 1); s.position.copy(tower.at); s.position.y += tower.tip + 19; s.renderOrder = 6;
+  let shown = null;
+  s.userData.show = (text) => {
+    s.visible = !!text;
+    if (!text || text === shown) return;
+    shown = text;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 512, 256); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.font = '900 190px "Helvetica Neue", Arial, system-ui, sans-serif';
+    x.shadowColor = '#ffb020'; x.shadowBlur = 26; x.strokeStyle = '#ffb63d'; x.lineWidth = 16; x.strokeText(text, 256, 134);
+    x.shadowBlur = 0; x.fillStyle = '#fffdf2'; x.fillText(text, 256, 134);
+    map.needsUpdate = true;
+  };
+  return s;
+}
+
+// The number on the screen, for whoever stands too close to see the tip.
+function screenNumber() {
+  const box = document.createElement('div');
+  box.id = 'newyear-count';
+  box.style.cssText = 'position:fixed;left:0;right:0;top:24%;z-index:6;text-align:center;pointer-events:none;color:#fffdf2;font-weight:900;line-height:1.05;text-shadow:0 0 22px #ffb020,0 3px 10px rgba(0,0,0,.45)';
+  const big = document.createElement('div'), sub = document.createElement('div');
+  big.style.fontSize = 'clamp(84px,17vmin,170px)'; sub.style.cssText = 'font-size:clamp(20px,4.4vmin,38px);padding:0 16px';
+  box.append(big, sub); box.hidden = true; document.body.append(box);
+  let shown = null;
+  return {
+    // seen: the tower is on the screen and shows the number itself: only the greeting then, low down.
+    show(text, under = '', seen = false) {
+      const key = text + '|' + seen;
+      if (key === shown) return;
+      shown = key; big.hidden = seen; box.style.top = seen ? '68%' : '24%'; box.hidden = text == null;
+      if (text == null) return;
+      big.textContent = text; sub.textContent = under;
+      big.animate?.([{ transform: 'scale(1.5)', opacity: 0.2 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    },
+    remove: () => box.remove(),
+  };
+}
+
+// game: { scene, camera, tower (its landmark), sfx(), toast(text, ms), L(table),
+// makeNpc(name, look), randomLook(), light (a plain phone), dark() }
+export function createNewYearTower(game, { test = 0 } = {}) {
+  const shift = test ? MIDNIGHT - (Date.now() + test * 1000) : 0;
+  let frozen = null; // (a time set by hand: the preview video)
+  const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
+  const said = new Set();
+  const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
+  let made = null, people = null, count = null, lastBoom = 0, cheer = 0;
+  const tower = () => { // where it stands and its size in the city now
+    const o = game.tower(); if (!o) return null;
+    o.updateWorldMatrix(true, false);
+    const k = new THREE.Vector3().setFromMatrixScale(o.matrixWorld).x;
+    return { at: new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), k, tip: TOWER.tip * k };
+  };
+  let T = null;
+  const inView = () => { const v = new THREE.Vector3(T.at.x, T.at.y + T.tip * 0.35, T.at.z).project(game.camera); return Math.abs(v.x) < 0.8 && v.z < 1 && v.y > -0.8 && v.y < 1; };
+  const away = (p) => Math.hypot(p.x - T.at.x, p.z - T.at.z);
+
+  function build() {
+    const wall = wallPicture(), light = towerLight(T, wall.map), number = bigNumber(T), laser = beams(T);
+    game.scene.add(light, number, laser);
+    const spot = (b) => { const w = towerOutline(b.a, Math.min(TOWER.tip, b.h / T.k), 0.8), r = b.r; return r == null ? [T.at.x + w[0] * T.k, T.at.z + w[1] * T.k] : [T.at.x + Math.cos(b.a) * r, T.at.z + Math.sin(b.a) * r]; };
+    const sky = createFireworksSky(game.scene, { phone: game.light, site: { program: newYearProgram(T.tip), spot, origin: [T.at.x, T.at.z], far: 1100, slots: game.light ? 110 : 190 } });
+    made = { light, number, sky, wall, laser };
+  }
+  function gather() {
+    people = CROWD.map(([a, r], i) => {
+      const n = game.makeNpc('', game.randomLook()), root = n.ch.root;
+      n.tag.style.display = 'none';
+      root.position.set(T.at.x + Math.cos(a) * r, 0, T.at.z + Math.sin(a) * r);
+      root.rotation.y = Math.atan2(T.at.x - root.position.x, T.at.z - root.position.z) + ((i * 7) % 5 - 2) * 0.12;
+      game.scene.add(root);
+      return n;
+    });
+  }
+  function drop() {
+    if (made) { for (const o of [made.light, made.number, made.laser]) { o.removeFromParent(); o.geometry?.dispose(); o.material.map?.dispose(); o.material.dispose(); } made.wall.map.dispose(); made.sky.dispose(); made = null; }
+    for (const n of people || []) { n.ch.root.removeFromParent(); n.tag.remove(); }
+    people = null; count?.remove(); count = null;
+  }
+
+  return {
+    // The show's night where you stand (0-1): main.js adds it to the sky's.
+    night(p, street) { if (!street || !(T ||= tower())) return 0; return nightAt(clock()) * reach(away(p)); },
+    // Every frame. street: out on the streets (not inside, not on the map).
+    tick(dt, p, street) {
+      const t = clock();
+      if (!(T ||= tower())) return;
+      once('soon', t > -ALERT && t < -20, 9000, { m: Math.max(1, Math.round(-t / 60)) });
+      const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -DUSK && t < END;
+      once('dusk', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15); once('dawn', on && t > DAWN[1] - 40);
+      const n = countAt(t);
+      if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
+      if (on && !made) build();
+      if (made) {
+        const { light, number, sky, wall, laser } = made, h = innerHeight;
+        const pic = on ? wallAt(t) : null;
+        light.visible = !!pic; number.visible = false;
+        if (pic) { wall.show(pic); light.material.uniforms.uFace.value = Math.atan2(game.camera.position.z - T.at.z, game.camera.position.x - T.at.x) / (Math.PI * 2); }
+        laser.visible = on && (t > -10 && t < PHOTO[0] || t > PHOTO[1] && t < SHOW - 10); laser.rotation.y = t * 0.35; laser.material.color.setHSL(((t * 0.04) % 1 + 1) % 1, 1, 0.65);
+        light.material.uniforms.uT.value = t; light.material.uniforms.uFill.value = fillAt(t);
+        light.material.uniforms.uOn.value = Math.min(1, Math.max(0, (t + 240) / 6)) * (1 - Math.min(1, Math.max(0, (t - DAWN[0]) / 40)));
+        if (on) number.userData.show(n ? String(n) : t >= 0 && t < DAWN[0] ? '2027' : null);
+        if (!on) sky.points.visible = false;
+        else {
+          const night = Math.max(nightAt(t) * reach(d), game.dark());
+          for (const b of sky.update(MIDNIGHT, t, night, game.camera, h)) {
+            const far = Math.hypot(d, b.y), soft = b.kind === 'jet' || b.kind === 'small' ? 0.45 : b.kind === 'fall' ? 0 : 1, now = performance.now();
+            if (!soft || now - lastBoom < 140) continue;
+            lastBoom = now;
+            setTimeout(() => game.sfx()?.boom?.(Math.min(1, 90 / Math.max(60, far)) * soft, soft === 1), (Math.max(0, b.t - t) + far / 343) * 1000);
+          }
+        }
+      }
+      // The crowd: there from the notice until the morning.
+      if (!people && d < CROWD_NEAR && t > -ALERT && t < END) gather();
+      if (people) {
+        const near = d < CROWD_NEAR && t < END;
+        const hurrah = near && (t >= 0 && t < 12 || t > SHOW - 5 && t < SHOW + 4) && t - cheer > 1.8 && ((cheer = t), true);
+        people.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 3 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
+      }
+    },
+    set: (t) => { frozen = t; }, now: clock,
+    done: () => (clock() > END ? (drop(), true) : false),
+  };
+}
