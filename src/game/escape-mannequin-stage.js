@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from '../core/character.js';
 import { STEPS } from '../core/escape-mannequin-rules.js';
 import { createRules, clear, inHall, at, BOXES, RACKS, PAD, COUNTER, STILL, START, CRANK, HOMES, MARKS } from './escape-mannequin-floor.js';
-import { createMannequin } from './escape-mannequin-figure.js';
+import { createMannequin, litOutward } from './escape-mannequin-figure.js';
 import { sound, wake, sleep } from './escape-mannequin-sound.js';
 import { createBack } from './escape-mannequin-back.js';
 import { decorate, garment, CUTS, DYES, signs } from './escape-mannequin-decor.js';
@@ -328,7 +328,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     for (const m of mates()) {
       let q; try { q = team.get(m.id)?.raw === m.mq ? null : JSON.parse(m.mq); } catch { continue; }
       now.add(m.id); let v = team.get(m.id);
-      if (!v) { const cam = new THREE.PerspectiveCamera(60, 1, 0.03, 40), who = createCharacter(m.look); v = { id: m.id, cam, pos: cam.position, fr: new THREE.Frustum(), who, x: q.p[0], z: q.p[1] }; who.root.position.set(q.p[0], 0, q.p[1]); scene.add(who.root); team.set(m.id, v); }
+      if (!v) { const cam = new THREE.PerspectiveCamera(60, 1, 0.03, 40), who = litOutward(createCharacter(m.look)); v = { id: m.id, cam, pos: cam.position, fr: new THREE.Frustum(), who, x: q.p[0], z: q.p[1] }; who.root.position.set(q.p[0], 0, q.p[1]); scene.add(who.root); team.set(m.id, v); }
       if (q) {
         v.raw = m.mq; [v.x, v.z, v.yaw, v.pitch, v.cam.aspect] = q.p; v.seat = !!q.q; v.carry = q.c || null; v.cam.fov = fovOf(v.cam.aspect); v.cam.updateProjectionMatrix(); aimCam(v); frame1(v);
         if (q.a > done) advance(q.a);

@@ -4,7 +4,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from '../core/character.js';
 import { PALETTES } from '../data/appearance.js';
-import { createMannequin } from './escape-mannequin-figure.js';
+import { createMannequin, litOutward } from './escape-mannequin-figure.js';
 import { clear, MARKS, POSTS, SEAT, MIRROR, JOINT, TRUE } from './escape-mannequin-floor.js';
 import { outfit, hung, shade, ICON } from './escape-mannequin-wear.js';
 import { sound } from './escape-mannequin-sound.js';
@@ -155,7 +155,7 @@ export function createBack(G) {
     if (now && !S.out) { const ahead = Math.sin(p.yaw) < 0.1 && !crowd.some((f) => f.root.visible && p.fr.containsPoint(hit.copy(f.root.position).setY(0.8))); if (ahead) { if ((follow += dt) > 0.62) { follow = 0; count = Math.min(crowd.length, 1 + Math.floor((12.5 - p.x) * 0.75)); place(); for (let i = 0; i < Math.min(4, count); i++) later(() => sound.step((Math.random() - 0.5) * 1.4, 2 + Math.random() * 3), i * 130 + Math.random() * 60); } } else follow = 0; }
   }
   function crowdSoon() { if (people) return; // the people they were, loaded now and shown at the end
-    const c = (o, i) => Object.keys(o)[i % Object.keys(o).length]; people = [0, 1, 2, 3, 4, 5].map((i) => { const w = createCharacter({ shirt: c(PALETTES.shirt, i * 3 + 1), pants: c(PALETTES.pants, i), hair: c(PALETTES.hair, i * 2 + 1), skin: c(PALETTES.skin, i) }); w.root.visible = false; w.root.position.set(4.3 + Math.floor(i / 3) * 1.1, 0, -33 + (i % 3) + (i > 2 ? 0.35 : 0)); w.root.rotation.y = -Math.PI / 2; scene.add(w.root); return w; });
+    const c = (o, i) => Object.keys(o)[i % Object.keys(o).length]; people = [0, 1, 2, 3, 4, 5].map((i) => { const w = litOutward(createCharacter({ shirt: c(PALETTES.shirt, i * 3 + 1), pants: c(PALETTES.pants, i), hair: c(PALETTES.hair, i * 2 + 1), skin: c(PALETTES.skin, i) })); w.root.visible = false; w.root.position.set(4.3 + Math.floor(i / 3) * 1.1, 0, -33 + (i % 3) + (i > 2 ? 0.35 : 0)); w.root.rotation.y = -Math.PI / 2; scene.add(w.root); return w; });
     TRUE.forEach((k, i) => { const o = outfit(k); people[i].addProp('head', o.head); people[i].addProp('body', o.body); });
   }
   // The door opens and I look back: they are people again.
