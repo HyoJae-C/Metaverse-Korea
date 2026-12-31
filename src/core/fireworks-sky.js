@@ -29,6 +29,7 @@ const GRAVITY = 6; // m/s² (gentle: the sparks hang in the air)
 const TRAIL = [[0, 1], [0.08, 0.72], [0.18, 0.5], [0.3, 0.34], [0.45, 0.21], [0.62, 0.12]];
 const VERT = /* glsl */`
   uniform float uTime, uScale;
+  uniform vec2 uFrom; // a tower's middle: shells with lead 2 are shot out of it
   attribute vec3 aCenter, aDir, aCol, aCol2; // aCol2: the colour its stars turn into
   attribute vec4 aInfo; // t0 (already a little later for a trailing point), life, gravity, lead (1: this star draws the climbing shell)
   attribute float aW; // its brightness in the star's trail (1 at the head)
@@ -46,7 +47,8 @@ const VERT = /* glsl */`
       float w = sin(k * 9.0 + aCenter.x) * 0.6 * (1.0 - k);
       float tail = (1.0 - aW) * 9.0 * (1.0 - k * 0.6); // the tail hangs a few metres below the shell
       p = vec3(aCenter.x + w, max(1.5, mix(1.5, aCenter.y, 1.0 - (1.0 - k) * (1.0 - k)) - tail), aCenter.z + w * 0.5);
-      vA = aInfo.w * aW * (0.8 + 0.2 * sin(age * 50.0 + aW * 9.0));
+      if (aInfo.w > 1.5) { float q = 1.0 - (1.0 - k) * (1.0 - k); p = vec3(mix(uFrom.x, aCenter.x, q), aCenter.y - 24.0 * (1.0 - q) - tail * 0.5, mix(uFrom.y, aCenter.z, q)); }
+      vA = min(1.0, aInfo.w) * aW * (0.8 + 0.2 * sin(age * 50.0 + aW * 9.0));
       vCol = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.95, 0.8), aW);
       size = 2.0 + aW * 1.6;
     } else if (age >= 0.0 && age < aInfo.y) {
@@ -175,7 +177,8 @@ function makeSkyline() {
 
 // site: another place's show (the New Year's countdown at Modu Tower,
 // game/newyear-tower.js): { program (its bursts), spot(b) → [x, z], origin,
-// far (m it is seen from), slots, size (how big its sparks are) }. Without one, Yeouido's.
+// far (m it is seen from), slots, size (how big its sparks are) }. A burst with
+// `out` is shot from the tower at the origin, not up from the ground. Without one, Yeouido's.
 export function createFireworksSky(scene, { phone = false, site = null } = {}) {
   const U = site ? [1, 0] : RIVER, origin = site?.origin || ORIGIN, seen = site?.far || 900;
   const SLOTS = site?.slots || (phone ? 84 : 132), STARS = phone ? 26 : 44, PER = STARS * TRAIL.length, N = SLOTS * PER;
@@ -186,7 +189,7 @@ export function createFireworksSky(scene, { phone = false, site = null } = {}) {
   for (let i = 0; i < N; i++) info.array[i * 4] = -1e6; // every slot starts free (long over)
   void position;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uBright: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 400 }, uBright: { value: 1 }, uFrom: { value: new THREE.Vector2(...origin) } },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
   });
   const points = new THREE.Points(g, mat);
@@ -243,7 +246,7 @@ export function createFireworksSky(scene, { phone = false, site = null } = {}) {
         dir.array.set([(h * U[0] + nn * -U[1]) * speed, y * speed, (h * U[1] + nn * U[0]) * speed], i * 3);
         col.array.set([c.r, c.g, c.b], i * 3);
         col2.array.set([e.r, e.g, e.b], i * 3);
-        info.array.set([b.t + lag * trail, starLife, picture ? 0.3 : hangs ? 1.6 : b.kind === 'dahlia' || b.kind === 'fall' ? 1.3 : 1, k === 0 && !wall ? 1 : 0], i * 4);
+        info.array.set([b.t + lag * trail, starLife, picture ? 0.3 : hangs ? 1.6 : b.kind === 'dahlia' || b.kind === 'fall' ? 1.3 : 1, k === 0 && !wall ? (b.out ? 2 : 1) : 0], i * 4);
       });
     }
     for (const [a, size] of [[center, 3], [dir, 3], [col, 3], [col2, 3], [info, 4], [weight, 1]]) { a.addUpdateRange(s * PER * size, PER * size); a.needsUpdate = true; }

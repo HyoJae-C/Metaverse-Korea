@@ -61,6 +61,8 @@ const LAKE = { a: 0.72, r: 72 }; // (the east lake's near end, from the tower)
 // (h); r null: on the tower's wall at that height.
 //   jet: sparks shot out of the wall along a, no climbing shell
 //   fall: sparks spilling down the wall
+// out: the shell is shot from the tower. The rest climb from the lake: the real
+// show fires from six levels of the tower and the lake, nowhere else.
 // tip: the tower's height in metres.
 export function newYearProgram(tip) {
   let s = 20270101;
@@ -79,7 +81,7 @@ export function newYearProgram(tip) {
     const a = r() * turn;
     for (let i = 0; i < n; i++) {
       const kind = pick(kinds), gold = kind === 'willow' || kind === 'kamuro';
-      add(t + i * 0.12, kind, a + (i % 2 ? Math.PI : 0) + (r() - 0.5) * 0.7, 28 + r() * 24, tip * (low + (high - low) * ((i + r()) / n)), gold ? GOLD : pick(colors), gold ? GOLD : pick(colors), { scale: 0.85 + r() * 0.35 });
+      add(t + i * 0.12, kind, a + (i % 2 ? Math.PI : 0) + (r() - 0.5) * 0.7, 28 + r() * 24, tip * (low + (high - low) * ((i + r()) / n)), gold ? GOLD : pick(colors), gold ? GOLD : pick(colors), { scale: 0.85 + r() * 0.35, out: true });
     }
   };
   // Shells sent up from the lake, south-east of the tower.
@@ -88,7 +90,7 @@ export function newYearProgram(tip) {
   for (let t = OPENING[0]; t < OPENING[1]; t += 1.3 + r() * 0.5) lake(t, COLORS, ['peony', 'pistil', 'willow', 'peony'], pick([1, 2, 2]));
   // 0:00: the new year.
   blast(0, [GOLD, '#ffffff', '#ff4d5e'], { round: 10, up: 1.1 });
-  for (let k = 0; k < 3; k++) add(1.6, 'kamuro', (k / 3) * turn, 12, tip * 1.12, GOLD, GOLD, { scale: 1.4 });
+  for (let k = 0; k < 3; k++) add(1.6, 'kamuro', (k / 3) * turn, 12, tip * 1.12, GOLD, GOLD, { scale: 1.4, out: true });
   for (const t of [4.5, 7.5, 10.5, 13]) { blast(t, t % 2 ? WARM : COOL, { up: 0.5 }); flowers(t + 0.6, COLORS, ['peony', 'pistil'], 3, 0.6, 1.15); }
   // Act 1: big warm flowers either side of it, high and low.
   for (let t = 16; t < 59; t += 1 + r() * 0.5) (r() < 0.3 ? lake(t, WARM, ['peony', 'pistil', 'dahlia'], 2) : flowers(t, WARM, ['peony', 'peony', 'pistil', 'dahlia', 'kamuro'], pick([1, 2, 2, 3]), 0.4, 1.1));
@@ -100,7 +102,7 @@ export function newYearProgram(tip) {
   }
   for (let t = 63; t < 104.5; t += 1.4 + r() * 0.6) flowers(t, COOL, ['peony', 'pistil', 'dahlia'], pick([1, 2, 2]), 0.7, 1.25);
   // Photo time: golden willows from the crown, nothing else.
-  for (let t = PHOTO[0] + 1; t < PHOTO[1] - 2; t += 1.3) for (let k = 0; k < 3; k++) add(t + k * 0.2, 'willow', ((k + r() * 0.8) / 3) * turn, 14 + r() * 34, tip * (1 + r() * 0.2), GOLD, GOLD, { scale: 1.35 });
+  for (let t = PHOTO[0] + 1; t < PHOTO[1] - 2; t += 1.3) for (let k = 0; k < 3; k++) add(t + k * 0.2, 'willow', ((k + r() * 0.8) / 3) * turn, 14 + r() * 34, tip * (1 + r() * 0.2), GOLD, GOLD, { scale: 1.35, out: true });
   // Build-up: every colour, faster and faster.
   for (let t = PHOTO[1]; t < FINALE - 0.5;) { const k = (t - PHOTO[1]) / (FINALE - PHOTO[1]); flowers(t, COLORS, ['peony', 'pistil', 'dahlia', 'rainbow', 'kamuro', 'small'], pick([1, 2, 3]), 0.4, 1.2); t += 1.1 - 0.65 * k; }
   for (const t of [143, 153, 162, 170, 177]) blast(t, COLORS, { up: 0.8, down: t % 2 === 0 });
@@ -109,6 +111,6 @@ export function newYearProgram(tip) {
   for (let t = FINALE + 0.4; t < 198; t += 1.1) lake(t, COLORS, ['peony', 'rainbow', 'pistil'], 2);
   for (const t of [FINALE, 189, 193, 197]) blast(t, COLORS, { up: 0.5 });
   for (let t = 199; t < 207; t += 0.8) for (let k = 0; k < 12; k++) add(t, 'fall', ((k + (Math.round(t / 0.8) % 2) / 2) / 12) * turn, null, tip * (0.97 - 0.2 * (k % 3)), GOLD, '#fff1c9');
-  for (let k = 0; k < 5; k++) add(200 + k * 0.25, 'kamuro', (k / 5) * turn, 26, tip * 1.15, GOLD, GOLD, { scale: 1.5 });
+  for (let k = 0; k < 5; k++) add(200 + k * 0.25, 'kamuro', (k / 5) * turn, 26, tip * 1.15, GOLD, GOLD, { scale: 1.5, out: true });
   return out.sort((x, y) => x.t - y.t);
 }

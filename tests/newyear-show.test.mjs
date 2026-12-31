@@ -23,6 +23,7 @@ test('the bursts: in order, over by the end, gold only at photo time, few enough
   list.forEach((b, i) => { if (i) { assert.ok(b.t >= list[i - 1].t); if (list[i - 1].t >= 0) gap = Math.max(gap, b.t - list[i - 1].t); } assert.ok(b.h > 0 && b.h < tip * 1.4); });
   assert.ok(list[0].t >= -151 && !list.some((b) => b.t > -118 && b.t < 0) && list.at(-1).t < SHOW);
   assert.ok(gap < 3.5, `no quiet stretch (${gap})`);
+  for (const b of list) if (b.r != null && !b.out) assert.ok(b.r > 50 && Math.abs(b.a - 0.72) < 0.4, 'only the lake fires from the ground');
   assert.ok(!list.some((b) => ['ring', 'double', 'spiral', 'tree', 'star'].includes(b.kind)));
   assert.deepEqual([...new Set(list.filter((b) => b.t > PHOTO[0] + 0.5 && b.t < PHOTO[1]).map((b) => b.kind))], ['willow']);
 });
