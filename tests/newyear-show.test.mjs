@@ -44,3 +44,12 @@ test('Bosingak rings after the tower\'s fireworks, all 33 strokes still at night
   assert.ok(from - SHOW >= 600 && from - SHOW <= 660, 'ten minutes after the last shell (Yozi)');
   assert.ok(from - comeOut > SHOW && from + strikes * gap < LIGHTS_OUT);
 });
+
+test('the first sunrise: drums that quicken up to the sun, a sun bigger than any other day\'s', async () => {
+  const { DRUMS, FIRST_SUN } = await import('../src/game/newyear-sunrise.js');
+  const { SUNSETS } = await import('../src/core/sunset-sky.js');
+  assert.ok(DRUMS.length > 15 && DRUMS.length < 60 && DRUMS.at(-1) < 0);
+  for (let i = 2; i < DRUMS.length; i++) assert.ok(DRUMS[i] - DRUMS[i - 1] <= DRUMS[i - 1] - DRUMS[i - 2] + 0.02);
+  assert.deepEqual(Object.keys(FIRST_SUN).sort(), Object.keys(SUNSETS[0]).sort());
+  assert.ok(SUNSETS.every((s) => s.disc < FIRST_SUN.disc));
+});
