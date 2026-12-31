@@ -261,7 +261,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     return [...S.men, ...S.still].some((m) => !m.thru && Math.hypot(m.x - x, m.z - z) < 0.5 && Math.hypot(m.x - x, m.z - z) < Math.hypot(m.x - p.x, m.z - p.z));
   }
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, drag = { id: null, x: 0, y: 0 };
-  let woken = false, heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
+  let heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
   const figs = [...men, ...still, ...back.figs], room = (z) => (z > 2.6 ? 0 : z > -7.2 ? 1 : z > -14.2 ? 2 : z > -22.2 ? 3 : z > -30.2 ? 4 : 5);
   function play(dt) {
     clock += dt;
@@ -279,8 +279,8 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
 
     // the mannequins: everyone works out what is seen, one of us moves them
     let close = 0; back.play(dt); deep?.play(dt);
-    woken ||= V.some((v) => v.z < 14.5); if (woken && !heard && S.open && !S.handle && p.z < 14.5) { heard = true; sound.step(0.2, 3); say('step'); }
-    const calm = !S.through && !(woken && V.some(inHall)); // (first a look round the hat shop, and nothing ever comes to the first room)
+    if (!heard && S.open && !S.handle && p.z < 15) { heard = true; sound.step(0.2, 3); say('step'); }
+    const calm = !S.through && !V.some(inHall); // (nothing comes while we are all in the first room)
     if (!S.lamp) S.men.forEach((m, i) => {
       if (!m.on) return; const was = m.seen, mine = iSee(m), d = far(m.x, m.z), wasMine = m.mine; m.seen = mine || seen(m); m.mine = mine; close = Math.max(close, clamp(1.25 - d / 6.5, 0, 1));
       if (mode !== 'play' || dark > 0) return;

@@ -86,6 +86,7 @@ try {
   await run('0 the colours', () => { sure(13, 19); face(...[14, 19]); T.tick(1 / 30); const r = []; if (T.act?.[0] !== 'torch') face(12, 20); r.push(act('torch')); sure(11, 19); T.p.yaw = Math.PI; wait(0.2); const b = document.querySelectorAll('.mq-colours button'); for (const i of [0, 1, 2, 3].sort((a, c) => T.S.sizes[a] - T.S.sizes[c])) b[i].click(); r.push(T.S.open); return r; });
   await shot('gate'); await told(0);
   await run('nobody follows in the first room', () => { const at0 = () => T.S.men.map((m) => [m.x, m.z] + '').join(' '), was = at0(); T.p.yaw = 0; wait(25); return at0() === was ? was : { fail: 'one came: ' + was + ' / ' + at0() }; });
+  await run('the one with its arm out comes after me through the gate', () => { sure(12, 14); T.p.yaw = Math.PI; let t = 0; while (T.S.men[0].z > 16 && t < 40) { T.tick(1 / 30); t += 1 / 30; } return T.S.men[0].z <= 16 ? t.toFixed(0) + ' s' : { fail: 'it stays in the first room' }; });
   await run('1 the hat box', () => { wait(4); const xs = [2, 4, 6, 8], zs = [9, 11, 13, 15], t = T.S.target, x = xs[t % 4], z = zs[Math.floor(t / 4)]; sure(x, z + 1); wait(1.5); T.p.yaw = Math.PI; return [act('box'), T.S.handle, T.S.men.map((m) => [m.x, m.z])]; });
   await shot('hats'); await told(1);
   await run('2 the shutter', () => {
@@ -117,7 +118,7 @@ try {
   await shot('dressed'); await told(5);
   await run('6 the narrow way', () => {
     const { S, p } = T, r = [], by = [0, 1, 2].sort((a, b) => S.depth.indexOf(S.who[b]) - S.depth.indexOf(S.who[a]));
-    for (const i of by) { at(13, -1); const o = by.slice(by.indexOf(i) + 1), c = o.length === 2 ? (S.men[o[0]].x + S.men[o[1]].x) / 2 : o.length ? S.men[o[0]].x : 13; p.yaw = o.length ? Math.atan2(c - p.x + (o.length === 2 ? (c > 13 ? 1 : -1) * (innerWidth > innerHeight ? 0.35 : 0.08) : (c >= 13 ? 1.2 : -1.2)), -4) : 0; let t = 0; while (t < 60 && !(S.men[i].x === S.post(i)[0] && S.men[i].z === S.post(i)[1])) { T.tick(1 / 30); t += 1 / 30; } r.push(t.toFixed(0)); }
+    for (const i of by) { at(13, -1); const o = by.slice(by.indexOf(i) + 1), c = o.length === 2 ? (S.men[o[0]].x + S.men[o[1]].x) / 2 : o.length ? S.men[o[0]].x : 13; p.yaw = o.length ? Math.atan2(c - p.x + Math.sign(c - S.men[i].x) * (o.length === 2 ? (innerWidth > innerHeight ? 0.35 : 0.08) : 1.2), -4) : 0; let t = 0; while (t < 60 && !(S.men[i].x === S.post(i)[0] && S.men[i].z === S.post(i)[1])) { T.tick(1 / 30); t += 1 / 30; } r.push(t.toFixed(0)); }
     wait(1.4); return S.lights ? r : { fail: 'no light: ' + r };
   });
   await shot('posts'); await told(6);

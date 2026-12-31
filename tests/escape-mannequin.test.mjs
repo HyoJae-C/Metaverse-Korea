@@ -33,10 +33,13 @@ test('an operator\'s master key skips what lies between', () => {
   assert.equal(R.STEPS[R.stepsDone(0b111, []) - 1].id, 'through');
 });
 
-test('no mannequin that walks can come into the first room', () => {
-  const { s, next } = createRules(R.makePuzzle(seeded(3)));
+test('the one in the first room comes out after me, and none goes back in', () => {
+  const { s, next } = createRules(R.makePuzzle(seeded(3))), m = s.men[0];
   s.torch = s.open = true;
-  for (const m of s.men.slice(0, 2)) for (let i = 0; i < 60; i++) { const c = next(m, 12, 18); if (c) [m.x, m.z] = c; assert.ok(m.z < 17, String([m.x, m.z])); }
+  assert.ok(m.z > 17, 'it stands in the first room');
+  for (let i = 0; i < 40; i++) { const c = next(m, 12, 9); if (c) [m.x, m.z] = c; }
+  assert.ok(Math.hypot(m.x - 12, m.z - 9) < 2, String([m.x, m.z]));
+  for (const o of s.men.slice(0, 2)) for (let i = 0; i < 40; i++) { const c = next(o, 12, 18); if (c) [o.x, o.z] = c; assert.ok(o.z < 17, String([o.x, o.z])); }
 });
 
 test('in the staff room every look has one answer', () => {

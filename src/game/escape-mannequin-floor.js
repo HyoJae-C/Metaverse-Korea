@@ -67,12 +67,13 @@ export const W = MAP[0].length, H = MAP.length;
 const all = (c) => MAP.flatMap((r, z) => [...r].flatMap((ch, x) => (ch === c ? [[x, z - OFF]] : [])));
 export const BOXES = all('b'), RACKS = all('R'), WALLS = all('#'), PAD = all('P')[0], SHUTTER = all('S'), GATE = all('G'), COUNTER = all('C')[0];
 // The mall's own mannequins, x, z, which way they face (radians, 0 = down the map) and how they stand (figure.js ARMS).
-export const STILL = [[6, 18, 0.3, 1], [7, 20, 2.9, 0], [9, 19, -0.8, 0], [11, 20, -2.4, 2], [10, 8, 0.6, 1], [3, 14, 1.2, 0], [1, 8, 1.4, 2], [15, 5, -1.3, 0], [1, 5, 1.7, 1], [10, 15, 0.2, 3], [15, 16, -2.2, 1], [11, 11, -0.6, 0]];
-export const START = { x: 1.6, z: 19 }, CRANK = [6, 4], HOMES = [[12, 9], [13, 13], [15, -6]];
-// Nobody is followed in the first room, where the gate's buttons are (Yozi): no mannequin comes out to it, and none stirs
-// while the whole team is in there. In the hall: past the gate. (Doorways they pass, but never stand in.)
+export const STILL = [[6, 18, 0.3, 1], [7, 20, 2.9, 0], [11, 20, -2.4, 2], [10, 8, 0.6, 1], [3, 14, 1.2, 0], [1, 8, 1.4, 2], [15, 5, -1.3, 0], [1, 5, 1.7, 1], [10, 15, 0.2, 3], [15, 16, -2.2, 1], [11, 11, -0.6, 0]];
+export const START = { x: 1.6, z: 19 }, CRANK = [6, 4], HOMES = [[9, 19], [13, 13], [15, -6]];
+// Nobody is followed in the first room, where the gate's buttons are (Yozi): none stirs while the whole team is in there.
+// The one with its arm out stands there all along, and comes after whoever goes in through the gate; once out, none goes back.
+// In the hall: past the gate. (Doorways they pass, but never stand in.)
 export const inHall = (v) => v.z < 16.5;
-const NEVER = new Set([...GATE, ...SHUTTER].map(String)), SAFE = (x, z) => z >= 17 || (x < 8 && z <= -7 && z > -14); // (nor the storeroom: nine are enough to tell apart)
+const NEVER = new Set([...GATE, ...SHUTTER].map(String)), SAFE = (x, z, m) => (z >= 17 && !(m?.z >= 17 && x > 3)) || (x < 8 && z <= -7 && z > -14); // (nor the storeroom: nine are enough to tell apart)
 export const at = (x, z) => MAP[z + OFF]?.[x];
 export const key = (x, z) => x + ',' + z;
 
@@ -129,12 +130,12 @@ export function createRules(p) {
     return !c || c === '#' || c === 'W' || c === 'D' || c === 'T' || c === 'L' || (c === 'Q' && !s.key) || (c === 'B' && !s.card) || (c === 'K' && !s.lights) || (c === 'E' && !(s.shown && s.deep)) || (c === 'F' && !s.gaze) || (c === 'M' && !s.ghost) || (c === 'X' && !s.kid) || c === 'R' || c === 'b' || c === 'C' || (c === 'G' && !s.open) || (c === 'S' && !s.through && s.up <= 0.92);
   }
   const taken = (x, z, me) => s.men.some((m) => m !== me && m.x === x && m.z === z) || s.still.some((m) => m.x === x && m.z === z);
-  const free = (x, z, me) => !wall(x, z) && !SAFE(x, z) && !NEVER.has(key(x, z)) && !taken(x, z, me) && (z > 2 || s.through);
+  const free = (x, z, me) => !wall(x, z) && !SAFE(x, z, me) && !NEVER.has(key(x, z)) && !taken(x, z, me) && (z > 2 || s.through);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   // The shortest way round walls, racks and each other to the player (or to the nearest spot it can reach): the cells after m's own.
   function way(m, px, pz) {
     const gx = Math.round(px), gz = Math.round(pz), from = key(m.x, m.z), prev = new Map([[from, null]]), q = [[m.x, m.z]];
-    const pass = (x, z) => (x === gx && z === gz) || (!wall(x, z) && !SAFE(x, z) && !taken(x, z, m) && (z > 2 || s.through));
+    const pass = (x, z) => (x === gx && z === gz) || (!wall(x, z) && !SAFE(x, z, m) && !taken(x, z, m) && (z > 2 || s.through));
     let best = null, bd = Infinity;
     for (let i = 0; i < q.length; i++) {
       const [x, z] = q[i], d = Math.hypot(x - gx, z - gz); if (d < bd) { bd = d; best = [x, z]; } if (!d) break;

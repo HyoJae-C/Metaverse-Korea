@@ -101,13 +101,15 @@ try {
   step = 'eyes';
   // Ann looks at a mannequin, Ben looks away: it stands still; Ann looks away too: it comes.
   const spot = (p, x, z, yaw) => p.evaluate(([a1, b1, c]) => { T.p.x = a1; T.p.z = b1; T.p.yaw = c; }, [x, z, yaw]);
-  await spot(b, 10, 14, 0);
+  await spot(a, 12, 13.5, Math.PI); await spot(b, 10, 12, Math.PI);
+  check('it follows them out of the first room', await wait(a, () => T.S.men[0].z <= 16, null, 30000));
+  await spot(b, 10, 12, Math.PI);
   let m0; // (it may take a step while Ann turns to it: look again)
   for (let k = 0; k < 6; k++) { m0 = await a.evaluate(() => { const m = T.S.men[0]; T.p.x = 12; T.p.z = 14; T.p.yaw = Math.atan2(m.x - 12, m.z - 14); return [m.x, m.z]; }); await a.waitForTimeout(700); if ((await men(a)).startsWith(String(m0)) && (await men(b)).startsWith(String(m0)) && await a.evaluate(() => T.iSee(T.S.men[0]))) break; }
   await a.waitForTimeout(2500);
   const [s0, s1] = [await men(a), await men(b)];
   check('it is held by Ann\'s eyes, on both screens', s0 === s1 && s0.startsWith(String(m0)) && await b.evaluate(() => T.S.men[0].seen), `${s0} / ${s1}`);
-  await spot(a, 12, 14, 0);
+  await spot(b, 13, 5, Math.PI); await spot(a, 12, 5, Math.PI);
   check('nobody looks: it comes', await wait(a, ([x, z]) => T.S.men[0].x !== x || T.S.men[0].z !== z, m0, 15000));
   await spot(a, 12, 15, Math.PI); await a.waitForTimeout(1500);
   await a.evaluate(() => { T.dark(0); });
