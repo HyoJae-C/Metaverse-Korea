@@ -1960,6 +1960,7 @@ export const ID = {
   "escape.train.title": "00:17, Kereta yang Tak Ada",
   "escape.prison.title": "Penjara Baja: apel jam 5 pagi",
   "escape.double.title": "Pelakunya Aku",
+  "escape.mannequin.title": "Jangan Berpaling",
   "escape.masque.title": "Pesta Topeng Tengah Malam",
   "ledger.screenGolf": "Golf layar",
   "golf.open": "Golf layar",

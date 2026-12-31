@@ -1952,6 +1952,7 @@ export const PT = {
   "escape.train.title": "00:17, o trem que não existe",
   "escape.prison.title": "Prisão de Aço: a contagem das 5h",
   "escape.double.title": "O culpado sou eu",
+  "escape.mannequin.title": "Não desvie o olhar",
   "escape.masque.title": "O Baile de Máscaras da Meia-Noite",
   "ledger.screenGolf": "Golfe de tela",
   "golf.open": "Golfe de tela",

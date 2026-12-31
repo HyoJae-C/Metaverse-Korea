@@ -3067,6 +3067,18 @@
       "products": []
     },
     {
+      "id": "dongdaemun-mannequin-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "mannequin",
+      "size": "escape-mannequin",
+      "at": [-930, -640], "district": "euljiro", "why": "Fictional escape café in a building near DDP that had no shop. Its room: a made-up clothes mall at night, with no real mall's name, mark or plan.",
+      "name": { "en": "Don't Look Away Escape Room", "ko": "눈 떼지 마 방탈출", "ja": "目をそらすな 脱出ゲーム", "zh": "别移开视线 密室逃脱" },
+      "tagline": { "en": "Escape room, HORROR: a clothes mall at 4:20 in the morning. The mannequins stand still while you look at them. 1 to 4 players, 60 minutes, hard", "ko": "방탈출, 공포: 새벽 4시 20분의 의류 상가. 마네킹은 보고 있는 동안에만 가만히 있다. 1~4명, 60분, 어려움", "ja": "脱出ゲーム・ホラー：午前4時20分の衣料ビル。マネキンは見ている間だけ動かない。1〜4人、60分、難しい", "zh": "密室逃脱·恐怖：凌晨4点20分的服装商场。只有你看着的时候，人偶才不动。1～4人，60分钟，困难" },
+      "colors": { "sign": "#7f3340", "awning": "#a8483f", "accent": "#c9a25a" },
+      "products": []
+    },
+    {
       "id": "myeongdong-double-escape",
       "category": "play",
       "workshop": "escape",

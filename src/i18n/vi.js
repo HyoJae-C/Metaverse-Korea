@@ -1960,6 +1960,7 @@ export const VI = {
   "escape.train.title": "00:17, chuyến tàu không tồn tại",
   "escape.prison.title": "Nhà tù Thép: điểm danh lúc 5 giờ sáng",
   "escape.double.title": "Thủ phạm là tôi",
+  "escape.mannequin.title": "Đừng rời mắt",
   "escape.masque.title": "Vũ hội hóa trang lúc nửa đêm",
   "ledger.screenGolf": "Golf màn hình",
   "golf.open": "Golf màn hình",

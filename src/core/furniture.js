@@ -353,6 +353,17 @@ export const FURNITURE = [
       box(g, 0.02, 0.18, 0.012, 0.16, 0.3, 0.01, '#7a3fc0'); box(g, 0.05, 0.08, 0.008, 0.18, 0.37, 0.01, '#7a3fc0'); // the plume
       box(g, 0.012, 0.12, 0.01, -0.15, 0.14, 0.01, '#7a1f33'); // a ribbon
     } },
+  // Don't Look Away's keepsake: a jointed wooden mannequin with a red scarf, on a round base. Never sold.
+  { id: 'escape-mannequin-doll', emoji: '🪆', item: 'escape-mannequin-doll', size: [0.3, 0.3], name: { en: 'The little wooden mannequin', ko: '작은 나무 마네킹', ja: '小さな木のマネキン', zh: '小木头人偶' },
+    build(g) {
+      const w = '#d9a96c', j = '#a87440';
+      box(g, 0.24, 0.03, 0.24, 0, 0.015, 0, '#5a3a26'); box(g, 0.02, 0.22, 0.02, 0, 0.14, -0.05, '#8a8d92');
+      for (const s of [-1, 1]) { box(g, 0.042, 0.09, 0.042, s * 0.035, 0.085, 0, w); box(g, 0.03, 0.02, 0.03, s * 0.035, 0.138, 0, j); box(g, 0.046, 0.08, 0.046, s * 0.035, 0.186, 0, w); box(g, 0.046, 0.022, 0.075, s * 0.035, 0.041, 0.014, w); } // the legs
+      box(g, 0.12, 0.05, 0.065, 0, 0.25, 0, w); box(g, 0.06, 0.02, 0.045, 0, 0.283, 0, j); box(g, 0.13, 0.1, 0.075, 0, 0.342, 0, w); // hips, waist, chest
+      box(g, 0.1, 0.035, 0.09, 0, 0.408, 0, '#d0301f'); box(g, 0.03, 0.09, 0.018, 0.035, 0.36, 0.045, '#d0301f'); box(g, 0.085, 0.1, 0.08, 0, 0.476, 0, w); // the scarf, the head (no face)
+      for (const s of [-1, 1]) box(g, 0.026, 0.026, 0.026, s * 0.08, 0.378, 0, j);
+      box(g, 0.032, 0.085, 0.032, -0.098, 0.322, 0, w); box(g, 0.03, 0.08, 0.03, -0.098, 0.232, 0.004, w); box(g, 0.032, 0.085, 0.032, 0.1, 0.43, 0, w); box(g, 0.03, 0.09, 0.03, 0.1, 0.525, 0.004, w); // one arm down, one up
+    } },
   // I Am the Culprit's keepsake: the golden turtle on a red cushion, on a dark base. Never sold.
   { id: 'escape-double-turtle', emoji: '🐢', item: 'escape-double-turtle', size: [0.34, 0.34], name: { en: 'The little golden turtle', ko: '작은 황금 거북이', ja: '小さな黄金の亀', zh: '小金龟' },
     build(g) {
@@ -597,7 +608,7 @@ export function buildFurniture(id, { off = false, dress = '' } = {}) {
 // Small things can stand on a table, desk or chest (Yozi 2026-11-16): the
 // tops (height in metres) and the pieces small enough to go on them.
 export const TOPS = { table: 0.65, desk: 0.71, 'f-wood-table': 0.755, 'f-tea-table': 0.32, 'f-bandaji': 0.7, 'f-low-table': 0.405 };
-const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'escape-double-turtle', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
+const SMALL = new Set(['escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'escape-double-turtle', 'escape-mannequin-doll', 'lamp-lotus', 'lamp-moon', 'lamp-mushroom', 'lamp-star', 'lamp-neon-heart', 'lamp-neon-hi', 'lamp-desk', 'lamp-lava', 'lamp-bulb', 'lamp-candle',
   ...Object.keys(PLUSHIES).filter((id) => !PLUSHIES[id].giant), 'plush-bear-small', 'f-radio', 'f-gyeongdae', 'plant-orchid', 'plant-flytrap', 'plant-succulents', 'plant-barrel', 'f-microwave', ...REWARD_PIECES.map((p) => p.id)]);
 export const isSmall = (id) => SMALL.has(id) || isBodyPillow(id) || !!photoOfFrame(id) || isDeskFrame(id);
 // The piece's place in a surface's own frame (x right, z front).

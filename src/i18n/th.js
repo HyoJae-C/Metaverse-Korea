@@ -1960,6 +1960,7 @@ export const TH = {
   "escape.train.title": "00:17 รถไฟที่ไม่มีอยู่จริง",
   "escape.prison.title": "คุกเหล็ก: เช็กชื่อตีห้า",
   "escape.double.title": "คนร้ายคือฉัน",
+  "escape.mannequin.title": "ห้ามละสายตา",
   "escape.masque.title": "งานเต้นรำสวมหน้ากากเที่ยงคืน",
   "ledger.screenGolf": "สกรีนกอล์ฟ",
   "golf.open": "สกรีนกอล์ฟ",

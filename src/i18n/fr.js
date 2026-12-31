@@ -1960,6 +1960,7 @@ export const FR = {
   "escape.train.title": "00:17, le train qui n'existe pas",
   "escape.prison.title": "La Prison d'acier : l'appel de 5 h",
   "escape.double.title": "Le coupable, c’est moi",
+  "escape.mannequin.title": "Ne détourne pas les yeux",
   "escape.masque.title": "Le Bal masqué de minuit",
   "ledger.screenGolf": "Golf sur écran",
   "golf.open": "Golf sur écran",
