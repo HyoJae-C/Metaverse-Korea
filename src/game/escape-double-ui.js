@@ -13,6 +13,8 @@
 // what is seen; the 💡 button gives the way.
 import { WebGLRenderTarget, SRGBColorSpace, Scene, Color, HemisphereLight, PerspectiveCamera, Box3, Mesh, MeshLambertMaterial, BoxGeometry } from 'three';
 import { createCharacter } from '../core/character.js';
+import { t as say0, addStrings, getLanguage } from '../core/i18n.js';
+import WORDS from '../i18n/escape/double/en.js';
 import { PALETTES } from '../data/appearance.js';
 import { newsTexture, PLACES, VIEWS, HIDE_PROPS, GUEST_AT, GUEST_RY } from '../core/escape-double.js';
 import { SPOTS, PIECES, SLOTS, TOWELS, GUESTS, ACT_S, ACT_KINDS, REC } from '../core/escape-double-rules.js';
@@ -43,6 +45,7 @@ body:has(.esc-panel:not([hidden])) .db-hand, body:has(.esc-splash) .db-rec, body
 .db-line b { flex: 1 1 auto; font-size: 13px; line-height: 1.2; }
 .db-line small { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 .db-find { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; margin: 4px 0; background: #000; }
+@media (max-height: 520px) { .db-see { display: flex; gap: 8px; align-items: center; justify-content: center; } .db-find { width: auto; height: max(100px, 30vh); } } /* (a phone held sideways: the button stays on the screen) */
 `;
 
 const ICON = { recorder: '📼', card: '💳', photo: '🖼️', memory: '💾', turtle: '🐢' };
@@ -83,6 +86,36 @@ export function createUi(api) {
     return d;
   }
 
+  // --- whose face it is ---------------------------------------------------------------
+  // Alone, mine. In a team, the face of the one who opened the game, on everyone's screen (2027-01-01):
+  // that player's game says so in what it sends to the team (mq: 'me'), and the others take the look from there.
+  const mine = () => { const { op, ...look } = api.game.currentLook || api.game.myLook || {}; return look; };
+  const friend = () => api.run()?.leader === false; // (not by the names: they leave out whoever gave up)
+  let who = { run: null }, told = '', plain = null;
+  function meet() {
+    const r = api.run();
+    if (!r) return;
+    if (who.run !== r.id) who = { run: r.id, since: Date.now(), look: null, name: r.names?.[0] || '?' };
+    if (!friend()) { words(null); return; }
+    const m = api.game.mates?.().find((q) => q.mq === 'me');
+    if (m?.look) { const { op, ...look } = m.look; who.look = look; who.name = m.name || who.name; } // (kept if that one leaves)
+    words(who.name);
+  }
+  // → a look; null while the friend's has not come yet (after a while: mine, rather than nobody's)
+  const tone = () => (!friend() ? mine() : who.look || (Date.now() - (who.since || 0) > 10000 ? mine() : null));
+  // A friend reads "Ann's face", not "my face": the lines escape.double.with.* put over the plain ones, and back again (null).
+  function words(name) {
+    const lang = getLanguage(), key = name == null ? '' : lang + '|' + name;
+    if (key === told) return;
+    told = key;
+    if (plain) { addStrings(plain); plain = null; }
+    if (name == null) return;
+    const W = 'escape.double.with.', was = {}, now = {};
+    for (const k of Object.keys(WORDS)) if (k.startsWith(W)) { const to = 'escape.double.' + k.slice(W.length); was[to] = say0(to); now[to] = say0(k, { name }); }
+    plain = { [lang]: was };
+    addStrings({ [lang]: now });
+  }
+
   // --- the hand ---------------------------------------------------------------------
   let hand = null, chip = null;
   function showHand() {
@@ -104,7 +137,6 @@ export function createUi(api) {
 
   // --- the recorder -----------------------------------------------------------------
   const rec = { clip: null, t: 0, play: true, key: '', ghosts: [], end: 1 };
-  const tone = () => api.game.currentLook || api.game.myLook || {};
   function clips() {
     const n = done(), c = clue(), out = [];
     if (has(n, 0)) out.push('night');
@@ -131,12 +163,12 @@ export function createUi(api) {
   }
   // The figures of the clip chosen, made once for each run and clip.
   function load() {
-    const b = built(), k = rec.clip, key = k ? `${api.run()?.id}|${k}|${k === 'me' ? JSON.stringify(clue().rec) : ''}` : '';
+    const b = built(), k = rec.clip, look = tone() || mine(), key = k ? `${api.run()?.id}|${k}|${JSON.stringify(look)}|${k === 'me' ? JSON.stringify(clue().rec) : ''}` : '';
     if (key === rec.key) return;
     clearGhosts();
     rec.key = key;
     if (!k || !b?.upstairs) return;
-    rec.ghosts = tracksOf(k).map(([tint, keys]) => { const g = createGhost(tone(), keys, { tint }); b.upstairs.add(g.root); return g; });
+    rec.ghosts = tracksOf(k).map(([tint, keys]) => { const g = createGhost(look, keys, { tint }); b.upstairs.add(g.root); return g; });
     rec.end = k === 'towel' ? TOWEL_END : k === 'two' ? ACT_KINDS.length * ACT_S - 0.02 : rec.ghosts[0].end;
     if (k === 'towel') {
       const m = () => new MeshLambertMaterial({ color: '#8fe6ff', transparent: true, opacity: 0.72, emissive: '#2a7f99', emissiveIntensity: 0.35 });
@@ -194,7 +226,7 @@ export function createUi(api) {
     const b = built(), r = api.game.renderer;
     if (!r || !b?.snap) return null;
     rt ||= new WebGLRenderTarget(FW, FH, { colorSpace: SRGBColorSpace });
-    const mates = [api.game.me?.root, ...rec.ghosts.map((g) => g.root), ...towelMeshes, guard?.root];
+    const mates = [api.game.me?.root, ...rec.ghosts.map((g) => g.root), ...towelMeshes, guard?.root, ...(api.game.mates?.() || []).flatMap((m) => [m.root, m.pet])]; // (nobody is in the photo, my friends neither)
     b.snap(r, rt, x, z, mates);
     const px = new Uint8Array(FW * FH * 4), img = new ImageData(FW, FH);
     r.readRenderTargetPixels(rt, 0, 0, FW, FH, px);
@@ -215,7 +247,7 @@ export function createUi(api) {
     const cv = el('canvas', 'db-find'); cv.width = FW; cv.height = FH; find = cv; findAt = 0;
     const here = once('📍 ' + T('ui.here'), match);
     here.dataset.here = '1';
-    host.append(cv, div('db-row', here));
+    host.append(div('db-see', cv, div('db-row', here)));
   }
   async function match() {
     const p = api.atMe(); let best = 0, bd = Infinity;
@@ -328,12 +360,13 @@ export function createUi(api) {
   let faced = '', clueLast = null, barKey = '';
   async function faces() {
     const r = api.game.renderer, b = built(), look = tone(), key = JSON.stringify(look);
-    if (!r || !b?.rooms || faced === key + b.scene.uuid) return;
-    faced = key + b.scene.uuid;
-    const s = new Scene(), ch = createCharacter({ ...look, op: undefined }), shots = [];
+    if (!look || !r || !b?.rooms || faced === key + b.scene.uuid) return;
+    const stamp0 = (faced = key + b.scene.uuid);
+    const s = new Scene(), ch = createCharacter(look), shots = [];
     s.background = new Color('#c9d6df'); s.add(new HemisphereLight(0xffffff, 0x999999, 3), ch.root);
     try {
       await ch.ready;
+      if (faced !== stamp0) return; // (another face came meanwhile)
       ch.shadow.visible = false;
       for (let i = 0; i < 12; i++) ch.animate(0.05, 0);
       ch.root.updateMatrixWorld(true);
@@ -385,9 +418,14 @@ export function createUi(api) {
     if ((clue().at?.[piece] || 0) === to) return;
     sfx('scrape');
     await move('push', { piece, to });
-    const p = api.atMe(), g = PLACES[piece][to]; // (never left standing inside what I pushed)
-    if (Math.hypot(p.x + g.u, p.z - g.z) < 0.95) api.game.warp?.(-2.9, 0.2, 0);
     if (!has(done(), 1)) api.redraw();
+  }
+  // Never left standing inside what was pushed, by me or by a friend.
+  let stood = null;
+  function stepAside(at) {
+    const was = stood, p = api.atMe();
+    stood = { ...at };
+    if (was && PIECES.some((k) => { const g = PLACES[k][at?.[k] || 0]; return (was[k] || 0) !== (at?.[k] || 0) && Math.hypot(p.x + g.u, p.z - g.z) < 0.95; })) api.game.warp?.(-2.9, 0.2, 0);
   }
   function towelView() {
     if (!has(done(), 1)) return [];
@@ -463,7 +501,7 @@ export function createUi(api) {
       if (id === 'photos') { out.open = (c.items || []).includes('photo') || has(n, 3); out.data = { faces: live.faces.length, room: roomKey }; }
       if (HIDE_PROPS.includes(id)) out.open = has(n, 5) && c.hide === HIDE_PROPS.indexOf(id);
       if (id === 'mydoor') out.data = { guard: has(n, 4) && has(n, 5) };
-      if (id === 'wig') { const h = PALETTES.hair?.[tone().hair]; out.data = { hair: h != null ? '#' + h.toString(16).padStart(6, '0') : '#3a2a22' }; }
+      if (id === 'wig') { const h = PALETTES.hair?.[tone()?.hair]; out.data = { hair: h != null ? '#' + h.toString(16).padStart(6, '0') : '#3a2a22' }; }
       if (id === 'stand') out.open = r?.state === 'clear';
       return out;
     },
@@ -502,19 +540,20 @@ export function createUi(api) {
       showHand();
       if (r?.state === 'clear') { bar?.box.remove(); bar = null; return; } // (the finale sets the stage)
       if (!playing) {
-        hand = null; stop();
+        hand = null; stop(); stood = null;
+        if (r?.state !== 'fail') words(null); // (the last screen still speaks of my friend)
         if (zone() !== 'lobby') { const L = b.layout; api.game.warp?.(L.out.x, L.out.z, 0); } // (a game that ended while I was upstairs)
         b.set({ curtain: false, light: true, spot: null, at: { chair: 0, lamp: 0, wardrobe: 0 }, way: false, ajar: false, door: { mine: false, other: false }, guests: false });
         return;
       }
       const n = r.done;
       clueLast = c;
-      faces();
+      meet(); faces();
       b.set({
         curtain: !!c.curtain, light: c.light !== false, spot: has(n, 0) ? null : c.spot || null, at: c.at, way: !!c.door,
         ajar: has(n, 4) && has(n, 5) && !has(n, 6), door: { mine: has(n, 6), other: has(n, 6) }, guests: has(n, 6),
       });
-      people(n); start(); takeRoomPhoto();
+      stepAside(c.at); people(n); start(); takeRoomPhoto();
       if (rec.clip && !clips().includes(rec.clip)) rec.clip = null;
       if (!rec.clip && !taking && has(n, 0)) rec.clip = clips().at(-1);
       load();
@@ -551,7 +590,12 @@ export function createUi(api) {
       if (k === 7) return div('db-big', T('guest.' + a));
       return el('div', 'esc-read', T('ui.do.' + k));
     },
+    // Two or more: told sooner what a friend did; and mine is the face, for my friends' screens.
+    pollMs: (r) => ((r.names?.length || 1) > 1 ? 1500 : 0),
+    get mq() { const r = api.run(); return r?.leader && (r.names?.length || 1) > 1 ? 'me' : null; },
+    leave() { hand = null; chip?.remove(); chip = null; stop(); words(null); stood = null; },
     // (tests)
+    get face() { return { look: tone(), drawn: faced, name: who.name }; }, ghostAt: () => rec.ghosts[0]?.root.position.toArray(),
     rec: { get clip() { return rec.clip; }, get t() { return rec.t; }, seek(t) { rec.t = t; rec.play = false; }, play, get end() { return rec.end; } },
     get finding() { return !!find?.isConnected && !!roomPic; },
   };

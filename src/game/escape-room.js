@@ -218,7 +218,8 @@ export function createEscapeRoom(game) {
   const unlocked = (r) => has(r.done, 2) && r.unlocked !== false;
   const leftMs = () => (run() ? run().ends_at - (Date.now() + offset) : 0);
   const note = { k: 'ledger.escape' };
-  const sizes = () => (unserved ? '1' : `${RULES?.minTeam || 1}–${ESCAPE.max}`); // (how many may play)
+  const sizes = () => (unserved ? '1' : `${RULES?.minTeam || 1}–${most()}`); // (how many may play)
+  const most = () => RULES?.maxTeam || ESCAPE.max; // (rules.maxTeam; the server keeps to it: supabase/271)
   const localText = () => t(unserved ? tk('local') : 'escape.local');
 
   function frame(title) {
@@ -541,7 +542,7 @@ export function createEscapeRoom(game) {
           else { runId = d.run; game.sfx?.pop?.(); }
           refresh();
         });
-        row.append(el('small', null, `${l.n}/4 · ${t('escape.join')}`));
+        row.append(el('small', null, `${l.n}/${most()} · ${t('escape.join')}`));
         panel.append(row);
       }
       const btns = el('div', 'esc-btns');
