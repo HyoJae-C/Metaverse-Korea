@@ -3067,6 +3067,37 @@
       "products": []
     },
     {
+      "id": "myeongdong-double-escape",
+      "category": "play",
+      "workshop": "escape",
+      "escapeRoom": "double",
+      "size": "escape-double",
+      "at": [
+        -1551.8,
+        -484.6
+      ],
+      "district": "myeongdong",
+      "why": "Fictional escape café in a tall building off Myeongdong's shopping street that had no shop. Its room: a made-up hotel, with no real hotel's name, mark or plan.",
+      "name": {
+        "en": "I Am the Culprit Escape Room",
+        "ko": "범인은 나 방탈출",
+        "ja": "犯人はわたし 脱出ゲーム",
+        "zh": "犯人是我 密室逃脱"
+      },
+      "tagline": {
+        "en": "Escape room: your own face is on the news, and you slept all night. Play last night back and find who was being you. 1 to 4 players, 35 minutes, hard",
+        "ko": "방탈출: 뉴스에 내 얼굴이 나온다. 나는 밤새 잤는데. 어젯밤을 되감아 나인 척한 사람을 찾아라. 1~4명, 35분, 어려움",
+        "ja": "脱出ゲーム：ニュースに自分の顔。でも一晩中寝ていた。昨夜を巻き戻し、わたしになりすました誰かを見つけ出せ。1〜4人、35分、難しい",
+        "zh": "密室逃脱：新闻里是你的脸，可你睡了一整夜。倒回昨晚，找出冒充你的人。1～4人，35分钟，困难"
+      },
+      "colors": {
+        "sign": "#5a2430",
+        "awning": "#7b5236",
+        "accent": "#c9a25a"
+      },
+      "products": []
+    },
+    {
       "id": "gangnam-gallery-escape",
       "category": "play",
       "workshop": "escape",
