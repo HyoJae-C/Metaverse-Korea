@@ -51,7 +51,11 @@ const forcedHour = () => {
   }
   return forced;
 };
+// holdHour: another hour for all of Seoul for a while (New Year's night, core/newyear-show.js), null: the clock's again.
+let held = null;
+export const holdHour = (h) => { held = h; };
 export function hourNow(nowMs = Date.now()) {
+  if (held != null) return held;
   if (forcedHour() != null) return forcedHour();
   return gameHour(nowMs);
 }

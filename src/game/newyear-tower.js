@@ -1,7 +1,8 @@
 // The New Year's countdown at Modu Tower, midnight 1 January 2027 KST (Yozi
 // 2026-12-31). The times and the bursts are in core/newyear-show.js; here:
-// the city's night, the light climbing it, the numbers, the
-// fireworks (core/fireworks-sky.js) and the people watching. One night only:
+// the city's long night, the light climbing the tower, the numbers, the
+// fireworks (core/fireworks-sky.js), Bosingak's bell in its lights, the first
+// sunrise from Baegundae and the people watching. One night only:
 // main.js downloads it a few minutes before the first notice, and this file,
 // its core file and the hook can go afterwards.
 //
@@ -11,7 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TOWER, towerOutline } from '../core/haneul.js';
 import { BOSINGAK } from '../data/bosingak.js';
 import { createFireworksSky } from '../core/fireworks-sky.js';
-import { MIDNIGHT, ALERT, LIT, FILL, SHOW, DAWN, PHOTO, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
+import { MIDNIGHT, ALERT, LIT, FILL, SHOW, LIGHTS_OUT, TOWER_END, HANDOVER, SUNRISE, PHOTO, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../core/newyear-show.js';
 
 const TEXT = {
   soon: {
@@ -34,9 +35,13 @@ const TEXT = {
     en: '🔔 In {m} min Bosingak\'s bell rings 33 times for the New Year. Search "Bosingak" on the map', ko: '🔔 {m}분 뒤 보신각에서 제야의 종을 33번 울려요. 지도에서 "보신각"을 찾아 오세요', ja: '🔔 {m}分後、普信閣で除夜の鐘が33回鳴ります。地図で「Bosingak」を検索', zh: '🔔 {m}分钟后普信阁将敲响33声新年钟。在地图上搜索“Bosingak”',
     es: '🔔 En {m} min la campana de Bosingak suena 33 veces por Año Nuevo. Busca "Bosingak" en el mapa', fr: '🔔 Dans {m} min, la cloche de Bosingak sonne 33 fois pour le Nouvel An. Cherche « Bosingak » sur la carte', pt: '🔔 Em {m} min o sino de Bosingak toca 33 vezes pelo Ano Novo. Procure "Bosingak" no mapa', id: '🔔 {m} menit lagi lonceng Bosingak berbunyi 33 kali menyambut Tahun Baru. Cari "Bosingak" di peta', th: '🔔 อีก {m} นาที ระฆังโพชินกักจะดัง 33 ครั้งรับปีใหม่ ค้นหา "Bosingak" บนแผนที่', vi: '🔔 {m} phút nữa chuông Bosingak sẽ ngân 33 tiếng mừng năm mới. Tìm "Bosingak" trên bản đồ', ar: '🔔 بعد {m} دقائق يُقرع جرس Bosingak 33 مرة احتفالًا بالعام الجديد. ابحث عن "Bosingak" في الخريطة',
   },
-  dawn: {
-    en: '🌅 The first morning of 2027 is here', ko: '🌅 2027년 첫 아침이 밝았어요', ja: '🌅 2027年、最初の朝です', zh: '🌅 2027年的第一个早晨来了',
-    es: '🌅 Llega la primera mañana de 2027', fr: '🌅 Voici le premier matin de 2027', pt: '🌅 Chegou a primeira manhã de 2027', id: '🌅 Pagi pertama 2027 telah tiba', th: '🌅 เช้าแรกของปี 2027 มาถึงแล้ว', vi: '🌅 Buổi sáng đầu tiên của năm 2027 đã đến', ar: '🌅 أشرق أول صباح في 2027',
+  climb: {
+    en: '🌅 The first sun of 2027 rises in {m} min. Climb up to Baegundae on Bukhansan to see it!', ko: '🌅 {m}분 뒤 2027년 첫 해가 떠요. 북한산 백운대에 올라가서 보세요!', ja: '🌅 {m}分後、2027年の初日の出です。北漢山の白雲台に登って見ましょう！', zh: '🌅 {m}分钟后2027年的第一轮太阳升起。登上北汉山白云台去看吧！',
+    es: '🌅 El primer sol de 2027 sale en {m} min. ¡Sube a Baegundae, en Bukhansan, para verlo!', fr: '🌅 Le premier soleil de 2027 se lève dans {m} min. Monte à Baegundae, sur le Bukhansan, pour le voir !', pt: '🌅 O primeiro sol de 2027 nasce em {m} min. Suba a Baegundae, no Bukhansan, para ver!', id: '🌅 Matahari pertama 2027 terbit {m} menit lagi. Naiklah ke Baegundae di Bukhansan untuk melihatnya!', th: '🌅 พระอาทิตย์แรกของปี 2027 จะขึ้นในอีก {m} นาที ขึ้นไปดูที่แพ็กอุนแด บนเขาพุกฮันซาน!', vi: '🌅 Mặt trời đầu tiên của năm 2027 mọc sau {m} phút. Hãy leo lên Baegundae trên núi Bukhansan để ngắm!', ar: '🌅 تشرق أول شمس في 2027 بعد {m} دقيقة. اصعد إلى Baegundae في Bukhansan لتراها!',
+  },
+  sun: {
+    en: '🌅 The first sun of 2027 is rising. Happy New Year!', ko: '🌅 2027년 첫 해가 떠올라요. 새해 복 많이 받으세요!', ja: '🌅 2027年の初日の出です。あけましておめでとう！', zh: '🌅 2027年的第一轮太阳升起来了。新年快乐！',
+    es: '🌅 Sale el primer sol de 2027. ¡Feliz Año Nuevo!', fr: '🌅 Le premier soleil de 2027 se lève. Bonne année !', pt: '🌅 O primeiro sol de 2027 está nascendo. Feliz Ano Novo!', id: '🌅 Matahari pertama 2027 terbit. Selamat Tahun Baru!', th: '🌅 พระอาทิตย์แรกของปี 2027 กำลังขึ้น สวัสดีปีใหม่!', vi: '🌅 Mặt trời đầu tiên của năm 2027 đang mọc. Chúc mừng năm mới!', ar: '🌅 تشرق أول شمس في 2027. سنة جديدة سعيدة!',
   },
 };
 
@@ -49,6 +54,10 @@ const CROWD_NEAR = 130;
 // steps and the spot where players ring it.
 const BELL_AT = BOSINGAK.newYear.starts[0] * 60;
 const BELL_CROWD = [[146, 173.8], [147.2, 175.1], [148.6, 174], [149.4, 175.5], [154.4, 175.4], [155.2, 174], [156.4, 175], [156.7, 172.7], [156.9, 171.2]], BELL_NEAR = 70;
+const BELL_OVER = BELL_AT + BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap;
+// And the first sunrise from Baegundae's top: people on the rock, east of the
+// flag, looking east (metres from the flag), off the end of the steps.
+const HIKERS = [[3.2, -1.2], [3.6, 0.9], [2.6, 2.4], [1.2, -3.4], [2.4, -2.6], [0.6, 4.4], [-1, 5.2]];
 
 // The light on the tower: a thin skin just off its glass, dark until lit, with
 // a picture four times round it, turned to face whoever looks (uWall: white where it is drawn).
@@ -200,15 +209,15 @@ function screenNumber() {
   };
 }
 
-// game: { scene, camera, tower (its landmark), bell (its district's offset), sfx(), toast(text, ms), L(table),
-// makeNpc(name, look), randomLook(), light (a plain phone), dark() }
+// game: { scene, camera, tower (its landmark), bell (its district's offset), bellHouse(), peak { at, y(x, z) } (Baegundae's flag), sfx(), toast(text, ms), L(table),
+// makeNpc(name, look), randomLook(), light (a plain phone), dark(), hold(hour) }
 export function createNewYearTower(game, { test = 0 } = {}) {
   const shift = test ? MIDNIGHT - (Date.now() + test * 1000) : 0;
   let frozen = null; // (a time set by hand: the preview video)
   const clock = () => frozen ?? (Date.now() + shift - MIDNIGHT) / 1000;
   const said = new Set();
   const once = (key, on, ms = 7000, vars = {}) => { if (!on || said.has(key)) return; said.add(key); game.toast(Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), game.L(TEXT[key])), ms); };
-  let made = null, people = null, listeners = null, count = null, lastBoom = 0, cheer = 0;
+  let made = null, people = null, listeners = null, hikers = null, lamps = null, count = null, lastBoom = 0, cheer = 0;
   const tower = () => { // where it stands and its size in the city now
     const o = game.tower(); if (!o) return null;
     o.updateWorldMatrix(true, false);
@@ -236,25 +245,47 @@ export function createNewYearTower(game, { test = 0 } = {}) {
       return n;
     });
   }
+  function home(list) { for (const n of list || []) { n.ch.root.removeFromParent(); n.tag.remove(); } }
+  // The lamps on the bell's pavilion: its own colours, warmer and brighter (k 0-1).
+  function bellLight(k) {
+    if (!lamps) {
+      if (!k) return;
+      lamps = new Map();
+      game.bellHouse()?.traverse((o) => { if (o.material?.isMeshLambertMaterial) lamps.set(o.material, o.material.color.clone()); });
+    }
+    for (const [m, c] of lamps) m.color.setRGB(c.r * (1 + 3.4 * k), c.g * (1 + 2.5 * k), c.b * (1 + 1.5 * k));
+  }
   function drop() {
     if (made) { for (const o of [made.light, made.number, made.laser]) { o.removeFromParent(); o.geometry?.dispose(); o.material.map?.dispose(); o.material.dispose(); } made.wall.map.dispose(); made.sky.dispose(); made = null; }
-    for (const n of [...people || [], ...listeners || []]) { n.ch.root.removeFromParent(); n.tag.remove(); }
-    people = listeners = null; count?.remove(); count = null;
+    home(people); home(listeners); people = listeners = null; bellLight(0); count?.remove(); count = null;
+  }
+
+  // The first morning: the game's own sunrise (core/sunset-sky.js).
+  function sunrise(dt, p, street, t) {
+    drop(); playing = false;
+    once('climb', t > HANDOVER && t < SUNRISE - 120, 12000, { m: Math.round((SUNRISE - t) / 60) }); once('sun', t > SUNRISE, 9000);
+    const k = game.peak; if (!k?.at) return;
+    const near = street && t < END && Math.hypot(p.x - k.at[0], p.z - k.at[1]) < 90;
+    if (near && !hikers) { hikers = gather(HIKERS.map(([x, z]) => [k.at[0] + x, k.at[1] + z]), [k.at[0] + 400, k.at[1] + 70]); for (const o of hikers) o.ch.root.position.y = k.y(o.ch.root.position.x, o.ch.root.position.z); }
+    const hurrah = near && t > SUNRISE && t < SUNRISE + 12 && t - cheer > 2 && ((cheer = t), true);
+    hikers?.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 2 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
   }
 
   return {
-    // The show's own night over Seoul (0-1): main.js adds it to the sky's.
-    night: (street) => (street ? nightAt(clock()) : 0),
+    // The sky is clear from the last night of the year to the first morning.
+    get clear() { return hourAt(clock()) != null; },
     // By the tower while it plays (phones keep 60 frames then, standing still or not)
     get on() { return playing; },
     // Every frame. street: out on the streets (not inside, not on the map).
     tick(dt, p, street) {
       const t = clock();
+      game.hold(hourAt(t));
+      if (t > HANDOVER - 60) { sunrise(dt, p, street, t); return; }
       if (!(T ||= tower())) return;
       once('soon', t > -ALERT && t < -20, 9000, { m: Math.max(1, Math.round(-t / 60)) });
-      const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < END;
+      const d = street ? away(p) : Infinity, here = d < 900, on = here && t > -LIT && t < TOWER_END;
       playing = on && t < SHOW + 15;
-      once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15); once('dawn', street && t > DAWN[1] - 40);
+      once('lit', on && t < -FILL); once('photo', on && t > PHOTO[0] && t < PHOTO[0] + 15);
       once('bell', t > SHOW + 12 && t < BELL_AT - 20, 9000, { m: Math.max(1, Math.round((BELL_AT - t) / 60)) });
       const n = countAt(t);
       if (n != null && on) (count ||= screenNumber()).show(n ? String(n) : '2027', n ? '' : game.L(TEXT.happy), inView()); else { count?.show(null); if (n === 0 && !here) once('happy', true); }
@@ -266,11 +297,11 @@ export function createNewYearTower(game, { test = 0 } = {}) {
         if (pic) { wall.show(pic); light.material.uniforms.uFace.value = Math.atan2(game.camera.position.z - T.at.z, game.camera.position.x - T.at.x) / (Math.PI * 2); }
         laser.visible = on && (t > -10 && t < PHOTO[0] || t > PHOTO[1] && t < SHOW - 10); laser.rotation.y = t * 0.35; laser.material.color.setHSL(((t * 0.04) % 1 + 1) % 1, 1, 0.65);
         light.material.uniforms.uT.value = t; light.material.uniforms.uFill.value = fillAt(t);
-        light.material.uniforms.uOn.value = Math.min(1, Math.max(0, (t + LIT) / 6)) * (1 - Math.min(1, Math.max(0, (t - DAWN[0]) / 40)));
-        if (on) number.userData.show(n ? String(n) : t >= 0 && t < DAWN[0] ? '2027' : null);
+        light.material.uniforms.uOn.value = Math.min(1, Math.max(0, (t + LIT) / 6)) * (1 - Math.min(1, Math.max(0, (t - LIGHTS_OUT) / 40)));
+        if (on) number.userData.show(n ? String(n) : t >= 0 && t < LIGHTS_OUT ? '2027' : null);
         if (!on) sky.points.visible = false;
         else {
-          const night = Math.max(nightAt(t), game.dark());
+          const night = game.dark();
           for (const b of sky.update(MIDNIGHT, t, night, game.camera, h)) {
             const far = Math.hypot(d, b.y), soft = b.kind === 'jet' || b.kind === 'small' ? 0.45 : b.kind === 'fall' ? 0 : 1, now = performance.now();
             if (!soft || now - lastBoom < 140) continue;
@@ -279,23 +310,25 @@ export function createNewYearTower(game, { test = 0 } = {}) {
           }
         }
       }
-      // The crowd: there from the notice until the morning.
-      if (!people && d < CROWD_NEAR && t > -ALERT && t < END) people = gather(CROWD.map(([a, r]) => [T.at.x + Math.cos(a) * r, T.at.z + Math.sin(a) * r]), [T.at.x, T.at.z]);
+      // The crowd: there from the notice until the tower's lights go out.
+      if (!people && d < CROWD_NEAR && t > -ALERT && t < TOWER_END) people = gather(CROWD.map(([a, r]) => [T.at.x + Math.cos(a) * r, T.at.z + Math.sin(a) * r]), [T.at.x, T.at.z]);
       if (people) {
-        const near = d < CROWD_NEAR && t < END;
+        const near = d < CROWD_NEAR && t < TOWER_END;
         const hurrah = near && (t >= 0 && t < 12 || t > SHOW - 5 && t < SHOW + 4) && t - cheer > 1.8 && ((cheer = t), true);
         people.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (hurrah) o.ch.play(i % 3 ? 'cheer' : 'clap'); o.ch.animate(dt, 0); });
       }
-      // Those at Bosingak: from its notice until the morning; they clap once it has rung.
+      // Those at Bosingak: from its notice until the tower's lights go out; they clap once it has rung.
       if (game.bell && t > SHOW + 12) {
-        const [ox, oz] = game.bell, at = [ox + BOSINGAK.at[0], oz + BOSINGAK.at[1]], near = street && t < END && Math.hypot(p.x - at[0], p.z - at[1]) < BELL_NEAR;
+        const [ox, oz] = game.bell, at = [ox + BOSINGAK.at[0], oz + BOSINGAK.at[1]], near = street && t < TOWER_END && Math.hypot(p.x - at[0], p.z - at[1]) < BELL_NEAR;
         if (near) listeners ||= gather(BELL_CROWD.map(([x, z]) => [ox + x, oz + z]), at);
-        const over = t - BELL_AT - BOSINGAK.newYear.strikes * BOSINGAK.newYear.gap, clap = near && over > 0 && over < 8 && t - cheer > 2 && ((cheer = t), true);
+        const over = t - BELL_OVER, clap = near && over > 0 && over < 8 && t - cheer > 2 && ((cheer = t), true);
         listeners?.forEach((o, i) => { o.ch.root.visible = near; if (!near) return; if (clap) o.ch.play(i % 3 ? 'clap' : 'cheer'); o.ch.animate(dt, 0); });
+        if (near || lamps) bellLight(Math.min(1, Math.max(0, (t - BELL_AT + 125) / 5)) * (1 - Math.min(1, Math.max(0, (t - BELL_OVER - 60) / 20))));
       }
+      if (t > TOWER_END + 5 && (made || people || listeners)) drop();
     },
     set: (t) => { frozen = t; }, now: clock,
     ms: () => MIDNIGHT + clock() * 1000, // (Bosingak's bell keeps the same time, also under ?newyear=)
-    done: () => (clock() > END ? (drop(), true) : false),
+    done: () => (clock() > END ? (drop(), home(hikers), game.hold(null), true) : false),
   };
 }

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isGameNight } from '../src/core/show-clock.js';
+import { gameHour } from '../src/core/show-clock.js';
+import { daylight } from '../src/core/weather.js';
+import { sunsetAt } from '../src/core/sunset-sky.js';
 import { BOSINGAK } from '../src/data/bosingak.js';
-import { MIDNIGHT, SHOW, PHOTO, DAWN, END, nightAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
+import { MIDNIGHT, SHOW, PHOTO, LIGHTS_OUT, HANDOVER, SUNRISE, NIGHT, END, hourAt, fillAt, countAt, wallAt, newYearProgram } from '../src/core/newyear-show.js';
 
 test('midnight in Korea, the numbers and the light', () => {
   assert.equal(new Date(MIDNIGHT).toISOString(), '2026-12-31T15:00:00.000Z');
@@ -10,11 +12,13 @@ test('midnight in Korea, the numbers and the light', () => {
   assert.deepEqual([-61, -30, 0].map(fillAt), [0, 0.5, 1]);
 });
 
-test('night all over Seoul from the end of its own to the end of the show, then the first morning', () => {
-  assert.equal(isGameNight(MIDNIGHT - 1201e3), true); assert.equal(isGameNight(MIDNIGHT - 1199e3), false); // 23:40
-  for (let t = -1201; t <= DAWN[0]; t += 5) assert.equal(nightAt(t), 1, String(t));
-  assert.equal(nightAt(DAWN[1]), 0);
-  assert.ok(END > DAWN[1]);
+test('night all over Seoul until the real morning, then the first sunrise at its real time', () => {
+  assert.equal(hourAt(NIGHT - 1), null); assert.equal(hourAt(END), null);
+  for (let t = NIGHT + 1; t <= 27600; t += 7) assert.equal(daylight(hourAt(t)), 0, String(t)); // 23:37-7:40
+  for (const t of [NIGHT, HANDOVER]) assert.ok(Math.abs(((hourAt(t + 0.1) - gameHour(MIDNIGHT + t * 1000) + 36) % 24) - 12) < 0.05, 'the clock does not jump');
+  const real = (Date.UTC(2026, 11, 31, 22, 47) - MIDNIGHT) / 1000; // 7:47 KST
+  assert.ok(Math.abs(SUNRISE - real) <= 90);
+  const s = sunsetAt(hourAt(SUNRISE)); assert.ok(s.k === 1 && s.side === -1 && Math.abs(s.elev) < 0.5);
 });
 
 test('the bursts: in order, over by the end, gold only at photo time, few enough at once for a phone', () => {
@@ -32,11 +36,11 @@ test('the bursts: in order, over by the end, gold only at photo time, few enough
 test('the wall: red and counting for the last minute, the year at midnight', () => {
   assert.equal(wallAt(-300), null);
   assert.deepEqual([wallAt(-59.5), wallAt(-0.5), wallAt(0)], [{ number: 60 }, { number: 1 }, { words: '2027' }]);
-  for (let t = -240; t < DAWN[0]; t++) assert.ok(wallAt(t), String(t));
+  for (let t = -240; t < LIGHTS_OUT; t++) assert.ok(wallAt(t), String(t));
 });
 
 test('Bosingak rings after the tower\'s fireworks, all 33 strokes still at night', () => {
   const { starts, strikes, gap, comeOut } = BOSINGAK.newYear, from = starts[0] * 60;
   assert.ok(from - SHOW >= 600 && from - SHOW <= 660, 'ten minutes after the last shell (Yozi)');
-  assert.ok(from - comeOut > SHOW && from + strikes * gap < DAWN[0]);
+  assert.ok(from - comeOut > SHOW && from + strikes * gap < LIGHTS_OUT);
 });
