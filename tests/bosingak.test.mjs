@@ -51,16 +51,17 @@ test('ringing works from in front of the steps, in world metres', () => {
   assert.equal(nearBell(rx, rz, null), false);
 });
 
-test('the New Year: 33 strokes from midnight KST, 1 January only', () => {
-  const kstMidnight = Date.UTC(2026, 11, 31, 15, 0, 0); // 2027-01-01 00:00 KST
-  assert.equal(newYearStroke(kstMidnight - 1000), -1);
-  assert.equal(newYearStroke(kstMidnight), 0);
-  assert.equal(newYearStroke(kstMidnight + 15000), 1);
-  assert.equal(newYearStroke(kstMidnight + 32 * 15000 + 500), 32);
-  assert.equal(newYearStroke(kstMidnight + 33 * 15000), -1);
+test('the New Year: 33 strokes from 0:14 KST, 1 January only', () => {
+  const night = Date.UTC(2026, 11, 31, 15, 14, 0); // 2027-01-01 00:14 KST
+  assert.equal(newYearRinging(night - 600e3), null); // midnight is the countdown at Modu Tower
+  assert.equal(newYearStroke(night - 1000), -1);
+  assert.equal(newYearStroke(night), 0);
+  assert.equal(newYearStroke(night + 15000), 1);
+  assert.equal(newYearStroke(night + 32 * 15000 + 500), 32);
+  assert.equal(newYearStroke(night + 33 * 15000), -1);
   assert.equal(newYearStroke(Date.UTC(2026, 10, 9, 15, 0, 0)), -1); // another midnight
   const seen = new Set();
-  for (let t = kstMidnight; t < kstMidnight + 20 * 60e3; t += 1000) seen.add(newYearStroke(t));
+  for (let t = night; t < night + 20 * 60e3; t += 1000) seen.add(newYearStroke(t));
   seen.delete(-1);
   assert.equal(seen.size, BOSINGAK.newYear.strikes);
 });
@@ -72,8 +73,8 @@ test('and again at noon on 1 January, the bell keeper out a little before and af
   assert.equal(newYearRinging(noon + 33 * 15000 + 30e3).stroke, -1); // done, still bowing
   assert.equal(newYearRinging(noon + 33 * 15000 + 61e3), null);
   assert.equal(newYearRinging(noon - 3 * 60e3), null);
-  // Just before midnight on 31 December he is already out for next year's.
-  const mid = Date.UTC(2026, 11, 31, 15);
+  // Out just before the night's ringing too.
+  const mid = Date.UTC(2026, 11, 31, 15, 14);
   assert.equal(newYearRinging(mid - 90e3).start, mid);
   assert.equal(newYearRinging(Date.UTC(2026, 10, 9, 3)), null); // an ordinary noon
 });
