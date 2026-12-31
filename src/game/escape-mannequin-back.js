@@ -99,7 +99,8 @@ export function createBack(G) {
   }
   function spin() { change((h) => { h.m += 1; }); sound.wheel(); }
   function touch(i) {
-    if (i !== S.odd || H().l === S.shifts) { change((h) => { h.f = 0; }); sound.wrong(); flash(0.5); say('cold'); return; }
+    if (i === S.odd && H().l === S.shifts && H().f) { say('warm' + Math.min(2, H().f)); return; } // (felt already, by me or a friend: nothing is lost)
+    if (i !== S.odd) { change((h) => { h.f = 0; }); sound.wrong(); flash(0.5); say('cold'); return; }
     change((h) => { h.f += 1; h.l = S.shifts; }); sound.pick(); if (H().f < 3) say('warm' + H().f); else win('got');
   }
   // What hands have changed, mine or my team's.
