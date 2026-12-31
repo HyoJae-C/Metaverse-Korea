@@ -3251,7 +3251,7 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
   get streetScene() { return scene; }, storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
   peers: () => [...others.players.values()].filter((o) => !o.hidden).map((o) => ({ name: o.name, x: o.ch.root.position.x, z: o.ch.root.position.z })),
-  myId, mates: () => [...others.players.values()].filter((o) => !o.hidden && !o.target?.zz).map((o) => ({ id: o.id, name: o.name, look: o.look, mq: o.target?.mq })), // (a team in a room with its own picture: where each looks)
+  myId, mates: () => [...others.players.values()].filter((o) => !o.hidden && !o.target?.zz).map((o) => ({ id: o.id, name: o.name, look: o.look, mq: o.target?.mq, root: o.ch.root, pet: o.pet?.root })), // (a team in a room with its own picture: where each looks)
   // Who I see in there: everyone at the desk, only my own team (key) once a game runs.
   netRoom(key) {
     const store = interior?.store;

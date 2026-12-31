@@ -5,7 +5,7 @@
 // in the room plays back whoever moved there, as a see-through figure
 // walking the real room (game/escape-double-ghost.js).
 //
-// 35 minutes, one to four players, everyone sees the same. Nothing is timed
+// 35 minutes, one or two players (Yozi 2027-01-01), everyone sees the same. Nothing is timed
 // in seconds: a recording can always be stopped and turned back.
 //
 // Eight steps (bit k of a game's `done`):
@@ -156,6 +156,6 @@ export function act(p, g, what, arg = {}) {
 }
 
 export const rules = {
-  id: 'double', puzzles: PUZZLES, need: NEED, locks: [], mins: 35, fee: 8000, hints: 6, fire: 4,
+  id: 'double', puzzles: PUZZLES, need: NEED, locks: [], mins: 35, fee: 8000, hints: 6, fire: 4, maxTeam: 2,
   makePuzzle, cluesFor, check, act,
 };
