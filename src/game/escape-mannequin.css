@@ -11,7 +11,7 @@
 .mq-item { position: absolute; right: 14px; bottom: calc(86px + env(safe-area-inset-bottom)); font-size: 24px; background: #000b; border-radius: 14px; padding: 4px 12px; }
 .mq-say { position: absolute; left: 50%; top: max(17%, 124px); transform: translateX(-50%); width: min(90vw, 560px); text-align: center; font-size: 18px; font-weight: 600; text-shadow: 0 1px 6px #000, 0 0 2px #000, 0 0 12px #000; opacity: 0; transition: opacity .4s; }
 .mq-say.on { opacity: 1; }
-body:has(.esc-brief) .mq-say { top: max(17%, 300px); } /* (under the story, while that is read) */
+body:has(.esc-brief) .mq-say { top: max(17%, 330px); } /* (under the story, while that is read) */
 .mq-bar { position: absolute; left: 50%; top: 32%; width: min(60vw, 320px); height: 10px; transform: translateX(-50%); background: #000b; border-radius: 9px; overflow: hidden; }
 .mq-bar i { display: block; height: 100%; width: 0; background: #e8553f; }
 .mq-colours, .mq-joints { position: absolute; left: 50%; bottom: max(34%, 180px); transform: translateX(-50%); display: flex; gap: 10px; }

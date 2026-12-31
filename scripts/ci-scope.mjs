@@ -40,7 +40,7 @@ const ROOMS = ['press', 'cheshire', 'double', 'gangnam', 'hongdae', 'jewel', 'ma
 export function roomOf(path) {
   if (SHARED.has(path)) return null;
   let m;
-  if ((m = path.match(/^src\/(?:core|game)\/escape-([a-z]+)(?:-[a-z-]+)?\.js$/))) return ROOMS.includes(m[1]) ? m[1] : null;
+  if ((m = path.match(/^src\/(?:core|game)\/escape-([a-z]+)(?:-[a-z-]+)?\.(?:js|css)$/))) return ROOMS.includes(m[1]) ? m[1] : null;
   if ((m = path.match(/^src\/i18n\/escape\/([a-z]+)(?:\/[a-z-]+)?\.js$/))) return ROOMS.includes(m[1]) ? m[1] : null;
   if ((m = path.match(/^tests\/(?:e2e\/)?escape-([a-z]+)(?:-[a-z-]+)?(?:\.test)?\.mjs$/))) return m[1] === 'room' ? 'press' : ROOMS.includes(m[1]) ? m[1] : '';
   if ((m = path.match(/^supabase\/\d+_escape(?:_([a-z]+))?[a-z_]*\.sql$/))) return ROOMS.includes(m[1]) ? m[1] : '';

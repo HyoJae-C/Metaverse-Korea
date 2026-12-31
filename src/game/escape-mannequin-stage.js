@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from '../core/character.js';
 import { STEPS } from '../core/escape-mannequin-rules.js';
-import { createRules, clear, at, BOXES, RACKS, PAD, COUNTER, STILL, START, CRANK, HOMES, MARKS } from './escape-mannequin-floor.js';
+import { createRules, clear, inHall, at, BOXES, RACKS, PAD, COUNTER, STILL, START, CRANK, HOMES, MARKS } from './escape-mannequin-floor.js';
 import { createMannequin } from './escape-mannequin-figure.js';
 import { sound, wake, sleep } from './escape-mannequin-sound.js';
 import { createBack } from './escape-mannequin-back.js';
@@ -118,7 +118,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   }
   const seen = (m) => V.some((v) => sees(v, m)), iSee = (m) => sees(p, m);
   // Who a mannequin goes after: whoever is nearest (of those it can reach).
-  const prey = (m) => { const d = (v) => Math.hypot(v.x - m.x, v.z - m.z), on = V.filter((v) => S.through || v.z > 2.5); return (on.length ? on : V).reduce((a, b) => (d(b) < d(a) ? b : a)); };
+  const prey = (m) => { const d = (v) => Math.hypot(v.x - m.x, v.z - m.z), on = V.filter((v) => S.through || (v.z > 2.5 && inHall(v))); return (on.length ? on : V).reduce((a, b) => (d(b) < d(a) ? b : a)); };
   const touching = (m, v) => rules.near(m, v.x, v.z) && Math.hypot(m.x - v.x, m.z - v.z) < 1.75;
 
   // ---- people
@@ -171,7 +171,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
   let done = 0, quiet = true, telling = false, tellAgain = 0, server = at0;
   const APPLY = {
     torch() { torchThing.visible = false; if (!quiet) { sound.torch(); say('torch'); } },
-    open() { S.men[0].on = true; if (!quiet) { sound.bell(); later(() => sound.metal(0.9), 300); say('open', 5); later(() => sound.step(0.2, 3), 1600); if (!S.men[0].seen) dress(0); } },
+    open() { S.men[0].on = true; if (!quiet) { sound.bell(); later(() => sound.metal(0.9), 300); say('open', 5); } },
     handle() { S.men[1].on = true; if (!quiet) { later(sound.pick, 380); say('handle'); flash(1.2); S.men.forEach((_, k) => dress(k)); } },
     fitted() { crank.visible = true; hole.visible = false; if (!quiet) { sound.metal(); say('fitted'); jolt = 1.1; } },
     through() { S.up = Math.max(S.up, 0.5); if (!quiet) say('through'); },
@@ -261,7 +261,7 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
     return [...S.men, ...S.still].some((m) => !m.thru && Math.hypot(m.x - x, m.z - z) < 0.5 && Math.hypot(m.x - x, m.z - z) < Math.hypot(m.x - p.x, m.z - p.z));
   }
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, drag = { id: null, x: 0, y: 0 };
-  let rolling = false, padWas = null, stepSnd = 0, near01 = 0;
+  let woken = false, heard = false, rolling = false, padWas = null, stepSnd = 0, near01 = 0;
   const figs = [...men, ...still, ...back.figs], room = (z) => (z > 2.6 ? 0 : z > -7.2 ? 1 : z > -14.2 ? 2 : z > -22.2 ? 3 : z > -30.2 ? 4 : 5);
   function play(dt) {
     clock += dt;
@@ -279,10 +279,13 @@ export async function createStage({ host, puzzle, at: at0 = 0, T, look = {}, sfx
 
     // the mannequins: everyone works out what is seen, one of us moves them
     let close = 0; back.play(dt); deep?.play(dt);
+    woken ||= V.some((v) => v.z < 14.5); if (woken && !heard && S.open && !S.handle && p.z < 14.5) { heard = true; sound.step(0.2, 3); say('step'); }
+    const calm = !S.through && !(woken && V.some(inHall)); // (first a look round the hat shop, and nothing ever comes to the first room)
     if (!S.lamp) S.men.forEach((m, i) => {
       if (!m.on) return; const was = m.seen, mine = iSee(m), d = far(m.x, m.z), wasMine = m.mine; m.seen = mine || seen(m); m.mine = mine; close = Math.max(close, clamp(1.25 - d / 6.5, 0, 1));
       if (mode !== 'play' || dark > 0) return;
       if (mine && !wasMine) { sound.spot(side(m.x, m.z), clamp(1.25 - d / 6.5, 0, 1)); const f = m.fresh; m.fresh = false; if (f && touching(m, p) && faces < 6 && clock - faceAt > 15) { face(i); return; } }
+      if (calm) { m.t = 0; return; }
       if (m.seen) { if (!was) m.breath = false; m.t = 0; return; }
       m.t += dt; if (m.t > 0.7 && !m.breath && touching(m, p)) { m.breath = true; sound.breath(side(m.x, m.z)); }
       if (m.t < (S.fitted && m.x === PAD[0] && m.z === PAD[1] && !S.through ? 4 : back.pace())) return; // (it lingers on the pad, time enough to turn round)

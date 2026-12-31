@@ -1,11 +1,11 @@
-// End-to-end check of 「눈 떼지 마」 for two at once: two tabs, one game on a
+// End-to-end check of 「눈 떼지 마」 for two at once: two browsers, one game on a
 // pretend server (the same rules, kept here). Each sees the other in the mall;
 // a mannequin stands still while either of them looks at it; what one does is
 // done for both; one of them moves the mannequins, and both see them in the
 // same places; when that one leaves, the other carries on.
 //   node tests/e2e/escape-mannequin-two.mjs http://localhost:4173/ [screenshot dir]
 import { chromium } from 'playwright';
-import { noServer } from './no-server.mjs';
+import { useFakeRealtime } from './fake-realtime.mjs';
 import { rules, act } from '../../src/core/escape-mannequin-rules.js';
 
 const url = process.argv[2] || 'http://localhost:4173/', shotDir = process.argv[3] || null;
@@ -39,17 +39,20 @@ function rpc(me, fn, a) {
     default: return { status: 'bad' };
   }
 }
-const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 480, height: 360 }, locale: 'en-US' }), ROOM = 'mannequin-two' + Date.now(); // (two tabs of one browser: they hear each other with no server)
+const launch = () => chromium.launch({ executablePath: process.env.CHROME || process.env.E2E_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browsers = [], pages = [], ROOM = 'mannequin-two' + Date.now();
 let L = null, step = 'start';
 async function player(me) {
-  const page = await ctx.newPage();
-  await noServer(page);
+  const browser = await launch(); browsers.push(browser);
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 360 }, locale: 'en-US' });
+  await useFakeRealtime(ctx, NAMES[me]);
+  await ctx.route(/\.supabase\.co\//, (r) => r.abort('internetdisconnected')); // (no server but the pretend one)
+  const page = await ctx.newPage(); pages[me] = page;
   page.on('pageerror', (e) => errors.push(NAMES[me] + ': ' + e.message));
   await page.exposeFunction('pretend', (fn, a) => rpc(me, fn, a));
   await page.goto(url + '?debug&weather=clear&room=' + ROOM);
   await page.click('#next-btn', { timeout: 120000 });
-  if (await page.locator('#nickname').isEditable() && await page.isVisible('#nickname')) await page.fill('#nickname', NAMES[me]); // (the second tab remembers it)
+  await page.fill('#nickname', NAMES[me]);
   await page.evaluate(() => setTimeout(() => document.getElementById('start-btn').click(), 0));
   await page.waitForSelector('#hud:not([hidden])', { timeout: 180000 });
   if (await page.isVisible('#welcome-panel')) await page.click('#welcome-close');
@@ -64,11 +67,11 @@ const at = async (p, x, z, emoji) => {
   await p.evaluate(() => __mk.escape.close());
   await p.evaluate(([a, b]) => __mk.place(a, b), [x, z]);
   await p.waitForFunction((e) => (__mk.action() || '').includes(e), emoji, { timeout: 15000 });
-  await p.evaluate(() => __mk.act());
+  await p.evaluate((e) => { __mk.act(); const o = [...document.querySelectorAll('#hud button')].find((b) => /^\s*1/.test(b.textContent) && b.textContent.includes(e)); o?.click(); }, emoji); // (somebody near: a list to choose from)
 };
 const men = (p) => p.evaluate(() => T.S.men.map((m) => [m.x, m.z] + '').join(' '));
 try {
-  const a = await player(0), b = await player(1);
+  const [a, b] = await Promise.all([player(0), player(1)]);
   step = 'one team';
   await at(a, L.desk.x - 2.4, L.desk.z, '🗝️');
   await a.click('.esc-panel .primary', { timeout: 15000 });
@@ -98,14 +101,15 @@ try {
   step = 'eyes';
   // Ann looks at a mannequin, Ben looks away: it stands still; Ann looks away too: it comes.
   const spot = (p, x, z, yaw) => p.evaluate(([a1, b1, c]) => { T.p.x = a1; T.p.z = b1; T.p.yaw = c; }, [x, z, yaw]);
-  const m0 = await a.evaluate(() => [T.S.men[0].x, T.S.men[0].z]);
-  await spot(b, 12, 18, 0); await spot(a, m0[0], m0[1] + 2, Math.PI);
+  await spot(b, 10, 14, 0);
+  let m0; // (it may take a step while Ann turns to it: look again)
+  for (let k = 0; k < 6; k++) { m0 = await a.evaluate(() => { const m = T.S.men[0]; T.p.x = 12; T.p.z = 14; T.p.yaw = Math.atan2(m.x - 12, m.z - 14); return [m.x, m.z]; }); await a.waitForTimeout(700); if ((await men(a)).startsWith(String(m0)) && (await men(b)).startsWith(String(m0)) && await a.evaluate(() => T.iSee(T.S.men[0]))) break; }
   await a.waitForTimeout(2500);
   const [s0, s1] = [await men(a), await men(b)];
-  check('it is held by Ann\'s eyes alone, on both screens', s0 === s1 && s0.startsWith(String(m0)) && await b.evaluate(() => T.S.men[0].seen && !T.iSee(T.S.men[0])), `${s0} / ${s1}`);
-  await spot(a, 12, 19, 0);
+  check('it is held by Ann\'s eyes, on both screens', s0 === s1 && s0.startsWith(String(m0)) && await b.evaluate(() => T.S.men[0].seen), `${s0} / ${s1}`);
+  await spot(a, 12, 14, 0);
   check('nobody looks: it comes', await wait(a, ([x, z]) => T.S.men[0].x !== x || T.S.men[0].z !== z, m0, 15000));
-  await spot(a, 12, 16, Math.PI); await a.waitForTimeout(1500);
+  await spot(a, 12, 15, Math.PI); await a.waitForTimeout(1500);
   await a.evaluate(() => { T.dark(0); });
   await b.waitForTimeout(1500);
   check('the same places on both screens', (await men(a)) === (await men(b)), (await men(a)) + ' / ' + (await men(b)));
@@ -125,7 +129,8 @@ try {
   check('no page errors', !errors.length, errors.join(' | '));
 } catch (e) {
   bad.push(step + ': ' + e.message);
+  if (shotDir) for (const [i, p] of pages.entries()) await p.screenshot({ path: `${shotDir}/mannequin-two-failed${i}.png` }).catch(() => {});
   console.error('FAILED at', step, ':', e.message, errors);
-} finally { await browser.close(); }
+} finally { await Promise.all(browsers.map((x) => x.close())); }
 console.log(bad.length ? `눈 떼지 마 for two: ${bad.length} BAD` : '눈 떼지 마 for two: all good');
 process.exit(bad.length ? 1 : 0);

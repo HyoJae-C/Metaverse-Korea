@@ -3,7 +3,9 @@
 // refused without a word, no open step is a dead end, and the hint's glow
 // leads to what the step needs next. (The Secret Study has its own test of
 // this in escape-study.test.mjs; The Cheshire Cat is a walked story, its
-// buttons made by its scene, and the Euljiro room is the frame's own.)
+// buttons made by its scene, the Euljiro room is the frame's own, and
+// Don't Look Away is a picture of its own with nothing to look into: played
+// by tests/e2e/escape-mannequin.mjs.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pressEverything } from './lib/escape-windows.mjs';

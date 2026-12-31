@@ -67,10 +67,12 @@ export const W = MAP[0].length, H = MAP.length;
 const all = (c) => MAP.flatMap((r, z) => [...r].flatMap((ch, x) => (ch === c ? [[x, z - OFF]] : [])));
 export const BOXES = all('b'), RACKS = all('R'), WALLS = all('#'), PAD = all('P')[0], SHUTTER = all('S'), GATE = all('G'), COUNTER = all('C')[0];
 // The mall's own mannequins, x, z, which way they face (radians, 0 = down the map) and how they stand (figure.js ARMS).
-export const STILL = [[6, 18, 0.3, 1], [7, 20, 2.9, 0], [11, 20, -2.4, 2], [10, 8, 0.6, 1], [3, 14, 1.2, 0], [1, 8, 1.4, 2], [15, 5, -1.3, 0], [1, 5, 1.7, 1], [10, 15, 0.2, 3], [15, 16, -2.2, 1], [11, 11, -0.6, 0]];
-export const START = { x: 1.6, z: 19 }, CRANK = [6, 4], HOMES = [[9, 19], [13, 13], [15, -6]];
-// Mannequins pass these but never stand there (doorways); the fitting room they never enter.
-const NEVER = new Set([...GATE, ...SHUTTER].map(String)), SAFE = (x, z) => (x <= 3 && z >= 18) || (x < 8 && z <= -7 && z > -14); // (nor the storeroom: nine are enough to tell apart)
+export const STILL = [[6, 18, 0.3, 1], [7, 20, 2.9, 0], [9, 19, -0.8, 0], [11, 20, -2.4, 2], [10, 8, 0.6, 1], [3, 14, 1.2, 0], [1, 8, 1.4, 2], [15, 5, -1.3, 0], [1, 5, 1.7, 1], [10, 15, 0.2, 3], [15, 16, -2.2, 1], [11, 11, -0.6, 0]];
+export const START = { x: 1.6, z: 19 }, CRANK = [6, 4], HOMES = [[12, 9], [13, 13], [15, -6]];
+// Nobody is followed in the first room, where the gate's buttons are (Yozi): no mannequin comes out to it, and none stirs
+// while the whole team is in there. In the hall: past the gate. (Doorways they pass, but never stand in.)
+export const inHall = (v) => v.z < 16.5;
+const NEVER = new Set([...GATE, ...SHUTTER].map(String)), SAFE = (x, z) => z >= 17 || (x < 8 && z <= -7 && z > -14); // (nor the storeroom: nine are enough to tell apart)
 export const at = (x, z) => MAP[z + OFF]?.[x];
 export const key = (x, z) => x + ',' + z;
 
@@ -142,7 +144,7 @@ export function createRules(p) {
     return { cells: path.slice(1), there: bd === 0 };
   }
   // One step: the next cell on the way where it may stand; null when it is right by the player already.
-  function next(m, px, pz) { const w = way(m, px, pz), c = w.there ? w.cells.slice(0, -1) : w.cells; return c.find(([x, z]) => free(x, z, m)) || c.find(([x, z]) => at(x, z) === 'G') || null; } // (in the doorway only when I am right behind it)
+  function next(m, px, pz) { const w = way(m, px, pz), c = w.there ? w.cells.slice(0, -1) : w.cells; return c.find(([x, z]) => free(x, z, m)) || null; }
   // Dressed as themselves they go to their own post, one cell at a time; anyone in the way and they stand still.
   function toPost(i, at) {
     const m = s.men[i], [x, z] = s.post(i); if (m.x === x && m.z === z) return null; const w = way(m, x, z); if (!w.there || !w.cells.length) return null;
