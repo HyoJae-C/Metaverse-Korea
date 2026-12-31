@@ -31,6 +31,14 @@ export function sampleTrack(keys, t) {
 export function ghostPose({ pose, hand, load, walk }, t) {
   const o = {}, side = (left) => (left ? ['armL', 'foreL'] : ['armR', 'foreR']);
   if (pose === 'reach') { const [arm, fore] = side(hand === 'left'); o[arm] = [-2.35 + Math.sin(t * 3) * 0.08, 0, 0]; o[fore] = [-0.15, 0, 0]; }
+  // (poses that say nothing of a hand)
+  if (pose === 'both') { const up = -1.35 + Math.sin(t * 5) * 0.12; Object.assign(o, { armL: [up, 0, 0], armR: [up, 0, 0], foreL: [-0.35, 0, 0], foreR: [-0.35, 0, 0] }); }
+  if (pose === 'bow') Object.assign(o, { spine: [0.55, 0, 0], head: [0.25, 0, 0] });
+  if (pose === 'stretch') Object.assign(o, { armL: [-2.7, 0, 0.25], armR: [-2.7, 0, -0.25], spine: [-0.12, 0, 0] });
+  if (pose === 'look') o.head = [0, Math.sin(t * 2.2) * 0.75, 0];
+  // the neck cracked: the head thrown over to one shoulder, held, then the other
+  if (pose === 'crack') { const k = Math.sin(t * 3.4); o.head = [0.05, 0, Math.sign(k) * Math.min(1, Math.abs(k) * 2.2) * 0.72]; }
+  if (pose === 'drink') { const [arm, fore] = side(hand === 'left'); o[arm] = [-1.5, 0, 0]; o[fore] = [-1.15, 0, 0]; }
   if (load) { // (load > 0: the bag hangs from the right hand, so the body leans left)
     const s = Math.sign(load), k = Math.min(1, Math.abs(load)), [arm, fore] = side(s < 0);
     o.spine = [walk ? 0.12 * k : 0, 0, 0.24 * s * k];

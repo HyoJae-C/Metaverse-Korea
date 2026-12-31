@@ -1959,6 +1959,7 @@ export const AR = {
   "escape.study.title": "المكتبة السرّية للدكتور غوم",
   "escape.train.title": "00:17، القطار غير الموجود",
   "escape.prison.title": "سجن الفولاذ: تفقّد الخامسة فجرًا",
+  "escape.double.title": "أنا الجاني",
   "escape.masque.title": "حفلة الأقنعة عند منتصف الليل",
   "ledger.screenGolf": "غولف الشاشة",
   "golf.open": "غولف الشاشة",

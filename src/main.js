@@ -3245,7 +3245,7 @@ const screenGolf = lazyPanel(() => import('./game/screen-golf.js').then(({ creat
 // you walk into the escape café.
 const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ createEscapeRoom }) => createEscapeRoom({
   get interior() { return interior; }, get wallet() { return wallet; }, get sfx() { return sfx; }, get music() { return music; }, get cam() { return cam; }, get me() { return me; }, get clerk() { return clerk; },
-  cloud, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
+  cloud, renderer, refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a tap a room refuses without a word: the operator's error list)
   get myLook() { return myLook; }, get currentLook() { return currentLook; }, setLook: (l) => setLook(l),
   get streetScene() { return scene; }, storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)

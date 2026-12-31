@@ -236,6 +236,17 @@ export const ITEMS = {
       ja: 'モドゥ・グランドの仮面舞踏会の銀のハーフマスク。紫の羽根を添えて小さな金の台に飾りました。リストにない客を見つけた人だけがもらえます。家の「模様替え」で置けます。',
       zh: 'Modu大酒店假面舞会的银色半脸面具，侧边插着紫色羽毛，放在小金色支架上。只有找出名单外客人的人才能得到。在家里点“装饰”就能摆放。',
     } },
+  // I Am the Culprit's keepsake: a small golden turtle on its cushion
+  // (core/escape-double-rules.js). Never sold, never traded.
+  'escape-double-turtle': {
+    emoji: '🐢', furniture: true,
+    name: { en: 'The little golden turtle', ko: '작은 황금 거북이', ja: '小さな黄金の亀', zh: '小金龟' },
+    desc: {
+      en: 'A small copy of the hotel\'s golden turtle, on a red velvet cushion. Only for those who cleared their own name in room 1107. Put it in your home: Decorate, then pick it.',
+      ko: '호텔 로비의 황금 거북이를 작게 만들어 붉은 벨벳 방석에 올렸어요. 1107호에서 누명을 벗은 사람만 받아요. 내 집에서 "꾸미기"를 누르고 골라서 놓아요.',
+      ja: 'ホテルのロビーの黄金の亀を小さくかたどり、赤いベルベットのクッションにのせました。1107号室で濡れ衣を晴らした人だけがもらえます。家の「模様替え」で置けます。',
+      zh: '酒店大堂金龟的小型复制品，放在红丝绒垫上。只有在1107号房洗清冤屈的人才能得到。在家里点“装饰”就能摆放。',
+    } },
   // Seoul Station's escape room's keepsake: the departure board at 00:17
   // (core/escape-train-rules.js). Never sold.
   'escape-train-board': {
@@ -410,7 +421,7 @@ const COPIES = 'mk.itemN'; // { id: extra copies } for home pieces owned more th
 // fridge, washer or microwave (one store and one wash per home: game/appliances.js),
 // not the big TVs (one of each size: how it's mounted is kept per size,
 // core/tv-pieces.js), and not wallpaper or floors (one of each covers the room).
-const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
+const ONE_ONLY = new Set([...REWARD_PIECES.map((p) => p.id), 'escape-press-proof', 'escape-shaman-charm', 'escape-hongdae-setlist', 'escape-golden-bori', 'escape-gangnam-frame', 'escape-jewel-case', 'escape-study-bookcase', 'escape-train-board', 'escape-prison-spoon', 'escape-masque-mask', 'escape-double-turtle', ...TANK_IDS.map(([id]) => id), ...Object.keys(APPLIANCE_KIND), ...TV_IDS, ...XMAS_ITEMS.map(([id]) => id), ...WINTER_TIMED]); // (and the limited-time Christmas and winter pieces: buying one again adds days instead)
 export const canHaveMany = (id) => !!(ITEMS[id]?.furniture || ITEMS[id]?.lamp || PLUSHIES[id]) && !ONE_ONLY.has(id);
 const MAX_COPIES = 20; // of one piece (a home holds 60 pieces in all)
 

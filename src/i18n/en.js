@@ -1961,6 +1961,7 @@ export const EN = {
   "escape.study.title": "Dr. Geum's Secret Study",
   "escape.train.title": "00:17, the Train That Isn't There",
   "escape.prison.title": "Steel Prison: the 5 a.m. Roll Call",
+  "escape.double.title": "I Am the Culprit",
   "escape.masque.title": "The Midnight Masquerade",
   "ledger.screenGolf": "Screen golf",
   "golf.open": "Screen golf",
