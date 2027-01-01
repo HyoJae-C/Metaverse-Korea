@@ -38,7 +38,7 @@ export function makeBooth() {
   g.add(sign);
   for (const px of [-1.15, 1.15]) box(0.08, 0.5, 0.08, px, 2.5, 0.93, '#2f7d4f'); // the sign's posts
   COLORS.forEach((c, i) => {
-    const b = makeTandem(c);
+    const b = makeTandem(c, true);
     b.position.set(2.2 + i * 0.9, 0, 0.2);
     g.add(b);
   });

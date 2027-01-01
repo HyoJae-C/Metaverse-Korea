@@ -5,6 +5,8 @@
 // wheels on the ground (y = 0), sized for our ~1 m tall characters.
 import * as THREE from 'three';
 import { drawPatternTile } from './ride-patterns.js';
+import { makeBikeWheel } from './bike-wheel.js';
+import { bakeColors } from './merge-static.js';
 
 const DARK = '#2b2f36';
 const mats = {};
@@ -119,17 +121,13 @@ function makeBikeRide({ tier, color, pattern, body }) {
   const g = new THREE.Group();
   const frame = skinMaterial(color, pattern);
   const box = boxer(g);
-  const rimGeo = new THREE.TorusGeometry(0.27, tier === 2 ? 0.06 : 0.045, 6, 18).rotateY(Math.PI / 2);
-  for (const z of [-0.48, 0.48]) {
-    const w = new THREE.Mesh(rimGeo, mat(DARK));
+  const rim = tier >= 1 ? (tier === 2 ? color : shade(color, 1.2)) : null;
+  const wheels = [-0.48, 0.48].map((z) => {
+    const w = makeBikeWheel({ fat: tier === 2, rim });
     w.position.set(0, 0.3, z);
     g.add(w);
-    if (tier >= 1) { // a coloured inner rim
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(tier === 2 ? 0.2 : 0.22, 0.018, 6, 18).rotateY(Math.PI / 2), mat(tier === 2 ? color : shade(color, 1.2)));
-      rim.position.set(0, 0.3, z);
-      g.add(rim);
-    }
-  }
+    return w;
+  });
   box(0.06, tier === 2 ? 0.085 : 0.06, 0.8, 0, 0.5, 0, frame); // top tube
   box(0.06, 0.45, 0.06, 0, 0.42, -0.2, frame, 0.25); // seat tube
   box(0.06, 0.55, 0.06, 0, 0.55, 0.45, frame, -0.25); // fork
@@ -139,6 +137,8 @@ function makeBikeRide({ tier, color, pattern, body }) {
   if (tier >= 1) box(0.05, 0.14, 0.05, 0, 0.47, 0.12, mat(tier === 2 ? '#e9eef2' : '#5fd0ff')); // water bottle
   if (tier >= 1) for (const s of [-1, 1]) box(0.05, 0.05, 0.09, s * 0.25, 0.86, 0.54, mat(shade(color, 0.7))); // grips
   if (tier === 2) box(0.07, 0.05, 0.03, 0, 0.58, -0.42, glow('#ff4040')); // tail light
+  bakeColors(g, wheels); // (all but the wheels, a pattern and the light in one draw call)
+  g.userData.wheels = wheels;
   g.userData.pose = 'bike';
   return g;
 }
