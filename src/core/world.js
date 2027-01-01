@@ -9,7 +9,7 @@ import { cap, drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
 import { CUTE, HOME_M, FLAT_ONLY, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
 import { GROUND_SHIFT, WINDOWS } from './ground-floors.js';
-import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades } from './facades.js';
+import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareTree, redPine, PIT } from './bare-tree.js';
@@ -628,7 +628,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
               for (const [P, N] of frameRing(q, bay, high)) {
                 const s = wPos.length / 3; // (on the walls' own mesh, a white spot of it. Its u says which way the wall looks: core/facades.js hides it from behind)
                 P.forEach(([mx, my, o], e) => {
-                  wPos.push(x0 + dx * (m0 + mx) + ox * o, y + my, z0 + dz * (m0 + mx) + oz * o); wCol.push(faceCol.r, faceCol.g, faceCol.b); wUv.push(100 + turn, 1.98); wKind.push(PLAIN); wLight.push(0);
+                  wPos.push(x0 + dx * (m0 + mx) + ox * o, y + my, z0 + dz * (m0 + mx) + oz * o); wCol.push(faceCol.r, faceCol.g, faceCol.b); wUv.push(FRAME_U + turn, 1.98); wKind.push(PLAIN); wLight.push(0);
                   const w = N[e], l = Math.hypot(...w); wBend.set(s + e, [(dx * w[0] + ox * w[2]) / l, w[1] / l, (dz * w[0] + oz * w[2]) / l]);
                 });
                 wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);

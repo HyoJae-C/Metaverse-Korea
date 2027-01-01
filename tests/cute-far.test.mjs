@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 globalThis.location ??= { hostname: 'localhost', search: '' };
 const { castTypes } = await import('../src/core/building-types.js');
-const { facadesFor } = await import('../src/core/facades.js');
+const { facadesFor, useFacades } = await import('../src/core/facades.js');
 const { makeBuildings, signedArea } = await import('../src/core/world.js');
 const { flatTop } = await import('../src/core/building-moods.js');
 const { drawShape, facing, shapeOf } = await import('../src/core/building-shapes.js');
@@ -78,4 +78,25 @@ test('nothing is drawn in the plane of a wall of its own building', () => {
     }
   });
   assert.ok(terraces > 10 && faces > 500, `${terraces} ${faces}`);
+});
+
+// Seoul Square had no west front (Yozi 2027-01-01): a wall's u counts its bays,
+// and past 50 the shader took the wall for a window's frame and hid it from the side.
+test('no wall is taken for a window frame, however long; a frame always is', () => {
+  const shader = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '' };
+  const mat = useFacades({}, {}); mat.onBeforeCompile(shader);
+  const [, sign, n] = shader.vertexShader.match(/if \(uv\.x ([<>]) (-?[\d.]+)\)/), hidden = (u) => (sign === '<' ? u < +n : u > +n);
+  const R = new URL('../public/regions/another-seoul/', import.meta.url), read = (f) => JSON.parse(readFileSync(new URL(f, R)));
+  const us = (list, part) => { const a = makeBuildings(list, false, { walls: {}, roofs: {} }, part).walls.geometry.attributes.uv; return Array.from({ length: a.count }, (_, i) => a.getX(i)); };
+  let longest = 0;
+  for (const d of read('region.json').districts) {
+    const list = (read(d.map).buildings || []).filter((b) => !b.hanok && !b.custom).map((b) => ({ ...b, d: d.id }));
+    if (!list.length) continue;
+    const u = us(list, 'big');
+    assert.equal(u.filter(hidden).length, 0, `${d.id}: a wall is hidden from behind`);
+    longest = u.reduce((a, b) => Math.max(a, b), longest);
+  }
+  assert.ok(longest > 50, 'there are walls that long');
+  const house = [{ h: 3, h0: 12, p: [[0, 0], [6, 0], [6, 6], [0, 6]], d: 'seongsu' }];
+  assert.ok(us(house, 'fine').some(hidden), 'the frames of a near building');
 });
