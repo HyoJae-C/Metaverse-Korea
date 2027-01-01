@@ -7,6 +7,7 @@
 // sold only by the palace (core/bike-garage.js).
 import { BODY_SKINS, BIKE_MODELS, KIT_WEAR, RIDE_SHOPS, RIDE_TYPES, SKIN_COLORS, TUNE_STEP, UPGRADE_MAX, RIDE_ICON as VEHICLE_ICON, repairCost, skinPrice } from '../core/bike-garage.js';
 import { L, fmt } from './pocha-ui.js';
+import { kmh, kmhRange } from '../core/bike-gear.js';
 import { BIKE_LABELS, TIER_STARS } from './bike-labels.js';
 import { skinCanvas } from '../core/rides.js';
 
@@ -206,7 +207,7 @@ export function createBikeShop(game) {
         if (kind === 'tune') text.append(speedBar(garage.speedOf(m.id)));
         const pips = '●'.repeat(lv) + '○'.repeat(UPGRADE_MAX - lv);
         text.append(el('small', null, `${L(BIKE_TEXT[kind])} ${pips} · ` + (kind === 'tune'
-          ? `${L(BIKE_TEXT.speed)} ${(m.speed + lv * TUNE_STEP).toFixed(2)}`
+          ? `${L(BIKE_TEXT.speed)} ${kmh(m.speed + lv * TUNE_STEP, 3).toFixed(1)} km/h`
           : fmt(L(BIKE_TEXT.wear), { n: Math.round((1 - KIT_WEAR[lv]) * 100) }))));
         const btns = el('span', 'bike-btns');
         if (price == null) btns.append(el('small', 'bike-using', '✓ ' + L(BIKE_TEXT.maxed)));
@@ -232,7 +233,7 @@ export function createBikeShop(game) {
       const name = el('strong', null, `${VEHICLE_ICON[m.type]} ${L(m.name)} `);
       name.append(el('span', 'tier-stars t' + m.tier, TIER_STARS[m.tier]));
       text.append(name);
-      const info = el('small', null, `${L(BIKE_TEXT.speed)} ${(own ? m.speed + garage.level('tune', m.id) * TUNE_STEP : m.speed).toFixed(1)}` + (own ? ' · ' + fmt(L(BIKE_TEXT.dur), { n: Math.floor(garage.durability(m.id)) }) : ''));
+      const info = el('small', null, `${L(BIKE_TEXT.speed)} ${kmhRange(own ? garage.speedOf(m.id) : m.speed)}` + (own ? ' · ' + fmt(L(BIKE_TEXT.dur), { n: Math.floor(garage.durability(m.id)) }) : ''));
       text.append(speedBar(own ? garage.speedOf(m.id) : m.speed), info);
       const btns = el('span', 'bike-btns');
       if (!own) {

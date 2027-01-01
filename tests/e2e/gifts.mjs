@@ -187,9 +187,9 @@ try {
     await a.waitForTimeout(1500);
     await bNear();
   }
-  // (B's button was there, but 5 s went by without two frames for the click to
-  // see it hold still: the street is loading again after the shop, on a
-  // machine without a graphics chip. PR 1432's CI, 2026-12-30)
+  // (on PR 1432's CI, 2026-12-30, B's button was there but the click took over
+  // 5 s. Measured after: 0.07 s, and 2.5 s with a 5x slower CPU, no frame gap
+  // over 0.4 s. The click is slow on a slow machine; no cause in the game found)
   await a.click('.wrap-panel .gift-person', { timeout: 30000 });
   step = 'wrap: B opens it';
   await b.waitForSelector('.gift-card', { timeout: 10000 });

@@ -1,6 +1,8 @@
 // Ride models: bikes, the tandem, motorbike, cars and helmets. Everyone has a
 // bike of their own (core/bike-garage.js), so there are no rental stations.
 import * as THREE from 'three';
+import { makeBikeWheel } from './bike-wheel.js';
+import { bakeColors } from './merge-static.js';
 
 const mats = {};
 const mat = (c) => (mats[c] ||= new THREE.MeshLambertMaterial({ color: c }));
@@ -83,14 +85,16 @@ export function makeHelmet(color = '#d8262e') {
 // A tandem: the front seat is where a normal bike's seat is (so the driver
 // sits the same way), and a second seat 0.8 m behind for the passenger.
 export const TANDEM_GAP = 0.8;
-export function makeTandem(color = '#e0604d') {
+// still: for show (core/tandem-booth.js merges it with its booth), with no wheels to turn.
+export function makeTandem(color = '#e0604d', still = false) {
   const g = new THREE.Group();
   const wheelGeo = new THREE.TorusGeometry(0.27, 0.045, 6, 18).rotateY(Math.PI / 2);
-  for (const z of [-0.48 - TANDEM_GAP, 0.48]) {
-    const w = new THREE.Mesh(wheelGeo, mat(DARK));
+  const wheels = [-0.48 - TANDEM_GAP, 0.48].map((z) => {
+    const w = still ? new THREE.Mesh(wheelGeo, mat(DARK)) : makeBikeWheel();
     w.position.set(0, 0.3, z);
     g.add(w);
-  }
+    return w;
+  });
   const bar = (sx, sy, sz, x, y, z, rx = 0, c = color) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(c));
     m.position.set(x, y, z);
@@ -103,6 +107,7 @@ export function makeTandem(color = '#e0604d') {
   for (const z of [-0.24, -0.24 - TANDEM_GAP]) bar(0.2, 0.06, 0.28, 0, 0.64, z, 0, DARK); // seats
   bar(0.55, 0.05, 0.05, 0, 0.86, 0.5, 0, DARK); // handlebar
   bar(0.45, 0.05, 0.05, 0, 0.8, -0.3, 0, DARK); // back rider's handle
+  if (!still) { bakeColors(g, wheels); g.userData.wheels = wheels; }
   return g;
 }
 

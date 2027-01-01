@@ -3,6 +3,7 @@
 // which lists everything you own to ride: bikes, boards and scooters
 // (core/bike-garage.js), and the car, limousine and motorbike.
 import { BIKE_MODELS, RIDE_ICON as VEHICLE_ICON } from '../core/bike-garage.js';
+import { kmhRange } from '../core/bike-gear.js';
 import { BIKE_LABELS as BIKE_TEXT, TIER_STARS } from '../ui/bike-labels.js';
 
 const KEY = 'mk.ride';
@@ -70,7 +71,7 @@ export function rideList(game) {
     title.append(el('span', 'tier-stars t' + m.tier, TIER_STARS[m.tier]));
     add({
       kind: 1, on: choice.kind === 1 && garage.s.use === m.id, color: m.color, name, title,
-      more: `${L(BIKE_TEXT.speed)} ${garage.speedOf(m.id).toFixed(1)} · ${fmt(L(BIKE_TEXT.dur), { n: Math.floor(garage.durability(m.id)) })}`,
+      more: `${L(BIKE_TEXT.speed)} ${kmhRange(garage.speedOf(m.id))} · ${fmt(L(BIKE_TEXT.dur), { n: Math.floor(garage.durability(m.id)) })}`,
       pick: () => { garage.use(m.id); choice.choose(1); },
     });
   }

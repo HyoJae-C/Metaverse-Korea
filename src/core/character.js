@@ -11,6 +11,7 @@ import { LEGS } from './world-scale.js';
 export { setStreetScene, personK } from './street-size.js';
 import { makeTandem, makeCar, makeLimo, makeMoto, makeHelmet, makeZooCart } from './bikes.js';
 import { attachModel } from './model-pack.js';
+import { rollWheels } from './bike-wheel.js';
 import { makeRide, makeSkate1, SKATE_LIFT, RIDE_CLEAR } from './rides.js';
 import { rideCode } from './bike-garage.js';
 import { makeHeld, makeUmbrella } from './held.js';
@@ -362,6 +363,7 @@ export function createCharacter(rawLook) {
     setRock(rx = 0, y = 0, z = 0, rz = 0, x = 0) { rig.rotation.set(rx, 0, rz); rig.position.set(x, y, z); },
     // speed01: 0 idle … 1 running; sit: seated pose (on a café chair)
     animate(dt, speed01, sit = false) {
+      if (bike?.visible) rollWheels(bike, root, dt); else if (tandem?.visible) rollWheels(tandem, root, dt);
       if (model) {
         if ((riding === 'board' || riding === 'kick') && bike) model.setBoardHeight?.(bike.userData.stand);
         model.update(dt, speed01, sit, riding, personK(root) < 1 ? LEGS : null);

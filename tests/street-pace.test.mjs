@@ -1,4 +1,4 @@
-// Walk 2.25, run 3.5, bike 5.5 / 6.5 / 7.5 m/s on the street (Yozi 2026-12-30; core/world-scale.js, core/bike-gear.js).
+// Walk 2.25, run 3.5, bike 20 / 25 / 30 km/h on the street (Yozi 2027-01-01; core/world-scale.js, core/bike-gear.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 globalThis.location = { hostname: 'moduseoul.com', search: '' };
 const { ON_FOOT, BIKE_K, PACE_K } = await import('../src/core/world-scale.js');
 const { BIKES } = await import('../src/core/bike-garage.js').then((m) => ({ BIKES: m.BIKE_MODELS }));
-const { createGear, GEAR_MS } = await import('../src/core/bike-gear.js');
+const { createGear, GEAR_MS, kmh, kmhRange } = await import('../src/core/bike-gear.js');
 const { WALK_MS, BIKE_MS } = await import('../src/core/trip-times.js');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
@@ -23,10 +23,15 @@ test("the map card's walk time goes by the walk", () => assert.equal(WALK_MS, ON
 
 test('the gears: second at first, round and round, and remembered', () => {
   const m = new Map(), st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
-  const g = createGear(st), ms = () => +(g.k * BIKE_MS).toFixed(6);
-  assert.deepEqual([g.n, ms()], [2, 6.5]);
-  assert.deepEqual([g.next(), ms()], [3, 7.5]);
-  assert.deepEqual([g.next(), ms()], [1, 5.5]);
+  const g = createGear(st), ms = () => +(g.k * BIKE_MS * 3.6).toFixed(6);
+  assert.deepEqual([g.n, ms()], [2, 25]);
+  assert.deepEqual([g.next(), ms()], [3, 30]);
+  assert.deepEqual([g.next(), ms()], [1, 20]);
   assert.equal(createGear(st).n, 1);
   m.set('mk.bikeGear', 'x'); assert.equal(createGear(st).n, 2);
+});
+
+test("the bag's and the shops' km/h are what the gear button shows", () => {
+  for (const b of BIKES) for (const n of [1, 2, 3]) assert.ok(Math.abs(kmh(b.speed, n) - b.speed * BIKE_K * PACE_K * (GEAR_MS[n - 1] / GEAR_MS[1]) * 3.6) < 1e-9);
+  assert.equal(kmhRange(13.5), '20–30 km/h');
 });
