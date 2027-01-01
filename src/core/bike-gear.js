@@ -1,7 +1,7 @@
 // The bike's three speeds on the street (Yozi 2027-01-01: 20, 25 and 30 km/h
-// on the basic bike, 5.5, 6.5 and 7.5 m/s before; the faster bikes, boards and scooters go up by the same
-// share). Second is what BIKE_K is set at (core/world-scale.js), and where a
-// new rider starts; the gear is remembered.
+// on the basic bike, 5.5, 6.5 and 7.5 m/s before; the faster bikes, boards and
+// scooters go up by the same share). Second is what BIKE_K is set at
+// (core/world-scale.js), and where a new rider starts; the gear is remembered.
 import { BIKE_BASIC } from './world-scale.js';
 
 export const GEAR_MS = [20 / 3.6, 25 / 3.6, 30 / 3.6];
