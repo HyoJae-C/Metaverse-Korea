@@ -44,6 +44,7 @@ export const HELP = {
       '💬 Chat (T o Enter): habla con todos los de cerca, con todos tus amigos o con un amigo.',
       'Toca un nombre en el chat para añadir un amigo, o añádelo por nombre con 👥 en la barra del chat.',
       'Con amigos puedes compartir taxi, ir juntos en bici, visitar casas y hacer regalos. Hacer cosas juntos da un extra.',
+      'Para mantener el juego estable y comprobar el mal comportamiento, los lugares que no sean casas ni lugares religiosos pueden ser supervisados.',
     ] },
     { icon: '📔', title: 'Tus notas', lines: [
       'En Notas están tus sellos de lugares, el recetario, el libro de comida, el libro de peces y el libro de cuentas.',

@@ -44,6 +44,7 @@ export const HELP = {
       '💬 Chat (T ou Entrée) : parle à tout le monde autour, à tous tes amis ou à un ami.',
       'Touche un nom dans le chat pour l\'ajouter en ami, ou ajoute-le par son nom avec 👥 dans la barre du chat.',
       'Avec des amis, tu peux partager un taxi, rouler ensemble, visiter des maisons et offrir des cadeaux. Faire des choses ensemble donne un bonus.',
+      'Pour garder le jeu stable et vérifier les mauvais comportements, les lieux autres que les maisons et les lieux religieux peuvent être surveillés.',
     ] },
     { icon: '📔', title: 'Ton carnet', lines: [
       'Le Carnet contient tes tampons de lieux, le livre de recettes, le livre des plats, le carnet des poissons et le livre de comptes.',

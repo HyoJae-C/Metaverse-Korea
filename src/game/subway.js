@@ -50,6 +50,12 @@ export function createSubway(stations, game) {
     const out = outsideOf(stations[s].exits[i], 0.4); // leaveStore steps another 1.2 m out
     return { store: stationStores[s], door: { x: out.x, z: out.z }, group: { rotation: { y: out.ry } }, subwayExit: [s, i] };
   }
+  // The front of a station by its room's id, at the exit nearest to (x, z); null: not a station.
+  function frontOf(id, x, z) {
+    const s = stationStores.findIndex((st) => st.id === id);
+    if (s < 0) return null;
+    return stations[s].exits.map((_, i) => exitFront(s, i)).sort((a, b) => Math.hypot(a.door.x - x, a.door.z - z) - Math.hypot(b.door.x - x, b.door.z - z))[0];
+  }
   let subwayCool = 0; // a moment after arriving, so you don't bounce straight back
   let stationLoading = false; // the rooms' code is still coming (the first room of the visit)
   function enterStation(s, i) {
@@ -474,7 +480,7 @@ export function createSubway(stations, game) {
   }
 
   return {
-    stationStores, GATE_TEXT, METRO_TEXT,
+    stationStores, GATE_TEXT, METRO_TEXT, frontOf,
     get metro() { return metro; },
     get villain() { return villain; }, villainAction,
     set forceVillain(k) { forcedVillain = k; },

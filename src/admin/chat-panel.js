@@ -152,7 +152,7 @@ export function sizeReport(s, now = Date.now()) {
   return { text, level };
 }
 
-export function createChatPanel({ client, region, $, describePlace, badge, setStatus }) {
+export function createChatPanel({ client, region, $, describePlace, badge, setStatus, watch = null }) {
   const listEl = $('chatList'), filterEl = $('chatQ'), pauseEl = $('chatPause'), noteEl = $('chatNote'), kindEl = $('chatKind'), dayEl = $('chatDay');
   const channels = new Map(); // room → channel
   const lastSeen = new Map(); // place → ms it last had someone in it
@@ -246,6 +246,11 @@ export function createChatPanel({ client, region, $, describePlace, badge, setSt
       const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Hide this post or ornament from everyone' });
       h.onclick = () => hideReported(l, h);
       act.append(h, ' ');
+    }
+    if (l.kind === 'report' && l.uid && watch) {
+      const w = Object.assign(document.createElement('button'), { type: 'button', textContent: '👁 Watch', title: 'Watch the reported player (지켜보기). They are not told.' });
+      w.onclick = () => watch(l.uid, l.name);
+      act.append(w, ' ');
     }
     if (l.kind === 'tree') {
       const h = Object.assign(document.createElement('button'), { type: 'button', textContent: l.state === 'hidden' ? 'Show' : 'Hide', title: 'Take this ornament off the tree' });

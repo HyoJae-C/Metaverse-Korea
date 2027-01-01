@@ -64,6 +64,13 @@
       #tab-live { display: grid; grid-template-columns: 1fr 320px; overflow: hidden; }
       #map { position: relative; min-height: 0; touch-action: none; cursor: grab; }
       #map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #watch { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto 1fr; background: #1b1b1d; cursor: auto; }
+      #watch[hidden] { display: none; }
+      .watchbar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+      .watchbar b { white-space: nowrap; }
+      .watchbar #watchState { flex: 1; }
+      #watchScreen iframe { display: block; border: 0; width: 100%; height: 100%; }
+      aside button.eye { margin-top: 2px; padding: 1px 8px; }
       aside { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
       aside table { width: 100%; border-collapse: collapse; }
       aside th, aside td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -157,6 +164,10 @@
     <section class="tab" id="tab-live" hidden>
       <div id="map">
         <canvas id="cv"></canvas>
+        <div id="watch" hidden>
+          <div class="watchbar"><b>👁 <span id="watchName"></span></b> <span id="watchState" class="muted"></span><button id="watchClose" type="button">✕ Stop</button></div>
+          <div id="watchScreen"></div>
+        </div>
       </div>
       <aside>
         <div class="tools" style="padding:10px 10px 0;margin:0">

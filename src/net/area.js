@@ -22,6 +22,7 @@ const RETRY_MS = 8000; // a cell that couldn't be joined is tried again after th
 // we see that group and they see us. A dozen people still makes a busy street.
 export const CROWD_CAP = 12;
 export const MAX_GROUPS = 6;
+const GHOST_LOOK_MS = 4000; // an operator's view: how long it looks for someone in one group
 const CROWD_CHECK_MS = 1500; // let presence arrive before counting
 
 export const groupKey = (key, group) => (group ? `${key}~${group}` : key);
@@ -44,7 +45,12 @@ function neighbourKeys(room, cellSize, x, z) {
 // send, but their chat lines are still heard (handlers.onChat gets the name
 // they announced as its 4th argument). Call refilter() when the answer may
 // have changed (a friend was added or removed).
-export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = room, self, cellSize, x = 0, z = 0, privateChat = true, shows = null }) {
+//
+// ghost: the operators' 👁 view (game/watch.js). Listens to every cell and
+// never says anything: not in any cell's presence, no movement, emotes, look
+// or chat, so nobody's game hears of it. ghost() gives the ids we are looking
+// for; while none of them is around, the crowd groups are searched in turn.
+export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = room, self, cellSize, x = 0, z = 0, privateChat = true, shows = null, ghost = null }) {
   const cells = new Map(); // key → { adapter, ready: Promise }
   const peerCells = new Map(); // peer id → Set of cell keys it was seen in (the people we show)
   const around = new Map(); // peer id → { peer, keys: Set, st } everyone in our cells, shown or not
@@ -109,7 +115,7 @@ export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = 
     };
     const adapter = await createNet(provider, cellHandlers, cfg);
     const entry = { adapter, listenOnly };
-    entry.ready = adapter.connect({ room: key, self: me, listenOnly }).catch((err) => {
+    entry.ready = adapter.connect({ room: key, self: me, listenOnly: listenOnly || !!ghost }).catch((err) => {
       entry.failed = true;
       if (closed || cells.get(key) !== entry) return; // closed while joining: nothing to report
       console.warn('Realtime cell unavailable:', key, err);
@@ -169,7 +175,7 @@ export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = 
       if (!entry) {
         const opening = open(k, k !== key);
         if (k === key) mine = opening.then((e) => e.ready);
-      } else if (k === key) entry.adapter.setListenOnly?.(false);
+      } else if (k === key && !ghost) entry.adapter.setListenOnly?.(false);
     }
     // Only our own cell is waited for: that's where we are seen and send
     // from. The cells around us join in the background; one that is slow to
@@ -183,6 +189,17 @@ export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = 
   // next group is full too), so a crowd that is already there stays together.
   function checkCrowd() {
     clearTimeout(crowdTimer);
+    if (ghost) {
+      crowdTimer = setTimeout(() => {
+        if (closed) return;
+        if (ghost().some((id) => around.has(id))) { checkCrowd(); return; }
+        group = (group + 1) % MAX_GROUPS;
+        for (const k of [...cells.keys()]) close(k);
+        ownKey = null;
+        moveTo(at.x, at.z).then(checkCrowd);
+      }, group ? GHOST_LOOK_MS : GHOST_LOOK_MS * 3); // (nearly everyone is in the first group: longest there)
+      return;
+    }
     crowdTimer = setTimeout(() => {
       if (closed || visible() < CROWD_CAP || group >= MAX_GROUPS - 1) return;
       group += 1;
@@ -224,9 +241,10 @@ export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = 
     // sent, even into an empty room, and most play time is spent alone, so
     // this was most of the month's realtime messages. Whoever arrives makes
     // the game resend our state at once (main.js: onJoin clears lastSent).
-    sendState(st) { if (visible()) own()?.sendState(st); },
-    sendEmote(e) { if (visible()) own()?.sendEmote(e); },
+    sendState(st) { if (!ghost && visible()) own()?.sendState(st); },
+    sendEmote(e) { if (!ghost && visible()) own()?.sendEmote(e); },
     sendChat(t) {
+      if (ghost) return;
       if (chatLink?.ready) { chatLink.send(me.id, t, cfg.claimChatId); return; }
       const adapter = own();
       // On the room channel: logged on the server first (adapter.logChat),
@@ -235,6 +253,7 @@ export async function createAreaNet(provider, handlers, cfg, { room, chatRoom = 
       adapter.logChat(room, t).then((r) => { if (r !== 'chat' && !closed) adapter.sendChat?.(t); });
     },
     sendLook(look) {
+      if (ghost) return;
       me = { ...me, look };
       for (const { adapter } of cells.values()) adapter.updateSelf?.(me);
       own()?.sendLook(look);
