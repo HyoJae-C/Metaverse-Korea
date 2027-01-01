@@ -470,6 +470,11 @@ const LIT_GLSL = `vec3 facadeLight(vec2 uv) {
   return texture(uFacadeGlow, vec3(uv * 0.25, layer)).rgb * lightOn(cell, seed, ground || board ? uNightShare.y : uNightShare.x, blur);
 }`;
 
+// A window frame's u is this plus the way its wall looks. Below zero, where no
+// wall's u goes: a long wall counts its bays far up (Seoul Square's west front
+// was past 50, taken for a frame, and gone when you looked at it from the side).
+export const FRAME_U = -200;
+
 // Make a wall material (vertex colours, uv in bays × storeys, a `facade`
 // attribute: the layer) read its colour and its lit windows from the arrays.
 export function useFacades(material, textures) {
@@ -487,9 +492,9 @@ export function useFacades(material, textures) {
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;');
     // A window's frame stands off its wall: from behind (the camera inside that building) it hung in the air.
     if (CUTE) shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      if (uv.x > 50.0) {
+      if (uv.x < ${FRAME_U / 2}.0) {
         vMapUv = vec2(0.02, 1.98);
-        float turn = uv.x - 100.0 - PI;
+        float turn = uv.x - ${FRAME_U}.0 - PI;
         if (dot(vec2(cos(turn), sin(turn)), cameraPosition.xz - (modelMatrix * vec4(position, 1.0)).xz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`);
     shader.fragmentShader = shader.fragmentShader
