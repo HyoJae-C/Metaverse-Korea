@@ -267,7 +267,7 @@ function flakeTexture() {
   flake = new THREE.CanvasTexture(c);
   return flake;
 }
-function makePrecip(kind) {
+export function makePrecip(kind) {
   const snow = kind === 'snow';
   const small = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   const n = Math.round((snow ? 1500 : 1400) * (small ? 0.5 : 1));
