@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 globalThis.location = { hostname: 'moduseoul.com', search: '' };
 const { ON_FOOT, BIKE_K, PACE_K } = await import('../src/core/world-scale.js');
 const { BIKES } = await import('../src/core/bike-garage.js').then((m) => ({ BIKES: m.BIKE_MODELS }));
-const { createGear, GEAR_MS } = await import('../src/core/bike-gear.js');
+const { createGear, GEAR_MS, kmh, kmhRange } = await import('../src/core/bike-gear.js');
 const { WALK_MS, BIKE_MS } = await import('../src/core/trip-times.js');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
@@ -29,4 +29,9 @@ test('the gears: second at first, round and round, and remembered', () => {
   assert.deepEqual([g.next(), ms()], [1, 5.5]);
   assert.equal(createGear(st).n, 1);
   m.set('mk.bikeGear', 'x'); assert.equal(createGear(st).n, 2);
+});
+
+test("the bag's and the shops' km/h are what the gear button shows", () => {
+  for (const b of BIKES) for (const n of [1, 2, 3]) assert.ok(Math.abs(kmh(b.speed, n) - b.speed * BIKE_K * PACE_K * (GEAR_MS[n - 1] / GEAR_MS[1]) * 3.6) < 1e-9);
+  assert.equal(kmhRange(13.5), `${Math.round(GEAR_MS[0] * 3.6)}–${Math.round(GEAR_MS[2] * 3.6)} km/h`);
 });

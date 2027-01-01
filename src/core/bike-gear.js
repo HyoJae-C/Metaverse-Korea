@@ -2,7 +2,13 @@
 // on the basic bike; the faster bikes, boards and scooters go up by the same
 // share). Second is what BIKE_K is set at (core/world-scale.js), and where a
 // new rider starts; the gear is remembered.
+import { BIKE_BASIC } from './world-scale.js';
+
 export const GEAR_MS = [5.5, 6.5, 7.5];
+// What a ride of this garage speed (core/bike-garage.js) does in gear n, in
+// km/h: the button's number. And all its gears, for the bag and the ride shops.
+export const kmh = (speed, n) => (speed / BIKE_BASIC) * GEAR_MS[n - 1] * 3.6;
+export const kmhRange = (speed) => `${Math.round(kmh(speed, 1))}–${Math.round(kmh(speed, GEAR_MS.length))} km/h`;
 const KEY = 'mk.bikeGear';
 
 export function createGear(storage = globalThis.localStorage) {
