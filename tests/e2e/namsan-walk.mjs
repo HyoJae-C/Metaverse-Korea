@@ -63,7 +63,7 @@ try {
   console.log('top of the trail, height', ty.toFixed(1));
   if (ty < hill.h - 1) throw new Error('not up on the summit: y ' + ty);
   // The love locks, by the heart at the end of the wooden deck east of the tower.
-  await mk('place', tower[0] + 24.5, tower[1] - 0.65); // (game/namsan-walk.js heartSpot)
+  await mk('place', tower[0] + 16.6, tower[1] - 0.4); // (game/namsan-walk.js heartSpot, as the browser works it out)
   await until(async () => (await label()).includes('🔒'), 15000, 'love lock button');
   console.log('heart:', await label());
   if (shotDir) { await mk('face', Math.PI / 2); await wait(3000); await page.screenshot({ path: `${shotDir}/namsan-summit-heart.png` }); }
@@ -78,14 +78,15 @@ try {
   // Ride down outdoors, along the real line, and out by the lower station.
   const low = JSON.parse(readFileSync(new URL('stores.json', R), 'utf8')).stores.find((q) => q.id === 'namsan-sky-cable').at;
   const ride = async (word, to, what) => {
-    await until(async () => (await label()).includes(word), 40000, what + ' button');
+    await until(async () => (await label()).includes(word), 65000, what + ' button');
     await pick(word);
     let seen = 0;
     const t0 = Date.now();
-    while (Date.now() - t0 < 40000) { // aboard until it pulls in at the other end
+    while (Date.now() - t0 < 65000) { // aboard until it pulls in at the other end
       const [x, y, z] = await me();
       seen = Math.max(seen, Math.min(Math.hypot(x - low[0], z - low[1]), Math.hypot(x - door[0], z - door[1])));
       if (Math.hypot(x - to[0], z - to[1]) < 4 && seen > 30 && !/Going|Get off/.test(await mk('action'))) { await wait(600); const [x2, y2, z2] = await me(); return { x: x2, y: y2, z: z2, seen }; }
+      if (seen < 5 && (await label()).includes(word)) await pick(word); // (the doors closed just as we got in: the next one)
       await wait(250);
     }
     throw new Error('never got to the other end: ' + what);

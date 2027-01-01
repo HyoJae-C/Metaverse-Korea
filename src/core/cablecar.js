@@ -15,6 +15,7 @@ export const CABLE = {
   // dwell + trip = 15 seconds (from either bay: you board whichever is in).
   dwell: 6, // seconds a cabin waits at each station with its doors open
   trip: 9, // seconds from one station to the other
+  view: 25, // seconds the ride takes for who is in it, in its own scene (game/cable-view.js, Yozi 2027-01-01)
   fare: 15000, // won for the way up; the way down is on the same ticket
 };
 CABLE.half = CABLE.dwell + CABLE.trip;
@@ -202,7 +203,7 @@ export function cableLine(l) {
 // upper station is the bay and a small booth, its door towards the tower.
 // Drawn in the landmark's group (at l.x, l.z).
 const SKY_RED = '#c0392b';
-function stationBay(g, x, y, z, heading, back, front, { booth = 0, signAt = null, end = 1 } = {}) { // end: +1 the closed end is up the line (the top), -1 down it
+export function stationBay(g, x, y, z, heading, back, front, { booth = 0, signAt = null, end = 1 } = {}) { // end: +1 the closed end is up the line (the top), -1 down it
   const S = new THREE.Group();
   S.position.set(x, y, z);
   S.rotation.y = heading; // +z up the line, +x across it

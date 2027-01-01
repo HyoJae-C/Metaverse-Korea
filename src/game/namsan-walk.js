@@ -115,7 +115,7 @@ export function createNamsanWalk({ landmarks = [], collision, scene = null, road
     const e0 = edge(Math.atan2(uz, ux)) - 2;
     deck([tower[0] + ux * e0, tower[1] + uz * e0], door, 2 * W.stationHalf); // (as wide as the station: game/namsan-summit.js)
     station = door;
-    stationOut = { x: door[0] - ux * 1.5, z: door[1] - uz * 1.5, ry: Math.atan2(-ux, -uz) }; // facing the tower
+    stationOut = { x: door[0] - ux * 2.6, z: door[1] - uz * 2.6, ry: Math.atan2(-ux, -uz) }; // facing the tower, on the plaza (at 1.5 m its edge, a 60 cm step, hid you to the waist)
   }
   const at = ([dx, dz]) => [tower[0] + dx, tower[1] + dz];
   const heartSpot = at(W.heartSpot);

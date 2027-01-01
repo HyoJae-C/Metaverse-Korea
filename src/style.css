@@ -332,6 +332,10 @@ html:not(.ui-hidden) .ui-shot, #hud:has(.sheet:not([hidden]), .overlay:not([hidd
 .zz-s { left: 34px; bottom: 28px; font-size: 10px; animation-delay: 1.2s !important; }
 @keyframes zz-rise { 0% { opacity: 0; translate: 0 4px; } 25%, 70% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 3px -6px; } }
 body.on-ride .nametag, body.on-ride .bubble { display: none !important; }
+/* The view from the cable car (game/cable-view.js): only the countdown, small and low, in front of the city. */
+body.cable-view :is(#keys-panel, #bike-btn, .zoom-bar, #notice-pin, #info-hint, #help, #joystick) { visibility: hidden; }
+body.cable-view #action-btn kbd { display: none; }
+body.cable-view #action-btn { bottom: calc(env(safe-area-inset-bottom) + 44px); font-size: 14px; padding: 8px 16px; pointer-events: none; }
 .bubble {
   font-size: 26px;
   background: #fff; border-radius: 16px; padding: 2px 8px;

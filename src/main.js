@@ -1019,6 +1019,8 @@ const gimpo = createGimpoWalk({ landmarks: map.landmarks, collision, scene, lowS
 const namsanCable = createNamsanCable({
   get me() { return me; }, get mode() { return mode; }, get wallet() { return wallet; }, get shop() { return shop; },
   t, L, fmt, missionEvent: (k, id) => missionEvent(k, id), resend: () => { sendTimer = 0; }, clearAction: () => { action = STALE; },
+  get cam() { return cam; }, camera, get look() { return myLook; }, get others() { return others; }, get weather() { return weather; }, get snow() { return snowUniform.value; },
+  loadView: () => Promise.all([import('./game/cable-view.js'), fetch(BASE + 'cable-view.json').then((r) => r.json())]).then(([m, data]) => { const v = m.createCableView(data, { lowSpec }); return renderer.compileAsync(v.scene, v.camera).then(() => v); }),
 }, { landmarks: map.landmarks, low: storefronts.get('namsan-sky-cable')?.door, top: namsanWalk.station, topOut: namsanWalk.stationOut });
 const npcs = new StreetNpcs(scene, $('labels'), roadGraph, zones.items.map((z) => ({ id: z.zone.id, names: z.zone.npc, n: z.zone.npcs, x: z.x, z: z.z })), undefined, { zoneLines: true, groundY: (x, z) => drawnFloor.y(x, z, FEET + (slopeY(x, z) || namsanWalk.y(x, z) || naksanY(x, z) || northY(x, z) || nanji.y(x, z) || oksu.y(x, z) || hyeonchungwon.y(x, z) || bukhan.y(x, z) || gimpo.y(x, z) || hanBridges.y(x, z))) });
 // Busking zones (region.json "busking"), e.g. Hongdae Walking Street: a singer, K-pop dancers, a crowd, a song.
@@ -6975,6 +6977,7 @@ function viewThrough(m, from = camera.matrixWorld) {
 renderer.info.autoReset = false; // (one frame can be two passes: renderScenes resets it)
 function renderScenes() {
   renderer.info.reset();
+  if (namsanCable.view) { namsanCable.view.render(renderer); return; } // (in the cable car: the view from its cabin, not the street)
   const here = openParkHere();
   camera.updateMatrixWorld();
   if (here) {
@@ -8395,8 +8398,9 @@ renderer.setAnimationLoop((now) => {
   rainbowFountain.update();
   carolMusic.tick();
   updateRide(dt);
-  if (!!ride !== document.body.classList.contains('on-ride')) document.body.classList.toggle('on-ride', !!ride); // (no name tags or bubbles while you ride: just the ride)
-  namsanCable.update();
+  const aboard = !!(ride || namsanCable.view);
+  if (aboard !== document.body.classList.contains('on-ride')) { document.body.classList.toggle('on-ride', aboard); document.body.classList.toggle('cable-view', !!namsanCable.view); } // (no name tags or bubbles while you ride: just the ride)
+  namsanCable.update(dt);
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
   if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !seated.own && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
@@ -8701,6 +8705,7 @@ renderer.setAnimationLoop((now) => {
     zooVisit.camels.state(st); // on a zoo camel: others seat us on its saddle
     arctic.state(st); // Rovaniemi: the elk charging at us, our huskies (game/arctic.js)
     seoulDal.state(st); // in Seoul Dal's gondola, or holding a waiting ticket
+    namsanCable.state(st); // in the cable car: who shares my cabin
     boatTaxi.state(st); // on a boat taxi: others put a boat under us
     const duckRide = duckBoats.ride;
     if (duckRide) st.dr = duckRide.returning ? 1 : Math.ceil(duckRide.left) + 1; // steering it: seconds left + 1 (1 = heading back)
@@ -8723,7 +8728,7 @@ renderer.setAnimationLoop((now) => {
     if (myWish) st.wl = encodeLantern(myWish); // our wish lantern on Cheonggyecheon, while it floats
     if (mode === 'store' && escapeRoom.mq) st.mq = escapeRoom.mq; // in an escape room with its own picture: where I look, for my team
     if (dining.meal?.mesh && interior) st.ml = mealSync(dining.meal, interior.seats, interior.store.products);
-    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.mq !== lastSent.mq || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr;
+    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.mq !== lastSent.mq || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.cv !== lastSent.cv || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr;
     // Flying (operators) is sent like walking, so others see us in the sky
     // (game/sky-flight.js; same send rates, no name tag or map dot).
     if (changed || idleTimer <= 0) {
@@ -8747,7 +8752,7 @@ renderer.setAnimationLoop((now) => {
   mapPause += dt;
   const mapUp = mapView.open;
   camera.updateMatrixWorld(); // (this frame's camera for the name tags: set above, but three.js only rebuilds its matrix when drawing)
-  gfx.watch(camera.matrixWorld.elements, now); gfx.setStill(!newYear?.on && weather.nightMix <= 0.05); // (phones: a moving view, or a show in the sky, keeps 60)
+  gfx.watch((namsanCable.view?.camera || camera).matrixWorld.elements, now); gfx.setStill(!newYear?.on && weather.nightMix <= 0.05); // (phones: a moving view, or a show in the sky, keeps 60)
   gfx.setCalm(boardGames.panel.open); // (phones: a board game is a turn game, 30 even while cards are tapped)
   if (!mapUp || mapPause >= 0.25) { others.update(mapUp ? mapPause : dt, streetCam(), w, h); mapPause = 0; }
   heli.update(dt); // (after everyone has moved: the pilot and the passengers sit in it)
@@ -8949,6 +8954,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     archery: () => ({ spot: map.landmarks.find((l) => l.type === 'archery'), playing: archery.playing, ...archery.state() }), // the archery range (game/archery-near.js), for tests
     recurve: () => ({ spot: map.landmarks.find((l) => l.type === 'recurve'), playing: recurve.playing, ...recurve.state() }), // the archery field (game/recurve-near.js), for tests
     openBeauty: (kind) => openBeauty(kind), // (the mirror panel without walking to the chair)
+    cable: () => namsanCable.debug(),
     seoulDal: () => ({ busy: seoulDal.busy, y: +me.root.position.y.toFixed(2), at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], coins: wallet.coins }),
     usedRack, // the second-hand rack (game/used-rack.js), for tests
     photos: () => photos.all().map((p) => ({ id: p.id, src: p.src, op: p.op, sent: p.sent })), // ride photos (core/ride-photos.js)
