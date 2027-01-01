@@ -807,6 +807,7 @@ export const FR = {
   'map.tripFree': 'Gratuit',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Tu es arrivé à {label}',
+  'guide.apart': "Tu ne peux pas aller à {label} à pied d'ici. Prends le métro ou un taxi.",
   'cat.cafe': 'Café',
   'cat.culture': 'Centre culturel',
   'cat.school': 'École',

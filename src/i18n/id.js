@@ -809,6 +809,7 @@ export const ID = {
   'map.tripFree': 'Gratis',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Kamu sudah sampai di {label}',
+  'guide.apart': 'Kamu tidak bisa berjalan kaki ke {label} dari sini. Naik kereta bawah tanah atau taksi.',
   'cat.cafe': 'Kafe',
   'cat.fashion': 'Fesyen',
   'cat.popup': 'Pop-up',
