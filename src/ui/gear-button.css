@@ -1,13 +1,14 @@
 /* Left of the ride button (its bottom, style.css .ride-btn): over it the drink in your hand has its place. */
 .gear-btn {
-  position: absolute; right: 79px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 74px);
-  width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  position: absolute; right: 79px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 72px);
+  width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow); touch-action: manipulation;
 }
 .gear-btn[hidden] { display: none; }
-.gear-btn b { font-size: 20px; line-height: 1; }
-.gear-btn span { display: flex; gap: 3px; }
+.gear-btn b { font-size: 18px; line-height: 1; }
+.gear-btn small { font-size: 10px; line-height: 1; font-weight: 700; }
+.gear-btn span { display: flex; gap: 3px; margin-top: 2px; }
 .gear-btn i { width: 7px; height: 5px; border-radius: 2px; background: rgba(74, 63, 53, 0.22); }
 .gear-btn[data-gear] i:first-child, .gear-btn:is([data-gear="2"], [data-gear="3"]) i:nth-child(2), .gear-btn[data-gear="3"] i { background: #22b98a; }
 .in-store .gear-btn, html.ui-hidden .gear-btn, #hud:has(.emote-wheel.open, .game-panel:not([hidden])) .gear-btn { display: none; }
@@ -16,5 +17,5 @@
 }
 /* A phone on its side: the tool buttons stand left of the ride button, so it goes over it. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .gear-btn { right: 21px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 134px); }
+  .gear-btn { right: 19px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 134px); }
 }
