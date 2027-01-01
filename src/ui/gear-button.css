@@ -1,6 +1,6 @@
-/* Left of the ride button (its bottom, style.css .ride-btn): over it the drink in your hand has its place. */
+/* Where the ride button is otherwise (style.css .ride-btn). */
 .gear-btn {
-  position: absolute; right: 77px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 65px);
+  position: absolute; right: 12px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 65px);
   width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   background: var(--panel); color: var(--ink); box-shadow: var(--shadow); touch-action: manipulation;
 }
@@ -16,7 +16,11 @@
 @media (max-width: 700px) and (orientation: portrait) {
   html.android .gear-btn { translate: 0 calc(-1 * var(--row)); }
 }
-/* A phone on its side: the tool buttons stand left of the ride button, so it goes over it. */
+/* The ride button meanwhile: away, or beside it where only it can get you off. */
+.ride-btn.geared { display: none; }
+.ride-btn.geared.aside { display: grid; right: 82px; }
+.in-store .ride-btn.geared, html.ui-hidden .ride-btn.geared, #hud:has(.emote-wheel.open, .game-panel:not([hidden])) .ride-btn.geared { display: none; }
+/* (a phone on its side has its tool buttons there: over it) */
 @media (orientation: landscape) and (max-height: 500px) {
-  .gear-btn { right: 12px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 130px); }
+  .ride-btn.geared.aside { right: 17px; bottom: calc(max(44px, calc(env(safe-area-inset-bottom) + 36px)) + 135px); }
 }

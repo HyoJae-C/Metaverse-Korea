@@ -1,5 +1,6 @@
-// The speedometer beside the ride button, only while you ride a bike, board or
-// scooter (Yozi 2027-01-01). Each press picks the next of its three speeds and
+// The speedometer, in the ride button's place while you ride a bike, board or
+// scooter (Yozi 2027-01-01: fewer buttons). The action button gets you off; where
+// it does something else (a shop's door), the ride button comes back beside it. Each press picks the next of its three speeds and
 // round again (core/bike-gear.js); G does the same on a keyboard. The number is
 // the speed picked, in km/h, on the very bike you are on; the three marks are
 // the speeds there are, and the needle is how fast you are going right now.
@@ -13,8 +14,9 @@ const at = (deg, r) => { const a = (deg * Math.PI) / 180; return `${(32 + Math.s
 const arc = (from, to, r) => `M${at(from, r)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to, r)}`;
 
 // game: { hud, gear, t, can(): riding something with gears on the street,
-// speed(): the ride's, as core/bike-garage.js counts it, busy() }
-export function createGearButton({ hud, gear, t, can, speed, busy }) {
+// speed(): the ride's, as core/bike-garage.js counts it, busy(), ride: the ride
+// button, leaves(): the action button gets you off now (undefined: not known yet) }
+export function createGearButton({ hud, gear, t, can, speed, busy, ride, leaves }) {
   const el = document.createElement('button');
   el.className = 'gear-btn';
   el.id = 'gear-btn';
@@ -43,8 +45,10 @@ export function createGearButton({ hud, gear, t, can, speed, busy }) {
     // Each frame; p: where you are.
     update(dt, p) {
       const off = !can();
-      if (el.hidden !== off) { el.hidden = off; last = null; now = 0; }
+      if (el.hidden !== off) { el.hidden = off; last = null; now = 0; ride.classList.toggle('geared', !off); }
       if (off) return;
+      const out = leaves();
+      if (out !== undefined) ride.classList.toggle('aside', !out);
       if (Math.abs(speed() - shown) > 0.05) draw(); // (another bike, or one that has worn down)
       const v = last && dt > 0 ? (Math.hypot(p.x - last.x, p.z - last.z) / dt) * 3.6 : 0;
       last = { x: p.x, z: p.z };

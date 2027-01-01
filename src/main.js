@@ -3264,7 +3264,7 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
 // (game/ride-choice.js), tap again to get off. Cars go anywhere too, as the bikes do.
 const rideChoice = createRideChoice({ garage, owns: (item) => inventory.has(item) });
 $('bike-btn').onclick = () => setRiding(riding ? 0 : rideChoice.kind);
-const gearBtn = createGearButton({ hud: $('hud'), gear, t, speed: () => (riding === 2 ? BIKE_BASIC : garage.speed()), can: () => mode === 'street' && (riding === 1 || riding === 2) && !inSkate, busy: () => spaceBusy() });
+const gearBtn = createGearButton({ hud: $('hud'), gear, t, speed: () => (riding === 2 ? BIKE_BASIC : garage.speed()), can: () => mode === 'street' && (riding === 1 || riding === 2) && !inSkate, busy: () => spaceBusy(), ride: $('bike-btn'), leaves: () => (action === STALE ? undefined : /^(pick:)?bike-off/.test(action?.key)) });
 onLanguageChange(() => { $('bike-label').textContent = t(riding ? 'bike.offShort' : 'hud.bike'); gearBtn.redraw(); });
 
 function teacherLabel() { return L({ en: 'Teacher', ko: '선생님', ja: '先生', zh: '老师' }); }
