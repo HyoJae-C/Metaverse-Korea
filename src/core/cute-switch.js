@@ -6,6 +6,9 @@
 import { QUARTER, local } from './world-scale.js';
 
 const KEY = 'mk.cute', DEFAULT = QUARTER; // (the old size, in local tests alone, keeps its old walls)
+// Sweeter still (Yozi 2027-01-01), a draft to look at on localhost: ?sweet=1 plump (round
+// corners, a fat roof edge, big windows with curtains), ?sweet=2 a storybook too (icing, hearts).
+export const SWEET = QUARTER && local ? +(new URLSearchParams(location.search).get('sweet') ?? 0) : 0;
 export const cuteCode = (code) => /^(귀여운\s?건물|cute)$/i.test(String(code ?? '').trim());
 export function cuteOn(storage = globalThis.localStorage) {
   const asked = local ? new URLSearchParams(location.search).get('cute') : null;

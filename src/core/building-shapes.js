@@ -13,7 +13,7 @@ import { STOREY_M as ST, BAY_M } from './world-scale.js';
 import { groundOf, HOUSE, SHOPFRONT, SHUTTER, GROUND_SHIFT } from './ground-floors.js';
 import { SHOPS, VILLA, HOUSE as BRICK_HOUSE, OLDSHOP, WORKS, NEW, OFFICE, FLATS, CORNER, BATH, CHURCH, CAFE, CENTER, PARKING, ACADEMY, CLINIC, ROOMS, MARKET, ROWS, PENT, typeSeed } from './building-types.js';
 import { flatTop, moodOf } from './building-moods.js';
-import { CUTE, chubby, cornerCuts, letterShapes, roundRing } from './cute.js';
+import { CUTE, SWEET, chubby, cornerCuts, letterShapes, roundRing } from './cute.js';
 import { lightSeed } from './night-lights.js';
 import { TRADES, STAIR, SHOP_TRADES, TRADES_OF, tradesNamed, signAt, bladeAt } from './type-layers.js';
 
@@ -208,7 +208,18 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
 
 // (cute) The fat soft edge round a flat roof, the roof inside it.
 export function cap(E, ring, y, wallHex, roofHex) {
+  if (SWEET) { // a fat edge in a sweet colour, not the wall's (cream alone looked like snow); icing running down it
+    const edge = icing(wallHex, ring);
+    E.band(ring, [[0, y - 0.26, -0.7], [0.14, y - 0.13, 0], [0.13, y + 0.06, 0.7], [-0.05, y + 0.14, 3]], edge, roofHex);
+    if (SWEET > 1) E.drips?.(ring, y - 0.14, edge);
+    return;
+  }
   E.band(ring, [[0, y - 0.17, -0.5], [0.085, y - 0.09, 0], [0.075, y + 0.03, 0.8], [-0.02, y + 0.07, 3]], lighter(wallHex), roofHex);
+}
+const ICING = [0xf28c9b, 0xfff1d6, 0x8a5a48, 0x7cc7ae, 0xf7c65c, 0xe8705f, 0x6fb3dc];
+function icing(wall, ring) {
+  const far = (a) => [16, 8, 0].reduce((d, n) => d + Math.abs(((a >> n) & 255) - ((wall >> n) & 255)), 0), list = ICING.filter((c) => far(c) > 130);
+  return list[Math.abs(Math.round(ring[0][0] * 13 + ring[0][1] * 29)) % list.length];
 }
 const lighter = (hex) => { const k = (n) => { const v = (hex >> n) & 255; return Math.round(v + (255 - v) * 0.5) << n; }; return k(16) | k(8) | k(0); };
 // (cute) A gable's tiles as two thick slabs that hang over the walls, their edges round.
