@@ -8,6 +8,10 @@ import { trackById } from '../data/tracks.js';
 // Notes are booked this far ahead (s): a page that stops for up to about a
 // second (a neighbourhood loading) leaves no hole in the song.
 const AHEAD = 1.2;
+// The sound buffer (s) of music nobody plays along to. A browser's usual one
+// is 0.01 s: when a busy computer is later than that, the sound breaks up
+// (Yozi 2027-01-03, on a desktop: "두두둑 끊겨서 들려").
+export const MUSIC_BUFFER = 0.1;
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 // A track's tune ([note, eighths] one after another) as [step, note, eighths].
@@ -50,7 +54,10 @@ export function playThroughSilentSwitch() {
 }
 
 export class Music {
-  constructor() {
+  // buffer: MUSIC_BUFFER, or nothing for a game played to the beat (karaoke,
+  // the runway), which needs the sound at once.
+  constructor(buffer) {
+    this.buffer = buffer;
     this.ctx = null;
     this.on = false;
     this.step = 0; // eighth notes
@@ -136,7 +143,7 @@ export class Music {
   _init() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
-    const ctx = (this.ctx = new AC());
+    const ctx = (this.ctx = new AC(this.buffer ? { latencyHint: this.buffer } : undefined));
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     const lp = ctx.createBiquadFilter();

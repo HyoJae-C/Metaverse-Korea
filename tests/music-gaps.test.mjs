@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // Gocheok dome stopped for a moment now and then).
 const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} });
 class FakeAC {
-  constructor() { this.currentTime = 0; this.sampleRate = 100; this.destination = {}; }
+  constructor(opt) { this.opt = opt; this.currentTime = 0; this.sampleRate = 100; this.destination = {}; }
   createGain() { return { gain: param(), connect: (x) => x, disconnect() { this.cut = true; } }; }
   createBiquadFilter() { return { frequency: param(), connect: (x) => x }; }
   createBuffer() { return { getChannelData: () => new Float32Array(100) }; }
@@ -13,7 +13,7 @@ class FakeAC {
 globalThis.window = { AudioContext: FakeAC };
 globalThis.addEventListener = () => {};
 globalThis.document = { hidden: false, addEventListener() {} };
-const { Music } = await import('../src/core/music.js');
+const { Music, MUSIC_BUFFER } = await import('../src/core/music.js');
 const { GocheokSound } = await import('../src/core/gocheok-sound.js');
 
 test('the page stops for a second: not a note is missed', () => {
@@ -52,4 +52,11 @@ test('the dome\'s song: small drifts never jump it, and its speed keeps steady',
   assert.ok(Math.abs(at - clock) < 0.1, `off by ${at - clock}`);
   at -= 5; run(5, () => 0.02); // the computer slept
   assert.equal(jumps, 1);
+});
+
+test('music to listen to asks for a big sound buffer, a game played to the beat does not', () => {
+  const street = new Music(MUSIC_BUFFER), karaoke = new Music();
+  street._init(); karaoke._init();
+  assert.ok(street.ctx.opt.latencyHint >= 0.1);
+  assert.equal(karaoke.ctx.opt, undefined);
 });

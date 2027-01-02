@@ -22,13 +22,6 @@ export class GocheokSound extends ClubMusic {
     this.urls = new Map(); // file → its blob's address ('' while it downloads)
   }
 
-  // A bigger sound buffer than a game's usual one: the hall is heavy to draw,
-  // and nothing here has to answer a tap at once (_follow makes up for it).
-  _init(ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    return super._init(ctx || (AC && new AC({ latencyHint: 'playback' })));
-  }
-
   async start() {
     this.key = ''; this.level = 1;
     if (!this.ctx && !this._init()) return false;
@@ -71,7 +64,7 @@ export class GocheokSound extends ClubMusic {
   }
   _load(file) { if (this.el.dataset.song === file) return; this.el.dataset.song = file; this.el.src = this.urls.get(file); this.el.load(); }
   // (for tests) where the file is, and where the clock wants it.
-  where() { const st = this.now(0); return this.playing && !this.el.paused ? { file: this.el.dataset.song, at: this.el.currentTime, want: st.pt, song: st.song } : null; }
+  where() { const st = this.now(0); return this.playing && !this.el.paused ? { file: this.el.dataset.song, at: this.el.currentTime, want: st.pt + (this.late || 0), song: st.song } : null; }
   _play$() { this.waiting = false; this.el.play().catch(() => { this.waiting = this.playing; }); }
   _cut() { this.playing = this.waiting = false; this.el?.pause(); }
 

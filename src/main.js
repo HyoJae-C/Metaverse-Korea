@@ -205,7 +205,7 @@ import { closetKind, closetColor } from './core/closet.js';
 import { RETIRED } from './data/wearables.js';
 import { SEATS, seatPosition } from './core/bikes.js';
 import { DISTRICT_NAME } from './ui/district-names.js';
-import { Music, Sfx } from './core/music.js';
+import { Music, Sfx, MUSIC_BUFFER } from './core/music.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
 import { Garage, BODY_SKINS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
@@ -3988,7 +3988,7 @@ $('haptics-btn').onclick = () => {
 };
 
 // Background music (off by default; the choice is remembered on this device).
-const music = new Music();
+const music = new Music(MUSIC_BUFFER);
 const MUSIC_KEY = 'mk.music';
 // Rooms with a sound of their own (a club, the K-POP café's video) follow
 // the music switch: inside one, the switch turns that sound on or off.
@@ -9122,7 +9122,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     fishBuySpot: () => hanPark()?.fishBuy && [hanPark().fishBuy.x, hanPark().fishBuy.z],
     baitSpot: () => hanPark()?.bait && [hanPark().bait.x, hanPark().bait.z],
     baitOn: () => ({ bait: fishBait.fishing.bait?.id || null, left: fishBait.fishing.left }),
-    music: () => ({ on: music.on, track: music.track.id, season: music.season?.length || 0 }), // (season: the carols, game/carol-music.js)
+    music: () => ({ on: music.on, track: music.track.id, season: music.season?.length || 0, holes: music.ctx?.playbackStats?.underrunEvents }), // (season: the carols, game/carol-music.js; holes: times the sound broke up, Chrome only)
     roomPets: () => (interior?.pets?.list || []).map((q) => [q.mine || q.name, +q.root.position.x.toFixed(2), +q.root.position.z.toFixed(2), +q.root.position.y.toFixed(2), q.den?.phase || '']), petDens: () => interior?.pets?.toDens?.() ?? 0, petWelcome: (i, text) => { const q = interior?.pets?.list?.[i]; interior?.pets?.welcome?.(q, text, me.root.position, me.root.rotation.y); return q?.kind; }, petTrick: (i, name, says) => { const q = interior?.pets?.list?.[i]; return !!interior?.pets?.trick?.(q, name, () => ({ x: me.root.position.x, y: me.root.position.y, z: me.root.position.z, ry: me.root.rotation.y }), says); }, // the animals in this room (a pet café's, or mine at home: game/home-pets.js)
     pet: () => { const pet = petCare.pet; return pet && { id: pet.id, x: pet.root.position.x, y: +pet.root.position.y.toFixed(2), z: pet.root.position.z, visible: pet.root.visible }; },
     petPoop: () => { const pet = petCare.pet; if (pet) pet.since = pet.poopAt; },
