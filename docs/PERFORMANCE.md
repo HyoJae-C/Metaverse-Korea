@@ -34,6 +34,12 @@ through `game/arcade-door.js`) come with the rooms; the fishing line
 (`core/fishing-rig.js`) comes with the first rod taken out. Draw a new piece
 in the first, list it in the second.
 
+2027-01-02: 1,149 → 1,129 KB. Jongmyo's people, cards and manners
+(`game/jongmyo.js`) come within 400 m of it, through `game/jongmyo-door.js`.
+The Bukchon cards and craft counter, the notice boards, the stamp book and the
+duck boat's sheet are `lazyPanel()`s; the few words the street shows are in
+`ui/bukchon-labels.js`, `ui/board-names.js` and `ui/stamp-labels.js`.
+
 ## Frame rate and heat
 
 The game draws at most 60 frames a second (30 with Battery saver in

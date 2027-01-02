@@ -7,7 +7,7 @@ import {
 import { REGION_NAMES } from './i18n/languages.js';
 import { renderLangList, renderLangDropdown } from './ui/lang-picker.js';
 import {
-  ID_TEXT, LOGIN_TEXT, OPERATOR_TEXT, RESERVED_TEXT, ONBOARD_TEXT, DRINK_TEXT, HOME_TEXT, GOODS_TEXT, PERFUME_TEXT, UMB_TEXT, CODE_TEXT, OUTFIT_TEXT, HAUNT_TEXT, HONK_TEXT, VENDING_TEXT, FIRST_TAXI_TEXT, LOW_TEXT, CHOOSER_TEXT, INGREDIENT_TEXT, MART_TEXT, DANCE_TEXT, PALACE_TEXT, PUNGMUL_TEXT, JM_TEXT, BOOK_SWAP_TEXT, BOOK_SIT_TEXT, COASTER_TEXT, DRONE_TEXT, FIREWORKS_TEXT, ADOPT_TEXT,
+  ID_TEXT, LOGIN_TEXT, OPERATOR_TEXT, RESERVED_TEXT, ONBOARD_TEXT, DRINK_TEXT, HOME_TEXT, GOODS_TEXT, PERFUME_TEXT, UMB_TEXT, CODE_TEXT, OUTFIT_TEXT, HAUNT_TEXT, HONK_TEXT, VENDING_TEXT, FIRST_TAXI_TEXT, LOW_TEXT, CHOOSER_TEXT, INGREDIENT_TEXT, MART_TEXT, DANCE_TEXT, PALACE_TEXT, PUNGMUL_TEXT, BOOK_SWAP_TEXT, BOOK_SIT_TEXT, COASTER_TEXT, DRONE_TEXT, FIREWORKS_TEXT, ADOPT_TEXT,
 } from './i18n/game-text.js';
 import { loadRegionMap, districtBoxes, districtAt, placeOf } from './core/districts.js';
 import { createGraphicsQuality } from './core/graphics-quality.js';
@@ -26,7 +26,7 @@ import { makeNoticeBoard, makeNewTag } from './core/notice-board-model.js';
 import { noticeBoardSpots, boardRowSpots } from './core/notice-board-spots.js';
 import { useGoldCoins } from './ui/gold-coin.js';
 useGoldCoins(); // 🪙 shows as a gold coin everywhere
-import { BoardUI, BOARD_TEXT } from './ui/board-ui.js';
+import { BOARD_NAMES } from './ui/board-names.js';
 import { buildWorld, COLORS, onAnyRoad } from './core/world.js';
 import { buildLandmarks } from './core/landmarks.js';
 import { lakeHoles } from './core/lakeshore.js';
@@ -58,7 +58,7 @@ import { StampBook, availableStamps, STAMP_REWARD } from './core/stamp-book.js';
 import { TRAILS } from './data/trails.js';
 import { TrailLog, trailProgress, trailsWith } from './core/trails.js';
 import { StampStands } from './core/stamp-stands.js';
-import { StampUI, STAMP_TEXT } from './ui/stamp-ui.js';
+import { STAMP_TEXT } from './ui/stamp-labels.js';
 import { FAN_AT, FAN_KEEP, FAN_NOTE, ringPoly } from './core/palace-fan.js';
 import { createRideChoice, rideList } from './game/ride-choice.js';
 import { createPalaceView } from './game/palace-view.js';
@@ -66,9 +66,7 @@ import { createCheongwadaeNote } from './game/cheongwadae-note.js';
 import { createCityHallNear } from './game/city-hall-near.js';
 import { createTowerLook, HOME_LOOK, HOME_ROOM_LOOK, TOWER63_LOOK } from './game/tower-look.js';
 import { adLookSpots, createAdLookHint } from './game/ad-look.js';
-import { JongmyoShow } from './core/jongmyo-show.js';
 import { PungmulTroupe, PLAZA_SPOT } from './core/pungmul.js';
-import { JONGMYO, JongmyoBook, onSamdo, inBox, RITE_WATCH } from './data/jongmyo.js';
 import { BOSINGAK, BOSINGAK_TEXT, BOSINGAK_CARD, newYearRinging, nearBell, strikeBell, bellGain } from './data/bosingak.js';
 import { BosingakShow } from './core/bosingak-show.js';
 import { RIDES as PARK_RIDES, DROP_T, RIDE_PRICE, RIDE_PASS, RIDE_CYCLE, canBoard, ridePhase, rideLocked, rideUntil, seatAt, wheelBottom, wheelDoorOpen, COASTER_NAME, RIDE_NAME, RIDE_EMOJI, PARK_UNIFORM } from './core/park-rides.js';
@@ -88,7 +86,7 @@ import { LocalLoveLocks, SupabaseLoveLocks, parsePair, pairMsg, PAIR_RADIUS } fr
 import { LOCK_LABELS } from './ui/love-lock-labels.js';
 import { WISH, WISHES, canFloat, encodeLantern, decodeLantern, lanternAt, muralSign, wishFrom, wishTo } from './core/lanterns.js';
 import { WISH_WORDS } from './data/wish-words.js';
-import { BukchonUI, BK_TEXT, craftEntry, craftWear, CRAFT } from './ui/bukchon-ui.js';
+import { BK_TEXT, CRAFTS } from './ui/bukchon-labels.js';
 import { braceletsFromCharms } from './game/knot-bracelets.js';
 import { createTimedWear } from './game/timed-wear.js';
 import { BUKCHON, ViewBook, PartBook, EXPLORER_REWARD, inside as inPolygonXZ, nearestAt, ground as bukchonGround } from './data/bukchon.js';
@@ -139,6 +137,7 @@ import { GiftUI, GIFT_TEXT } from './ui/gift-ui.js';
 import { ML as MARKET_L } from './ui/kimchi-sell-ui.js';
 import { BOSS_LINES } from './ui/market-text.js';
 import { lazyPanel } from './core/lazy-panel.js'; // panels downloaded on first use
+import { createJongmyoDoor } from './game/jongmyo-door.js';
 import { inPoly } from './core/geom.js'; // (which gu a point is in: a quest person's place)
 // (The classes' long texts load with the class: game/cooking-classes.js.)
 import { KIMCHI_LABELS as KIMCHI_TEXT, JAPCHAE_LABELS as JAPCHAE_TEXT, KIMBAP_LABELS as KIMBAP_TEXT, TTEOK_LABELS as TTEOK_TEXT, BIBIMBAP_LABELS as BIBIMBAP_TEXT } from './ui/cooking-labels.js';
@@ -163,7 +162,6 @@ import { BASKET_OPEN } from './ui/basketball-labels.js';
 import { Skater, PARK_SPEED } from './core/skatepark.js';
 import { dayKey } from './core/daily.js';
 import { initInstall } from './ui/install-ui.js';
-import { DuckUI } from './ui/duck-ui.js';
 import { makeMascotHead } from './core/mascot.js';
 import { droneShowAt, ALERT_SECONDS, LIFT_SECONDS } from './core/drone-show.js';
 import { fireworksAt, nearYeouido, PHOTO_TIME as FIREWORKS_PHOTO, FINALE_TIME as FIREWORKS_FINALE, ALERT_SECONDS as FIREWORKS_ALERT, DUSK_SECONDS as FIREWORKS_DUSK } from './core/fireworks-show.js';
@@ -1204,7 +1202,7 @@ const newsTags = [];
     ...(square ? [noticeBoardSpots(square, (x, z, r) => collision.blocked(x, z, r))] : []),
     ...zones.items.filter((i) => i.zone.boards).map((i) => boardRowSpots(i.zone.boards, QUARTER ? (x, z, r) => collision.blocked(x, z, r) : null)),
   ];
-  const titles = { news: '📢 업데이트 소식', free: BOARD_TEXT.free.ko, ask: BOARD_TEXT.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
+  const titles = { news: '📢 업데이트 소식', free: BOARD_NAMES.free.ko, ask: BOARD_NAMES.ask.ko, rank: '🏆 주간 랭킹' }; // signs in Korean, like the shop signs
   for (const { board, x, z, ry, ux, uz } of sets.flat()) {
     const color = { news: '#e0a020', free: '#2f6fd6', ask: '#d8452f', rank: '#c9961a' }[board];
     const m = makeNoticeBoard(titles[board], color);
@@ -3369,7 +3367,7 @@ function enterStore(item, walkIn = null) {
   if (guide?.kind === 'store' && guide.id === store.id) clearGuide();
   { const goal = built.forest && todayPeople?.roomGoal(); if (goal) setGuide(goal); } // (a favour in Seoul Forest: the way goes on from the gate)
   if (built.clerk && !built.clerkNpc) {
-    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFT[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : store.clerkName ? L(store.clerkName) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
+    built.clerkNpc = makeNpc($('labels'), store.category === 'school' ? teacherLabel() : store.workshop === 'tarot' ? '🔮 ' + L(tarotGame().TAROT_TEXT.reader) : store.workshop === 'kimchi' ? '👵 ' + L(KIMCHI_TEXT.teacher) : store.workshop === 'kimchi-buy' ? '👵 ' + MARKET_L('boss') : ['japchae', 'kimbap', 'tteok', 'bibimbap'].includes(store.workshop) ? '👨‍🍳 ' + L(JAPCHAE_TEXT.teacher) : store.category === 'club' ? 'DJ' : store.category === 'bar' ? L(BARTENDER) : store.workshop === 'info' ? '🎮 ' + L(INFO_TEXT.gameGuide) : store.category === 'memorial' ? 'ℹ️ ' + L(roomKit().MEMORIAL_TEXT.guide) : store.workshop === 'pool' ? '🛟 ' + L(roomKit().POOL_TEXT.lifeguard) : store.workshop === 'bank' ? bankGame.tellerLabel() : store.workshop === 'invest' ? invest.clerkLabel() : store.workshop === 'dance' ? '💃 ' + t('dance.teacher') : store.workshop === 'escape' ? '🗝️ ' + (store.clerkName ? L(store.clerkName) : t('escape.owner')) : CRAFTS[store.craft] ? '🛠️ ' + L(BK_TEXT.master) : store.clerkName ? L(store.clerkName) : t('npc.clerk'), store.category === 'memorial' ? roomKit().GUIDE_LOOK : store.workshop === 'pool' ? roomKit().LIFEGUARD_LOOK : store.workshop === 'themepark' ? { ...randomLook(), ...PARK_UNIFORM } : store.clerkLook);
     built.clerkNpc.ch.root.position.set(built.clerk.x, built.clerk.y || 0, built.clerk.z);
     // A roaming clerk starts on the shop floor, in front of the counter (all
     // the displays are on that side, so the walk never cuts through it).
@@ -5007,7 +5005,7 @@ const fishContest = createFishContest({
 // the server wallet from its own ledger. Clothes bought before receipts
 // existed are found once in the budget book.
 // Maeum Knot Studio's old knot charms in the bag become bracelets you wear (game/knot-bracelets.js).
-braceletsFromCharms({ bag, inventory, receipts, log: wallet.log, price: CRAFT.knot.price });
+braceletsFromCharms({ bag, inventory, receipts, log: wallet.log, price: CRAFTS.knot.price });
 receipts.scanOnce(wallet.log, inventory.list(), ITEMS, (note) => note?.at?.en === GIFT_TEXT.ledger.en);
 // Below it, the second-hand rack: what players sold to the shops, at 40% (game/used-rack.js).
 const usedRack = createUsedRack({ wallet, inventory, receipts, items: ITEMS, shop, sfx, refreshWallet, newOpId,
@@ -5847,7 +5845,7 @@ function boardStore() {
   if (!live && !boardBackend) boardBackend = new LocalBoard();
   return boardBackend;
 }
-const boardUi = new BoardUI({ root: $('board-panel'), store: boardStore, name: () => nickname, toast: (m) => shop.toast(m) });
+const boardUi = lazyPanel(() => import('./ui/board-ui.js').then(({ BoardUI }) => new BoardUI({ root: $('board-panel'), store: boardStore, name: () => nickname, toast: (m) => shop.toast(m) })));
 // Love locks on the Namsan summit: in Supabase when signed in to it (the
 // coins are taken there too, with the note), else on this device.
 let lockBackend = null;
@@ -6092,38 +6090,37 @@ function updateEnclosures(p, dt = 0) {
   if (entered && !bukchonWelcomed && mode === 'street' && !spaceBusy()) {
     bukchonWelcomed = true;
     const w = BUKCHON.welcome;
-    bukchonUi.card({ icon: '🏘️', name: w.title, text: w.text }, { sub: '🤫 ' + L(w.rules) });
-    bukchonUi.view = 'welcome';
+    bukchonUi.card({ icon: '🏘️', name: w.title, text: w.text }, { sub: '🤫 ' + L(w.rules), view: 'welcome' });
   }
 }
-const bukchonUi = new BukchonUI({
+const bukchonUi = lazyPanel(() => import('./ui/bukchon-ui.js').then(({ BukchonUI, CRAFT, MADE, craftEntry, craftWear }) => new BukchonUI({
   root: $('bukchon-panel'), wallet,
   onMake: (kind, ci, si) => {
     const k = CRAFT[kind], entry = craftEntry(kind, ci, si), wear = craftWear(kind, ci, si);
     if (!k || (!entry && !wear)) return false;
     if (wear) { // a piece you wear (necklaces, knot bracelets): it goes to your items
-      if (inventory.has(wear)) { shop.toast(L(BK_TEXT.haveIt)); return false; }
+      if (inventory.has(wear)) { shop.toast(L(MADE.haveIt)); return false; }
       const note = { name: BK_TEXT[kind], at: interior?.store.name };
-      if (!wallet.spend(k.price, note)) { shop.toast(fmt(L(BK_TEXT.poor), { n: k.price })); return false; }
+      if (!wallet.spend(k.price, note)) { shop.toast(fmt(L(MADE.poor), { n: k.price })); return false; }
       refreshWallet();
       inventory.add(wear);
       receipts.record(wear, k.price, wallet.lastOp, note); // (so it can be resold: every item keeps its record)
       refreshItems();
       sfx.pop?.();
       clerk && say(clerk, $('labels'), ['잘 어울려요!', 'jal eoullyeoyo!', 'It suits you!']);
-      shop.toast(fmt(L(BK_TEXT.madeWear), { icon: k.icon, name: L(ITEMS[wear]?.name || { en: wear }) }));
+      shop.toast(fmt(L(MADE.madeWear), { icon: k.icon, name: L(ITEMS[wear]?.name || { en: wear }) }));
       return true;
     }
-    if (bag.full) { shop.toast(L(BK_TEXT.bagFull)); return false; }
-    if (!wallet.spend(k.price, { name: BK_TEXT[kind], at: interior?.store.name })) { shop.toast(fmt(L(BK_TEXT.poor), { n: k.price })); return false; }
+    if (bag.full) { shop.toast(L(MADE.bagFull)); return false; }
+    if (!wallet.spend(k.price, { name: BK_TEXT[kind], at: interior?.store.name })) { shop.toast(fmt(L(MADE.poor), { n: k.price })); return false; }
     refreshWallet();
     bag.add(entry);
     sfx.pop?.();
     clerk && say(clerk, $('labels'), ['잘 만들었어요!', 'jal mandeureosseoyo!', 'Beautiful!']);
-    shop.toast(fmt(L(BK_TEXT.made), { icon: k.icon, name: entry.name }));
+    shop.toast(fmt(L(MADE.made), { icon: k.icon, name: entry.name }));
     return true;
   },
-});
+})));
 function takeView(v) {
   me.play('wave');
   sfx.pop?.();
@@ -6167,62 +6164,11 @@ function updateQuiet(p, moving) {
   quietWas = q;
   return q;
 }
-// Jongmyo Shrine (data/jongmyo.js): the guide and the
-// grandpas, the stone path's manners (the spirits' middle strip: told once),
-// and the ritual dance on Jeongjeon's terrace (core/jongmyo-show.js).
-const jongmyoAt = (region.districts || []).find((d) => d.id === JONGMYO.district)?.offset || null;
-const jongmyoShow = jongmyoAt ? new JongmyoShow(scene, jongmyoAt, $('labels')) : null;
-const jongmyoBook = new JongmyoBook();
-let jmCard = 0, jmWatch = 0, jmWelcomed = false, jmWasIn = null;
-function jongmyoCard(item, sub = '') {
-  bukchonUi.card(item, { sub });
-  bukchonUi.view = 'jm';
-}
-function jongmyoAct(p) {
-  if (!jongmyoShow || mode !== 'street') return null;
-  // Enter from in front of the stamp; leave from just inside the gate.
-  const { entry } = JONGMYO, [ox, oz] = jongmyoAt;
-  if (Math.hypot(p.x - ox - entry.at[0], p.z - oz - entry.at[1]) < entry.r) return { key: 'jm-enter', label: '🏛️ ' + L(JM_TEXT.enter), run: () => moveMeTo(scene, entry.inside[0] + ox, entry.inside[1] + oz, Math.PI) };
-  if (Math.hypot(p.x - ox - entry.leave.at[0], p.z - oz - entry.leave.at[1]) < entry.leave.r) return { key: 'jm-leave', label: '🚪 ' + L(JM_TEXT.leave), run: () => moveMeTo(scene, entry.out[0] + ox, entry.out[1] + oz, 0) };
-  if (jongmyoShow.nearGuide(p.x, p.z)) return { key: 'jm-guide', label: 'ℹ️ ' + L(JM_TEXT.ask), run: () => {
-    jongmyoShow.greetGuide(p.x, p.z);
-    const c = JONGMYO.guideCards[jmCard++ % JONGMYO.guideCards.length];
-    jongmyoCard(c, `${(jmCard - 1) % JONGMYO.guideCards.length + 1} / ${JONGMYO.guideCards.length}`);
-  } };
-  const e = jongmyoShow.nearElder(p.x, p.z);
-  if (e) return { key: 'jm-elder:' + e.home.x, label: '👴 ' + L(JM_TEXT.hi), run: () => jongmyoShow.greetElder(e, p.x, p.z) };
-  return null;
-}
-// Each frame on the street: the walk through the gate, the stone path, the rite.
-function updateJongmyo(p, dt) {
-  if (!jongmyoAt) return;
-  const x = p.x - jongmyoAt[0], z = p.z - jongmyoAt[1];
-  const inside = inBox(x, z, JONGMYO.wall);
-  if (inside && jmWasIn === false) { // walked in through Oedaemun
-    jongmyoBook.enter();
-    if (!jmWelcomed && mode === 'street' && !spaceBusy()) {
-      jmWelcomed = true;
-      const w = JONGMYO.welcome;
-      jongmyoCard({ icon: '🏛️', name: w.title, text: w.text }, '🛤️ ' + L(w.rules));
-    }
-  }
-  jmWasIn = inside;
-  if (!inside) { jmWatch = 0; return; }
-  // On the spirits' strip: you may cross or walk it (going round is a long
-  // way, Yozi 2026-12-05), but the manners are shown once a visit and the
-  // clean-walk coins are lost.
-  if (onSamdo(x, z) === 'sindo' && jongmyoBook.step()) shop.toast(L(JM_TEXT.sindo));
-  if (inBox(x, z, JONGMYO.jeongjeon.woldae)) {
-    const c = jongmyoBook.arrive();
-    if (c) { wallet.add(c, { name: JM_TEXT.mannersLedger }, { r: 'view', once: 'jongmyo:manners' }); refreshWallet(); me.play('bow'); shop.toast(fmt(L(JM_TEXT.manners), { c })); }
-  }
-  if (jongmyoShow.watching(p.x, p.z) && !jongmyoBook.rite) {
-    if ((jmWatch += dt) >= RITE_WATCH) {
-      const c = jongmyoBook.watched();
-      if (c) { wallet.add(c, { name: JM_TEXT.riteLedger }, { r: 'view', once: 'jongmyo:rite' }); refreshWallet(); me.play('clap'); shop.toast(fmt(L(JM_TEXT.rite), { c })); }
-    }
-  } else jmWatch = 0;
-}
+// Jongmyo Shrine (game/jongmyo.js): its guide, manners and ritual dance, loaded on the way there.
+const jongmyo = createJongmyoDoor({
+  scene, at: (region.districts || []).find((d) => d.id === 'jongmyo')?.offset || null, labels: $('labels'), camera, wallet, shop, get me() { return me; }, // (a new outfit is a new me)
+  onStreet: () => mode === 'street', spaceBusy, refreshWallet, card: (item, opts) => bukchonUi.card(item, opts), moveTo: (x, z, ry) => moveMeTo(scene, x, z, ry),
+});
 // Bosingak on Jongno (data/bosingak.js): in front of the steps, ring the
 // bell (the striker swings, the hum follows; people round the square hear
 // it too). The first ring ever pays a little and shows what the pavilion is.
@@ -6246,8 +6192,7 @@ function hearRing(p) {
   if (loud > 0) setTimeout(() => sfx.bigBell(loud), 1150); // when the log meets the bell
 }
 function bosingakCard() {
-  bukchonUi.card(BOSINGAK_CARD);
-  bukchonUi.view = 'bosingak';
+  bukchonUi.card(BOSINGAK_CARD, { view: 'bosingak' });
 }
 function ringBosingak() {
   const now = performance.now() / 1000;
@@ -6334,7 +6279,7 @@ const bookUi = lazyPanel(() => import('./ui/book-ui.js').then(({ BookUI }) => ne
 })));
 const stampBook = new StampBook();
 const trailLog = new TrailLog();
-const stampUi = new StampUI({ root: $('stamp-panel'), book: stampBook, stamps: () => tourStamps, trails: TRAILS, trailLog });
+const stampUi = lazyPanel(() => import('./ui/stamp-ui.js').then(({ StampUI }) => new StampUI({ root: $('stamp-panel'), book: stampBook, stamps: () => tourStamps, trails: TRAILS, trailLog })));
 function refreshStampBtn() { $('stamp-btn').querySelector('span').textContent = `${L(STAMP_TEXT.open)} · ${stampBook.count(tourStamps)}/${tourStamps.length}`; $('map-panel').classList.toggle('stamps-done', stampBook.complete(tourStamps)); } // (every stamp: a gold border round the map)
 $('stamp-btn').onclick = () => { $('notes-panel').hidden = true; stampUi.show(); };
 refreshStampBtn();
@@ -6648,12 +6593,12 @@ function placeRemoteRider(ch, cs, q) {
 }
 // Seats taken on train k by other players (from their state).
 const takenSeats = (k) => new Set([...others.players.values()].map((q) => q.target?.cs).filter((cs) => cs > 0 && Math.floor((cs - 1) / 10) === k).map((cs) => (cs - 1) % 10));
-const duckUi = new DuckUI({
+const duckUi = lazyPanel(() => import('./ui/duck-ui.js').then(({ DuckUI }) => new DuckUI({
   root: $('duck-panel'),
   hudRoot: $('duck-hud'),
   onStart: () => startDuckRide(),
   onLeave: () => standUp(),
-});
+})));
 // Ttukseom drone light show (core/drone-show.js: the schedule; the park room
 // turns its sky to night and flies the drones). Here: the game-wide notice
 // 10 minutes before, the lift-off and photo-time notices in the park, the
@@ -7618,7 +7563,7 @@ const boardAt = (p) => { let best = null, d = 1.8; for (const q of noticeBoards)
 const boardAct = (b) => (b.board === 'news'
   ? { key: 'board:news', label: '📢 ' + t('news.title'), run: () => openNews() }
   : b.board === 'rank' ? { key: 'board:rank', label: '🏆 ' + t('rank.board'), run: () => weeklyTitles.openBoard() }
-  : { key: 'board:' + b.board, label: (b.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_TEXT[b.board]), run: () => boardUi.show(b.board) });
+  : { key: 'board:' + b.board, label: (b.board === 'ask' ? '📮 ' : '📋 ') + L(BOARD_NAMES[b.board]), run: () => boardUi.show(b.board) });
 const stampAct = (it) => (stampBook.has(it.stamp.id)
   ? { key: 'stamp-note:' + it.stamp.id, label: '🔖 ' + L(STAMP_TEXT.open), run: () => pressStamp(it) }
   : { key: 'stamp:' + it.stamp.id, label: '🔖 ' + L(STAMP_TEXT.stamp) + ' · ' + L(it.stamp.name), run: () => pressStamp(it) });
@@ -7673,7 +7618,7 @@ function moreActions(p, door) {
     const b = boardAt(p); if (b) out.push(boardAct(b));
     const st = stampStands.nearest(p.x, p.z); if (st) out.push(stampAct(st));
     const bkc = bukchonAct(p); if (bkc) out.push(bkc);
-    const jmc = jongmyoAct(p); if (jmc) out.push(jmc);
+    const jmc = jongmyo.act(p); if (jmc) out.push(jmc);
     const fy = !seated && folkYard.act(p); if (fy) out.push(fy);
     const ptm = !seated && potatoMarket.act(p); if (ptm) out.push(ptm);
     const cwl = !seated && climbWall.act(p); if (cwl) out.push(cwl);
@@ -7797,7 +7742,7 @@ function updateAction(p, tSec) {
     else if (!riding && !seated && prayer.act(p)) next = prayer.act(p); // in front of a temple's Buddha (game/prayer.js)
     else if (!riding && stampStands.nearest(p.x, p.z)) next = stampAct(stampStands.nearest(p.x, p.z));
     else if (!riding && bukchonAct(p)) next = bukchonAct(p);
-    else if (!riding && jongmyoAct(p)) next = jongmyoAct(p);
+    else if (!riding && jongmyo.act(p)) next = jongmyo.act(p);
     else if (!riding && bosingakAct(p)) next = bosingakAct(p);
     else if (!riding && palaceAct(p)) next = palaceAct(p);
     else if (!riding && namsanWalk.nearHeart(p)) next = loveLockActs()[0]; // the Namsan summit's love locks
@@ -8064,9 +8009,9 @@ function updateAction(p, tSec) {
       next = { key: 'japchae-hint', label: '💬 ' + hint, run: () => { clerk.ch.wave(); shop.toast(hint); } };
     } else if (nearStation(p, 'kimchi', 1.3)) {
       next = { key: 'kimchi', label: '🥬 ' + L(KIMCHI_TEXT.open), run: () => { clerk?.ch.wave(); kimchiUi.show(); } };
-    } else if (CRAFT[interior.store.craft] && clerk && !seated && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
+    } else if (CRAFTS[interior.store.craft] && clerk && !seated && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.6) {
       const kind = interior.store.craft;
-      next = { key: 'craft:' + kind, label: `${CRAFT[kind].icon} ${L(BK_TEXT[kind])} · 🪙 ${CRAFT[kind].price}`, run: () => { clerk.ch.wave(); bukchonUi.craft(kind); } };
+      next = { key: 'craft:' + kind, label: `${CRAFTS[kind].icon} ${L(BK_TEXT[kind])} · 🪙 ${CRAFTS[kind].price}`, run: () => { clerk.ch.wave(); bukchonUi.craft(kind); } };
     } else if (interior.store.workshop === 'kimchi' && clerk && Math.hypot(p.x - clerk.ch.root.position.x, p.z - clerk.ch.root.position.z) < 2.4) {
       next = { key: 'kimchi-hint', label: '💬 ' + L(KIMCHI_TEXT.hint), run: () => { clerk.ch.wave(); shop.toast(L(KIMCHI_TEXT.hint)); } };
     } else if (nearSpot(hanPark()?.fishBuy, p, 1.6)) {
@@ -8756,10 +8701,10 @@ renderer.setAnimationLoop((now) => {
   if (mode === 'street' && !mapUp) santaHunt?.update(dt, p, camera, w, h); else if (mode === 'store' && interior) santaHunt?.inside(interior.store.id, p, dt, camera, w, h, interior.scene, interior.exit); else santaHunt?.hide(); // Santa (game/santa-hunt.js), out on his street or in a shop
   if (mode === 'street' && !mapUp) todayPeople?.update(p, dt, camera, w, h); else if (mode === 'store' && interior) todayPeople?.inside(interior.store.id, p, dt, camera, w, h); else todayPeople?.hide(); // today's people (game/today-people.js)
   if (mode === 'street') drawnFloor.update(p);
-  if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); jongmyoShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); updateJongmyo(p, dt); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
+  if (mode === 'street') { loadPalaceShow(p); updateEnclosures(p, dt); palaceShow?.update(dt, p, camera, w, h, placeLabels); pungmul?.update(dt, p, camera); jongmyo.update(p, dt, w, h, placeLabels); updateBosingak(p, dt, w, h); if (!mapUp) { npcs.update(dt, camera, w, h); hanbokNpcs?.update(dt, camera, w, h); } gyeongnidan.update(p, dt, camera, w, h); naksan.update(p, dt, camera, w, h); neonAlley.update(p, dt, camera, w, h); cityHall.update(p, dt, camera, w, h); northWall.update(p); namsanWalk.update(p); nanji.update(p, dt); oksu.update(p, dt); hyeonchungwon.update(p, dt); bukhan.update(p, dt); mokdong.update(p); gimpo.update(p, dt); potatoMarket.update(p, dt); lanternParade.update(p, dt); templeLanterns.update(p, dt, camera, w, h); templeMonks.update(p, dt); folkYard.tick(dt, p, camera, w, h, placeLabels); if (busking.update(dt, p, camera, w, h, placeLabels) === 'tip') buskTip(); }
   else {
     templeLanterns.painter?.hideTags(); // (indoors: no lantern names over the room)
-    busking.hideLabels(); palaceShow?.hideLabels(); jongmyoShow?.hideLabels(); bosingakShow?.hideLabels(); folkYard.hideLabels(); folkYard.closeAll();
+    busking.hideLabels(); palaceShow?.hideLabels(); jongmyo.hideLabels(); bosingakShow?.hideLabels(); folkYard.hideLabels(); folkYard.closeAll();
     if (clerk) { clerk.ch.animate(dt, interior?.store.clerkRoams ? roamClerk(dt, p) : 0); placeLabels(clerk, camera, w, h); }
     for (const o of [trainer, barkeep, areaGuide, ...(interior?.readerNpcs || []), ...(interior?.vendorNpcs || [])]) if (o) { o.ch.animate(dt, o.speed || 0); placeLabels(o, camera, w, h); }
     if (interior?.vendorNpcs) greetAtStalls(p);

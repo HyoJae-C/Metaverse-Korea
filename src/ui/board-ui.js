@@ -2,12 +2,12 @@
 // delete your own. One panel serves both boards.
 
 import { L, fmt } from './pocha-ui.js';
+import { BOARD_NAMES } from './board-names.js';
 import { t } from '../core/i18n.js';
 import { cleanBody, MAX_LINES, MAX_CHARS, DAILY_POSTS } from '../core/board.js';
 
-export const BOARD_TEXT = {
-  free: { en: 'Free Board', ko: '자유게시판', ja: '自由掲示板', zh: '自由留言板' },
-  ask: { en: 'Inquiry Board', ko: '문의게시판', ja: 'お問い合わせ掲示板', zh: '咨询留言板' },
+const BOARD_TEXT = {
+  ...BOARD_NAMES,
   freeNote: { en: 'Everyone can read these. Be kind!', ko: '모두가 볼 수 있어요. 서로 예쁜 말 써요!', ja: 'みんなが読めます。やさしい言葉で！', zh: '所有人都能看到，请友善发言！' },
   askNote: { en: 'Only you and the operator can read your inquiries.', ko: '문의 글은 나와 운영자만 볼 수 있어요.', ja: 'お問い合わせは本人と運営だけが読めます。', zh: '咨询内容只有你和管理员能看到。' },
   local: { en: 'Not connected to the server yet: posts stay on this device.', ko: '아직 서버 연결 전이라 이 기기에서만 보여요.', ja: 'まだサーバーにつながっていないので、この端末だけに表示されます。', zh: '尚未连接服务器，帖子只保存在本设备。' },
