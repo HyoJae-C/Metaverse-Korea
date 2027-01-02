@@ -35,6 +35,8 @@ const say = (...a) => {
   if (log.length > 400) log.shift();
   if (process.env.FAKE_RT_VERBOSE) console.log('[fake-rt]', line);
 };
+export const spoke = new Map(); // player -> how often it sent something others get: a broadcast, or its presence
+const heardFrom = (name) => spoke.set(name, (spoke.get(name) || 0) + 1);
 export const stats = { sockets: 0, joins: 0, broadcasts: 0, chats: 0, presenceCuts: 0 };
 const PRESENCE_LIMIT = 5, PRESENCE_WINDOW = 30000; // per client and channel (Supabase's default, every plan)
 
@@ -86,6 +88,7 @@ function serve(name, joinDelay) {
         if (!p) return;
         const mem = members(p.topic).get(sock);
         if (!mem || mem.joinRef !== p.joinRef) { say(name, 'dropped broadcast (not joined)', p.topic, p.event); return; }
+        heardFrom(name);
         broadcast(p.topic, p.event, p.payload, sock);
         return;
       }
@@ -124,6 +127,7 @@ function serve(name, joinDelay) {
       if (event === 'presence') {
         reply();
         if (!mem || mem.joinRef !== joinRef) return;
+        heardFrom(name);
         const now = Date.now();
         mem.calls = (mem.calls || []).filter((t) => now - t < PRESENCE_WINDOW).concat(now);
         if (mem.calls.length > PRESENCE_LIMIT) {
@@ -147,7 +151,7 @@ function serve(name, joinDelay) {
         return;
       }
       if (event === 'broadcast') { // a JSON broadcast (older clients)
-        if (mem && mem.joinRef === joinRef) broadcast(topic, payload.event, payload.payload, sock);
+        if (mem && mem.joinRef === joinRef) { heardFrom(name); broadcast(topic, payload.event, payload.payload, sock); }
         return reply();
       }
       reply(); // access_token and anything else

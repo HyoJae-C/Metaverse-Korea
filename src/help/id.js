@@ -44,6 +44,7 @@ export const HELP = {
       '💬 Obrolan (T atau Enter): bicara dengan semua orang di dekatmu, semua teman, atau satu teman.',
       'Ketuk nama di obrolan untuk menambah teman, atau tambahkan lewat nama dengan 👥 di bilah obrolan.',
       'Bersama teman kamu bisa berbagi taksi, naik bersama, berkunjung ke rumah, dan memberi hadiah. Main bersama memberi bonus.',
+      'Agar game tetap stabil dan untuk memeriksa pemain yang berperilaku buruk, tempat selain rumah dan tempat ibadah dapat dipantau.',
     ] },
     { icon: '📔', title: 'Catatanmu', lines: [
       'Catatan berisi stempel tempat, buku resep, buku makanan, buku ikan, dan buku kas.',

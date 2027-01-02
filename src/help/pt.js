@@ -44,6 +44,7 @@ export const HELP = {
       '💬 Chat (T ou Enter): fale com todos por perto, com todos os seus amigos ou com um amigo só.',
       'Toque num nome no chat para adicionar um amigo, ou adicione pelo nome com 👥 na barra do chat.',
       'Com amigos você pode dividir táxi, passear junto, visitar casas e dar presentes. Fazer coisas juntos dá bônus.',
+      'Para manter o jogo estável e verificar jogadores com mau comportamento, os lugares que não sejam casas nem locais religiosos podem ser monitorados.',
     ] },
     { icon: '📔', title: 'Seu caderno', lines: [
       'O Caderno guarda seus carimbos de lugares, livro de receitas, livro de comidas, livro dos peixes e livro de contas.',

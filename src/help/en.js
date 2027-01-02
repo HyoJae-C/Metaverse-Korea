@@ -47,6 +47,7 @@ export const HELP = {
       '💬 Chat (T or Enter): talk to everyone nearby, all your friends, or one friend.',
       'Tap a name in the chat to add a friend, or add one by name with 👥 in the chat bar.',
       'With friends you can share a taxi, ride together, visit homes and give gifts. Doing things together gives a bonus.',
+      'To keep the game stable and check on players who behave badly, places other than homes and religious places may be monitored.',
     ] },
     { icon: '📔', title: 'Your notebook', lines: [
       'Notes holds your place stamps, recipe book, food book, fish book and budget book.',

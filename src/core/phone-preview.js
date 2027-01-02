@@ -14,12 +14,16 @@
 //   PHONE_PREVIEW), so it is not counted as a player there.
 //
 // Imported first by boot.js: everything after it already sees the phone.
+//
+// WATCH: the operators' 👁 view (admin.html's Live map, game/watch.js) is the
+// same kind of page apart, in a frame with ?watch: its own saved data and tab
+// channel, and no sign-in at all (core/cloud-save.js).
 
 const UA = {
   ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
 };
-export const PREFIX = 'phonepreview:';
+export const PREFIX = 'phonepreview:', WATCH_PREFIX = 'watchview:';
 
 // Media query text as a phone reads it: true pointer/hover tests become a
 // test that always matches, false ones a test that never does.
@@ -49,12 +53,24 @@ export function prefixedStorage(real, prefix = PREFIX) {
 
 function framed() { try { return window.top !== window; } catch { return true; } }
 
+const define = (obj, key, value) => { try { Object.defineProperty(obj, key, { configurable: true, get: () => value }); } catch { /* left as is */ } };
+
+// This page's saved data, sign-in locks and tab channels under names of their own.
+function setApart(prefix) {
+  try { define(window, 'localStorage', prefixedStorage(window.localStorage, prefix)); } catch { /* storage blocked */ }
+  try { define(window, 'sessionStorage', prefixedStorage(window.sessionStorage, prefix)); } catch { /* storage blocked */ }
+  // Sign-in locks (supabase-js) by their own names too, so the two never wait on each other.
+  const locks = navigator.locks;
+  if (locks?.request) { const req = locks.request.bind(locks); try { locks.request = (name, ...rest) => req(prefix + name, ...rest); } catch { /* left as is */ } }
+  const BC = window.BroadcastChannel;
+  if (BC) window.BroadcastChannel = class extends BC { constructor(name) { super(prefix + name); } };
+}
+
 export const PHONE_PREVIEW = (() => {
   if (typeof window === 'undefined' || !framed()) return null;
   const q = new URLSearchParams(location.search);
   const kind = q.get('phone');
   if (!UA[kind]) return null;
-  const define = (obj, key, value) => { try { Object.defineProperty(obj, key, { configurable: true, get: () => value }); } catch { /* left as is */ } };
   define(navigator, 'userAgent', UA[kind]);
   define(navigator, 'platform', kind === 'ios' ? 'iPhone' : 'Linux armv81');
   define(navigator, 'maxTouchPoints', 5);
@@ -89,13 +105,15 @@ export const PHONE_PREVIEW = (() => {
     }
   }).observe(document.head || document.documentElement, { childList: true });
 
-  try { define(window, 'localStorage', prefixedStorage(window.localStorage)); } catch { /* storage blocked */ }
-  try { define(window, 'sessionStorage', prefixedStorage(window.sessionStorage)); } catch { /* storage blocked */ }
-  // Sign-in locks (supabase-js) by their own names too, so the two never wait on each other.
-  const locks = navigator.locks;
-  if (locks?.request) { const req = locks.request.bind(locks); try { locks.request = (name, ...rest) => req(PREFIX + name, ...rest); } catch { /* left as is */ } }
-  const BC = window.BroadcastChannel;
-  if (BC) window.BroadcastChannel = class extends BC { constructor(name) { super(PREFIX + name); } };
+  setApart(PREFIX);
   document.documentElement.classList.add('phone-preview');
   return { kind };
+})();
+
+export const WATCH = (() => {
+  if (typeof window === 'undefined' || !framed() || !new URLSearchParams(location.search).has('watch')) return false;
+  setApart(WATCH_PREFIX);
+  // Someone who has been here before: no character screen, no welcome.
+  try { for (const [k, v] of [['mk.made', '1'], ['mk.name', 'watch'], ['mk.onboard', '9']]) localStorage.setItem(k, v); } catch { /* storage blocked */ }
+  return true;
 })();

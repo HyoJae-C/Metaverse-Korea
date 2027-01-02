@@ -109,6 +109,7 @@ import { Input } from './core/input.js';
 import { RemotePlayers, showBubble, showBubbleEl } from './core/players.js';
 import { createAreaNet } from './net/area.js';
 import { claimTab, whenShown } from './core/single-tab.js';
+import { WATCH } from './core/phone-preview.js';
 import { watchOnline } from './net/online.js';
 import { sendRate } from './net/rate.js';
 import { rt as rtMeter } from './net/meter.js';
@@ -380,7 +381,7 @@ addEventListener('unhandledrejection', (e) => {
 // Google ads (AdSense): the script for the rewarded "Watch an ad" button,
 // loaded early so the start screen's banner (wide computer screens) can fill.
 {
-  const ad = config.rewardedAd;
+  const ad = WATCH ? {} : config.rewardedAd; // (no ads in an operator's view)
   const google = ad.provider === 'h5' || sideAdOn(config.sideAd, ad.client);
   loadH5Ads(google ? ad : {});
   mountSideAd({ cfg: config.sideAd, client: ad.client, test: ad.test });
@@ -755,6 +756,7 @@ await new Promise((resolve) => {
     $('nickname').classList.remove('bad');
     if ($('status').textContent === t('name.taken')) $('status').textContent = '';
   });
+  if (WATCH) { showLook(); resolve(); return; } // (an operator's view: no start screen)
   startNow = () => {
     showLook();
     $('step-look').classList.add('quick'); // only the loading line shows
@@ -1865,8 +1867,9 @@ function claimChatId() {
   }
   return chatIdClaim;
 }
+let watch = null; // the operators' 👁 view, in admin.html's frame only (game/watch.js)
 async function joinRoom(room, roomScene, area = null) {
-  if (tabParked) return;
+  if (tabParked || (WATCH && !watch?.on)) return;
   lastJoin = [room, roomScene, !!area];
   const token = ++joinToken;
   dropGifts(); // gifts are between people in the same room
@@ -1888,6 +1891,7 @@ async function joinRoom(room, roomScene, area = null) {
     onLeave: (id) => { homeVisitsLoaded?.onLeave(id); boardGames.peerGone(id); folkYard.peerGone(id); liveStage.onLeave(id); recurve.gone(id); sky.gone(id); heli.gone(id); if (iceRink.loaded) iceRink.gone(id); tandemGone(id); taxi.onLeave(id); if (!others.keepAsleep(id)) others.leave(id); interior?.dartPins?.clear(id); refreshOnline(); },
     onState: (id, st) => {
       others.state(id, st);
+      watch?.heard(id);
       // Their taxi (game/taxi.js watchCab): only when it changes.
       const p = others.players.get(id), cab = st.cab || null;
       if (p && cab !== (p.cab ?? null)) { p.cab = cab; taxi.ready().then((tx) => tx.watchCab(id, cab, p), () => {}); }
@@ -2001,12 +2005,12 @@ async function joinRoom(room, roomScene, area = null) {
   };
   const joinedLook = currentLook;
   try {
-    if (config.netProvider === 'supabase' && !testRoom) await claimChatId();
+    if (config.netProvider === 'supabase' && !testRoom && !WATCH) await claimChatId();
     if (token !== joinToken) return; // a newer join won
     const n = await createAreaNet(config.netProvider, handlers, { ...config.net, accessToken: () => cloud.accessToken(), claimChatId }, {
       // (The street at the all-1/4 size has a room of its own: someone whose
       // page is still on the other size would walk through its buildings.)
-      room: area && QUARTER ? `${room}~q` : room, chatRoom: room, self: { id: myId, name: nickname, look: joinedLook },
+      room: area && QUARTER ? `${room}~q` : watch ? watch.room(room) : room, chatRoom: room, ghost: watch?.ids || null, self: { id: myId, name: nickname, look: joinedLook },
       cellSize: area ? config.netCellSize : 0, x: area?.x, z: area?.z,
       // Debug test rooms play without an account (no cloud save), and the
       // private chat channel only carries chat from accounts: chat there on
@@ -8456,6 +8460,7 @@ renderer.setAnimationLoop((now) => {
   // once and fought the drag, and players got lost; see game/follow-cam.js.
   followCam.update(dt, { dragged: !!(look.dx || look.dy), moving: mag > 0.05 || !!autoWalk, can: canSteer && !stickTurning && turnBack.state !== 'turning' && !seoulDal.busy && riding !== 3, pace: speed01 });
 
+  watch?.update(dt); // (an operator's view: I stand, unseen, where the watched player is)
   // Camera follow.
   // Keep the camera out of buildings: walk back from the player and stop
   // just before the first wall.
@@ -9024,7 +9029,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     mirror: () => { Object.assign(cam, { dist: 2.6, pitch: 0.12 }); me.root.rotation.y = cam.yaw; }, // close-up, facing the camera
     pets: () => interior?.pets?.list.map((p) => [p.name, p.state, +p.root.position.x.toFixed(2), +p.root.position.z.toFixed(2)]) ?? null,
     npcs: () => npcs.list.map((o) => [o.name, o.ch.root.position.x, o.ch.root.position.z, o.zone]),
-    peers: () => [...others.players.values()].map((p) => ({ name: p.name, model: p.model, ...p.target, x: p.ch.root.position.x, z: p.ch.root.position.z, drawnY: p.ch.root.position.y, shown: !p.hidden && p.ch.root.visible && p.ch.root.parent === activeScene, pet: p.pet ? { id: p.pet.id, x: p.pet.root.position.x, z: p.pet.root.position.z, visible: p.pet.root.visible } : null })),
+    peers: () => [...others.players.values()].map((p) => ({ id: p.id, name: p.name, model: p.model, ...p.target, x: p.ch.root.position.x, z: p.ch.root.position.z, drawnY: p.ch.root.position.y, shown: !p.hidden && p.ch.root.visible && p.ch.root.parent === activeScene, pet: p.pet ? { id: p.pet.id, x: p.pet.root.position.x, z: p.pet.root.position.z, visible: p.pet.root.visible } : null })),
     goto: (x, z, ry = 0) => moveMeTo(activeScene, x, z, ry),
     taxi: (x, z, label = 'test') => rideTaxi({ x, z, label }),
     skate: () => ({ in: inSkate, y: +skateY.toFixed(2), air: skater.air, grind: !!skater.grind, combo: skater.comboPts, riding, type: garage.current.type, at: [+me.root.position.x.toFixed(1), +me.root.position.z.toFixed(1)], ry: +me.root.rotation.y.toFixed(2) }),
@@ -9157,3 +9162,23 @@ try { if (localStorage.getItem('mkarctic.here') && !location.search.includes('re
 if (testRoom && new URLSearchParams(location.search).get('escape') === 'cheshire') {
   enterStore(storefronts.get('cheshire-tea-escape'));
 }
+if (WATCH) import('./game/watch.js').then(({ createWatch }) => {
+  watch = createWatch({
+    cfg: config.net, roomId, get me() { return me; }, get others() { return others; }, get mode() { return mode; },
+    get openPark() { return !!openParkHere(); }, get roomHere() { return interior?.store?.id || null; },
+    toHere: (x, z) => { const op = openParkHere(); return op ? parkLocal(op, x, z) : [x, z]; }, groundY: (x, z) => streetY(x, z),
+    isStreet: (id) => id === 'street' || !!storefronts.get(id)?.store.hanpark || !!storefronts.get(id)?.store.carts, isEscape: (id) => storefronts.get(id)?.store.workshop === 'escape',
+    enterStore, leaveStore, goSolo: () => goSolo(activeScene), rejoin: () => joinRoom(`${roomId}-${interior.store.id}`, interior.scene), joinStreet: (x, z) => joinRoom(roomId, scene, { x, z }),
+    frontOf: async (id, x, z) => {
+      await loadInterior();
+      const own = storefronts.get(id) || subway.frontOf(id, x, z), [, base, floor] = /^(.+)-(\d+)f$/.exec(id) || [];
+      if (own) return own.store.category === 'home' ? null : own; // (never a home)
+      const from = storefronts.get(base);
+      if (from) return { ...from, store: roomKit().museumFloorStore(from.store, +floor) };
+      const inner = [roomKit().HAUNT_STORE, SEA_STORE, RUNWAY_STORE].find((s) => s.id === id); // (rooms behind a room)
+      const near = inner && storefronts.items.reduce((a, b) => (Math.hypot(b.door.x - x, b.door.z - z) < Math.hypot(a.door.x - x, a.door.z - z) ? b : a));
+      return inner ? { ...near, store: inner, parkFront: near } : null;
+    },
+  });
+  if (location.search.includes('debug')) window.__watch = watch;
+}).catch((e) => console.warn('watch', e));

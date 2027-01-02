@@ -14,6 +14,7 @@ import { describePlace, agoText, fitView, clusterPoints, DEVICE_ICON, DEVICE_LAB
 import { createPanels } from './panels.js';
 import { createChatPanel } from './chat-panel.js';
 import { createExhibitPanel } from './exhibit-panel.js';
+import { createWatchPanel } from './watch-panel.js';
 
 const REGION = 'another-seoul';
 const POLL_MS = 3000;
@@ -272,6 +273,12 @@ function renderList() {
     const seen = document.createElement('td');
     seen.className = 'muted';
     seen.textContent = agoText(ageOf(p));
+    if (!stale) {
+      const eye = document.createElement('button');
+      eye.type = 'button'; eye.className = 'eye'; eye.textContent = '👁'; eye.title = 'Watch this player (지켜보기). They are not told.';
+      eye.onclick = (e) => { e.stopPropagation(); select(p.uid, true); watchPanel?.open(p.uid, p.player); };
+      seen.append(document.createElement('br'), eye);
+    }
     tr.append(name, where, seen);
     return tr;
   });
@@ -349,7 +356,8 @@ async function start() {
   const op = await client.rpc('am_operator');
   if (!op.error && op.data !== true) return notOperator();
   panels = createPanels({ client, $, escapeHtml, agoText, describePlace: (pl) => describePlace(pl, stores), setStatus: (t) => { $('status').textContent = t; }, go: showTab, notOperator, badge });
-  chatPanel = createChatPanel({ client, region: REGION, $, describePlace: (pl) => describePlace(pl, stores), badge, setStatus: (t) => { $('status').textContent = t; } });
+  chatPanel = createChatPanel({ client, region: REGION, $, describePlace: (pl) => describePlace(pl, stores), badge, setStatus: (t) => { $('status').textContent = t; }, watch: (uid, name) => { showTab('live'); watchPanel.open(uid, name); } });
+  watchPanel = createWatchPanel({ client, $, base: BASE, describePlace: (pl) => describePlace(pl, stores) });
   chatPanel.show(tab === 'chat');
   exhibitPanel = createExhibitPanel({ client, $, escapeHtml, badge, notOperator });
   $('within').onchange = () => { view.fitted = false; poll(); };
@@ -379,7 +387,7 @@ function codeMemo() {
 
 // ---------- Tabs ----------
 const TABS = ['overview', 'live', 'chat', 'ask', 'free', 'players', 'notice', 'weather', 'retention', 'codes', 'exhibits', 'phone'];
-let tab = null, panels = null, chatPanel = null, exhibitPanel = null, phonePanel = null;
+let tab = null, panels = null, chatPanel = null, exhibitPanel = null, phonePanel = null, watchPanel = null;
 function showTab(name) {
   if (!TABS.includes(name)) name = 'overview';
   if (name === tab) return;
@@ -387,7 +395,7 @@ function showTab(name) {
   if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
   for (const t of TABS) $('tab-' + t).hidden = t !== name;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
-  if (name === 'live') { resize(); if (!view.fitted) fitAll(); poll(); } else clearTimeout(pollTimer);
+  if (name === 'live') { resize(); if (!view.fitted) fitAll(); poll(); } else { clearTimeout(pollTimer); watchPanel?.close(); }
   chatPanel?.show(name === 'chat');
   exhibitPanel?.show(name === 'exhibits');
   panels?.show(name);

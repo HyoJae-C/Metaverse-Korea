@@ -19,7 +19,7 @@
 // stops saving and tells the player, instead of overwriting the other
 // device's progress with its own older copy.
 
-import { PHONE_PREVIEW } from './phone-preview.js';
+import { PHONE_PREVIEW, WATCH } from './phone-preview.js';
 
 const PREFIX = 'mk.';
 const AT_KEY = 'mkcloud.at'; // when local data last changed (ms), not synced
@@ -109,6 +109,7 @@ export class CloudSave {
   // reload (onStale), so the game reads it fresh.
   async load(timeoutMs = 6000) {
     if (!this.cfg?.url || !this.cfg?.key) return this._set('local');
+    if (WATCH) return this._watchOnly();
     this.loading = true;
     const run = this._load().finally(() => { this.loading = false; });
     try {
@@ -120,6 +121,15 @@ export class CloudSave {
       run.catch(() => {}); // a late failure just stays local
     }
     this._watch();
+  }
+
+  // The operators' 👁 view (game/watch.js): no account, not even a guest, so
+  // nothing is saved or reported and nobody counts it as a player. Only what
+  // anyone may ask without signing in works (real names for name tags).
+  async _watchOnly() {
+    const { createClient } = await import('@supabase/supabase-js');
+    this.client = createClient(this.cfg.url, this.cfg.key, { auth: { storageKey: 'mkwatch', persistSession: false, autoRefreshToken: false } });
+    this._set('local');
   }
 
   async _load() {

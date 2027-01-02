@@ -44,6 +44,7 @@ export const HELP = {
       '💬 Trò chuyện (T hoặc Enter): nói với mọi người gần đó, tất cả bạn bè hoặc một người bạn.',
       'Chạm vào tên trong khung trò chuyện để kết bạn, hoặc thêm bằng tên qua 👥 trên thanh trò chuyện.',
       'Với bạn bè, bạn có thể đi chung taxi, đi xe cùng nhau, ghé nhà và tặng quà. Làm cùng nhau còn được thưởng.',
+      'Để giữ trò chơi ổn định và kiểm tra người chơi cư xử xấu, những nơi ngoài nhà riêng và nơi tôn giáo có thể được giám sát.',
     ] },
     { icon: '📔', title: 'Sổ tay', lines: [
       'Sổ tay có tem địa điểm, sổ công thức, sổ món ăn, sổ cá và sổ chi tiêu.',
