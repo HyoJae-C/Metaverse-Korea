@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as TEXT from '../src/i18n/game-text.js';
+import * as GAME_TEXT from '../src/i18n/game-text.js';
+import { JM_TEXT } from '../src/game/jongmyo.js';
+
+const TEXT = { ...GAME_TEXT, JM_TEXT };
 
 // Every phrase in the tables main.js uses has English and Korean, and its
 // {placeholders} are the same in every language.

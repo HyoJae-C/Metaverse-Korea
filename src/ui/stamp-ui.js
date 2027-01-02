@@ -1,29 +1,25 @@
 // Stamp note panel (스탬프 노트): every stamp-tour place, stamped or not.
 // Opened from the wallet, or right after you stamp at a stand.
 import { L, fmt } from './pocha-ui.js';
+import { STAMP_TEXT } from './stamp-labels.js';
 import { stampSvg } from './stamp-art.js';
 import { STAMP_REWARD } from '../core/stamp-book.js';
 import { trailProgress } from '../core/trails.js';
 
-export const STAMP_TEXT = {
+const TEXT = {
+  ...STAMP_TEXT,
   title: { en: 'Seoul stamp note', ko: '서울 스탬프 노트', ja: 'ソウル スタンプノート', zh: '首尔印章本' },
   progress: { en: '{n} / {all} stamps', ko: '스탬프 {n} / {all}', ja: 'スタンプ {n} / {all}', zh: '印章 {n} / {all}' },
   how: { en: 'Find the stamp stand at each place and press it. Each new stamp gives 🪙{c}. More places are coming.', ko: '장소마다 있는 스탬프대에서 찍어요. 새 스탬프 하나에 🪙{c}. 장소는 계속 늘어나요.', ja: '各スポットのスタンプ台で押してね。新しいスタンプ1つで🪙{c}。スポットはこれからも増えます。', zh: '在每个地点的印章台盖章。每个新印章🪙{c}。地点还会增加。' },
   notYet: { en: 'Not yet', ko: '아직', ja: 'まだ', zh: '还没有' },
-  stamp: { en: 'Stamp', ko: '스탬프 찍기', ja: 'スタンプを押す', zh: '盖章' },
-  open: { en: 'Stamp note', ko: '스탬프 노트', ja: 'スタンプノート', zh: '印章本' },
-  got: { en: 'Stamped! {name} +🪙{c}', ko: '스탬프 쾅! {name} +🪙{c}', ja: 'スタンプ！{name} +🪙{c}', zh: '盖章成功！{name} +🪙{c}' },
-  ledger: { en: 'Stamp · {name}', ko: '스탬프 · {name}', ja: 'スタンプ · {name}', zh: '印章 · {name}' },
   close: { en: 'Close', ko: '닫기', ja: '閉じる', zh: '关闭' },
   prev: { en: 'Previous', ko: '이전', ja: '前へ', zh: '上一页' },
   next: { en: 'Next', ko: '다음', ja: '次へ', zh: '下一页' },
   trails: { en: 'Courses', ko: '코스', ja: 'コース', zh: '路线' },
   trailReward: { en: 'Finish: +🪙{c}', ko: '완주 보상 +🪙{c}', ja: '完走で +🪙{c}', zh: '完成奖励 +🪙{c}' },
   trailFinished: { en: 'Finished!', ko: '완주!', ja: '完走！', zh: '已完成！' },
-  trailDone: { en: '{name} finished! +🪙{c}', ko: '{name} 완주! +🪙{c}', ja: '{name} 完走！ +🪙{c}', zh: '{name} 完成！ +🪙{c}' },
-  trailLedger: { en: 'Course finished · {name}', ko: '코스 완주 · {name}', ja: 'コース完走 · {name}', zh: '路线完成 · {name}' },
 };
-const tt = (k, v) => fmt(L(STAMP_TEXT[k]), v);
+const tt = (k, v) => fmt(L(TEXT[k]), v);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;

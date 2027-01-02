@@ -171,18 +171,6 @@ export const PUNGMUL_TEXT = {
   },
 };
 
-export const JM_TEXT = {
-  ask: { en: 'Ask the guide', ko: '해설사에게 묻기', ja: '解説員に聞く', zh: '问讲解员' },
-  hi: { en: 'Say hi to the grandpas', ko: '어르신께 인사하기', ja: 'おじいさんにあいさつ', zh: '和老爷爷打招呼' },
-  enter: { en: 'Enter Jongmyo', ko: '종묘 입장', ja: '宗廟に入る', zh: '进入宗庙' },
-  leave: { en: 'Leave Jongmyo', ko: '종묘에서 나가기', ja: '宗廟を出る', zh: '离开宗庙' },
-  sindo: { en: '🛤️ You\'re on the sindo, the middle path for the ancestors\' spirits. When you can, please walk on the side paths.', ko: '🛤️ 가운데 길은 조상의 혼령이 다니는 신도예요. 되도록 양옆 길로 걸어 주세요.', ja: '🛤️ 中央の道は祖先の霊が通る神道です。なるべく両脇の道を歩いてください。', zh: '🛤️ 中间的路是祖先神灵走的神道，请尽量走两侧的路。', es: '🛤️ Estás en el sindo, el camino central de los espíritus de los antepasados. Si puedes, camina por los laterales.', id: '🛤️ Kamu di sindo, jalur tengah untuk arwah leluhur. Kalau bisa, jalanlah di jalur samping.', vi: '🛤️ Bạn đang ở sindo, lối giữa dành cho linh hồn tổ tiên. Nếu được, hãy đi lối hai bên.', fr: '🛤️ Tu es sur le sindo, l\'allée centrale des esprits des ancêtres. Si tu peux, marche sur les côtés.', pt: '🛤️ Você está no sindo, o caminho do meio para os espíritos dos ancestrais. Se puder, ande pelos lados.', th: '🛤️ คุณอยู่บนซินโด ทางกลางของวิญญาณบรรพบุรุษ ถ้าทำได้ กรุณาเดินทางด้านข้าง', ar: '🛤️ أنت على السيندو، الممر الأوسط لأرواح الأجداد. إن أمكن، امشِ على الممرين الجانبيين.' },
-  manners: { en: '🙇 You walked the stone path the right way, off the spirits\' strip! (+🪙 {c})', ko: '🙇 혼령의 길을 밟지 않고 돌길을 바르게 걸었어요! (+🪙 {c})', ja: '🙇 霊の道を踏まずに石畳を正しく歩きました！（+🪙 {c}）', zh: '🙇 没有踩神灵的路，正确地走完了石路！（+🪙 {c}）' },
-  mannersLedger: { en: 'Jongmyo manners', ko: '종묘 예절', ja: '宗廟のマナー', zh: '宗庙礼仪' },
-  rite: { en: '🥁 You watched the ilmu, the ritual dance of Jongmyo Jeryeak. (+🪙 {c})', ko: '🥁 종묘제례악의 일무를 끝까지 지켜봤어요. (+🪙 {c})', ja: '🥁 宗廟祭礼楽の佾舞を見届けました。（+🪙 {c}）', zh: '🥁 看完了宗庙祭礼乐的佾舞。（+🪙 {c}）' },
-  riteLedger: { en: 'Jongmyo Jeryeak', ko: '종묘제례악 관람', ja: '宗廟祭礼楽の観覧', zh: '观看宗庙祭礼乐' },
-};
-
 export const BOOK_SWAP_TEXT = { en: 'Swapped books. "{name}" went back on the shelf. Sit anywhere and tap 📖 to read.', ko: '책을 바꿨어요. "{name}"은 책장에 돌려놨어요. 어디든 앉아서 📖를 누르면 읽을 수 있어요.', ja: '本を交換しました。「{name}」は本棚に戻しました。どこでも座って📖を押すと読めます。', zh: '换了一本书。《{name}》已放回书架。随便坐下点📖就能读。' };
 
 export const BOOK_SIT_TEXT = { en: 'Tap 📖 Read to read your book here.', ko: '📖 읽기를 누르면 여기서 책을 읽을 수 있어요.', ja: '📖 読むを押すと、ここで本が読めます。', zh: '点📖阅读，就能在这里看书。' };
