@@ -7,7 +7,7 @@ import { glowAtNight, dimAtNight } from './weather.js';
 import { lightSeed } from './night-lights.js';
 import { cap, drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
-import { CUTE, HOME_M, FLAT_ONLY, STEPS, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
+import { CUTE, HOME_M, STEPS, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
 import { GROUND_SHIFT, WINDOWS } from './ground-floors.js';
 import { PLAIN, BAY, STOREY, baysOf, fitBays, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
@@ -625,7 +625,6 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         const number = own?.[i]?.layer ?? wallLayer(b, facades[bi], n), layer = number % GROUND_SHIFT, ground = shops.length && number >= GROUND_SHIFT ? WINDOWS : Math.floor(number / GROUND_SHIFT);
         for (let v = Math.ceil(v0 - 0.01); v < Math.min(v1 - 0.01, 4); v++) {
           const onGround = v === 0 && ground > 0;
-          if (!onGround && FLAT_ONLY.has(layer)) continue;
           for (const q of windowsOf(layer, onGround ? ground : 0)) {
             if (!onGround && (q.y < 64) === (v % 2 === 0)) continue;
             for (let k = -u0; k < n; k += 2) {
