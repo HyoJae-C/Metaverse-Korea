@@ -31,3 +31,6 @@ furniture-recliner.webp     햇살 리빙
 furniture-egg-chair.webp    느긋한 오후
 furniture-loft-bed.webp     아침 침실
 furniture-pocha.webp        을지 레트로상회
+furniture-massage.webp      테헤란 가전마트
+furniture-foosball.webp     풀파워 게이밍
+furniture-ramen.webp        을지 레트로상회
