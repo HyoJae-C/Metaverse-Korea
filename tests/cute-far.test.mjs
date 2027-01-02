@@ -120,3 +120,29 @@ test('coming up to a building changes nothing at once: windows in the same place
   for (let c = 0; c < 3; c++) assert.equal(a[s + 9 + c], a[s + c]);
   growFrames(fine, 1); assert.ok(whole.every((v, i) => Math.abs(v - a[i]) < 1e-5));
 });
+
+// 2027-01-02: a block with nothing small on it threw as you left it, a few frames a second, on the live site.
+test('walking through a neighbourhood: details come and go, and nothing is left behind', async (t) => {
+  const { addFine, dropFine, fineBlocks, updateFine } = await import('../src/game/fine-detail.js');
+  const j = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/quarter/euljiro.json', import.meta.url)));
+  const buildings = j.buildings.slice(0, 300).map((f) => {
+    let x = f[1], z = f[2]; const p = [[x * j.unit, z * j.unit]];
+    for (let i = 3; i < f.length; i += 2) { x += f[i]; z += f[i + 1]; p.push([x * j.unit, z * j.unit]); }
+    return { h: f[0] * j.storey, h0: f[0] * 3.2, p, d: 'euljiro' };
+  });
+  castTypes(buildings, { roads: j.roads });
+  buildings.push({ h: 1, p: [[buildings[0].p[0][0] + 1, buildings[0].p[0][1]]] }); // (too few corners to draw)
+  buildings.push({ h: 2, custom: true, p: [[9000, 9000], [9000, 9004], [9004, 9004], [9004, 9000]] }); // (drawn by its landmark: nothing of its own)
+  const mats = { walls: {}, roofs: {}, shops: true }, scene = new Scene();
+  makeBuildings(buildings, false, mats, 'big'); // (gives each its look)
+  // (the thick letters are traced from a canvas: a blank one here)
+  const blank = () => new Proxy({ font: '10px x', measureText: () => ({ width: 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true });
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: blank }) }; t.after(() => { delete globalThis.document; });
+  const made = addFine(buildings, scene, mats);
+  let now = 1000, most = 0;
+  const walk = (x, z) => { for (let k = 0; k < 8; k++) updateFine({ x, z }, (now += 100)); most = Math.max(most, fineBlocks()); };
+  for (const b of buildings.filter((_, i) => i % 12 === 0)) walk(...b.p[0]);
+  walk(9002, 9002); walk(9030, 9030); walk(20000, 20000); walk(20000, 20000);
+  assert.ok(most > 3, `${most} blocks at once`); assert.equal(fineBlocks(), 0); assert.equal(scene.children.length, 0);
+  dropFine(made);
+});
