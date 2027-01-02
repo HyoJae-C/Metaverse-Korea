@@ -10,7 +10,8 @@ import { plainColumns, shopWalls } from '../core/wall-columns.js';
 import { slimGeometry } from '../core/slim-geometry.js';
 
 const SOFT = 12, HARD = 30; // m from you to a square's box: made, let go
-const squares = new Set();
+const GROW = 0.6; // s: corners go round and roof edges come out, and back (at once, a whole block flashed as you came up: Yozi 2027-01-02)
+const squares = new Set(), moving = new Set();
 
 // far: the plain meshes of these buildings (core/world.js, 'big'). Hand what it returns to dropSoft when they go.
 export function addSoft(list, far, parent, mats) {
@@ -20,7 +21,25 @@ export function addSoft(list, far, parent, mats) {
   squares.add(s);
   return s;
 }
+// Its corners and roof edges from where the plain boxes have them (k 0) to their own places (1).
+export function growSoft(geo, k) {
+  const at = geo.userData, p = geo.attributes.position;
+  if (!at.from) return;
+  if (!at.to) { at.to = new Map(); for (const i of at.from.keys()) at.to.set(i, [p.getX(i), p.getY(i), p.getZ(i)]); }
+  const e = k * k * (3 - 2 * k);
+  for (const [i, f] of at.from) { const t = at.to.get(i); for (let c = 0; c < 3; c++) if (f[c] != null) p.array[i * 3 + c] = f[c] + (t[c] - f[c]) * e; }
+  p.needsUpdate = true;
+}
+// Every frame (game/fine-detail.js updateFine). dt: s
+export function moveSoft(dt) {
+  for (const s of moving) {
+    s.k = Math.max(0, Math.min(1, s.k + (s.going ? -dt : dt) / GROW));
+    for (const m of s.near) growSoft(m.geometry, s.k);
+    if (s.going ? s.k <= 0 : s.k >= 1) { moving.delete(s); if (s.going) harden(s); }
+  }
+}
 function harden(s) {
+  moving.delete(s); s.going = false;
   for (const m of s.near || []) { m.removeFromParent(); m.geometry.dispose(); }
   for (const m of s.far) m.geometry.setDrawRange(0, Infinity);
   if (s.near) for (const b of s.list) b.brimOf = null;
@@ -51,6 +70,8 @@ function soften(s) {
   }
   if (roofs) { roofs.geometry.userData.whole = roofs.geometry.index.array.slice(); for (const b of s.list) if (b.brims) { b.brimOf = roofs.geometry; if (b.round) brim(b); } }
   for (const m of s.far) m.geometry.setDrawRange(0, 0);
+  s.k = 0; s.going = false; moving.add(s);
+  for (const m of s.near) growSoft(m.geometry, 0);
 }
 
 // A few times a second (game/fine-detail.js updateFine): at most one square made, the nearest.
@@ -58,7 +79,7 @@ export function updateSoft(p) {
   let best = null, least = SOFT;
   for (const s of squares) {
     const { min, max } = s.box, d = Math.hypot(Math.max(min.x - p.x, 0, p.x - max.x), Math.max(min.z - p.z, 0, p.z - max.z));
-    if (s.near) { if (d > HARD) harden(s); } else if (d < least) { least = d; best = s; }
+    if (s.near) { if ((d > HARD) !== s.going) { s.going = !s.going; moving.add(s); } } else if (d < least) { least = d; best = s; }
   }
   if (best) soften(best);
 }

@@ -56,7 +56,9 @@ export function shopWalls(walls, doors) {
 export function plainColumns(walls, doors) {
   const g = walls?.geometry;
   if (!g?.attributes?.facade || !doors.length) return 0;
-  const pos = g.attributes.position.array, uv = g.attributes.uv.array, layer = g.attributes.facade.array;
+  const pos = g.attributes.position.array, uv = g.attributes.uv.array, layer = g.attributes.facade.array, many = g.attributes.bays?.array;
+  // (a far wall's u starts before its first window and ends after its last: core/world.js)
+  const count1 = (q) => many?.[q * 4] || Math.round(uv[q * 8 + 2]), ends = (q) => (many?.[q * 4] ? [uv[q * 8], uv[q * 8 + 2]] : [0, count1(q)]);
   // Which bays of which wall (a wall: four vertices from 4q).
   const cut = new Map();
   for (const d of doors) {
@@ -66,12 +68,12 @@ export function plainColumns(walls, doors) {
       if (Math.abs(d.x - x1) > Math.abs(dx) + 0.1 || Math.abs(d.z - z1) > Math.abs(dz) + 0.1) continue;
       if (first >= 0 && [0, 2, 3, 5].some((i) => pos[first + i] !== pos[a + i])) continue;
       const len = Math.hypot(dx, dz);
-      const n = Math.round(uv[q * 8 + 2]);
+      const n = count1(q), [u0, u1] = ends(q);
       if (!(FACADE_WIN[layerOf(layer[q * 4])] > 0) || n < 1 || len < 1) continue;
       const t = ((d.x - x1) * dx + (d.z - z1) * dz) / len;
       if (t < 0 || t > len || Math.abs((d.x - x1) * dz - (d.z - z1) * dx) / len > 0.08) continue;
       if (!cut.has(q)) cut.set(q, new Set());
-      cut.get(q).add(Math.min(n - 1, Math.floor((t / len) * n)));
+      cut.get(q).add(Math.max(0, Math.min(n - 1, Math.floor(u0 + (t / len) * (u1 - u0)))));
       if (first < 0) first = a;
     }
   }
@@ -81,12 +83,13 @@ export function plainColumns(walls, doors) {
   const pieces = new Map();
   let more = 0, bays = 0;
   for (const [q, ks] of cut) {
-    const n = Math.round(uv[q * 8 + 2]), list = [], turns = plainBay(FACADE_WIN[layerOf(layer[q * 4])]);
-    let run = 0;
+    const n = count1(q), [u0, u1] = ends(q), at = (u) => (u - u0) / (u1 - u0), list = [], turns = plainBay(FACADE_WIN[layerOf(layer[q * 4])]);
+    let run = u0;
     for (let k = 0; k <= n; k++) {
       if (k < n && !ks.has(k)) continue;
-      if (k > run) list.push([run / n, k / n, run, k]);
-      if (k < n) { for (let i = 1; i < turns.length; i++) list.push([(k + turns[i - 1][0]) / n, (k + turns[i][0]) / n, turns[i - 1][1], turns[i][1]]); bays++; }
+      const end = k < n ? k : u1;
+      if (end > run) list.push([at(run), at(end), run, end]);
+      if (k < n) { for (let i = 1; i < turns.length; i++) list.push([at(k + turns[i - 1][0]), at(k + turns[i][0]), turns[i - 1][1], turns[i][1]]); bays++; }
       run = k + 1;
     }
     pieces.set(q, list);

@@ -529,7 +529,8 @@ export function makeRibbons(roads, color, y) {
 // again with its corners round (game/soft-near.js). Every building keeps the
 // look it was first given, for its later parts.
 export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all') {
-  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [], wLight = [];
+  const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [], wLight = [], wBays = new Map(); // (wBays: a far wall's corner -> how many windows it has)
+  const wFrom = new Map(), rFrom = new Map(); // ('near': corner -> where it is on the plain far building, for game/soft-near.js to start from)
   const rPos = [], rIdx = [], rCol = [];
   const wHome = [], rHome = [], homes = new Map(); // (cute: which HOME_M square a corner's building is of: game/split-mesh.js)
   const wBend = new Map(), rBend = new Map(); // (cute: corner -> its own normal, not its face's)
@@ -582,6 +583,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     // The cute look (core/cute.js): round corners between the walls, lighter
     // towards the roof; and near you the frames of its windows.
     const paintAt = (y) => 0.86 + 0.2 * Math.min(1, (y - base) / Math.max(1, top - base));
+    const from = (s, a, c) => { if (part === 'near') for (const [v, q] of [[s, a], [s + 1, c], [s + 2, c], [s + 3, a]]) if (q.from) wFrom.set(v, [q.from[0], null, q.from[1]]); };
     const cuteWall = (ring, y0, y1, v0, v1, own, round = [y1, v1]) => { // (round: how high its corners go; null: they are drawn already)
       const yTop = y1, vTop = v1;
       const put = (x1, z1, x2, z2, u0, u1, layer, light, n1, n2, [y1, v1] = [yTop, vTop]) => {
@@ -597,12 +599,17 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         const a = pts[i], c = pts[(i + 1) % pts.length], len = Math.hypot(c.x - a.x, c.z - a.z);
         if (len < 0.004) continue;
         const o = own?.[a.side], bays = a.side >= 0 ? shared(a.side, len + cuts[a.side] + cuts[(a.side + 1) % ring.length]) : baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
-        if (a.side < 0) { if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
+        if (a.side < 0) { if (round) from(wPos.length / 3, a, c); if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
         put(a.x, a.z, c.x, c.z, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), layer, lightSeed(b.p[0][0], b.p[0][1], a.side));
       }
       if (part === 'big') for (let i = 0; i < ring.length; i++) { // from afar: the walls alone, corner to corner
         const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), o = own?.[i], bays = shared(i, len);
-        if (len > 0.01) put(x1, z1, x2, z2, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), o?.layer ?? wallLayer(b, facades[bi], bays), lightSeed(b.p[0][0], b.p[0][1], i));
+        if (len <= 0.01) continue;
+        // Its windows stand where they do once its corners are round near you, or the whole row
+        // jumped sideways as you came up (Yozi 2027-01-02): plain wall past the first and the last (core/facades.js).
+        const r0 = cuts[i], r1 = cuts[(i + 1) % ring.length], n = o?.u1 ?? bays, k = !o?.u0 && n >= 1 && n < 256 && Number.isInteger(n) && len - r0 - r1 > 0.004 ? n / (len - r0 - r1) : 0;
+        if (k) for (let c = 0; c < 4; c++) wBays.set(wPos.length / 3 + c, n);
+        put(x1, z1, x2, z2, k ? -r0 * k : o?.u0 ?? 0, k ? n + r1 * k : o?.u1 ?? (bays || 0.03), o?.layer ?? wallLayer(b, facades[bi], bays), lightSeed(b.p[0][0], b.p[0][1], i));
       }
     };
     const frames = (ring, y0, y1, v0, v1, own) => {
@@ -647,17 +654,17 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       steps = steps.map(([o, y, k]) => [o, y + up, k]);
       if (part === 'big') { if (lid != null) flat(ring, steps[1][1], lid); return; }
       const near = part === 'near', from = rIdx.length;
-      if (part !== 'all') steps = [...steps.slice(near ? 1 : 0, 2), [steps[2][0] - 0.03, steps[2][1], 0.8]]; // (near you closed from below too)
+      if (part !== 'all') steps = [...steps.slice(0, 2), [steps[2][0] - 0.03, steps[2][1], 0.8]]; // (closed from below)
       const pts = roundRing(ring, near ? 0 : STEPS).filter((q, i, all) => q.side < 0 || all.at(i - 1).side < 0 || Math.hypot(q.nx, q.nz) > 1.002), n = pts.length; // (no point on a straight wall)
       if (n < 3) return;
       faceCol.setHex(hex);
       const s = rPos.length / 3;
       for (const [o, y, up] of steps) for (const q of pts) {
         const l = Math.hypot(q.nx, q.nz) || 1, k = Math.hypot(1, up);
-        rBend.set(rPos.length / 3, [q.nx / l / k, up / k, q.nz / l / k]); rPos.push(q.x + q.nx * o, y, q.z + q.nz * o); rCol.push(faceCol.r, faceCol.g, faceCol.b);
+        rBend.set(rPos.length / 3, [q.nx / l / k, up / k, q.nz / l / k]); if (near) rFrom.set(rPos.length / 3, [q.x + q.nx * Math.min(o, 0.012), Math.min(y, steps[1][1]), q.z + q.nz * Math.min(o, 0.012)]); rPos.push(q.x + q.nx * o, y, q.z + q.nz * o); rCol.push(faceCol.r, faceCol.g, faceCol.b);
       }
       for (let e = 0; e + 1 < steps.length; e++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = s + e * n; rIdx.push(a + i, a + j, a + n + j, a + i, a + n + j, a + n + i); }
-      if (lid != null) { const [o, y] = steps[steps.length - 1]; lidOf(pts.map((q) => [q.x + q.nx * o, q.z + q.nz * o]), y, lid); }
+      if (lid != null) { const [o, y] = steps[steps.length - 1], first = rPos.length / 3; lidOf(pts.map((q) => [q.x + q.nx * o, q.z + q.nz * o]), y, lid); if (near) pts.forEach((q, i) => rFrom.set(first + i, [q.x, Math.min(y, steps[1][1]), q.z])); }
       if (near) b.brims.push([from, rIdx.length]);
     };
     const lidOf = (ring, y, hex) => { const was = small; small = part === 'fine'; flat(ring, y, hex); small = was; };
@@ -747,6 +754,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     g.setAttribute('color', new THREE.Float32BufferAttribute(wCol, 3));
     g.setAttribute('facade', new THREE.Uint8BufferAttribute(wKind, 1));
     g.setAttribute('light', new THREE.Uint8BufferAttribute(wLight, 1));
+    if (wBays.size) { const a = new Uint8Array(wPos.length / 3); for (const [v, n] of wBays) a[v] = n; g.setAttribute('bays', new THREE.BufferAttribute(a, 1)); }
     g.setIndex(wIdx);
     g.computeVertexNormals();
     bend(g, wBend);
@@ -755,6 +763,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     if (!mats.walls) { glowAtNight(wallMat, 0.85); dimAtNight(wallMat, WALL_NIGHT); }
     walls = new THREE.Mesh(g, wallMat);
     walls.name = 'walls';
+    if (wFrom.size) g.userData.from = wFrom;
   }
   if (rPos.length) {
     const g = new THREE.BufferGeometry();
@@ -768,6 +777,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
     if (!mats.roofs) dimAtNight(roofMat, WALL_NIGHT);
     roofs = new THREE.Mesh(g, roofMat);
     roofs.name = 'roofs';
+    if (rFrom.size) g.userData.from = rFrom;
   }
   return { walls, roofs };
 }

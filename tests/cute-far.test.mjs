@@ -9,7 +9,7 @@ const { flatTop } = await import('../src/core/building-moods.js');
 const { drawShape, facing, shapeOf } = await import('../src/core/building-shapes.js');
 const { BRICK } = await import('../src/core/wall-kinds.js');
 const { CUTE } = await import('../src/core/cute.js');
-const { addSoft, dropSoft, roundBrims, softSquares, updateSoft } = await import('../src/game/soft-near.js');
+const { addSoft, dropSoft, moveSoft, roundBrims, softSquares, updateSoft } = await import('../src/game/soft-near.js');
 const { Scene } = await import('three');
 
 // The cute buildings (core/cute.js): the round corners are made near you only,
@@ -45,7 +45,7 @@ test('from afar a cute building is a plain box: few triangles', () => {
   roundBrims(one, true); assert.ok(edges >= 80); assert.equal(drawn(), all - edges);
   roundBrims(one, false); assert.equal(drawn(), all);
   at(20); assert.equal(softSquares(), 1);
-  at(35); assert.deepEqual([softSquares(), scene.children.length, walls.geometry.drawRange.count], [0, 2, Infinity]);
+  moveSoft(1); at(35); moveSoft(0.1); assert.equal(softSquares(), 1, 'its corners go back first'); moveSoft(1); assert.deepEqual([softSquares(), scene.children.length, walls.geometry.drawRange.count], [0, 2, Infinity]);
   dropSoft(s);
 });
 
@@ -99,4 +99,24 @@ test('no wall is taken for a window frame, however long; a frame always is', () 
   assert.ok(longest > 50, 'there are walls that long');
   const house = [{ h: 3, h0: 12, p: [[0, 0], [6, 0], [6, 6], [0, 6]], d: 'seongsu' }];
   assert.ok(us(house, 'fine').some(hidden), 'the frames of a near building');
+});
+
+// Yozi 2027-01-02: walking up to a building its whole row of windows jumped sideways, and its frames, roof edge and signs were there at once.
+test('coming up to a building changes nothing at once: windows in the same places, frames and corners from nothing', async () => {
+  const { growFrames } = await import('../src/game/fine-detail.js'), { growSoft } = await import('../src/game/soft-near.js');
+  const b = [{ h: 3, h0: 12, p: [[0, 0], [0, 5], [9, 5], [9, 0]], d: 'seongsu' }], mats = { walls: {}, roofs: {} };
+  const big = makeBuildings(b, false, mats, 'big').walls.geometry, near = makeBuildings(b, false, mats, 'near'), ng = near.walls.geometry;
+  // Where window `u` of each long wall starts, far and near: along the wall, from its u at both ends.
+  const starts = (g) => { const { position: p, uv, normal: n } = g.attributes, out = {}; for (let q = 0; q < p.count; q += 4) { const u0 = uv.getX(q), u1 = uv.getX(q + 1); if (u1 - u0 < 0.9) continue; const f = (1 - u0) / (u1 - u0), at = (k) => p.getComponent(q, k) + (p.getComponent(q + 1, k) - p.getComponent(q, k)) * f; out[[n.getX(q).toFixed(0), n.getZ(q).toFixed(0), p.getY(q).toFixed(2)]] = [at(0), at(2)]; } return out; };
+  const far = starts(big), close = starts(ng); assert.ok(Object.keys(close).length >= 4);
+  for (const [k, [x, z]] of Object.entries(close)) assert.ok(Math.hypot(x - far[k][0], z - far[k][1]) < 0.002, `${k}: ${[x, z]} far ${far[k]}`);
+  assert.ok(big.attributes.bays.array.some((n) => n > 0));
+  // The corners start on the plain box (its walls are at 0 … 9 and 0 … 5) and end round.
+  const mids = [...ng.userData.from.keys()], off = () => Math.max(...mids.map((i) => { const x = ng.attributes.position.getX(i), z = ng.attributes.position.getZ(i); return Math.min(Math.abs(x), Math.abs(x - 9), Math.abs(z), Math.abs(z - 5)); }));
+  const round = off(); growSoft(ng, 0); assert.ok(off() < 1e-5); growSoft(ng, 1); assert.ok(Math.abs(off() - round) < 1e-5 && round > 0.05);
+  // The frames start as lines on the painted ones and end whole.
+  const fine = makeBuildings(b, false, mats, 'fine').walls.geometry, a = fine.attributes.position.array, whole = a.slice();
+  assert.ok(growFrames(fine, 0)); const s = fine.userData.frames[0];
+  for (let c = 0; c < 3; c++) assert.equal(a[s + 9 + c], a[s + c]);
+  growFrames(fine, 1); assert.ok(whole.every((v, i) => Math.abs(v - a[i]) < 1e-5));
 });
