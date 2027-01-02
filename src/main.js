@@ -3241,7 +3241,7 @@ const escapeRoom = lazyPanel(() => import('./game/escape-room.js').then(({ creat
   cloud, renderer, restView: (on) => restView(on), refreshWallet, toast: (msg) => shop.toast(msg), isOp: () => onlineOp || !!testRoom,
   problem: createErrorSender((m) => cloud.reportError(m), 4), // (a tap a room refuses without a word: the operator's error list)
   get myLook() { return myLook; }, get currentLook() { return currentLook; }, setLook: (l) => setLook(l),
-  get streetScene() { return scene; }, storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)
+  get streetScene() { return scene; }, streetBlocked: (x, z, r) => collision.blocked(x, z, r), storefront: (id) => storefronts.get(id), enterStoreById: (id) => { const it = storefronts.get(id); if (it && mode === 'street') enterStore(it); }, // (a room that goes out to the street: the Moon of Seoul's van)
   give: (id) => givePrize(id), has: (id) => inventory.has(id), warp: (x, z, ry) => moveMeTo(activeScene, x, z, ry),
   peers: () => [...others.players.values()].filter((o) => !o.hidden).map((o) => ({ name: o.name, x: o.ch.root.position.x, z: o.ch.root.position.z })),
   myId, mates: () => [...others.players.values()].filter((o) => !o.hidden && !o.target?.zz).map((o) => ({ id: o.id, name: o.name, look: o.look, mq: o.target?.mq, root: o.ch.root, pet: o.pet?.root })), // (a team in a room with its own picture: where each looks)
@@ -6952,8 +6952,8 @@ const seoulDal = createSeoulDalNear({
   landmarks: map.landmarks, scene, weather, get me() { return me; }, get mode() { return mode; }, get cam() { return cam; }, get riding() { return riding; },
   others, myId, wallet, shop, t, missionEvent, resend: () => { sendTimer = 0; }, clearAction: () => { action = STALE; },
   move: () => input.move, moveYaw: () => moveRef.yaw, // (walking round the gondola)
-  // The stamp tour's Seoul Dal stamp, pressed in the gondola at the top.
-  stamp: () => { const s = tourStamps.find((q) => q.id === 'seoul-dal'); return s && { got: stampBook.has(s.id), name: L(s.name), press: () => pressStamp({ stamp: s }) }; },
+  // The stamp tour's Seoul Dal stamp, pressed in the gondola at the top (again, when someone asks for it: JH 2027-01-02).
+  stamp: () => { const s = tourStamps.find((q) => q.id === 'seoul-dal'); return s && { got: stampBook.has(s.id) && !todayPeople?.asksStamp(s.id), name: L(s.name), press: () => pressStamp({ stamp: s }) }; },
 });
 // The Han River Boat Taxi between the real Han River Bus piers (game/boat-taxi-near.js
 // loads game/boat-taxi.js near a pier).
