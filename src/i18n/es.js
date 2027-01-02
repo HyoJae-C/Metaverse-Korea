@@ -808,6 +808,7 @@ export const ES = {
   'map.tripFree': 'Gratis',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Has llegado a {label}',
+  'guide.apart': 'No puedes llegar a pie a {label} desde aquí. Toma el metro o un taxi.',
   'cat.cafe': 'Cafetería',
   'cat.fashion': 'Moda',
   'cat.popup': 'Pop-up',

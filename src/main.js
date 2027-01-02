@@ -240,8 +240,8 @@ import { lawnFrom } from './core/picnic-mat.js';
 import { goodsNames } from './core/goods-names.js';
 import { parseSnowMsg } from './core/snowballs.js';
 import { createBeauty } from './game/beauty.js';
-import { NavGrid, nearestOnPoly, trimPoly, pointAhead } from './core/nav-grid.js';
-import { createNavWindow, createRoutePlanner } from './core/nav-window.js';
+import { nearestOnPoly, trimPoly } from './core/nav-grid.js';
+import { createStreetGuide } from './game/street-guide.js';
 import { LocalFriends } from './core/friends.js';
 import { SubwayEntrances, VENDING_DRINKS, ROUTE_MAP_TEXT, loopOrder, gateAt, GATE_X, DOOR_Z, FARE, blockersOf, holeOf, footprintOf, toWorld, outsideOf, PIT } from './core/subway.js';
 import { BIKE_LABELS as BIKE_TEXT } from './ui/bike-labels.js';
@@ -963,17 +963,10 @@ const storefronts = new Storefronts(scene, shownStores(storeData), map, region.c
 const adPosters = new AdPosters(scene, map.buildings, storeData, region.center, llToLocal, region.adPosters || {}, import.meta.env.BASE_URL || '/', region.storePosters || {});
 const zones = new Zones(scene, zoneData, map, region.center, collision);
 const roadGraph = new RoadGraph(map.roads.filter((r) => !r.base)); // (the base map's roads share no junctions with the streets: core/districts.js)
-// Walking routes around walls: a grid of the 1.4 km round the walker
-// (core/nav-window.js), built the first time a route is needed; to a farther
-// place the grid leads round the walls to the streets that go there. 1.5 m cells: 2 m cells closed Bukchon's alleys.
-const nav = createNavWindow((b) => {
-  const g = new NavGrid(collision.polys.map((q) => q.p), map.roads, b, { r: PLAYER_R + 0.1, cell: 1.5, decks: map.decks || [] });
-  g.hills(nanji.tops, nanji.ways, (x, z) => !collision.blocked(x, z, PLAYER_R));
-  return g;
-}, bounds);
-const routePlanner = createRoutePlanner(nav, roadGraph);
+// Walking routes around walls, and auto-walk along them.
+const streetGuide = createStreetGuide({ map, collision, hills: { get tops() { return nanji.tops; }, get ways() { return nanji.ways; } }, bounds, roadGraph, r: 0.35 * PEOPLE_K }); // (PLAYER_R)
 function planRoute(ax, az, bx, bz) {
-  const poly = interior?.forest ? interior.forest.route(ax, az, bx, bz) : routePlanner.plan(ax, az, bx, bz);
+  const poly = interior?.forest ? interior.forest.route(ax, az, bx, bz) : streetGuide.plan(ax, az, bx, bz);
   if (poly.length < 2) poly.push([bx, bz]);
   return poly;
 }
@@ -4129,7 +4122,7 @@ if (QUARTER) setTimeout(() => import('./game/street-lamps.js').then(async ({ cre
 let quarterFill = null, laterHanok = null, alleyRise = null;
 if (QUARTER) import('./game/alley-cam.js').then((m) => { alleyRise = m.alleyRise; }).catch(() => {});
 if (QUARTER) import('./game/quarter-fill.js').then(({ createQuarterFill }) => {
-  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, onTile: nav.add, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
+  quarterFill = createQuarterFill({ scene, base: `${BASE}regions/${regionId}/quarter/fill/`, collision, lowSpec, places: map.quarterPlaces, groundY: (x, z) => bukchonY(x, z) || slopeY(x, z) || naksanY(x, z) || northY(x, z) || namsanWalk.y(x, z) || hillY(map.landmarks, x, z) || oksu.y(x, z) || nanji.y(x, z) || 0 });
 }).catch(() => {});
 // The flags of the world over Itaewon's World Food Street, all year (game/world-flags.js).
 let worldFlags = null;
@@ -4299,7 +4292,6 @@ let routeTimer = 0, routeLen = 0;
 let routePoly = null; // the current route along the streets
 // Auto-walk: follow the route without steering. Any stick/key input stops it.
 let autoWalk = false;
-const autoSide = { t: 0, dir: 1, stuck: 0 }; // side-step when walking into a wall
 function setAutoWalk(on) {
   autoWalk = !!on && !!guide && riding !== 3;
   $('guide-auto').classList.toggle('on', autoWalk);
@@ -8228,8 +8220,9 @@ function updateGuide(p, dt) {
   routeTimer -= dt;
   if (routeTimer <= 0) {
     routeTimer = 0.5;
-    if (!routePoly || routePlanner.stale(p.x, p.z) || nearestOnPoly(routePoly, p.x, p.z).d > 6) routePoly = planRoute(p.x, p.z, guide.x, guide.z);
+    if (!routePoly || streetGuide.stale(p.x, p.z) || nearestOnPoly(routePoly, p.x, p.z).d > 6) routePoly = planRoute(p.x, p.z, guide.x, guide.z);
     else routePoly = trimPoly(routePoly, p.x, p.z);
+    if (streetGuide.apart && mode === 'street' && guide.told !== true) { guide.told = true; shop.toast(t('guide.apart', { label: guide.label }), 6000); } // (not on foot: Magok, over the land not built yet)
     const poly = routePoly;
     routeLine.set(poly);
     routeLen = 0;
@@ -8493,18 +8486,11 @@ renderer.setAnimationLoop((now) => {
     boatTaxi.walk((fx * my + rx * mx) * speed * dt, (fz * my + rz * mx) * speed * dt);
     speed01 = THREE.MathUtils.lerp(speed01, Math.min(1, speed / STORE_RUN), Math.min(1, dt * 10));
   } else if (autoWalk && routePoly?.length > 1 && guideHere() && !seated && !seoulDal.busy && !boatTaxi.busy && riding !== 3) {
-    // Head for the route point about 2.5 m ahead (pure pursuit), on foot or by bike.
-    const [tx, tz] = pointAhead(routePoly, p.x, p.z, 2.5);
-    const ddx = tx - p.x, ddz = tz - p.z, dl = Math.hypot(ddx, ddz) || 1;
+    // Along the route, on foot or by bike (game/street-guide.js).
     const running = updateStamina(dt, input.run && !riding && !steadyWalk && !quiet, true);
     const speed = (riding ? rideSpeed() : (interior ? (running ? STORE_RUN : STORE_WALK) : running ? RUN : steady ? STEADY : WALK) * gymLog.boost) * wxSpeed() * snowman.speed * (interior ? 1 : bukhan.pace(p)), k = interior ? 1 : PACE_K;
-    // Stuck on a wall corner? Side-step for a moment, then try again.
-    let ux = ddx / dl, uz = ddz / dl;
-    if (autoSide.t > 0) { autoSide.t -= dt; [ux, uz] = [ux * 0.3 - uz * autoSide.dir, uz * 0.3 + ux * autoSide.dir]; }
-    const [nx, nz] = activeCollision.move(p.x, p.z, ux * speed * k * dt, uz * speed * k * dt, myR());
-    const progressed = Math.hypot(nx - p.x, nz - p.z) > speed * k * dt * 0.3;
-    autoSide.stuck = progressed ? 0 : autoSide.stuck + dt;
-    if (autoSide.stuck > 0.5) { autoSide.stuck = 0; autoSide.t = 0.7; autoSide.dir = -autoSide.dir || 1; routePoly = null; routeTimer = 0; }
+    const { x: nx, z: nz, dx: ddx, dz: ddz, replan } = streetGuide.step(routePoly, p, speed * k * dt, dt, activeCollision, myR());
+    if (replan) { routePoly = null; routeTimer = 0; }
     p.x = nx; p.z = nz;
     let d = Math.atan2(ddx, ddz) - me.root.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -8917,6 +8903,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     sfx[k] = () => { sfxLog.push([k, Date.now()]); fn(); };
   }
   window.__mk = {
+    gps: () => ({ collision, map, nanji, bounds, storefronts, allExits, roadGraph, regionId, r: 0.35 * PEOPLE_K, route: () => routePoly, go: setGuide, auto: setAutoWalk }), // (tests/e2e/gps-walks.mjs)
     stampSpots: () => stampStands.items.map((i) => [i.stamp.id, +i.ux.toFixed(1), +i.uz.toFixed(1), +i.ry.toFixed(2)]),
     sfxLog: () => sfxLog.slice(),
     snow: (v) => { if (v != null) weather.pinnedSnow = v; return snowUniform.value; },

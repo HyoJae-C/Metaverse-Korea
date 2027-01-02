@@ -809,6 +809,7 @@ export const AR = {
   'map.tripFree': 'مجانًا',
   'guide.to': '{label} · {m} م',
   'guide.arrived': 'وصلت إلى {label}',
+  'guide.apart': 'لا يمكنك الوصول إلى {label} سيرًا من هنا. استقل المترو أو سيارة أجرة.',
   'cat.cafe': 'مقهى',
   'cat.fashion': 'أزياء',
   'cat.popup': 'متجر مؤقت',

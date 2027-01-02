@@ -10,6 +10,8 @@
 import { distSqToSeg, pointInPoly } from './collision.js';
 
 const SQ2 = Math.SQRT2;
+const SPOTS = [-0.4, -0.2, 0, 0.2, 0.4].flatMap((i) => [-0.4, -0.2, 0, 0.2, 0.4].map((j) => [i, j])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); // (the nearest to the middle first)
+const STEP = 0.2; // m between the points of a line that free is asked of
 const ROAD_COST = 1, OPEN_COST = 1.7;
 
 export class NavGrid {
@@ -17,7 +19,11 @@ export class NavGrid {
   // map roads ({ p, w }). bounds: { minX, minZ, maxX, maxZ }.
   // decks: bridge decks ([[x, z], ...]) that are open ground over whatever
   // wall (a river) lies under them.
-  constructor(polys, roads, bounds, { cell = 1, r = 0.45, decks = [] } = {}) {
+  // free(x, z): is there room for a person just there? The cells are wider
+  // than people are since the city went to 1/4, so a thin wall can stand
+  // between the middles of two open ones, and a corner can poke into the line
+  // from one to the other: by a wall every step and line is asked of it.
+  constructor(polys, roads, bounds, { cell = 1, r = 0.45, decks = [], free = null } = {}) {
     this.cell = cell;
     this.x0 = Math.floor(bounds.minX) - 2;
     this.z0 = Math.floor(bounds.minZ) - 2;
@@ -26,33 +32,17 @@ export class NavGrid {
     const N = this.w * this.h;
     this.cost = new Float32Array(N).fill(OPEN_COST); // 0 = blocked
     this.r = r;
+    this.free = free;
+    this.narrow = false; // true: searching the narrow gaps too
+    this.tight = new Uint8Array(N); // 1: a wall is near enough to matter; 2: shut, and there is no spot in it either; 3: open by a spot off its middle (_squeeze)
+    this.steps = new Uint8Array(N); // what free said of the steps to four of the neighbours: two bits each (1 yes, 2 no)
     this.at = new Map(); // (cells of a hill's ways: where the way itself is)
     this.walls(polys);
-    const xs = [], gz1 = this.z0 + this.h * cell;
-    for (const p of decks) {
-      let minZ = Infinity, maxZ = -Infinity;
-      for (const [, z] of p) { minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-      if (maxZ < this.z0 || minZ > gz1) continue;
-      for (let j = Math.max(0, this._j(minZ)); j <= Math.min(this.h - 1, this._j(maxZ)); j++) {
-        const z = this.z0 + (j + 0.5) * cell;
-        xs.length = 0;
-        for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
-          const [xi, zi] = p[a], [xj, zj] = p[b];
-          if (zi > z !== zj > z) xs.push(((xj - xi) * (z - zi)) / (zj - zi) + xi);
-        }
-        xs.sort((u, v) => u - v);
-        for (let k = 0; k + 1 < xs.length; k += 2) {
-          // (a person's width in from each edge, so the route keeps off the rail)
-          const i0 = Math.max(0, Math.ceil((xs[k] + r - this.x0) / cell - 0.5)), i1 = Math.min(this.w - 1, Math.ceil((xs[k + 1] - r - this.x0) / cell - 0.5) - 1);
-          for (let i = i0; i <= i1; i++) this.cost[j * this.w + i] = OPEN_COST;
-        }
-      }
-    }
+    this.decks(decks);
     this.roads(roads);
     this.g = new Float32Array(N);
     this.from = new Int32Array(N);
-    this.stamp = new Uint32Array(N);
-    this.closed = new Uint32Array(N);
+    this.stamp = new Uint32Array(N); // the search that came to a cell, twice its number; one more once done with it
     this.run = 0;
   }
 
@@ -64,6 +54,9 @@ export class NavGrid {
     // against every edge took over a minute on phones for the long river
     // outlines (hundreds of corners, a kilometre across).
     const { cell, r } = this, r2 = r * r, xs = [];
+    this.steps.fill(0);
+    for (const id of this.at.keys()) if (this.tight[id] === 3) { this.at.delete(id); this.cost[id] = 0; }
+    if (this.free) for (let id = 0; id < this.tight.length; id++) if (this.tight[id] > 1) this.tight[id] = 1;
     // (The grid may be a window on a much bigger map, core/nav-window.js:
     // walls and roads wholly outside it are skipped.)
     const gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
@@ -98,9 +91,44 @@ export class NavGrid {
           for (let j = Math.max(0, cj - R); j <= Math.min(this.h - 1, cj + R); j++) {
             for (let i = Math.max(0, ci - R); i <= Math.min(this.w - 1, ci + R); i++) {
               const id = j * this.w + i;
+              this.tight[id] = 1;
               if (this.cost[id] && distSqToSeg(this.x0 + (i + 0.5) * cell, this.z0 + (j + 0.5) * cell, A, B) < r2) this.cost[id] = 0;
             }
           }
+        }
+      }
+    }
+  }
+
+  // Opens the cells of bridge decks; more can come later too.
+  decks(decks) {
+    const { cell, r } = this, xs = [], gz1 = this.z0 + this.h * cell, gx1 = this.x0 + this.w * cell;
+    for (const p of decks) {
+      let minZ = Infinity, maxZ = -Infinity, minX = Infinity, maxX = -Infinity;
+      for (const [x, z] of p) { minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+      if (maxZ < this.z0 || minZ > gz1 || maxX < this.x0 || minX > gx1) continue;
+      for (let j = Math.max(0, this._j(minZ)); j <= Math.min(this.h - 1, this._j(maxZ)); j++) {
+        const z = this.z0 + (j + 0.5) * cell;
+        xs.length = 0;
+        for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+          const [xi, zi] = p[a], [xj, zj] = p[b];
+          if (zi > z !== zj > z) xs.push(((xj - xi) * (z - zi)) / (zj - zi) + xi);
+        }
+        xs.sort((u, v) => u - v);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          // (a person's width in from each edge, so the route keeps off the rail)
+          const i0 = Math.max(0, Math.ceil((xs[k] + r - this.x0) / cell - 0.5)), i1 = Math.min(this.w - 1, Math.ceil((xs[k + 1] - r - this.x0) / cell - 0.5) - 1);
+          // (but not what stands on it: a kiosk, its railing)
+          for (let i = i0; i <= i1; i++) if (!this.free || this.free(this.x0 + (i + 0.5) * cell, z)) this.cost[j * this.w + i] = OPEN_COST;
+        }
+      }
+      // A trail up a hill is a narrow deck through the hill's wall: along its
+      // edges the cells are by a wall (_squeeze, _step).
+      if (this.free) for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+        const A = p[b], B = p[a], n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / cell));
+        for (let s = 0; s <= n; s++) {
+          const ci = this._i(A[0] + ((B[0] - A[0]) * s) / n), cj = this._j(A[1] + ((B[1] - A[1]) * s) / n);
+          for (let j = Math.max(0, cj - 1); j <= Math.min(this.h - 1, cj + 1); j++) for (let i = Math.max(0, ci - 1); i <= Math.min(this.w - 1, ci + 1); i++) if (!this.tight[j * this.w + i]) this.tight[j * this.w + i] = 1;
         }
       }
     }
@@ -113,7 +141,7 @@ export class NavGrid {
   // goes by the line itself there, not by the cells' middles (this.at: the
   // middle may be off the way, in the slope). free(x, z):
   // nobody's wall there (a house on a top, the slope between two turns of a way).
-  hills(tops, ways, free) {
+  hills(tops, ways, free = this.free) {
     this.free = free;
     const { cell } = this, gx1 = this.x0 + this.w * cell, gz1 = this.z0 + this.h * cell;
     const open = (i, j, on) => {
@@ -156,12 +184,12 @@ export class NavGrid {
         const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / (cell * 0.5));
         for (let s = 0; s <= n; s++) {
           const x = x1 + ((x2 - x1) * s) / n, z = z1 + ((z2 - z1) * s) / n;
-          const ci = this._i(x), cj = this._j(z), rad = Math.ceil(half / cell);
+          const ci = this._i(x), cj = this._j(z), rad = Math.ceil(half / cell), far = (half / cell) ** 2;
           for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
             const i = ci + di, j = cj + dj;
             if (i < 0 || j < 0 || i >= this.w || j >= this.h) continue;
             const id = j * this.w + i;
-            if (this.cost[id] && Math.hypot(di, dj) * cell <= half) this.cost[id] = ROAD_COST;
+            if (this.cost[id] && di * di + dj * dj <= far) this.cost[id] = ROAD_COST;
           }
         }
       }
@@ -201,31 +229,97 @@ export class NavGrid {
     return -1;
   }
 
+  // The open cell to start from, or to end at: the nearest one you can walk
+  // straight to (the very nearest may be behind the wall you stand against).
+  _foot(x, z, max = 12) {
+    const near = this.nearestOpen(x, z, max);
+    if (near < 0 || !this.free) return near;
+    const ci = this._i(x), cj = this._j(z), R = Math.ceil(4 / this.cell);
+    let best = -1, bd = Infinity;
+    for (let j = Math.max(0, cj - R); j <= Math.min(this.h - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(this.w - 1, ci + R); i++) {
+      const id = j * this.w + i;
+      if (!this.cost[id]) continue;
+      const dx = this._x(id) - x, dz = this._z(id) - z, d = dx * dx + dz * dz;
+      if (d >= bd) continue;
+      const n = Math.ceil(Math.sqrt(d) / STEP);
+      let ok = true;
+      for (let k = Math.min(n, 1 + Math.ceil(0.5 / STEP)); ok && k <= n; k++) ok = this.free(x + (dx * k) / n, z + (dz * k) / n); // (not the first half metre: a door is in its wall, and you may be hard against one)
+      if (ok) { bd = d; best = id; }
+    }
+    return best < 0 ? near : best;
+  }
+
   // Polyline [[x, z], ...] from a to b around every wall, or null when b
   // can't be reached (or the search gives up after `limit` cells).
-  route(ax, az, bx, bz, limit = 600000) {
-    const s = this.nearestOpen(ax, az), e = this.nearestOpen(bx, bz);
-    if (s < 0 || e < 0) return null;
-    // A far place the search gave up on is not searched again for 10 s: the
+  route(ax, az, bx, bz, limit) {
+    if (this.miss && this.miss.until > performance.now() && this.miss.k < 0 && this.miss.e === this._foot(bx, bz)) return null; // (toward: shut off a moment ago)
+    const got = this.toward(ax, az, [[bx, bz]], limit);
+    return got?.k === 0 ? got.poly : null;
+  }
+
+  // The same to the first of several places that can be reached, in one
+  // search: { poly, k: which }; when none can, k is -1 and the poly leads to
+  // the nearest you can get to the first. null: not even a step.
+  toward(ax, az, goals, limit = 600000 * Math.max(1, (1.5 / this.cell) ** 2)) {
+    const s = this._foot(ax, az), ends = goals.map(([x, z]) => this._foot(x, z));
+    const first = ends.findIndex((e) => e >= 0);
+    if (s < 0 || first < 0) return null;
+    const e = ends[first];
+    // What a search found shut off is not searched for again for 10 s: the
     // guide re-plans every half second while you walk off its line, and
     // a search that runs to the limit (about 0.4 s on a laptop) each time
     // stalled phones and made them hot.
     const now = performance.now();
-    if (this.miss && this.miss.e === e && this.miss.until > now) return null;
-    const ids = this._search(s, e, limit);
-    if (!ids) { this.miss = { e, until: now + 10000 }; return null; }
+    let k = first, end = e, ids = null;
+    if (this.miss?.e === e && this.miss.until > now) {
+      const c = this.miss.k < 0 ? -1 : ends.indexOf(this.miss.end);
+      if (c >= 0 || this.miss.k < 0) { k = c; end = this.miss.end; }
+    }
+    // First by the cells that are open as they are; only with nowhere to go
+    // that way, through the narrow gaps too (_squeeze: it takes longer).
+    const came = (c) => c >= 0 && this.stamp[c] === this.run * 2 + 1;
+    ids = this._search(s, end, limit, ends);
+    if (!ids && this.free && !ends.some(came)) { this.narrow = true; ids = this._search(s, end, limit, ends); this.narrow = false; }
+    if (!ids) {
+      // (every cell the search came to has its way back to the start)
+      k = ends.findIndex(came);
+      end = k >= 0 ? ends[k] : this._nearestSeen(e);
+      if (end < 0) return null;
+      this.miss = { e, k, end, until: now + 10000 };
+      ids = this._back(s, end);
+    }
     const cells = this._pull(ids), pts = cells.map((id) => [this._x(id), this._z(id)]);
-    pts[0] = [ax, az];
-    const out = this._simplify(pts, cells.map((id) => this.at.has(id)));
+    const way = cells.map((id) => this._way(id));
+    // (hard against a wall, the first step is off it, to the cell)
+    if (this.free && !this.free(ax, az)) { pts.unshift([ax, az]); way.unshift(true); } else pts[0] = [ax, az];
+    const poly = this._simplify(pts, way);
+    if (k < 0) return { poly, k };
     // End at the real destination when it's a step away (a door in a wall).
-    const last = out[out.length - 1];
-    if (Math.hypot(bx - last[0], bz - last[1]) < 3) out.push([bx, bz]);
-    return out;
+    const [bx, bz] = goals[k], last = poly[poly.length - 1];
+    if (Math.hypot(bx - last[0], bz - last[1]) < 3) poly.push([bx, bz]);
+    return { poly, k };
   }
 
-  _search(s, e, limit) {
-    const { w, cost, g, from, stamp, closed, at } = this;
-    const run = ++this.run;
+  // Of the cells the last search came to, the nearest to cell e.
+  _nearestSeen(e) {
+    const { w, stamp } = this, done = this.run * 2 + 1, ex = e % w, ez = Math.floor(e / w);
+    let best = -1, bd = Infinity;
+    for (let id = 0; id < stamp.length; id++) if (stamp[id] === done) { const d = ((id % w) - ex) ** 2 + (Math.floor(id / w) - ez) ** 2; if (d < bd) { bd = d; best = id; } }
+    return best;
+  }
+
+  _back(s, e) {
+    const path = [e];
+    while (path[path.length - 1] !== s) path.push(this.from[path[path.length - 1]]);
+    return path.reverse();
+  }
+
+  // others: places that will do if e is shut off. With one of them found, the
+  // search for e goes on for as long again and no more.
+  _search(s, e, limit, others = []) {
+    const also = others.length > 1 ? new Set(others) : null;
+    const { w, cost, g, from, stamp, at, tight } = this;
+    const run = ++this.run * 2, done = run + 1;
     const ex = e % w, ez = Math.floor(e / w);
     const h = (id) => {
       const dx = Math.abs((id % w) - ex), dz = Math.abs(Math.floor(id / w) - ez);
@@ -237,20 +331,22 @@ export class NavGrid {
     let seen = 0;
     while (heap.size) {
       const cur = heap.pop();
-      if (closed[cur] === run) continue;
+      if (stamp[cur] === done) continue;
       if (cur === e) break;
-      closed[cur] = run;
+      stamp[cur] = done;
       if (++seen > limit) return null;
+      if (also?.has(cur)) limit = Math.min(limit, seen * 2 + 20000);
       const ci = cur % w, cj = Math.floor(cur / w);
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         if (!di && !dj) continue;
         const i = ci + di, j = cj + dj;
         if (i < 0 || j < 0 || i >= w || j >= this.h) continue;
         const nb = j * w + i;
-        if (!cost[nb]) continue;
+        if (stamp[nb] === done || (!cost[nb] && !(this.narrow && this._squeeze(nb)))) continue;
         // No cutting a corner between two walls.
-        if (di && dj && (!cost[cj * w + i] || !cost[j * w + ci])) continue;
-        if ((at.has(cur) || at.has(nb)) && !this._joined(cur, nb)) continue;
+        const corner = di && dj && (!cost[cj * w + i] || !cost[j * w + ci]);
+        if (corner && !this.free) continue;
+        if ((corner || (tight[cur] && tight[nb]) || (at.size && (at.has(cur) || at.has(nb)))) && this.free && !this._step(cur, nb)) continue;
         const ng = g[cur] + (di && dj ? SQ2 : 1) * (cost[cur] + cost[nb]) / 2;
         if (stamp[nb] !== run || ng < g[nb]) {
           stamp[nb] = run; g[nb] = ng; from[nb] = cur;
@@ -258,25 +354,61 @@ export class NavGrid {
         }
       }
     }
-    if (stamp[e] !== run) return null;
-    const path = [e];
-    while (path[path.length - 1] !== s) path.push(from[path[path.length - 1]]);
-    return path.reverse();
+    if (stamp[e] < run) return null;
+    return this._back(s, e);
   }
+
+  // A shut cell by a wall may still have room for a person, off its middle: an
+  // alley half a metre wide. Looked for when a search comes to it, and then it
+  // is open by that spot (this.at), a little dearer than open ground.
+  _squeeze(id) {
+    if (!this.free || this.tight[id] !== 1) return false;
+    this.tight[id] = 2;
+    const { cell } = this, x = this.x0 + ((id % this.w) + 0.5) * cell, z = this.z0 + (Math.floor(id / this.w) + 0.5) * cell;
+    for (const [i, j] of SPOTS) {
+      const on = [x + i * cell, z + j * cell];
+      if (!this.free(on[0], on[1])) continue;
+      this.at.set(id, on); this.tight[id] = 3; this.cost[id] = OPEN_COST * 1.5;
+      return true;
+    }
+    return false;
+  }
+
+  // Is the cell a hill's way, to be followed as it is?
+  _way(id) { return this.tight[id] !== 3 && this.at.has(id); }
 
   // Can you step from one cell to the next where one is a hill's way? (Two
   // turns of a way can lie in cells side by side, with the slope between.)
   _joined(a, b) {
-    const x = this._x(a), z = this._z(a), dx = this._x(b) - x, dz = this._z(b) - z, n = Math.ceil(Math.hypot(dx, dz) / 0.25);
+    const x = this._x(a), z = this._z(a), dx = this._x(b) - x, dz = this._z(b) - z, n = Math.ceil(Math.hypot(dx, dz) / STEP);
     for (let k = 1; k < n; k++) if (!this.free(x + (dx * k) / n, z + (dz * k) / n)) return false;
     return true;
   }
 
+  // The same between any two cells by a wall, remembered: asked again and
+  // again, by every search.
+  _step(a, b) {
+    if (a > b) [a, b] = [b, a];
+    const d = b - a, k = d === 1 ? 0 : (d - this.w + 2) * 2, said = (this.steps[a] >> k) & 3; // (right, or the three below)
+    if (said) return said === 1;
+    const ok = this._joined(a, b);
+    this.steps[a] |= (ok ? 1 : 2) << k;
+    return ok;
+  }
+
+  // Is there room at (x, z), a point of a line?
+  _room(x, z) {
+    const i = this._i(x), j = this._j(z);
+    if (i < 0 || j < 0 || i >= this.w || j >= this.h) return false;
+    const id = j * this.w + i;
+    return this.cost[id] > 0 && (!this.free || !this.tight[id] || this.free(x, z));
+  }
+
   // True when the straight line a-b crosses only open cells.
   clear(ax, az, bx, bz) {
-    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (this.cell * 0.4));
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / (this.free ? STEP : this.cell * 0.4));
     for (let k = 0; k <= n; k++) {
-      if (!this.open(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n)) return false;
+      if (!this._room(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n)) return false;
     }
     return true;
   }
@@ -293,11 +425,13 @@ export class NavGrid {
     while (a < ids.length - 1) {
       let best = a + 1, top = this.cost[ids[a]];
       for (let b = a + 1; b < ids.length && b - a <= reach; b++) {
-        if (b > a + 1 && this.at.has(ids[b - 1])) break; // (a hill's way is followed, not cut short)
+        if (b > a + 1 && this._way(ids[b - 1])) break; // (a hill's way is followed, not cut short)
         top = Math.max(top, this.cost[ids[b]]);
         if (!this._lineUnder(ids[a], ids[b], top)) break;
         best = b;
       }
+      // (asked of the walls only now, and of a few lines: it is the dear part)
+      while (this.free && best > a + 1 && !this.clear(this._x(ids[a]), this._z(ids[a]), this._x(ids[best]), this._z(ids[best]))) best = a + Math.max(1, Math.floor((best - a) * 0.7));
       out.push(ids[best]);
       a = best;
     }
@@ -417,4 +551,17 @@ export function pointAhead(poly, x, z, ahead) {
     [px, pz] = [qx, qz];
   }
   return poly[poly.length - 1];
+}
+
+// Where to head for on the route from (x, z), walking by yourself: the point
+// `ahead` metres on, or nearer while a wall's corner is in the way of that.
+export function aimAlong(poly, x, z, free, ahead = 2.5) {
+  for (let d = ahead; ; d *= 0.6) {
+    const p = pointAhead(poly, x, z, d);
+    if (d < 0.4) return p;
+    const dx = p[0] - x, dz = p[1] - z, n = Math.ceil(Math.hypot(dx, dz) / STEP);
+    let ok = true;
+    for (let k = 1; ok && k <= n; k++) ok = free(x + (dx * k) / n, z + (dz * k) / n);
+    if (ok) return p;
+  }
 }

@@ -809,6 +809,7 @@ export const VI = {
   'map.tripFree': 'Miễn phí',
   'guide.to': '{label} · {m} m',
   'guide.arrived': 'Bạn đã đến {label}',
+  'guide.apart': 'Bạn không thể đi bộ đến {label} từ đây. Hãy đi tàu điện ngầm hoặc taxi.',
   'cat.cafe': 'Quán cà phê',
   'cat.fashion': 'Thời trang',
   'cat.popup': 'Pop-up',

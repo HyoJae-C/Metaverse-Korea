@@ -5,35 +5,53 @@
 import * as THREE from 'three';
 
 export class RoadGraph {
-  constructor(roads) {
+  constructor(roads = []) {
     this.nodes = []; // [x, z]
     this.adj = []; // [[nodeIndex, length], ...]
-    const index = new Map();
-    const id = ([x, z]) => {
-      const k = x + ',' + z;
-      let i = index.get(k);
-      if (i === undefined) {
-        i = this.nodes.length;
-        index.set(k, i);
-        this.nodes.push([x, z]);
-        this.adj.push([]);
-      }
-      return i;
-    };
-    for (const r of roads) {
-      for (let i = 1; i < r.p.length; i++) {
-        const a = id(r.p[i - 1]), b = id(r.p[i]);
-        if (a === b) continue;
-        const len = Math.hypot(r.p[i][0] - r.p[i - 1][0], r.p[i][1] - r.p[i - 1][1]);
-        this.adj[a].push([b, len]);
-        this.adj[b].push([a, len]);
-      }
+    this.index = new Map();
+    this.part = null; // (findParts)
+    this.apart = false; // true: the last route asked for had no streets joining its ends
+    for (const r of roads) for (let i = 1; i < r.p.length; i++) this.join(this.node(r.p[i - 1]), this.node(r.p[i]));
+  }
+
+  // Which streets hang together: part[node], sizes[part] (nodes).
+  findParts() {
+    this.part = new Int32Array(this.nodes.length).fill(-1);
+    this.sizes = [];
+    for (let i = 0; i < this.part.length; i++) {
+      if (this.part[i] >= 0) continue;
+      const k = this.sizes.length, todo = [i];
+      let n = 0;
+      this.part[i] = k;
+      while (todo.length) { n++; for (const [nb] of this.adj[todo.pop()]) if (this.part[nb] < 0) { this.part[nb] = k; todo.push(nb); } }
+      this.sizes.push(n);
     }
   }
 
-  nearest(x, z) {
+  // The node at a corner (the same one for every street that has it).
+  node([x, z]) {
+    const k = x + ',' + z;
+    let i = this.index.get(k);
+    if (i === undefined) {
+      i = this.nodes.length;
+      this.index.set(k, i);
+      this.nodes.push([x, z]);
+      this.adj.push([]);
+    }
+    return i;
+  }
+
+  join(a, b) {
+    if (a === b) return;
+    const [ax, az] = this.nodes[a], [bx, bz] = this.nodes[b], len = Math.hypot(bx - ax, bz - az);
+    this.adj[a].push([b, len]);
+    this.adj[b].push([a, len]);
+  }
+
+  nearest(x, z, part = -1) {
     let best = -1, bd = Infinity;
     for (let i = 0; i < this.nodes.length; i++) {
+      if (part >= 0 && this.part[i] !== part) continue;
       const d = (this.nodes[i][0] - x) ** 2 + (this.nodes[i][1] - z) ** 2;
       if (d < bd) { bd = d; best = i; }
     }
@@ -76,7 +94,18 @@ export class RoadGraph {
   route(ax, az, bx, bz) {
     const direct = [[ax, az], [bx, bz]];
     if (!this.nodes.length || Math.hypot(bx - ax, bz - az) < 25) return direct;
-    const s = this.nearest(ax, az), e = this.nearest(bx, bz);
+    let s = this.nearest(ax, az), e = this.nearest(bx, bz);
+    this.apart = false;
+    if (this.part && this.part[s] !== this.part[e]) {
+      // A path by itself in a yard, say: the bigger part's nearest street will
+      // do for both ends, if it is near them.
+      const a = this.part[s], b = this.part[e], big = this.sizes[a] > this.sizes[b] ? a : b;
+      s = this.nearest(ax, az, big); e = this.nearest(bx, bz, big);
+      if (Math.hypot(this.nodes[s][0] - ax, this.nodes[s][1] - az) > 60 || Math.hypot(this.nodes[e][0] - bx, this.nodes[e][1] - bz) > 60) {
+        this.apart = Math.min(this.sizes[a], this.sizes[b]) > 50;
+        return direct;
+      }
+    }
     const ids = this.search(s, e);
     if (!ids) return direct;
     const pts = ids.map((i) => this.nodes[i]);

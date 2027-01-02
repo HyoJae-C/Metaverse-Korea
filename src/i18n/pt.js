@@ -801,6 +801,7 @@ export const PT = {
   "map.locate": "Minha localização",
   "guide.to": "{label} · {m} m",
   "guide.arrived": "Você chegou a {label}",
+  "guide.apart": "Não dá para ir a pé até {label} daqui. Pegue o metrô ou um táxi.",
   "cat.cafe": "Café",
   "cat.memorial": "Museu memorial",
   "cat.culture": "Centro cultural",

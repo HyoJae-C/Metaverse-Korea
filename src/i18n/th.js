@@ -807,6 +807,7 @@ export const TH = {
   'map.tripFree': 'ฟรี',
   'guide.to': '{label} · {m} ม.',
   'guide.arrived': 'คุณมาถึง {label} แล้ว',
+  'guide.apart': 'จากที่นี่เดินไป {label} ไม่ได้ นั่งรถไฟใต้ดินหรือแท็กซี่',
   'cat.cafe': 'คาเฟ่',
   'cat.culture': 'ศูนย์วัฒนธรรม',
   'cat.school': 'โรงเรียน',
