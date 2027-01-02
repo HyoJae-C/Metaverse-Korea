@@ -150,13 +150,18 @@ export function createHomeVisits(game) {
   function openGuest(store, built) {
     const my = ++token;
     decor.openGuest(store, built);
-    game.joinRoom(homeRoom(game.roomId, store.visitHost.net), built.scene);
     guest = { host: store.visitHost };
-    guest.timer = setTimeout(() => {
+    const joined = game.joinRoom(homeRoom(game.roomId, store.visitHost.net), built.scene);
+    // The wait for the host starts once we're in the room: on a slow phone or
+    // line the join itself can take longer than the wait, and the visitor was
+    // sent out while the host was home.
+    const look = () => {
       if (my !== token || !guest) return;
       if (game.others.nameOf(guest.host.net) == null) { shop.toast(t('home.notHome', { name: guest.host.name })); game.leaveStore(); }
       else if (people() > homePeople(guest.host.level || OLD_HOME_LEVEL)) { shop.toast(t('home.visitFull', { name: guest.host.name, n: homePeople(guest.host.level || OLD_HOME_LEVEL) })); game.leaveStore(); }
-    }, HOST_WAIT_MS);
+    };
+    const wait = () => { if (my === token && guest) guest.timer = setTimeout(look, HOST_WAIT_MS); };
+    Promise.resolve(joined).then(wait, wait);
   }
 
   // --- The list at the door ---
