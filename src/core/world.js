@@ -7,9 +7,9 @@ import { glowAtNight, dimAtNight } from './weather.js';
 import { lightSeed } from './night-lights.js';
 import { cap, drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
-import { CUTE, HOME_M, FLAT_ONLY, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
+import { CUTE, HOME_M, FLAT_ONLY, STEPS, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
 import { GROUND_SHIFT, WINDOWS } from './ground-floors.js';
-import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
+import { PLAIN, BAY, STOREY, baysOf, fitBays, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareTree, redPine, PIT } from './bare-tree.js';
@@ -592,15 +592,16 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       };
       const pts = part === 'big' ? [] : roundRing(ring);
+      const cuts = cornerCuts(ring), shared = (i, l) => (l > 0.01 ? fitBays(l, cuts[i] + cuts[(i + 1) % ring.length]) : baysOf(l)); // (l: corner to corner. As many windows far as near)
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], c = pts[(i + 1) % pts.length], len = Math.hypot(c.x - a.x, c.z - a.z);
         if (len < 0.004) continue;
-        const o = own?.[a.side], bays = baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
+        const o = own?.[a.side], bays = a.side >= 0 ? shared(a.side, len + cuts[a.side] + cuts[(a.side + 1) % ring.length]) : baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
         if (a.side < 0) { if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
         put(a.x, a.z, c.x, c.z, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), layer, lightSeed(b.p[0][0], b.p[0][1], a.side));
       }
       if (part === 'big') for (let i = 0; i < ring.length; i++) { // from afar: the walls alone, corner to corner
-        const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), o = own?.[i], bays = baysOf(len);
+        const [x1, z1] = ring[i], [x2, z2] = ring[(i + 1) % ring.length], len = Math.hypot(x2 - x1, z2 - z1), o = own?.[i], bays = shared(i, len);
         if (len > 0.01) put(x1, z1, x2, z2, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), o?.layer ?? wallLayer(b, facades[bi], bays), lightSeed(b.p[0][0], b.p[0][1], i));
       }
     };
@@ -609,7 +610,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 0; i < ring.length; i++) {
         const [ax, az] = ring[i], [cx, cz] = ring[(i + 1) % ring.length], l0 = Math.hypot(cx - ax, cz - az);
         if (l0 < 0.5 || (own?.[i]?.u1 < 1)) continue;
-        const dx = (cx - ax) / l0, dz = (cz - az) / l0, r0 = cut[i], len = l0 - r0 - cut[(i + 1) % ring.length], u0 = own?.[i]?.u0 ?? 0, n = own?.[i]?.u1 ? own[i].u1 - u0 : baysOf(len);
+        const dx = (cx - ax) / l0, dz = (cz - az) / l0, r0 = cut[i], len = l0 - r0 - cut[(i + 1) % ring.length], u0 = own?.[i]?.u0 ?? 0, n = own?.[i]?.u1 ? own[i].u1 - u0 : fitBays(l0, l0 - len);
         if (!n) continue;
         // (a wall up against the next building shows no window, and in a gap too narrow to walk a frame only got before the camera)
         if ([0.4, 1.1].some((o) => { const mx = (ax + cx) / 2 - dz * o, mz = (az + cz) / 2 + dx * o; return buildings.some((q) => q !== b && Math.abs(q.p[0][0] - mx) < 30 && pointInPolygon(mx, mz, q.p)); })) continue;
@@ -647,7 +648,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       if (part === 'big') { if (lid != null) flat(ring, steps[1][1], lid); return; }
       const near = part === 'near', from = rIdx.length;
       if (part !== 'all') steps = [...steps.slice(near ? 1 : 0, 2), [steps[2][0] - 0.03, steps[2][1], 0.8]]; // (near you closed from below too)
-      const pts = roundRing(ring, near ? 0 : 1).filter((q, i, all) => q.side < 0 || all.at(i - 1).side < 0 || Math.hypot(q.nx, q.nz) > 1.002), n = pts.length; // (no point on a straight wall)
+      const pts = roundRing(ring, near ? 0 : STEPS).filter((q, i, all) => q.side < 0 || all.at(i - 1).side < 0 || Math.hypot(q.nx, q.nz) > 1.002), n = pts.length; // (no point on a straight wall)
       if (n < 3) return;
       faceCol.setHex(hex);
       const s = rPos.length / 3;

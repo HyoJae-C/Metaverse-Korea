@@ -3,10 +3,11 @@
 // core/cute-switch.js turns it on or off.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
-// 1. the walls' textures painted again (chunky rounded windows, plain bright
+// 1. the walls' textures painted again (big chunky round windows with curtains, plain bright
 //    walls with a hint of what they are made of). No triangle more: far
 //    buildings are cute by this alone;
-// 2. rounded corners and a soft fat edge round the roof, a few triangles each,
+// 2. rounded corners and a fat edge in a sweet colour round the roof (plumper since
+//    Yozi 2027-01-02), a few triangles each,
 //    their normals bent so that one cut reads as round;
 // 3. near you only (game/fine-detail.js): the same windows' frames standing out
 //    of the wall, and the signs' letters thick. They lie exactly over the
@@ -42,7 +43,7 @@ export function cuteTint(hex, pick = 0, mood = '') {
 
 // ── The windows: what is painted, what lights up, and what stands out near you ──
 // x, y, w, h in 128 units of a layer (a bay and a storey are 64), frame and all.
-const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 3.1; // T: how thick a frame is
+const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 4; // T: how thick a frame is
 const each = (f) => [0, 1, 2, 3].flatMap((i) => f((i % 2) * 64, (i >> 1) * 64, i));
 const W = (x, y, w, h, o = {}) => ({ x, y, w, h, f: WHITE, r: 6, bars: 1, ...o });
 const LAYER = {
@@ -84,8 +85,14 @@ const GROUND = {
   [WINDOWS]: [W(5, 17, 54, 37, SHOW), W(69, 17, 54, 37, SHOW)],
   [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 7, 34, 51, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
+const STREAKS = new Set([GLASS, RIBBON, MIRROR, FINS, GRID, DENSE, ARCH]); // (an office has no curtains)
+for (const set of [LAYER, GROUND]) for (const l in set) set[l] = set[l].map((q) => { // bigger and rounder (a narrow one stays clear of the next)
+  if (q.door || q.w > 100) return { ...q, r: q.r * 1.15 };
+  const e = Math.max(0, Math.min(q.w < 26 ? 1.2 : 3.5, (60 - q.w) / 2, (q.x % 64) - 5)), d = Math.max(0, Math.min(3, (54 - q.h) / 2));
+  return { ...q, x: q.x - e, y: q.y - d, w: q.w + 2 * e, h: q.h + 2 * d, r: Math.max(q.r, 8) * 1.3, soft: set === LAYER && !STREAKS.has(+l) };
+});
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
-export const CUTE_WIN = [30, 38, 40, 0, 44, 0, 26, 30, 46, 32, 0, 48, 50, 28, 44, 48, 46, 46];
+export const CUTE_WIN = Array.from({ length: 18 }, (_, l) => (l === GLASS || l === RIBBON ? 0 : 1 + Math.max(...LAYER[l].filter((q) => q.x < 64 && q.y < 64).map((q) => 2 * Math.max(32 - q.x, q.x + q.w - 32)))));
 // The kinds with many small windows: painted only, no frame stands out.
 export const FLAT_ONLY = new Set([FINS, DENSE]);
 export const windowsOf = (layer, ground) => (ground ? GROUND[ground] : LAYER[layer]) || [];
@@ -111,6 +118,10 @@ function paintWindow(P, q) {
   g.save(); round(g, ix, iy, iw, ih, ir, ifoot); g.clip();
   const sky = g.createLinearGradient(0, iy, 0, iy + ih); sky.addColorStop(0, '#6bbbe0'); sky.addColorStop(1, '#b4e6f3'); g.fillStyle = sky; g.fillRect(ix, iy, iw, ih);
   if (q.stained) ['#f2a65a', '#e8776f', '#8bc48a', '#f3cf6b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(ix, iy + (ih * i) / 4, iw, ih / 4 + 0.2); });
+  if (q.soft && iw > 17) { // curtains, tied to the sides
+    const c = (f === WHITE ? ['#ffb9c0', '#ffdf9c', '#b5dfcd', '#ffb9c0'] : ['#ffc2c7', '#fff6ea', '#ffe9b8', '#fff6ea'])[Math.round(x + y * 3 + w) % 4], deep = Math.min(iw * 0.24, 9);
+    for (const s of [0, 1]) { const at = (t) => (s ? ix + iw - t : ix + t); g.fillStyle = c; g.beginPath(); g.moveTo(at(0), iy); g.lineTo(at(iw * 0.36), iy); g.quadraticCurveTo(at(iw * 0.26), iy + ih * 0.42, at(deep * 0.4), iy + ih * 0.6); g.quadraticCurveTo(at(deep), iy + ih * 0.8, at(deep * 0.8), iy + ih); g.lineTo(at(0), iy + ih); g.fill(); }
+  }
   g.fillStyle = 'rgba(255,255,255,0.62)'; // the shine: two slanted bars
   for (const [a, b] of [[0.1, 0.24], [0.31, 0.37]]) { g.beginPath(); g.moveTo(ix + iw * a + ih * 0.3, iy); g.lineTo(ix + iw * b + ih * 0.3, iy); g.lineTo(ix + iw * b - ih * 0.1, iy + ih); g.lineTo(ix + iw * a - ih * 0.1, iy + ih); g.fill(); }
   g.fillStyle = f;
@@ -159,7 +170,7 @@ export const cuteLit = (layer, ground) => windowsOf(layer, ground).filter((q) =>
 
 // ── Shapes ───────────────────────────────────────────────────────────────
 // How far in from each corner of an outline its wall is cut to be rounded (0: left sharp).
-export const ROUND = 0.26, STEPS = 1;
+export const ROUND = 0.5, STEPS = 2;
 export function cornerCuts(p) {
   const n = p.length;
   return p.map((c, i) => {

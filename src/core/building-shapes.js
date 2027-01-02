@@ -208,9 +208,14 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
 
 // (cute) The fat soft edge round a flat roof, the roof inside it.
 export function cap(E, ring, y, wallHex, roofHex) {
-  E.band(ring, [[0, y - 0.17, -0.5], [0.085, y - 0.09, 0], [0.075, y + 0.03, 0.8], [-0.02, y + 0.07, 3]], lighter(wallHex), roofHex);
+  E.band(ring, [[0, y - 0.26, -0.7], [0.14, y - 0.13, 0], [0.13, y + 0.06, 0.7], [-0.05, y + 0.14, 3]], icing(wallHex, ring), roofHex);
 }
-const lighter = (hex) => { const k = (n) => { const v = (hex >> n) & 255; return Math.round(v + (255 - v) * 0.5) << n; }; return k(16) | k(8) | k(0); };
+// A sweet colour for that edge, well away from the wall's own (cream on all of them looked like snow).
+const ICING = [0xf28c9b, 0xfff1d6, 0x8a5a48, 0x7cc7ae, 0xf7c65c, 0xe8705f, 0x6fb3dc];
+function icing(wall, ring) {
+  const far = (a) => [16, 8, 0].reduce((d, n) => d + Math.abs(((a >> n) & 255) - ((wall >> n) & 255)), 0), list = ICING.filter((c) => far(c) > 130);
+  return list[Math.abs(Math.round(ring[0][0] * 13 + ring[0][1] * 29)) % list.length];
+}
 // (cute) A gable's tiles as two thick slabs that hang over the walls, their edges round.
 function puffyGable(E, q, m0, m1, top, y, hex, shade) {
   const T0 = 0.13, OVER = 0.13, l = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) || 1, ax = [(m1[0] - m0[0]) / l, (m1[1] - m0[1]) / l];
