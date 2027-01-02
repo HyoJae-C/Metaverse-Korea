@@ -7,9 +7,9 @@ import { glowAtNight, dimAtNight } from './weather.js';
 import { lightSeed } from './night-lights.js';
 import { cap, drawShape } from './building-shapes.js';
 import { castTypes } from './building-types.js';
-import { CUTE, HOME_M, FLAT_ONLY, STEPS, SWEET, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
+import { CUTE, HOME_M, FLAT_ONLY, STEPS, cornerCuts, doorsOn, frameRing, roundRing, windowsOf } from './cute.js';
 import { GROUND_SHIFT, WINDOWS } from './ground-floors.js';
-import { PLAIN, BAY, STOREY, baysOf, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
+import { PLAIN, BAY, STOREY, baysOf, fitBays, storeysOf, roofOf, facadesFor, wallLayer, makeFacadeTextures, useFacades, FRAME_U } from './facades.js';
 import { BY_40, QUARTER, TRUNK_K } from './world-scale.js';
 import { SEASON, BARE, MIX, leafColor, leafHash, ginkgoColor, barkColor } from './season.js';
 import { bareTree, redPine, PIT } from './bare-tree.js';
@@ -528,7 +528,6 @@ export function makeRibbons(roads, color, y) {
 // game/fine-detail.js), else all. Cute (core/cute.js), 'near' is the big part
 // again with its corners round (game/soft-near.js). Every building keeps the
 // look it was first given, for its later parts.
-const fitBays = (l, cut) => { const n = baysOf(l - Math.min(cut, 0.5)); return n && (l - cut) / n >= 0.5 ? n : baysOf(l - cut); };
 export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all') {
   const wPos = [], wUv = [], wCol = [], wIdx = [], wKind = [], wLight = [];
   const rPos = [], rIdx = [], rCol = [];
@@ -593,11 +592,11 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
         wIdx.push(s, s + 1, s + 2, s, s + 2, s + 3);
       };
       const pts = part === 'big' ? [] : roundRing(ring);
-      const cuts = SWEET ? cornerCuts(ring) : null, shared = (i, l) => (cuts && l > 0.01 ? fitBays(l, cuts[i] + cuts[(i + 1) % ring.length]) : baysOf(l)); // (l: corner to corner. As many windows far as near)
+      const cuts = cornerCuts(ring), shared = (i, l) => (l > 0.01 ? fitBays(l, cuts[i] + cuts[(i + 1) % ring.length]) : baysOf(l)); // (l: corner to corner. As many windows far as near)
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], c = pts[(i + 1) % pts.length], len = Math.hypot(c.x - a.x, c.z - a.z);
         if (len < 0.004) continue;
-        const o = own?.[a.side], bays = cuts && a.side >= 0 ? shared(a.side, len + cuts[a.side] + cuts[(a.side + 1) % ring.length]) : baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
+        const o = own?.[a.side], bays = a.side >= 0 ? shared(a.side, len + cuts[a.side] + cuts[(a.side + 1) % ring.length]) : baysOf(len), layer = o?.layer ?? wallLayer(b, facades[bi], bays);
         if (a.side < 0) { if (round) put(a.x, a.z, c.x, c.z, 0, 0.03, wallLayer(b, facades[bi], 2), 0, [a.nx, 0, a.nz], [c.nx, 0, c.nz], round); continue; }
         put(a.x, a.z, c.x, c.z, o?.u0 ?? 0, o?.u1 ?? (bays || 0.03), layer, lightSeed(b.p[0][0], b.p[0][1], a.side));
       }
@@ -611,7 +610,7 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 0; i < ring.length; i++) {
         const [ax, az] = ring[i], [cx, cz] = ring[(i + 1) % ring.length], l0 = Math.hypot(cx - ax, cz - az);
         if (l0 < 0.5 || (own?.[i]?.u1 < 1)) continue;
-        const dx = (cx - ax) / l0, dz = (cz - az) / l0, r0 = cut[i], len = l0 - r0 - cut[(i + 1) % ring.length], u0 = own?.[i]?.u0 ?? 0, n = own?.[i]?.u1 ? own[i].u1 - u0 : SWEET ? fitBays(l0, l0 - len) : baysOf(len);
+        const dx = (cx - ax) / l0, dz = (cz - az) / l0, r0 = cut[i], len = l0 - r0 - cut[(i + 1) % ring.length], u0 = own?.[i]?.u0 ?? 0, n = own?.[i]?.u1 ? own[i].u1 - u0 : fitBays(l0, l0 - len);
         if (!n) continue;
         // (a wall up against the next building shows no window, and in a gap too narrow to walk a frame only got before the camera)
         if ([0.4, 1.1].some((o) => { const mx = (ax + cx) / 2 - dz * o, mz = (az + cz) / 2 + dx * o; return buildings.some((q) => q !== b && Math.abs(q.p[0][0] - mx) < 30 && pointInPolygon(mx, mz, q.p)); })) continue;
@@ -660,25 +659,6 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let e = 0; e + 1 < steps.length; e++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = s + e * n; rIdx.push(a + i, a + j, a + n + j, a + i, a + n + j, a + n + i); }
       if (lid != null) { const [o, y] = steps[steps.length - 1]; lidOf(pts.map((q) => [q.x + q.nx * o, q.z + q.nz * o]), y, lid); }
       if (near) b.brims.push([from, rIdx.length]);
-    };
-    // (a draft, ?sweet=2) Icing: round drops hanging from a roof's edge, near you only.
-    const drips = (ring, y, hex) => {
-      if (part !== 'fine' && part !== 'all') return;
-      const cut = cornerCuts(ring); faceCol.setHex(hex);
-      for (let i = 0; i < ring.length; i++) {
-        const [ax, az] = ring[i], [cx, cz] = ring[(i + 1) % ring.length], l = Math.hypot(cx - ax, cz - az), long = l - cut[i] - cut[(i + 1) % ring.length], n = Math.round(long / 0.3);
-        if (n < 1 || l < 0.5) continue;
-        const dx = (cx - ax) / l, dz = (cz - az) / l, ox = -dz, oz = dx, wide = long / n;
-        for (let k = 0; k < n; k++) {
-          const m = cut[i] + (k + 0.5) * wide, deep = 0.1 + 0.06 * (((k * 7 + i * 3) % 5) / 4), s = rPos.length / 3, h = wide * 0.47;
-          for (const [u, v, o] of [[0, -deep * 0.35, 0.15], [-h, 0, 0.1], [-h * 0.95, -deep * 0.55, 0.05], [-h * 0.5, -deep * 0.95, 0.04], [h * 0.5, -deep * 0.95, 0.04], [h * 0.95, -deep * 0.55, 0.05], [h, 0, 0.1]]) {
-            const a = (u / h) * 0.7, c = v < -0.09 ? -0.5 : 0, w = Math.hypot(a, 1, c);
-            rBend.set(rPos.length / 3, [(dx * a + ox) / w, c / w, (dz * a + oz) / w]); rPos.push(ax + dx * (m + u) + ox * o, y + v, az + dz * (m + u) + oz * o); rCol.push(faceCol.r, faceCol.g, faceCol.b);
-          }
-          for (let e = 1; e < 6; e++) rIdx.push(s, s + e, s + e + 1);
-          rIdx.push(s, s + 6, s + 1);
-        }
-      }
     };
     const lidOf = (ring, y, hex) => { const was = small; small = part === 'fine'; flat(ring, y, hex); small = was; };
     // A ring of walls from y0 to y1 (v0…v1: the storeys it shows).
@@ -745,9 +725,9 @@ export function makeBuildings(buildings, lowSpec = false, mats = {}, part = 'all
       for (let i = 2; i < pts.length; i++) rIdx.push(s, up ? s + i - 1 : s + i, up ? s + i : s + i - 1);
     };
     // Its roof line, stair tower, water tank… (core/building-shapes.js), or the plain box.
-    if (kind !== PLAIN && drawShape({ plain: part === 'big', wall, flat, face, quad, band, drips, bend: rBend, count: () => rPos.length / 3, small: () => small && !skip(), at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
+    if (kind !== PLAIN && drawShape({ plain: part === 'big', wall, flat, face, quad, band, bend: rBend, count: () => rPos.length / 3, small: () => small && !skip(), at: b.p[0], fine: (on) => { small = on; } }, b, p, facades[bi], base, top, col.getHex(), roofCol.getHex(), !!mats.walls && !mats.shops)) return; // (mats: the buildings between the districts, where no shop stands)
     wall(p, base, top, 0, storeys);
-    if (CUTE && kind !== PLAIN) cap({ band, drips }, p, top, col.getHex(), roofCol.getHex()); else flat(p, top, roofCol.getHex());
+    if (CUTE && kind !== PLAIN) cap({ band }, p, top, col.getHex(), roofCol.getHex()); else flat(p, top, roofCol.getHex());
   }
   const bend = (g, by) => { // (and each such face wound the way its normals look)
     if (!by.size) return;

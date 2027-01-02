@@ -1,0 +1,4 @@
+export default { d: '2027-01-02', e: '🍩', t: {
+  en: "Seoul's buildings got plumper: thick colorful roof edges, bigger windows and curtains.", ko: "건물이 더 통통해졌어요. 두툼하고 알록달록한 지붕, 더 커진 창문과 커튼!", ja: "建物がもっとぷっくり！カラフルで厚い屋根のふち、大きな窓とカーテン。", zh: "建筑变得更圆润了：厚厚的彩色屋檐、更大的窗户和窗帘。", es: "Edificios más rechonchos: bordes de tejado gruesos y de colores, ventanas más grandes y cortinas.", fr: "Des immeubles plus dodus : bords de toit épais et colorés, grandes fenêtres et rideaux.",
+  pt: "Prédios mais fofinhos: bordas de telhado grossas e coloridas, janelas maiores e cortinas.", id: "Gedung makin gembul: tepi atap tebal warna-warni, jendela lebih besar, dan tirai.", th: "ตึกอวบน่ารักขึ้น ขอบหลังคาหนาสีสันสดใส หน้าต่างใหญ่ขึ้น พร้อมผ้าม่าน", vi: "Các tòa nhà mũm mĩm hơn: viền mái dày nhiều màu, cửa sổ to hơn và có rèm.", ar: "مبانٍ أكثر امتلاءً: حواف أسطح سميكة ملوّنة ونوافذ أكبر وستائر.",
+} };

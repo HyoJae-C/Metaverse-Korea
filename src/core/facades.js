@@ -170,6 +170,8 @@ export const FACADE_DOOR = [
 export const FACADE_WIN = CUTE ? CUTE_WIN : [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
 export const BAY = BAY_M, STOREY = STOREY_M; // (3 m and 3.2 m; a quarter of real behind the size switch)
 export const baysOf = (len) => (len < BAY * 0.6 ? 0 : Math.max(1, Math.round(len / BAY)));
+// (cute) Of a wall l m long whose round corners take cut of it: as many as the sharp wall had, while they are wide enough.
+export const fitBays = (l, cut) => { const n = baysOf(l - Math.min(cut, 0.5)); return n && (l - cut) / n >= 0.5 ? n : baysOf(l - cut); };
 export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };

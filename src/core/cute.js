@@ -3,22 +3,22 @@
 // core/cute-switch.js turns it on or off.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
-// 1. the walls' textures painted again (chunky rounded windows, plain bright
+// 1. the walls' textures painted again (big chunky round windows with curtains, plain bright
 //    walls with a hint of what they are made of). No triangle more: far
 //    buildings are cute by this alone;
-// 2. rounded corners and a soft fat edge round the roof, a few triangles each,
+// 2. rounded corners and a fat edge in a sweet colour round the roof (plumper since
+//    Yozi 2027-01-02), a few triangles each,
 //    their normals bent so that one cut reads as round;
 // 3. near you only (game/fine-detail.js): the same windows' frames standing out
 //    of the wall, and the signs' letters thick. They lie exactly over the
 //    painted ones, so nothing jumps when they come.
 import * as THREE from 'three';
-import { cuteOn, SWEET } from './cute-switch.js';
+import { cuteOn } from './cute-switch.js';
 import { PLAIN, BRICK, CONCRETE, GLASS, TILE, RIBBON, METAL, STONE, ZINC, STUCCO, MIRROR } from './wall-kinds.js';
 import { MODERN, FINS, FLATS, STAIR, GRID, BLANK, ARCH, DENSE } from './type-layers.js';
 import { LOBBY, SHOPFRONT, SHUTTER, HOUSE, SIDE, WINDOWS, BASEMENT } from './ground-floors.js';
 
 export const CUTE = cuteOn();
-export { SWEET };
 
 // ── Colours ──────────────────────────────────────────────────────────────
 const _c = new THREE.Color(), _h = {};
@@ -43,7 +43,7 @@ export function cuteTint(hex, pick = 0, mood = '') {
 
 // ── The windows: what is painted, what lights up, and what stands out near you ──
 // x, y, w, h in 128 units of a layer (a bay and a storey are 64), frame and all.
-const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = SWEET ? 4 : 3.1; // T: how thick a frame is
+const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 4; // T: how thick a frame is
 const each = (f) => [0, 1, 2, 3].flatMap((i) => f((i % 2) * 64, (i >> 1) * 64, i));
 const W = (x, y, w, h, o = {}) => ({ x, y, w, h, f: WHITE, r: 6, bars: 1, ...o });
 const LAYER = {
@@ -86,13 +86,13 @@ const GROUND = {
   [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 7, 34, 51, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
 const STREAKS = new Set([GLASS, RIBBON, MIRROR, FINS, GRID, DENSE, ARCH]); // (an office has no curtains)
-if (SWEET) for (const set of [LAYER, GROUND]) for (const l in set) set[l] = set[l].map((q) => { // bigger and rounder (a narrow one stays clear of the next)
+for (const set of [LAYER, GROUND]) for (const l in set) set[l] = set[l].map((q) => { // bigger and rounder (a narrow one stays clear of the next)
   if (q.door || q.w > 100) return { ...q, r: q.r * 1.15 };
   const e = Math.max(0, Math.min(q.w < 26 ? 1.2 : 3.5, (60 - q.w) / 2, (q.x % 64) - 5)), d = Math.max(0, Math.min(3, (54 - q.h) / 2));
   return { ...q, x: q.x - e, y: q.y - d, w: q.w + 2 * e, h: q.h + 2 * d, r: Math.max(q.r, 8) * 1.3, soft: set === LAYER && !STREAKS.has(+l) };
 });
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
-export const CUTE_WIN = [30, 38, 40, 0, 44, 0, 26, 30, 46, 32, 0, 48, 50, 28, 44, 48, 46, 46];
+export const CUTE_WIN = Array.from({ length: 18 }, (_, l) => (l === GLASS || l === RIBBON ? 0 : 1 + Math.max(...LAYER[l].filter((q) => q.x < 64 && q.y < 64).map((q) => 2 * Math.max(32 - q.x, q.x + q.w - 32)))));
 // The kinds with many small windows: painted only, no frame stands out.
 export const FLAT_ONLY = new Set([FINS, DENSE]);
 export const windowsOf = (layer, ground) => (ground ? GROUND[ground] : LAYER[layer]) || [];
@@ -102,9 +102,6 @@ const round = (g, x, y, w, h, r, foot = r) => { r = Math.min(r, w / 2, h / 2); f
 function shape(P, colour, x, y, w, h, r, foot, tinted) {
   for (const [g, c] of [[P.g, colour], [P.m, tinted ? '#fff' : '#000']]) { g.fillStyle = c; round(g, x, y, w, h, r, foot); g.fill(); }
 }
-function heart(P, colour, x, y, s, tinted) {
-  for (const [g, c] of [[P.g, colour], [P.m, tinted ? '#fff' : '#000']]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + s * 0.9); g.bezierCurveTo(x - s * 1.7, y - s * 0.3, x - s * 0.7, y - s * 1.3, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.7, y - s * 0.3, x, y + s * 0.9); g.fill(); }
-}
 function paintWindow(P, q) {
   const { x, y, w, h, f, r, foot = r } = q, t = T, g = P.g;
   const low = q.door ? 0 : t;
@@ -113,7 +110,6 @@ function paintWindow(P, q) {
   const ix = x + t, iy = y + t, iw = w - 2 * t, ih = h - t - low, ir = Math.max(2, r - t), ifoot = Math.max(0, foot - t);
   if (q.solid) {
     shape(P, q.solid, ix, iy, iw, ih, ir, ifoot, 0);
-    if (SWEET > 1) { heart(P, '#fff6ea', ix + iw / 2, iy + 13, 6.5); shape(P, '#ffe08a', ix + iw - 6, iy + ih * 0.54, 4, 4, 2, 2, 0); return; }
     shape(P, '#a9e0f2', ix + iw / 2 - 5.5, iy + 6, 11, 11, 5.5, 5.5, 0); shape(P, '#ffffff', ix + iw / 2 - 3.6, iy + 7.6, 4, 4, 2, 2, 0);
     shape(P, '#ffe08a', ix + iw - 5.5, iy + ih * 0.54, 3.4, 3.4, 1.7, 1.7, 0);
     return;
@@ -123,7 +119,7 @@ function paintWindow(P, q) {
   const sky = g.createLinearGradient(0, iy, 0, iy + ih); sky.addColorStop(0, '#6bbbe0'); sky.addColorStop(1, '#b4e6f3'); g.fillStyle = sky; g.fillRect(ix, iy, iw, ih);
   if (q.stained) ['#f2a65a', '#e8776f', '#8bc48a', '#f3cf6b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(ix, iy + (ih * i) / 4, iw, ih / 4 + 0.2); });
   if (q.soft && iw > 17) { // curtains, tied to the sides
-    const c = ['#ffc2c7', '#fff6ea', '#ffe9b8', '#fff6ea'][Math.round(x + y * 3 + w) % 4], deep = Math.min(iw * 0.24, 9);
+    const c = (f === WHITE ? ['#ffb9c0', '#ffdf9c', '#b5dfcd', '#ffb9c0'] : ['#ffc2c7', '#fff6ea', '#ffe9b8', '#fff6ea'])[Math.round(x + y * 3 + w) % 4], deep = Math.min(iw * 0.24, 9);
     for (const s of [0, 1]) { const at = (t) => (s ? ix + iw - t : ix + t); g.fillStyle = c; g.beginPath(); g.moveTo(at(0), iy); g.lineTo(at(iw * 0.36), iy); g.quadraticCurveTo(at(iw * 0.26), iy + ih * 0.42, at(deep * 0.4), iy + ih * 0.6); g.quadraticCurveTo(at(deep), iy + ih * 0.8, at(deep * 0.8), iy + ih); g.lineTo(at(0), iy + ih); g.fill(); }
   }
   g.fillStyle = 'rgba(255,255,255,0.62)'; // the shine: two slanted bars
@@ -160,7 +156,6 @@ export function paintCute(P, layer, ground) {
       if (ground === SHOPFRONT || ground === WINDOWS) { shape(P, '#c3aea4', 0, y + 3, 128, 9, 0, 0, 1); shape(P, '#f7efe8', 0, y + 2, 128, 1.6, 0, 0, 1); }
       if (ground === SHUTTER) { shape(P, WHITE, 3, y + 10, 60, 54, 9, 0, 0); shape(P, '#b9ccd6', 7, y + 14, 52, 50, 6, 0, 0); for (let k = 0; k < 6; k++) shape(P, '#93adba', 7, y + 19 + k * 8, 52, 2.2, 0, 0, 0); shape(P, '#5d7683', 28, y + 58, 10, 3, 1.5, 1.5, 0); }
       if (ground === BASEMENT) for (const x of [10, 34]) { shape(P, WHITE, x, y + 46, 20, 12, 5, 5, 0); shape(P, '#7fc9e6', x + 2.4, y + 48.4, 15.2, 7.2, 3, 3, 0); }
-      if (SWEET > 1) { for (let i = 0; i < 8; i++) shape(P, '#d3c2b8', i * 16 + 0.5, y - 2, 15, 11.6, 0, 7.5, 1); shape(P, '#fffaf0', 0, y, 128, 2.5, 0, 0, 0); for (let i = 0; i < 8; i++) shape(P, '#fffaf0', i * 16 + 0.5, y, 15, 8.4, 0, 7.5, 0); } // icing over the ground floor
       for (const q of GROUND[ground]) paintWindow(P, { ...q, y: q.y + y });
       shape(P, '#ffffff', 0, y + 63.2, 128, 0.8, 0, 0, 1); // (it bleeds into the storey over it: the wall's own colour)
     }
@@ -169,14 +164,13 @@ export function paintCute(P, layer, ground) {
   HINT[HINT_OF[layer] ?? layer]?.(P);
   if (layer === RIBBON || layer === GLASS || layer === MIRROR || layer === FINS || layer === GRID) for (const y of [0, 64]) shape(P, '#eadfd8', 0, y + 58, 128, 5, 0, 0, 1); // (a floor's own band)
   if (layer === BLANK) for (let i = 0; i < 4; i++) shape(P, i % 2 ? '#f4eee8' : '#e2d8d0', i * 32 + 2, 0, 28, 128, 0, 0, 1);
-  if (SWEET > 1 && !HINT[HINT_OF[layer] ?? layer]) for (const y of [0, 64]) for (const x of [0, 64, 128]) heart(P, '#e9d3cb', x, y + 5, 3.6, 1);
   for (const q of LAYER[layer] || []) paintWindow(P, q);
 }
 export const cuteLit = (layer, ground) => windowsOf(layer, ground).filter((q) => !q.solid).map((q) => [q.x + T, q.y + T, q.w - 2 * T, q.h - 2 * T]);
 
 // ── Shapes ───────────────────────────────────────────────────────────────
 // How far in from each corner of an outline its wall is cut to be rounded (0: left sharp).
-export const ROUND = SWEET ? 0.5 : 0.26, STEPS = SWEET ? 2 : 1;
+export const ROUND = 0.5, STEPS = 2;
 export function cornerCuts(p) {
   const n = p.length;
   return p.map((c, i) => {
