@@ -458,6 +458,17 @@ export class TodayPeople {
       if (story.again && !(s.ag ||= []).includes(e.id)) s.ag.push(e.id);
       this.list = null; this._write();
     }
+    // Seoul Dal's stamp could only be pressed by those who didn't have it, so
+    // whoever had it and was asked for it here was stuck however often they
+    // flew (JH 2027-01-02): theirs counts as pressed. Once per save: from now
+    // on the button shows again when someone asks (asksStamp).
+    if (!s.df) {
+      s.df = 1;
+      let had = false;
+      try { had = !!JSON.parse(this.store?.getItem('mk.stamps') || '{}')['seoul-dal']; } catch { /* no stamps */ }
+      if (had) for (const e of s.open) { const task = e.st === 1 && e.k != null && storyOf(e.id)?.more?.[e.k]; if (task?.e === 'stamp' && task.id === 'seoul-dal') e.n = 1; }
+      this._write();
+    }
     if (s.day !== day) {
       // A new day: those you finished leave, one you gave up on goes to the
       // back of the line (a first step: asks again), and the next come in.
@@ -653,6 +664,17 @@ export class TodayPeople {
     }
     if (finished.length || types.some((t) => this.list.some((p) => { const k = this.task(p.i); return k && (k.t === 'with' ? WITH_COUNTS[k.w] : k.t === 'did' ? k.e : k.t) === t; }))) { this._write(); this._emit(); }
     return finished;
+  }
+
+  // Is someone asking me to press this stamp, and I haven't yet?
+  asksStamp(id) { return this.people.some((p) => { const st = this.state(p.i), task = st.st === 1 && this.task(p.i); return task?.e === 'stamp' && task.id === id && st.n < taskNeed(task); }); }
+  // A fish that was not what someone asked for only by its stars (the place
+  // and the hour were right): who asked, or null.
+  tooFewStars(info) {
+    return this.people.find((p) => {
+      const st = this.state(p.i), task = st.st === 1 && this.task(p.i), c = task?.e === 'catch' && task.if;
+      return !!c?.star && st.n < taskNeed(task) && !fits(c, info) && fits({ ...c, star: 0 }, info);
+    }) || null;
   }
 
   // Give up on someone (Yozi 2026-12-15): their favours end for the day,

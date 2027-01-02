@@ -72,6 +72,8 @@ try {
   if (!await page.evaluate(() => __mk.escape.away)) throw new Error('walking out to the street ended the game');
   const mark = await page.evaluate(() => __mk.escape.ui.streetMark);
   if (!mark) throw new Error('no yellow mark on the street');
+  // (The mark was once inside the building across the alley, 2027-01-02: this test jumped onto it and never noticed.)
+  if (await page.evaluate(([x, z]) => __mk.gps().collision.blocked(x, z, 0.3), mark)) throw new Error('the yellow mark is inside a wall: ' + mark);
   if (!await page.$('.jw-go')) throw new Error('no lasting "go outside" on the screen');
   await shot('street-mark', true);
   await page.evaluate(([x, z]) => __mk.place(x, z), mark);
