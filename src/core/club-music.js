@@ -5,7 +5,7 @@
 // same song at the same moment without the server doing anything.
 
 import { CLUB_TRACKS, sectionAt, songBars, playlistAt } from '../data/club-tracks.js';
-import { playThroughSilentSwitch } from './music.js';
+import { playThroughSilentSwitch, MUSIC_BUFFER } from './music.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
@@ -68,7 +68,7 @@ export class ClubMusic {
   _init(ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!ctx && !AC) return false;
-    const c = (this.ctx = ctx || new AC());
+    const c = (this.ctx = ctx || new AC({ latencyHint: MUSIC_BUFFER }));
     this.master = c.createGain();
     this.master.gain.value = 0;
     const comp = c.createDynamicsCompressor();
@@ -178,7 +178,7 @@ export class ClubMusic {
 
   _schedule() {
     if (!this.on) return;
-    const horizon = this.ctx.currentTime + 0.2;
+    const horizon = this.ctx.currentTime + 0.5; // (no longer than stop()'s fade, or the rest would sound at the next start)
     // After a pause (a hidden tab), jump back to the clock.
     if (this.nextTime < this.ctx.currentTime - 0.3) this._syncAt(this.ctx.currentTime + 0.05);
     while (this.nextTime < horizon) {
@@ -189,10 +189,10 @@ export class ClubMusic {
     }
   }
 
-  // For the lights: { beat, phase (0–1 within the beat), energy, section }.
+  // For the lights, as it is heard (the buffer makes the sound a little late): { beat, phase (0–1 within the beat), energy, section }.
   pulse() {
     if (!this.on || !this.track) return null;
-    const s = (this.ctx.currentTime - this.songStart) / this.stepDur;
+    const s = (this.ctx.currentTime - (this.ctx.outputLatency || 0) - this.songStart) / this.stepDur;
     if (s < 0) return null;
     const bar = Math.floor(s / 16);
     const sec = sectionAt(this.genre, bar, this.track);
