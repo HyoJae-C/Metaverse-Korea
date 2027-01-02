@@ -69,7 +69,7 @@ export function dropFine(made = []) { for (const c of made) { clear(c); blocks.d
 // Every frame at most one block is made, the nearest first. The blocks (all of
 // the city's) are looked through a few times a second, not every frame.
 let perHouse = 250, soon = [], looked = -Infinity, last = 0;
-const away = (c, p) => Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), Math.max(c.z0 - p.z, 0, p.z - c.z1));
+const away = (c, p) => { const x = Math.max(c.x0 - p.x, 0, p.x - c.x1), z = Math.max(c.z0 - p.z, 0, p.z - c.z1); return Math.sqrt(x * x + z * z); };
 export function updateFine(p, now = performance.now()) {
   const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
   last = now;

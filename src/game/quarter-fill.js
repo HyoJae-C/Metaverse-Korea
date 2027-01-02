@@ -210,7 +210,7 @@ export function createQuarterFill({ scene, base, collision, groundY, places = []
     }
     let best = null, near = VIEW, faint = null, off = FAR;
     for (const cells of tiles.values()) for (const c of cells?.values() || []) {
-      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      const dx = c.x - p.x, dz = c.z - p.z, d = Math.sqrt(dx * dx + dz * dz);
       if (c.wood && d > TREES + 40) fell(c);
       else if (!c.wood && c.meshes && d < TREES && c.trees.length) { plant(c); return; }
       if (c.far && (c.meshes || d > FAR + 60)) forget(c);

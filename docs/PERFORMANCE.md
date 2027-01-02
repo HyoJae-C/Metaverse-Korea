@@ -113,6 +113,11 @@ models and pictures of one place when they first come into view
    mesh, the first time each is drawn: turning round in Seongsu stopped the
    picture for most of a second. Pad them to 4 and hand over all 4
    (`src/core/slim-geometry.js`).
+9. **Make nothing in a loop that runs every frame.** Arrays, `Math.hypot` and
+   `[a, b]` taken apart in a function's brackets leave rubbish behind, and
+   clearing it stops the picture. Standing still made 1.2 MB a frame, 0.6 MB
+   since 2027-01-03. Meshes that share a material but not their kind of colour
+   are drawn grouped (`src/core/draw-order.js`).
 
 ## When a budget fails
 

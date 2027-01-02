@@ -184,7 +184,7 @@ test('a phone at 30 draws 30 and stays sharp; 60 when chosen', () => {
 
 test('a computer: 30, 60 or as many as its screen shows', () => {
   const count = (rate) => { const gfx = fakeGfx({ rate }); let n = 0; for (let i = 0; i < 1440; i++) if (gfx.frame(i * (1000 / 144))) n++; return n / 10; };
-  assert.ok(Math.abs(count(30) - 30) < 1); assert.ok(Math.abs(count(60) - 60) < 2); assert.equal(count(Infinity), 144);
+  assert.ok(Math.abs(count(30) - 30) < 1.5); assert.ok(Math.abs(count(60) - 72) < 2, 'every second frame, never two and then three'); assert.equal(count(Infinity), 144);
 });
 
 test('the rate to start at: 60, or what was chosen', () => {
@@ -205,6 +205,21 @@ test('a phone that steps down keeps the small people readable, never back to blo
   assert.ok(ratio > 1.2 && ratio < 1.75, `${ratio}`);
   gfx.setSaver(true);
   assert.equal(ratio, 1, 'Battery saver is asked for: the lightest');
+});
+
+// Yozi 2027-01-03: the game itself breaks up, also standing still.
+test('a computer screen of any speed gets an even pace, the nearest to 60', () => {
+  for (const [hz, fps, want] of [[60, 60, 60], [75, 60, 75], [100, 60, 50], [120, 60, 60], [144, 60, 72], [165, 60, 55], [240, 60, 60], [144, 30, 144 / 5], [144, Infinity, 144], [50, 60, 50]]) {
+    const p = new FramePacer(fps, { even: true, over: true }), gaps = new Set();
+    let last = null, n = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      if (!p.ready(i * 1000 / hz + (i * 7919 % 10) / 20 - 0.25)) continue;
+      if (i > hz * 2) { gaps.add(i - last); n++; }
+      last = i;
+    }
+    assert.equal(gaps.size, 1, `${fps} at ${hz} Hz: ${[...gaps]}`);
+    assert.ok(Math.abs(n / 8 - want) < 1, `${fps} at ${hz} Hz → ${n / 8}`);
+  }
 });
 
 // Yozi 2026-12-30: phones at 60 while moving.

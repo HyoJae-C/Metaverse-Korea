@@ -28,6 +28,8 @@
 // - Phones draw every 1st, 2nd or 3rd frame of their screen, never a mix: 60
 //   on a 90 Hz screen was one frame, then two, over and over, which looks like
 //   stutter. Such a screen gets an even 45.
+// - Computers the same since 2027-01-03, with the nearest even rate to 60: 72
+//   on a 144 Hz screen (two frames, then three, before), 75 on 75, 50 on 100.
 // - Phones at a board game (Yozi, 2026-11-27: hot playing Find the Skull and
 //   Bingo): setCalm(true) holds 30 even while cards are tapped. A turn game
 //   taps every few seconds, and each tap had been 60 again for 2 s, so the
@@ -60,10 +62,11 @@ export function pixelCap(area) {
 
 // Lets through at most `fps` frames a second from requestAnimationFrame.
 // The time not used carries over, so a 144 Hz screen gets about 60, not 48.
-// even: every 1st, 2nd, 3rd... frame of the screen instead (phones).
+// even: every 1st, 2nd, 3rd... frame of the screen instead; over: it may come
+// to a little more than fps if that is nearer (computers, not phones).
 export class FramePacer {
-  constructor(fps = FPS, { even = false } = {}) {
-    this.setFps(fps);
+  constructor(fps = FPS, { even = false, over = false } = {}) {
+    this.setFps(fps); this.over = over;
     this.prev = null; this.acc = 0; this.even = even;
     this.tick = 0; // ms between the screen's frames, once measured
     this.seen = [];
@@ -76,8 +79,8 @@ export class FramePacer {
     this.tick = this.seen.sort((a, b) => a - b)[8];
     this.seen.length = 0;
   }
-  // Draw one of how many screen frames (a screen up to 30% faster: all).
-  get step() { return this.tick ? Math.max(1, Math.ceil(this.gap / this.tick - 0.3)) : 1; }
+  // Draw one of how many screen frames (a screen up to 30% faster: all; over: up to 50%).
+  get step() { return this.tick ? Math.max(1, Math.ceil(this.gap / this.tick - (this.over ? 0.5 : 0.3))) : 1; }
   // The frames a second this can come to: 45 for 60 on a 90 Hz screen.
   get goal() { const n = this.even ? this.step : 1; return n > 1 ? Math.min(this.fps, 1000 / (n * this.tick)) : this.fps; }
   ready(now) {
@@ -165,7 +168,7 @@ export class SlowPhone {
 // area: the canvas's size in CSS pixels. store: { get(), set(v) } keeps a
 // step down between visits (localStorage in the game).
 export function createGraphicsQuality({ renderer, sun, capable = true, sharp = 1, saver = false, phone = false, rate = FPS, dpr = () => globalThis.devicePixelRatio || 1, area = () => (globalThis.innerWidth || 0) * (globalThis.innerHeight || 0), store = null, clock = () => Date.now() }) {
-  const pacer = new FramePacer(saver ? SAVER_FPS : rate, { even: phone });
+  const pacer = new FramePacer(saver ? SAVER_FPS : rate, { even: true, over: !phone });
   const remembered = (() => {
     try {
       const v = JSON.parse(store?.get() || 'null');
