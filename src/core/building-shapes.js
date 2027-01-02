@@ -172,7 +172,7 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   const board = (a, w, y, h, one = -1) => {
     const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no); let o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
     if (CUTE && E.small()) { // a fat board with soft edges, its letters thick
-      if (one >= 0) { o += 0.015; y -= 0.01; h += 0.02; } // (over its flat one, not in the same place)
+      o += 0.015; y -= 0.01; h += 0.02; // (over its flat one, not in the same place)
       const lit = lightSeed(E.at[0], E.at[1], no * 7 + Math.round(y * 50)); // (all of one sign on or off together)
       const e = 0.035, hex = parseInt(TRADES[no % TRADES.length][1].slice(1), 16), P = (x, y2, o2) => on(a + x * w, o2, y + y2 * h), I = (x) => (x ? 1 - e / w : e / w), J = (x) => (x ? 1 - e / h : e / h);
       const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -184,14 +184,18 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
       for (const [p1, p2] of sides) E.quad([P(p1[0], p1[1], o), P(p2[0], p2[1], o), P(p2[0], p2[1], up), P(p1[0], p1[1], up)], [p1, p2, p2, p1].flatMap(([x, q]) => [U(x), V(q)]), layer, lit);
       return;
     }
+    if (CUTE && one < 0) o = 0.03; // (a small one: no edges to draw)
     E.quad([on(a, o, y), on(a + w, o, y), on(a + w, o, y + h), on(a, o, y + h)], [u0, v0, u1, v0, u1, v1, u0, v1], layer);
+    if (CUTE && one < 0) return;
     E.face([on(a, 0, y + h), on(a, o, y + h), on(a + w, o, y + h), on(a + w, 0, y + h)], 0x6d7278);
     E.face([on(a, 0, y), on(a, o, y), on(a + w, o, y), on(a + w, 0, y)], 0x4a4f55);
   };
-  E.fine?.(true);
+  // (cute) Flat from afar and its thick one over it near you: made only near you, a street of them flashed up (Yozi 2027-01-02).
+  const again = (put) => { const was = k; if (CUTE) { put(); k = was; E.fine?.(true); } put(); if (CUTE) E.fine?.(false); };
+  if (!CUTE) E.fine?.(true);
   const row = (n, y, h, share, salt) => {
     n = Math.max(1, n); const cell = wide / n, w = Math.min(cell * 0.9, h * (4.6 + 2.4 * r(salt + 7)));
-    for (let i = 0; i < n; i++) if (r(salt + i) < share) board(from + cell * i + (cell - w) / 2, w, y, h);
+    for (let i = 0; i < n; i++) if (r(salt + i) < share) again(() => board(from + cell * i + (cell - w) / 2, w, y, h));
   };
   if (g.ground) row(Math.min(g.n, Math.round(wide / (2.2 * BAY_M))), base + sh * 0.795, 0.2 * ST, 1, 10);
   if (g.up) for (let f = g.from; f < Math.min(rows, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), line(f) + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);
@@ -208,9 +212,14 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
 
 // (cute) The fat soft edge round a flat roof, the roof inside it.
 export function cap(E, ring, y, wallHex, roofHex) {
-  E.band(ring, [[0, y - 0.17, -0.5], [0.085, y - 0.09, 0], [0.075, y + 0.03, 0.8], [-0.02, y + 0.07, 3]], lighter(wallHex), roofHex);
+  E.band(ring, [[0, y - 0.26, -0.7], [0.14, y - 0.13, 0], [0.13, y + 0.06, 0.7], [-0.05, y + 0.14, 3]], icing(wallHex, ring), roofHex);
 }
-const lighter = (hex) => { const k = (n) => { const v = (hex >> n) & 255; return Math.round(v + (255 - v) * 0.5) << n; }; return k(16) | k(8) | k(0); };
+// A sweet colour for that edge, well away from the wall's own (cream on all of them looked like snow).
+const ICING = [0xf28c9b, 0xfff1d6, 0x8a5a48, 0x7cc7ae, 0xf7c65c, 0xe8705f, 0x6fb3dc];
+function icing(wall, ring) {
+  const far = (a) => [16, 8, 0].reduce((d, n) => d + Math.abs(((a >> n) & 255) - ((wall >> n) & 255)), 0), list = ICING.filter((c) => far(c) > 130);
+  return list[Math.abs(Math.round(ring[0][0] * 13 + ring[0][1] * 29)) % list.length];
+}
 // (cute) A gable's tiles as two thick slabs that hang over the walls, their edges round.
 function puffyGable(E, q, m0, m1, top, y, hex, shade) {
   const T0 = 0.13, OVER = 0.13, l = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) || 1, ax = [(m1[0] - m0[0]) / l, (m1[1] - m0[1]) / l];

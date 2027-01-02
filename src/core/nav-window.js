@@ -21,6 +21,7 @@ export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) 
   // New walls came (the filled-in city's tiles, game/quarter-fill.js):
   // into the grid there is; making it again takes a fifth of a second.
   nav.add = (polys) => { if (!grid) return; grid.walls(polys); nav.walls++; };
+  nav.deck = (p) => { if (!grid) return; grid.decks([p]); nav.walls++; };
   nav.walls = 0; // times it was
   return nav;
 }
@@ -32,17 +33,20 @@ export function createNavWindow(make, bounds, { half = 700, slack = 200 } = {}) 
 // again then). Without this a far route was the road graph's alone, which
 // starts and ends with a straight line through whatever stands in the way.
 //
-// nav: createNavWindow's function; roadGraph: core/route.js RoadGraph, of the
-// streets that join up (not the base map's roads, which share no junctions).
+// nav: createNavWindow's function; roadGraph: core/route.js RoadGraph, of
+// streets that join up (planner.streets(graph): a better one has come, core/street-web.js).
 export function createRoutePlanner(nav, roadGraph, { margin = 40 } = {}) {
-  let far = null, on = false, walls = 0; // the grid the last far route was planned on; if there is any route, and nav.walls then
+  let joined = false, far = null, on = false, walls = 0; // the grid the last far route was planned on; if there is any route, and nav.walls then
   const within = (g, [x, z]) => g.inside(x - margin, z - margin) && g.inside(x + margin, z + margin);
   function plan(ax, az, bx, bz) {
     const grid = nav(ax, az);
     far = null; on = true; walls = nav.walls;
     if (grid.inside(bx, bz)) {
-      const near = grid.route(ax, az, bx, bz);
-      if (near) return near;
+      const near = grid.toward(ax, az, [[bx, bz]]);
+      if (near?.k === 0) return near.poly;
+      // (shut in: to the wall it is behind, when that is beside it)
+      const end = near?.poly[near.poly.length - 1];
+      if (end && Math.hypot(end[0] - bx, end[1] - bz) < 15) return near.poly;
     }
     const streets = roadGraph.route(ax, az, bx, bz);
     if (!grid.inside(bx, bz)) far = grid;
@@ -55,19 +59,20 @@ export function createRoutePlanner(nav, roadGraph, { margin = 40 } = {}) {
       const [px, pz] = streets[i - 1], [qx, qz] = streets[i], n = Math.max(1, Math.ceil(Math.hypot(qx - px, qz - pz) / 20));
       for (let t = 1; t <= n; t++) {
         const x = px + ((qx - px) * t) / n, z = pz + ((qz - pz) * t) / n;
-        if (!within(grid, [x, z])) break walk;
+        if (!within(grid, [x, z])) { if (steps.length) break walk; continue; } // (setting out by the edge of the map, the first ones may not be)
         steps.push([i - 1, t / n, x, z]);
       }
     }
-    for (let k = steps.length - 1, tries = 0; k >= 0 && tries < 6; k -= 3, tries++) {
-      const [i, f, x, z] = steps[k];
-      if (Math.hypot(x - ax, z - az) < 30) break;
-      const head = grid.route(ax, az, x, z);
-      if (head) return head.concat(streets.slice(f < 1 ? i + 1 : i + 2));
-    }
+    const goals = []; // (the farthest first)
+    for (let k = steps.length - 1; k >= 0 && goals.length < 12 && Math.hypot(steps[k][2] - ax, steps[k][3] - az) >= 30; k -= 2) goals.push(steps[k]);
+    const got = goals.length && grid.toward(ax, az, goals.map(([, , x, z]) => [x, z]));
+    if (got?.k >= 0) { const [i, f] = goals[got.k]; return got.poly.concat(streets.slice(f < 1 ? i + 1 : i + 2)); }
+    // Nothing on the way can be reached: as near as you can get.
+    if (got?.poly.length > 1) return got.poly.concat([[bx, bz]]);
     return streets;
   }
   // The route was planned on a window the walker has since left, or before new walls came.
   const stale = (x, z) => on && ((!!far && nav(x, z) !== far) || nav.walls !== walls);
-  return { plan, stale };
+  const streets = (graph) => { roadGraph = graph; joined = true; if (far) walls = -1; }; // (a far route: again, by these)
+  return { plan, stale, streets, get joined() { return joined; }, get apart() { return !!far && roadGraph.apart; } }; // apart: no street leads there (land not built yet lies between)
 }

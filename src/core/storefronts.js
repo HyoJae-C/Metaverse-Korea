@@ -6,7 +6,7 @@ import { pointInPoly } from './collision.js';
 import { buildingsNear } from './buildings-near.js';
 import { localName } from './i18n.js';
 import { DOOR_TOP, FRONT_K as FK, PEOPLE_K as K, QUARTER, SIGN_BAND, SIGN_UP } from './world-scale.js';
-import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, storeysOf, STOREY } from './facades.js';
+import { FACADE_DOOR, FACADE_WIN, facadeOf, baysOf, fitBays, storeysOf, STOREY } from './facades.js';
 import { plainColumns, shopWalls } from './wall-columns.js';
 import { SIGN_SHAPES, signShape, signGeometry, signLetters, signTexture } from './sign-shapes.js';
 import { hanokSignStyle, hanokSignTexture, addHanokSign } from './hanok-signs.js';
@@ -211,7 +211,7 @@ export class Storefronts {
         let doorW = 2.0, storeyH = STOREY / FK, clearW = 0; // (clearW: the bay and the wall each side of it, to the next windows)
         let bays = 0, bayF = 0; // (bays: how many the front takes, whole ones; bayF: a bay in the front's own metres)
         if (wallKind) {
-          const e = f.edge, [cut, long] = CUTE ? wallBetween(f.b.p, e) : [0, e.len], n = baysOf(long), bay = long / (n || 1); // (cute: the bays share the wall between its round corners)
+          const e = f.edge, [cut, long] = CUTE ? wallBetween(f.b.p, e) : [0, e.len], n = CUTE ? fitBays(e.len, e.len - long) : baysOf(long), bay = long / (n || 1); // (cute: the bays share the wall between its round corners)
           bayF = bay / FK;
           storeyH = tall / floors / FK;
           if (n) {

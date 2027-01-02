@@ -34,6 +34,12 @@ through `game/arcade-door.js`) come with the rooms; the fishing line
 (`core/fishing-rig.js`) comes with the first rod taken out. Draw a new piece
 in the first, list it in the second.
 
+2027-01-02: 1,149 → 1,129 KB. Jongmyo's people, cards and manners
+(`game/jongmyo.js`) come within 400 m of it, through `game/jongmyo-door.js`.
+The Bukchon cards and craft counter, the notice boards, the stamp book and the
+duck boat's sheet are `lazyPanel()`s; the few words the street shows are in
+`ui/bukchon-labels.js`, `ui/board-names.js` and `ui/stamp-labels.js`.
+
 ## Frame rate and heat
 
 The game draws at most 60 frames a second (30 with Battery saver in
@@ -102,6 +108,11 @@ models and pictures of one place when they first come into view
 7. **Compress assets.** Prefer WebP/KTX2 textures at the size they are shown,
    and Opus/AAC audio. `dist/` is about 34 MB, mostly books and audio, which
    load only when used; keep it that way.
+8. **A corner's small numbers go four at a time.** Uint8/Int8/Uint16 vertex
+   attributes of 1 or 3 numbers are rewritten by many graphics chips, mesh by
+   mesh, the first time each is drawn: turning round in Seongsu stopped the
+   picture for most of a second. Pad them to 4 and hand over all 4
+   (`src/core/slim-geometry.js`).
 
 ## When a budget fails
 

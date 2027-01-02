@@ -809,6 +809,7 @@ export const KO = {
   'map.tripFree': '무료',
   'guide.to': '{label} · {m}m',
   'guide.arrived': '{label}에 도착했어요',
+  'guide.apart': '여기서 {label}까지는 걸어서 갈 수 없어요. 지하철이나 택시를 타세요.',
   'cat.cafe': '카페',
   'cat.library': '도서관',
   'cat.museum': '박물관',

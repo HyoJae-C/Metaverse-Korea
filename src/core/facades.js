@@ -170,6 +170,8 @@ export const FACADE_DOOR = [
 export const FACADE_WIN = CUTE ? CUTE_WIN : [...FACADE_DOOR.map((d) => d.win), 40, 48, 30, 42, 46, 38, 44];
 export const BAY = BAY_M, STOREY = STOREY_M; // (3 m and 3.2 m; a quarter of real behind the size switch)
 export const baysOf = (len) => (len < BAY * 0.6 ? 0 : Math.max(1, Math.round(len / BAY)));
+// (cute) Of a wall l m long whose round corners take cut of it: as many as the sharp wall had, while they are wide enough.
+export const fitBays = (l, cut) => { const n = baysOf(l - Math.min(cut, 0.5)); return n && (l - cut) / n >= 0.5 ? n : baysOf(l - cut); };
 export const storeysOf = (h) => Math.max(1, Math.round(h / STOREY));
 
 const hash = (n) => { let a = (n + 0x9e3779b9) | 0; a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
@@ -470,6 +472,11 @@ const LIT_GLSL = `vec3 facadeLight(vec2 uv) {
   return texture(uFacadeGlow, vec3(uv * 0.25, layer)).rgb * lightOn(cell, seed, ground || board ? uNightShare.y : uNightShare.x, blur);
 }`;
 
+// A far wall runs on past its first and last window, to corners that are round
+// near you (core/world.js; `bays`: how many windows it has, 0 for the other
+// walls): bare wall there, the strip at the edge of a window's bay.
+const WALL_UV = 'vec2 wallUv(vec2 uv) { return vBays > 0.5 ? vec2(clamp(uv.x, 0.0, vBays), uv.y) : uv; }';
+
 // A window frame's u is this plus the way its wall looks. Below zero, where no
 // wall's u goes: a long wall counts its bays far up (Seoul Square's west front
 // was past 50, taken for a frame, and gone when you looked at it from the side).
@@ -488,8 +495,8 @@ export function useFacades(material, textures) {
     shader.uniforms.uFacadeGlow = { value: textures.glow };
     shader.uniforms.uNightShare = nightShare;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float facade;\nattribute float light;\nvarying float vFacade;\nvarying float vLight;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;');
+      .replace('#include <common>', '#include <common>\nattribute float facade;\nattribute float light;\nattribute float bays;\nvarying float vFacade;\nvarying float vLight;\nvarying float vBays;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFacade = facade;\nvLight = light;\nvBays = bays;');
     // A window's frame stands off its wall: from behind (the camera inside that building) it hung in the air.
     if (CUTE) shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       if (uv.x < ${FRAME_U / 2}.0) {
@@ -498,12 +505,12 @@ export function useFacades(material, textures) {
         if (dot(vec2(cos(turn), sin(turn)), cameraPosition.xz - (modelMatrix * vec4(position, 1.0)).xz) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\nvarying float vLight;\n' + LAYER_GLSL + '\n' + LIGHT_GLSL + '\n' + LIT_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uFacade;\nuniform mediump sampler2DArray uFacadeGlow;\nvarying float vFacade;\nvarying float vLight;\nvarying float vBays;\n' + WALL_UV + '\n' + LAYER_GLSL + '\n' + LIGHT_GLSL + '\n' + LIT_GLSL)
       .replace('#include <map_fragment>', `
-        vec4 facadeColor = texture(uFacade, vec3(vMapUv * 0.5, facadeLayer(vMapUv.y)));
+        vec4 facadeColor = texture(uFacade, vec3(wallUv(vMapUv) * 0.5, facadeLayer(vMapUv.y)));
         // (the vertex colour comes after this: taken off again where the layer isn't tinted)
         diffuseColor.rgb *= facadeColor.rgb * mix(1.0 / max(vColor.rgb, vec3(0.04)), vec3(1.0), facadeColor.a);`)
-      .replace('#include <emissivemap_fragment>', 'if (emissive.r > 0.0) totalEmissiveRadiance *= facadeLight(vMapUv); // (by day nothing to work out)');
+      .replace('#include <emissivemap_fragment>', 'if (emissive.r > 0.0) totalEmissiveRadiance *= facadeLight(wallUv(vMapUv)); // (by day nothing to work out)');
   };
   material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|facades`;
   material.needsUpdate = true;

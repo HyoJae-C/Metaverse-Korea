@@ -651,6 +651,36 @@ test('Seoul Outing: someone asking a chain favour the game took out ends as done
   assert.equal(w.ops.length, 0, 'nothing paid twice');
 });
 
+test('Seoul Outing: the Seoul Dal stamp can be asked of someone who has it already (JH 2027-01-02)', () => {
+  const save = (more) => JSON.stringify({ v: 2, seed: 't', day: '2027-01-02', round: 0, q: STORIES.map((x) => x.id), f: FIRST.length, open: [{ id: 'n-stamper', r: 0, z: 'G-3', off: [0, 0], st: 1, a: 0, b: 0, k: 1, n: 0 }], due: [], on: 1, got: [], fv: 2, ...more });
+  const open = (more, stamps) => { const st = store(), w = wallet(); st.setItem('mk.people', save(more)); st.setItem('mk.stamps', JSON.stringify(stamps)); const q = new TodayPeople(w, ZONES.concat(['A-5', 'G-3']), () => '2027-01-02', st, null); return { q, w, p: q.people.find((x) => x.story === 'n-stamper') }; };
+  // Stuck before the fix, with the stamp in the book: done, and it pays as usual.
+  const stuck = open({}, { 'seoul-dal': '2026-11-11' });
+  assert.ok(stuck.q.ready(stuck.p.i));
+  assert.ok(stuck.q.finish(stuck.p.i, 0) > 0);
+  // Nobody else gets it for nothing: no stamp yet, or asked after the fix.
+  for (const [more, stamps] of [[{}, {}], [{ df: 1 }, { 'seoul-dal': '2026-11-11' }]]) {
+    const { q, p } = open(more, stamps);
+    assert.ok(!q.ready(p.i));
+    assert.ok(q.asksStamp('seoul-dal'), 'the button shows at the top');
+    q.record('stamp', null, 'seoul-dal');
+    assert.ok(q.ready(p.i));
+    assert.ok(!q.asksStamp('seoul-dal'));
+  }
+});
+
+test('a fish short only of stars is told apart from one caught by day (예헤 2027-01-01)', () => {
+  const st = store();
+  st.setItem('mk.people', JSON.stringify({ v: 2, seed: 't', day: '2027-01-01', round: 0, q: STORIES.map((x) => x.id), f: FIRST.length, open: [{ id: 'n-night-2', r: 1, z: 'J-1', off: [0, 0], st: 1, a: 0, n: 0 }], due: [], on: 1, got: [], fv: 2 }));
+  const q = new TodayPeople(wallet(), ZONES.concat(['A-5', 'J-1']), () => '2027-01-01', st, null);
+  assert.equal(q.tooFewStars({ star: 2, night: true })?.story, 'n-night-2');
+  assert.equal(q.tooFewStars({ star: 2, night: false }), null);
+  assert.equal(q.tooFewStars({ star: 3, night: true }), null);
+  const p = q.people.find((x) => x.story === 'n-night-2');
+  q.record('catch', null, 'x', { star: 3, night: true });
+  assert.ok(q.ready(p.i), 'a ★3 at night counts');
+});
+
 test('farm: sowing several beds at once counts each bed for "plant five"', () => {
   const src = readFileSync(new URL('../src/game/farm.js', import.meta.url), 'utf8');
   assert.match(src, /for \(let k = 0; k < done; k\+\+\) did\('plant'\)/);

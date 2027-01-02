@@ -809,6 +809,7 @@ export const ZH = {
   'map.tripFree': '免费',
   'guide.to': '{label} · {m} 米',
   'guide.arrived': '已到达{label}',
+  'guide.apart': '从这里无法步行到{label}。请乘地铁或出租车。',
   'cat.cafe': '咖啡馆',
   'cat.library': '图书馆',
   'cat.museum': '博物馆',

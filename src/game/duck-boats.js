@@ -25,6 +25,7 @@ export const DUCK_TEXT = {
 
 export function createDuckBoats(game) {
   const ducks = () => game.park()?.ducks;
+  const noHud = () => { if (game.duckUi.loaded) game.duckUi.hud(null); }; // (never shown: nothing to hide, or download)
   // A park laid on the street (game/han-parks.js) has its boats in its own
   // metres: `frame` brings them out to the street's (and back), where I am.
   const frame = () => game.park()?.frame || null;
@@ -110,7 +111,7 @@ export function createDuckBoats(game) {
     return list;
   }
   function updateDucks(dt) {
-    if (!ducks()) { if (duckRide) duckRide = null; game.duckUi.hud(null); return; }
+    if (!ducks()) { if (duckRide) duckRide = null; noHud(); return; }
     const moved = new Set();
     if (game.seated?.duck != null) {
       const d = ducks()[game.seated.duck];
@@ -137,7 +138,7 @@ export function createDuckBoats(game) {
       } else {
         if (duckFollowed) { duckFollowed = false; game.standUp(); game.shop.toast(L(DUCK_TEXT.docked)); game.clearAction(); return; } // the friend docked and got off
         b = { x: d.home.x, z: d.home.z, ry: 0 };
-        game.duckUi.hud(null);
+        noHud();
       }
       placeBoat(d, b);
       const [sx, sz] = DUCK_SEATS[game.seated.duckSeat || 0];
@@ -145,7 +146,7 @@ export function createDuckBoats(game) {
       game.me.root.position.set(wx, 0, wz);
       game.me.root.rotation.y = b.ry + Math.PI + turn();
       moved.add(game.seated.duck);
-    } else game.duckUi.hud(null);
+    } else noHud();
     for (const [, o] of peers()) {
       const i = (o.target.db | 0) - 1;
       if (i < 0 || i >= ducks().length || moved.has(i)) continue;
@@ -199,7 +200,7 @@ export function createDuckBoats(game) {
   // Getting up from the boat (main.js standUp): close the sheet, end my trip.
   function onStandUp() {
     if (game.duckUi.open) game.duckUi.close();
-    game.duckUi.hud(null);
+    noHud();
     duckRide = null; duckFollowed = false;
   }
   // The action while seated in a boat: set off (or get off) from the sheet;

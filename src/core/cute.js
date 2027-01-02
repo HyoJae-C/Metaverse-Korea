@@ -3,10 +3,11 @@
 // core/cute-switch.js turns it on or off.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
-// 1. the walls' textures painted again (chunky rounded windows, plain bright
+// 1. the walls' textures painted again (few big round windows, plain bright
 //    walls with a hint of what they are made of). No triangle more: far
 //    buildings are cute by this alone;
-// 2. rounded corners and a soft fat edge round the roof, a few triangles each,
+// 2. rounded corners and a fat edge in a sweet colour round the roof (plumper since
+//    Yozi 2027-01-02), a few triangles each,
 //    their normals bent so that one cut reads as round;
 // 3. near you only (game/fine-detail.js): the same windows' frames standing out
 //    of the wall, and the signs' letters thick. They lie exactly over the
@@ -42,37 +43,40 @@ export function cuteTint(hex, pick = 0, mood = '') {
 
 // ── The windows: what is painted, what lights up, and what stands out near you ──
 // x, y, w, h in 128 units of a layer (a bay and a storey are 64), frame and all.
-const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 3.1; // T: how thick a frame is
+const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NAVY = '#46618f', RED = '#b9573f', T = 4; // T: how thick a frame is
 const each = (f) => [0, 1, 2, 3].flatMap((i) => f((i % 2) * 64, (i >> 1) * 64, i));
 const W = (x, y, w, h, o = {}) => ({ x, y, w, h, f: WHITE, r: 6, bars: 1, ...o });
 const LAYER = {
-  [PLAIN]: each((x, y) => [W(x + 17, y + 16, 30, 32)]),
+  [PLAIN]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 8 })]),
   [BRICK]: each((x, y) => [W(x + 14, y + 11, 36, 39, { r: 17, foot: 4, across: 1 })]), // round-headed
-  [CONCRETE]: each((x, y) => [W(x + 12, y + 13, 40, 36, { r: 9 })]),
-  [GLASS]: each((x, y) => [W(x + 5, y + 8, 25, 44, { bars: 0, r: 7 }), W(x + 34, y + 8, 25, 44, { bars: 0, r: 7 })]),
+  [CONCRETE]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 11 })]),
+  [GLASS]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 9 })]),
   [TILE]: each((x, y) => [W(x + 10, y + 16, 44, 32, { r: 7, f: MINT })]),
-  [RIBBON]: [0, 64].flatMap((y) => [W(4, y + 14, 120, 35, { bars: 5, r: 15 })]),
+  [RIBBON]: [0, 64].flatMap((y) => [W(4, y + 14, 120, 35, { bars: 3, r: 15 })]),
   [METAL]: each((x, y) => [W(x + 19, y + 18, 26, 26, { r: 13, f: INK, across: 1 })]), // portholes
   [STONE]: each((x, y) => [W(x + 17, y + 11, 30, 40, { r: 8, f: WOOD, across: 1 })]),
   [ZINC]: each((x, y) => [W(x + 9, y + 11, 46, 40, { r: 10, f: NAVY })]),
   [STUCCO]: each((x, y) => [W(x + 17, y + 11, 30, 36, { r: 15, foot: 4, box: 1 })]), // a flower box under it
-  [MIRROR]: each((x, y) => [W(x + 6, y + 7, 52, 46, { r: 12, bars: 1 })]),
-  11: each((x, y) => [W(x + 9, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 }), W(x + 34, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 })]),
+  [MIRROR]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 12 })]),
+  11: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 18, foot: 4 })]),
   12: each((x, y) => [W(x + 7, y + 19, 50, 27, { r: 13, f: INK, bars: 2 })]),
   13: each((x, y) => [W(x + 18, y + 17, 28, 29, { r: 7, f: NAVY, across: 1 })]),
   14: each((x, y) => [W(x + 10, y + 13, 44, 36, { r: 6, f: INK, bars: 2, across: 1 })]),
   15: each((x, y) => [W(x + 8, y + 15, 48, 34, { r: 8, f: WOOD, bars: 2 })]),
-  16: each((x, y) => [W(x + 10, y + 11, 20, 40, { r: 10, bars: 0 }), W(x + 34, y + 11, 20, 40, { r: 10, bars: 0 })]),
+  16: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 16 })]),
   17: each((x, y) => [W(x + 9, y + 17, 46, 30, { r: 8, box: 1 })]),
   [MODERN]: [W(6, 10, 78, 40, { r: 11 }), W(92, 10, 28, 40, { r: 13, bars: 0 }), W(8, 75, 28, 39, { r: 13, bars: 0 }), W(44, 75, 78, 39, { r: 11 })],
-  [FINS]: each((x, y) => [W(x + 6, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 25, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 44, y + 8, 14, 44, { bars: 0, r: 7 })]),
+  [FINS]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 15 })]),
   [FLATS]: each((x, y) => [W(x + 7, y + 10, 50, 26, { r: 7, bars: 2, box: 2 })]),
   [STAIR]: each((x, y) => [W(x + 19, y + 24, 26, 26, { r: 13, f: RED, across: 1 })]),
-  [GRID]: each((x, y) => [W(x + 7, y + 8, 50, 44, { r: 10, bars: 1 })]),
+  [GRID]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 10 })]),
   [BLANK]: [],
   [ARCH]: each((x, y) => [W(x + 20, y + 8, 24, 44, { r: 12, foot: 3, bars: 0, stained: 1 })]),
-  [DENSE]: [0, 64].flatMap((y) => [0, 1, 2, 3].map((i) => W(i * 32 + 5, y + 14, 22, 28, { r: 7, bars: 0 }))),
+  [DENSE]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 11 })]),
 };
+// Few and big, with plain wall between (Yozi 2027-01-02: so many windows gave them the creeps):
+// these kinds have one every other bay, and none two in a bay.
+for (const l of [PLAIN, CONCRETE, GLASS, TILE, ZINC, MIRROR, FINS, FLATS, GRID, DENSE, 11, 16]) LAYER[l] = LAYER[l].filter((q) => q.x < 64);
 // A ground floor's (128 × 64). door: a leaf down to the pavement, higher than a person at 40% of real (0.68 m; 64 units are 0.825 m).
 const SHOW = { f: INK, r: 8 };
 const GROUND = {
@@ -84,10 +88,13 @@ const GROUND = {
   [WINDOWS]: [W(5, 17, 54, 37, SHOW), W(69, 17, 54, 37, SHOW)],
   [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 7, 34, 51, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
+for (const set of [LAYER, GROUND]) for (const l in set) set[l] = set[l].map((q) => { // bigger and rounder (a narrow one stays clear of the next)
+  if (q.door || q.w > 100) return { ...q, r: q.r * 1.15 };
+  const e = Math.max(0, Math.min(q.w < 26 ? 1.2 : 3.5, (60 - q.w) / 2, (q.x % 64) - 5)), d = Math.max(0, Math.min(3, (54 - q.h) / 2));
+  return { ...q, x: q.x - e, y: q.y - d, w: q.w + 2 * e, h: q.h + 2 * d, r: Math.max(q.r, 8) * 1.3 };
+});
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
-export const CUTE_WIN = [30, 38, 40, 0, 44, 0, 26, 30, 46, 32, 0, 48, 50, 28, 44, 48, 46, 46];
-// The kinds with many small windows: painted only, no frame stands out.
-export const FLAT_ONLY = new Set([FINS, DENSE]);
+export const CUTE_WIN = Array.from({ length: 18 }, (_, l) => (l === GLASS || l === RIBBON ? 0 : 1 + Math.max(...LAYER[l].filter((q) => q.x < 64 && q.y < 64).map((q) => 2 * Math.max(32 - q.x, q.x + q.w - 32)))));
 export const windowsOf = (layer, ground) => (ground ? GROUND[ground] : LAYER[layer]) || [];
 
 // ── Painting: P { g, m } the colour and the tint mask, both 128 units wide ──
@@ -159,7 +166,7 @@ export const cuteLit = (layer, ground) => windowsOf(layer, ground).filter((q) =>
 
 // ── Shapes ───────────────────────────────────────────────────────────────
 // How far in from each corner of an outline its wall is cut to be rounded (0: left sharp).
-export const ROUND = 0.26, STEPS = 1;
+export const ROUND = 0.5, STEPS = 2;
 export function cornerCuts(p) {
   const n = p.length;
   return p.map((c, i) => {
@@ -174,7 +181,8 @@ function sign(p) { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, z1
 
 // The outline with its corners rounded: [{ x, z, nx, nz, side }]: side i ≥ 0 where
 // a wall starts, -1 along a corner. nx, nz: which way is out (longer at a sharp corner, so
-// that moving out by d along it moves both walls out by d). p: counter-clockwise in x, -z.
+// that moving out by d along it moves both walls out by d). from: where a point of a round
+// corner is while the corner is still sharp. p: counter-clockwise in x, -z.
 export function roundRing(p, steps = STEPS) {
   const n = p.length, cut = steps ? cornerCuts(p) : [], out = [], norm = (i) => { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
   const to = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l]; };
@@ -184,7 +192,7 @@ export function roundRing(p, steps = STEPS) {
     const s = to(c, p[(i + n - 1) % n], cut[i]), e = to(c, p[(i + 1) % n], cut[i]);
     for (let k = 0; k <= steps; k++) {
       const t = k / steps, u = 1 - t, nx = a[0] * u + b[0] * t, nz = a[1] * u + b[1] * t, l = Math.hypot(nx, nz) || 1;
-      out.push({ x: s[0] * u * u + 2 * c[0] * u * t + e[0] * t * t, z: s[1] * u * u + 2 * c[1] * u * t + e[1] * t * t, nx: nx / l, nz: nz / l, side: k === steps ? i : -1 });
+      out.push({ x: s[0] * u * u + 2 * c[0] * u * t + e[0] * t * t, z: s[1] * u * u + 2 * c[1] * u * t + e[1] * t * t, nx: nx / l, nz: nz / l, side: k === steps ? i : -1, from: t < 0.5 ? [s[0] + (c[0] - s[0]) * t * 2, s[1] + (c[1] - s[1]) * t * 2] : [c[0] + (e[0] - c[0]) * (t * 2 - 1), c[1] + (e[1] - c[1]) * (t * 2 - 1)] });
     }
   }
   return out;

@@ -116,7 +116,7 @@ export async function createTodayPeople(game) {
   quest.night = () => !!game.night?.(); // (a favour "at night" doesn't hold its place in the day)
   quest.wet = () => !!game.wet?.(); // (nor one "in the rain" while it is dry)
   quest.bag = (g) => game.bagCount?.(g) || 0; // (an errand: the produce in your bag)
-  let tickAt = 0;
+  let tickAt = 0, starsNext = 0;
   let watchAt = 0, wasNear = new Set();
   // Two people drawn on one spot (only the nearest can be talked to), or
   // you standing on someone's spot with nobody there to talk to.
@@ -1055,6 +1055,10 @@ export async function createTodayPeople(game) {
         }
       }
       const finished = quest.record(type, cat, target, info);
+      // (A fish with too few stars: say what they asked for, now and then. 예헤 2027-01-01
+      // landed 27 on a night meant for one ★3 and thought the count was broken.)
+      const few = type === 'catch' && performance.now() > starsNext && quest.tooFewStars(info);
+      if (few) { starsNext = performance.now() + 5 * 60e3; game.toast(`🎣 ${label(few)}: ${taskText(quest.task(few.i), few)} (${quest.got(few.i)}/${taskNeed(quest.task(few.i))})`); }
       // (A meal they asked you to eat: its price, paid at the order, comes back with you.)
       if (type === 'eat' && lastSpend && Date.now() - lastSpend.at < 20 * 60e3 && lastSpend.op !== bought?.op) {
         for (const p of finished) if (quest.task(p.i)?.t === 'eat' && quest.spent(p.i, lastSpend.op, lastSpend.n)) { lastSpend = null; break; }
@@ -1064,6 +1068,7 @@ export async function createTodayPeople(game) {
       return finished.length > 0;
     },
     talk,
+    asksStamp: (id) => quest.asksStamp(id),
     goalOf: walkGoal, // (where "walk me to …" leads: the debug hooks)
     get open() { return !box.hidden; },
     close: hideTalk,

@@ -809,6 +809,7 @@ export const JA = {
   'map.tripFree': '無料',
   'guide.to': '{label} · {m} m',
   'guide.arrived': '{label}に到着しました',
+  'guide.apart': 'ここから{label}へは歩いて行けません。地下鉄かタクシーを使ってください。',
   'cat.cafe': 'カフェ',
   'cat.library': '図書館',
   'cat.museum': '博物館',
