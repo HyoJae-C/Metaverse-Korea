@@ -79,6 +79,13 @@ try {
   check(await fun(h, () => __mk.homeFun().m.flips > 0), 'higher and higher, then a flip');
   await shot(h, 'trampoline');
   check((await fun(h, () => __mk.listening().ac)) == null, 'stood, not sat');
+  // The guest watches the host bounce: as high, and the flip too.
+  await g.evaluate(() => __mk.goto(-0.9, 2.6, 0)); await g.evaluate(() => __mk.cam?.({ yaw: 0.5, pitch: 0.2, dist: 4.5 }));
+  await h.evaluate(() => { let n = 0; window.bounce = setInterval(() => { const m = __mk.homeFun().m; if (m && ((m.u < 0.16 && !m.grew) || (m.u > 0.3 && m.u < 0.4 && m.flip >= 1 && n++ < 9))) document.getElementById('action-btn').click(); }, 20); });
+  const seen = await g.evaluate(() => new Promise((r) => { let top = 0, turn = 0; const t0 = performance.now(), k = setInterval(() => { const q = __mk.homeFun()?.watch?.(); if (q) { top = Math.max(top, q.y); turn = Math.max(turn, Math.abs(q.rx)); } if (performance.now() - t0 > 5000) { clearInterval(k); r({ top, turn }); } }, 15); }));
+  for (let i = 0; i < 3; i++) await shot(g, 'guest-sees-' + i);
+  await h.evaluate(() => clearInterval(window.bounce));
+  check(seen.top > 0.5 && seen.turn > 0.2, `the guest sees the host up in the air (${seen.top.toFixed(2)} m), and the flip`);
 
   step = 'ramen at home';
   await sit(h, 'f-ramen', 0.44);

@@ -235,6 +235,6 @@ export function createHomeFun(game) {
         hop(pr.seat, q.ch, pr.u, pr.lv, pr.flip);
       }
     },
-    debug: () => ({ cur, m, foos, piano, rival: rival(), peers: peers.size }),
+    debug: () => ({ cur, m, foos, piano, rival: rival(), peers: peers.size, watch: () => { const [q] = peers.keys(), rig = q?.ch.root.children.find((c) => c.isGroup && c.position.y > 0.02); return q ? { y: rig?.position.y || 0, rx: peers.get(q).flip < 1 ? peers.get(q).flip : 0, lv: peers.get(q).lv } : null; } }),
   };
 }
