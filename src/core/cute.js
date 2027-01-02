@@ -3,7 +3,7 @@
 // core/cute-switch.js turns it on or off.
 //
 // Three parts, so that the whole city can wear it and a phone still draws it:
-// 1. the walls' textures painted again (big chunky round windows with curtains, plain bright
+// 1. the walls' textures painted again (few big round windows, plain bright
 //    walls with a hint of what they are made of). No triangle more: far
 //    buildings are cute by this alone;
 // 2. rounded corners and a fat edge in a sweet colour round the roof (plumper since
@@ -47,33 +47,36 @@ const WHITE = '#fffaf0', INK = '#4a4f66', WOOD = '#a8673f', MINT = '#5fa08f', NA
 const each = (f) => [0, 1, 2, 3].flatMap((i) => f((i % 2) * 64, (i >> 1) * 64, i));
 const W = (x, y, w, h, o = {}) => ({ x, y, w, h, f: WHITE, r: 6, bars: 1, ...o });
 const LAYER = {
-  [PLAIN]: each((x, y) => [W(x + 17, y + 16, 30, 32)]),
+  [PLAIN]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 8 })]),
   [BRICK]: each((x, y) => [W(x + 14, y + 11, 36, 39, { r: 17, foot: 4, across: 1 })]), // round-headed
-  [CONCRETE]: each((x, y) => [W(x + 12, y + 13, 40, 36, { r: 9 })]),
-  [GLASS]: each((x, y) => [W(x + 5, y + 8, 25, 44, { bars: 0, r: 7 }), W(x + 34, y + 8, 25, 44, { bars: 0, r: 7 })]),
+  [CONCRETE]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 11 })]),
+  [GLASS]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 9 })]),
   [TILE]: each((x, y) => [W(x + 10, y + 16, 44, 32, { r: 7, f: MINT })]),
-  [RIBBON]: [0, 64].flatMap((y) => [W(4, y + 14, 120, 35, { bars: 5, r: 15 })]),
+  [RIBBON]: [0, 64].flatMap((y) => [W(4, y + 14, 120, 35, { bars: 3, r: 15 })]),
   [METAL]: each((x, y) => [W(x + 19, y + 18, 26, 26, { r: 13, f: INK, across: 1 })]), // portholes
   [STONE]: each((x, y) => [W(x + 17, y + 11, 30, 40, { r: 8, f: WOOD, across: 1 })]),
   [ZINC]: each((x, y) => [W(x + 9, y + 11, 46, 40, { r: 10, f: NAVY })]),
   [STUCCO]: each((x, y) => [W(x + 17, y + 11, 30, 36, { r: 15, foot: 4, box: 1 })]), // a flower box under it
-  [MIRROR]: each((x, y) => [W(x + 6, y + 7, 52, 46, { r: 12, bars: 1 })]),
-  11: each((x, y) => [W(x + 9, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 }), W(x + 34, y + 12, 21, 38, { r: 10, foot: 4, bars: 0 })]),
+  [MIRROR]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 12 })]),
+  11: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 18, foot: 4 })]),
   12: each((x, y) => [W(x + 7, y + 19, 50, 27, { r: 13, f: INK, bars: 2 })]),
   13: each((x, y) => [W(x + 18, y + 17, 28, 29, { r: 7, f: NAVY, across: 1 })]),
   14: each((x, y) => [W(x + 10, y + 13, 44, 36, { r: 6, f: INK, bars: 2, across: 1 })]),
   15: each((x, y) => [W(x + 8, y + 15, 48, 34, { r: 8, f: WOOD, bars: 2 })]),
-  16: each((x, y) => [W(x + 10, y + 11, 20, 40, { r: 10, bars: 0 }), W(x + 34, y + 11, 20, 40, { r: 10, bars: 0 })]),
+  16: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 16 })]),
   17: each((x, y) => [W(x + 9, y + 17, 46, 30, { r: 8, box: 1 })]),
   [MODERN]: [W(6, 10, 78, 40, { r: 11 }), W(92, 10, 28, 40, { r: 13, bars: 0 }), W(8, 75, 28, 39, { r: 13, bars: 0 }), W(44, 75, 78, 39, { r: 11 })],
-  [FINS]: each((x, y) => [W(x + 6, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 25, y + 8, 14, 44, { bars: 0, r: 7 }), W(x + 44, y + 8, 14, 44, { bars: 0, r: 7 })]),
+  [FINS]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 15 })]),
   [FLATS]: each((x, y) => [W(x + 7, y + 10, 50, 26, { r: 7, bars: 2, box: 2 })]),
   [STAIR]: each((x, y) => [W(x + 19, y + 24, 26, 26, { r: 13, f: RED, across: 1 })]),
-  [GRID]: each((x, y) => [W(x + 7, y + 8, 50, 44, { r: 10, bars: 1 })]),
+  [GRID]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 10 })]),
   [BLANK]: [],
   [ARCH]: each((x, y) => [W(x + 20, y + 8, 24, 44, { r: 12, foot: 3, bars: 0, stained: 1 })]),
-  [DENSE]: [0, 64].flatMap((y) => [0, 1, 2, 3].map((i) => W(i * 32 + 5, y + 14, 22, 28, { r: 7, bars: 0 }))),
+  [DENSE]: each((x, y) => [W(x + 7, y + 11, 50, 40, { r: 11 })]),
 };
+// Few and big, with plain wall between (Yozi 2027-01-02: so many windows gave them the creeps):
+// these kinds have one every other bay, and none two in a bay.
+for (const l of [PLAIN, CONCRETE, GLASS, TILE, ZINC, MIRROR, FINS, FLATS, GRID, DENSE, 11, 16]) LAYER[l] = LAYER[l].filter((q) => q.x < 64);
 // A ground floor's (128 × 64). door: a leaf down to the pavement, higher than a person at 40% of real (0.68 m; 64 units are 0.825 m).
 const SHOW = { f: INK, r: 8 };
 const GROUND = {
@@ -85,16 +88,13 @@ const GROUND = {
   [WINDOWS]: [W(5, 17, 54, 37, SHOW), W(69, 17, 54, 37, SHOW)],
   [BASEMENT]: [W(13, 13, 38, 28, { r: 9 }), W(79, 7, 34, 51, { door: 1, r: 16, foot: 0, solid: '#4f86b8' })],
 };
-const STREAKS = new Set([GLASS, RIBBON, MIRROR, FINS, GRID, DENSE, ARCH]); // (an office has no curtains)
 for (const set of [LAYER, GROUND]) for (const l in set) set[l] = set[l].map((q) => { // bigger and rounder (a narrow one stays clear of the next)
   if (q.door || q.w > 100) return { ...q, r: q.r * 1.15 };
   const e = Math.max(0, Math.min(q.w < 26 ? 1.2 : 3.5, (60 - q.w) / 2, (q.x % 64) - 5)), d = Math.max(0, Math.min(3, (54 - q.h) / 2));
-  return { ...q, x: q.x - e, y: q.y - d, w: q.w + 2 * e, h: q.h + 2 * d, r: Math.max(q.r, 8) * 1.3, soft: set === LAYER && !STREAKS.has(+l) };
+  return { ...q, x: q.x - e, y: q.y - d, w: q.w + 2 * e, h: q.h + 2 * d, r: Math.max(q.r, 8) * 1.3 };
 });
 // How wide the windows of a layer are, in 64ths of a bay (core/facades.js FACADE_WIN).
 export const CUTE_WIN = Array.from({ length: 18 }, (_, l) => (l === GLASS || l === RIBBON ? 0 : 1 + Math.max(...LAYER[l].filter((q) => q.x < 64 && q.y < 64).map((q) => 2 * Math.max(32 - q.x, q.x + q.w - 32)))));
-// The kinds with many small windows: painted only, no frame stands out.
-export const FLAT_ONLY = new Set([FINS, DENSE]);
 export const windowsOf = (layer, ground) => (ground ? GROUND[ground] : LAYER[layer]) || [];
 
 // ── Painting: P { g, m } the colour and the tint mask, both 128 units wide ──
@@ -118,10 +118,6 @@ function paintWindow(P, q) {
   g.save(); round(g, ix, iy, iw, ih, ir, ifoot); g.clip();
   const sky = g.createLinearGradient(0, iy, 0, iy + ih); sky.addColorStop(0, '#6bbbe0'); sky.addColorStop(1, '#b4e6f3'); g.fillStyle = sky; g.fillRect(ix, iy, iw, ih);
   if (q.stained) ['#f2a65a', '#e8776f', '#8bc48a', '#f3cf6b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(ix, iy + (ih * i) / 4, iw, ih / 4 + 0.2); });
-  if (q.soft && iw > 17) { // curtains, tied to the sides
-    const c = (f === WHITE ? ['#ffb9c0', '#ffdf9c', '#b5dfcd', '#ffb9c0'] : ['#ffc2c7', '#fff6ea', '#ffe9b8', '#fff6ea'])[Math.round(x + y * 3 + w) % 4], deep = Math.min(iw * 0.24, 9);
-    for (const s of [0, 1]) { const at = (t) => (s ? ix + iw - t : ix + t); g.fillStyle = c; g.beginPath(); g.moveTo(at(0), iy); g.lineTo(at(iw * 0.36), iy); g.quadraticCurveTo(at(iw * 0.26), iy + ih * 0.42, at(deep * 0.4), iy + ih * 0.6); g.quadraticCurveTo(at(deep), iy + ih * 0.8, at(deep * 0.8), iy + ih); g.lineTo(at(0), iy + ih); g.fill(); }
-  }
   g.fillStyle = 'rgba(255,255,255,0.62)'; // the shine: two slanted bars
   for (const [a, b] of [[0.1, 0.24], [0.31, 0.37]]) { g.beginPath(); g.moveTo(ix + iw * a + ih * 0.3, iy); g.lineTo(ix + iw * b + ih * 0.3, iy); g.lineTo(ix + iw * b - ih * 0.1, iy + ih); g.lineTo(ix + iw * a - ih * 0.1, iy + ih); g.fill(); }
   g.fillStyle = f;
