@@ -172,7 +172,7 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
   const board = (a, w, y, h, one = -1) => {
     const no = one >= 0 ? one : trades[k % trades.length], [layer, u0, v0, u1, v1] = signAt(no); let o = CUTE ? 0.1 : 0.045; k += trades.length % step ? step : 1;
     if (CUTE && E.small()) { // a fat board with soft edges, its letters thick
-      if (one >= 0) { o += 0.015; y -= 0.01; h += 0.02; } // (over its flat one, not in the same place)
+      o += 0.015; y -= 0.01; h += 0.02; // (over its flat one, not in the same place)
       const lit = lightSeed(E.at[0], E.at[1], no * 7 + Math.round(y * 50)); // (all of one sign on or off together)
       const e = 0.035, hex = parseInt(TRADES[no % TRADES.length][1].slice(1), 16), P = (x, y2, o2) => on(a + x * w, o2, y + y2 * h), I = (x) => (x ? 1 - e / w : e / w), J = (x) => (x ? 1 - e / h : e / h);
       const C = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -184,14 +184,18 @@ function drawSigns(E, s, { on, fl, base, sh, storeys, rows, line }) {
       for (const [p1, p2] of sides) E.quad([P(p1[0], p1[1], o), P(p2[0], p2[1], o), P(p2[0], p2[1], up), P(p1[0], p1[1], up)], [p1, p2, p2, p1].flatMap(([x, q]) => [U(x), V(q)]), layer, lit);
       return;
     }
+    if (CUTE && one < 0) o = 0.03; // (a small one: no edges to draw)
     E.quad([on(a, o, y), on(a + w, o, y), on(a + w, o, y + h), on(a, o, y + h)], [u0, v0, u1, v0, u1, v1, u0, v1], layer);
+    if (CUTE && one < 0) return;
     E.face([on(a, 0, y + h), on(a, o, y + h), on(a + w, o, y + h), on(a + w, 0, y + h)], 0x6d7278);
     E.face([on(a, 0, y), on(a, o, y), on(a + w, o, y), on(a + w, 0, y)], 0x4a4f55);
   };
-  E.fine?.(true);
+  // (cute) Flat from afar and its thick one over it near you: made only near you, a street of them flashed up (Yozi 2027-01-02).
+  const again = (put) => { const was = k; if (CUTE) { put(); k = was; E.fine?.(true); } put(); if (CUTE) E.fine?.(false); };
+  if (!CUTE) E.fine?.(true);
   const row = (n, y, h, share, salt) => {
     n = Math.max(1, n); const cell = wide / n, w = Math.min(cell * 0.9, h * (4.6 + 2.4 * r(salt + 7)));
-    for (let i = 0; i < n; i++) if (r(salt + i) < share) board(from + cell * i + (cell - w) / 2, w, y, h);
+    for (let i = 0; i < n; i++) if (r(salt + i) < share) again(() => board(from + cell * i + (cell - w) / 2, w, y, h));
   };
   if (g.ground) row(Math.min(g.n, Math.round(wide / (2.2 * BAY_M))), base + sh * 0.795, 0.2 * ST, 1, 10);
   if (g.up) for (let f = g.from; f < Math.min(rows, g.from + 6); f++) row(Math.min(3, Math.round(wide / (3 * BAY_M))), line(f) + (f === 1 ? 0.07 : -0.1) * ST, 0.21 * ST, g.up, 30 + f * 5);

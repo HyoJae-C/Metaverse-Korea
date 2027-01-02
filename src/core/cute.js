@@ -185,7 +185,8 @@ function sign(p) { let a = 0; for (let i = 0; i < p.length; i++) { const [x1, z1
 
 // The outline with its corners rounded: [{ x, z, nx, nz, side }]: side i ≥ 0 where
 // a wall starts, -1 along a corner. nx, nz: which way is out (longer at a sharp corner, so
-// that moving out by d along it moves both walls out by d). p: counter-clockwise in x, -z.
+// that moving out by d along it moves both walls out by d). from: where a point of a round
+// corner is while the corner is still sharp. p: counter-clockwise in x, -z.
 export function roundRing(p, steps = STEPS) {
   const n = p.length, cut = steps ? cornerCuts(p) : [], out = [], norm = (i) => { const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
   const to = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + ((b[0] - a[0]) * d) / l, a[1] + ((b[1] - a[1]) * d) / l]; };
@@ -195,7 +196,7 @@ export function roundRing(p, steps = STEPS) {
     const s = to(c, p[(i + n - 1) % n], cut[i]), e = to(c, p[(i + 1) % n], cut[i]);
     for (let k = 0; k <= steps; k++) {
       const t = k / steps, u = 1 - t, nx = a[0] * u + b[0] * t, nz = a[1] * u + b[1] * t, l = Math.hypot(nx, nz) || 1;
-      out.push({ x: s[0] * u * u + 2 * c[0] * u * t + e[0] * t * t, z: s[1] * u * u + 2 * c[1] * u * t + e[1] * t * t, nx: nx / l, nz: nz / l, side: k === steps ? i : -1 });
+      out.push({ x: s[0] * u * u + 2 * c[0] * u * t + e[0] * t * t, z: s[1] * u * u + 2 * c[1] * u * t + e[1] * t * t, nx: nx / l, nz: nz / l, side: k === steps ? i : -1, from: t < 0.5 ? [s[0] + (c[0] - s[0]) * t * 2, s[1] + (c[1] - s[1]) * t * 2] : [c[0] + (e[0] - c[0]) * (t * 2 - 1), c[1] + (e[1] - c[1]) * (t * 2 - 1)] });
     }
   }
   return out;
