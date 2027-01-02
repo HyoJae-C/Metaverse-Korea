@@ -20,7 +20,7 @@ import { PLANTS, THEME_PLANTS, PLANT_IDS } from './house-plants.js';
 import { BOARD_SETS, BOARD_SET_IDS } from './board-game-sets.js';
 import { CHANDELIERS, hangs } from './chandeliers.js';
 import { COVER_IDS, windowCovers } from './window-covers.js';
-import { EGG_HOOK, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-list.js';
+import { EGG_HOOK, FUN_SEATS, WINTER_LIT, WINTER_SEATS, WINTER_TIMED } from './furniture-list.js';
 import { XMAS_PIECES } from './xmas-decor.js';
 import { REWARD_PIECES } from './level-rewards.js';
 
@@ -158,7 +158,7 @@ export const LAMP_IDS = LAMPS.map((l) => [l[0], l[1], l[3]]);
 // The shop pieces' seat field (furniture-shop.js) as FURNITURE fields.
 // hammock: one lies down; vanity: one sits on the stool in front, facing the mirror;
 // dining: a chair each side of a table, facing it (facing: the chairs' distance from the middle).
-const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 }, ...WINTER_SEATS };
+const SEAT_KIND = { true: { seat: true }, 2: { seat: 2 }, floor: { seat: 2, floor: true }, bed: { lie: 2, pillow: -0.745 }, hammock: { lie: 1, pillow: -0.62 }, vanity: { seat: true, seatAt: 0.2, faceMirror: true }, dining: { seat: 2, facing: 0.58 }, ...WINTER_SEATS, ...FUN_SEATS };
 export const SHOP_FURNITURE_IDS = [...SHOP_FURNITURE.map((f) => [f[0], f[1], f[4]]), ...COVER_IDS, ...FRAME_IDS]; // (and the blinds and curtains: core/window-covers.js)
 export const TANK_IDS = TANKS.map((t) => [t.id, t.emoji, t.name]);
 
@@ -555,7 +555,7 @@ export function furnitureSeats(it) {
   const at = (lx, lz) => [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; // the piece's own x (right) and z (front)
   // Places of its own (core/furniture-winter.js WINTER_SEATS), each in the piece's frame.
   if (f.spots) {
-    const place = ({ x: lx, z: lz, ry = 0, stand, also, ...o }) => { const [x, z] = at(lx, lz); return { ...o, x, z, ry: it.ry + ry, stand: at(...stand), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] } } : {}), ...(also ? { also: place(also) } : {}) }; };
+    const place = ({ x: lx, z: lz, ry = 0, stand, also, ...o }) => { const [x, z] = at(lx, lz); return { ...o, x, z, ry: it.ry + ry, stand: at(...stand), ...(o.fun ? { piece: it } : {}), ...(SWINGS[it.id] ? { rock: { piece: it, swing: SWINGS[it.id] } } : {}), ...(also ? { also: place(also) } : {}) }; };
     return f.spots.map(place);
   }
   const xs = n === 2 ? [-w / 4, w / 4] : [0];

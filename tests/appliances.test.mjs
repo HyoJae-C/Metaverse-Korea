@@ -71,6 +71,6 @@ test('fridge, washer and microwave: shop furniture with doors on hinges, sold at
   assert.equal(fridgeSlots().length, FRIDGE_MAX);
   for (const [x, , z] of fridgeSlots()) assert.ok(Math.abs(x) < w / 2 - 0.05 && Math.abs(z) < d / 2, `${x},${z}`);
   const shop = JSON.parse(readFileSync(new URL('../public/regions/another-seoul/stores.json', import.meta.url))).stores.find((s) => s.id === 'teheran-appliances');
-  assert.deepEqual(shop.products.map((p) => p.furniture), Object.keys(want));
+  assert.deepEqual(shop.products.map((p) => p.furniture).filter((id) => id !== 'f-massage'), Object.keys(want)); // (and the massage chair, core/furniture-fun.js)
   for (const p of shop.products) assert.ok(p.price > 0);
 });

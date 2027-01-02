@@ -12,6 +12,7 @@
 // floor cushions) or 'bed' (two lie down); see furnitureSeats in furniture.js.
 import * as THREE from 'three';
 import { GANGNAM_BUILDS } from './furniture-gangnam.js';
+import { FUN_BUILDS } from './furniture-fun.js';
 import { WINTER_BUILDS } from './furniture-winter.js';
 import { HAMMOCK_HOOK } from './furniture-list.js';
 import { addBuilds } from './furniture.js';
@@ -19,6 +20,7 @@ import { addBuilds } from './furniture.js';
 export const SHOP_BUILDS = {
   ...GANGNAM_BUILDS,
   ...WINTER_BUILDS,
+  ...FUN_BUILDS,
   // --- Traditional: 전통 가구 ---
   'f-najeon': (g, part, box) => {
     box(1.2, 1.5, 0.5, 0, 0.85, 0, '#1d1a1f'); // black lacquer
