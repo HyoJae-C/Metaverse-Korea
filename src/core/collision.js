@@ -145,7 +145,8 @@ function circleHitsPoly(x, z, r, p) {
   return inside;
 }
 
-export function distSqToSeg(x, z, [x1, z1], [x2, z2]) {
+export function distSqToSeg(x, z, p1, p2) { // (not taken apart in the brackets, and no Math.hypot nearby: both leave rubbish behind, thousands of times a frame)
+  const x1 = p1[0], z1 = p1[1], x2 = p2[0], z2 = p2[1];
   const dx = x2 - x1, dz = z2 - z1;
   const l2 = dx * dx + dz * dz;
   let t = l2 ? ((x - x1) * dx + (z - z1) * dz) / l2 : 0;

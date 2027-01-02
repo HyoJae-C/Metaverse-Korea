@@ -274,6 +274,8 @@ export function createChat(game) {
         const on = await toggleCute(cloud.client);
         if (on !== null) { game.shop.toast(L(on ? CUTE_TEXT.on : CUTE_TEXT.off)); setTimeout(() => location.reload(), 1500); return; }
       }
+      // Operators: "/렉" shows why the game breaks up on this computer (game/lag-check.js).
+      if (/^(렉|lag)$/i.test(code) && await import('./lag-check.js').then((m) => m.toggleLagCheck({ client: cloud.client, renderer: game.renderer, holes: game.soundBreaks, ko: getLanguage() === 'ko' })).catch(() => null) !== null) return;
       // Operators: "/흐름 반도체 상승" sets a theme's market trend (game/invest.js).
       if (/^(흐름|trend)\s/i.test(code) && await game.invest?.command(code)) return;
       // Fishing code: the next bite (fishing by hand) is that fish, once.

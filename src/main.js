@@ -206,6 +206,7 @@ import { RETIRED } from './data/wearables.js';
 import { SEATS, seatPosition } from './core/bikes.js';
 import { DISTRICT_NAME } from './ui/district-names.js';
 import { Music, Sfx, MUSIC_BUFFER } from './core/music.js';
+import { drawOrder } from './core/draw-order.js';
 import { MotionSound, honkKind, honkMsg, parseHonk, hearGain } from './core/motion-sound.js';
 import { SoundFiles } from './core/sound-files.js';
 import { Garage, BODY_SKINS, RIDE_ICON as VEHICLE_ICON, rideCode } from './core/bike-garage.js';
@@ -829,6 +830,7 @@ const lowSpec = matchMedia('(pointer: coarse)').matches || navigator.hardwareCon
 const canvas = $('scene');
 // (Smooth edges on phones too: their chips do it almost for free, and the 1/4 size's small people need it.)
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !lowSpec || matchMedia('(pointer: coarse)').matches, powerPreference: 'high-performance' }); // alpha: the K-POP café screen is a see-through hole
+renderer.setOpaqueSort(drawOrder);
 renderer.debug.checkShaderErrors = import.meta.env.DEV; // (checking waits for each new shader to finish compiling: ~2 s of stalls on a 600 m walk; errors show in development)
 // iPhone Safari ignores user-scalable=no: stop pinch and double-tap zoom
 // (fast taps on the fishing reel button zoomed the page in).
@@ -2213,6 +2215,7 @@ const tunnel = lazyPanel(() => import('./game/tunnel.js').then(({ createTunnel }
 });
 const chat = createChat({
   sky, heli, tunnel, get invest() { return invest; },
+  renderer, soundBreaks: () => music.ctx?.playbackStats?.underrunEvents, // ("/렉": game/lag-check.js)
   get others() { return others; }, get shop() { return shop; }, get googleFail() { return googleFail; },
   get CODE_TEXT() { return CODE_TEXT; }, get wallet() { return wallet; },
   get myLook() { return myLook; }, set myLook(v) { myLook = v; }, get inventory() { return inventory; },
@@ -7514,11 +7517,15 @@ roomSounds.push({ here: () => gocheok.here(), on: () => gocheok.soundOn(), set: 
 let seated = null;
 function nearestSeat(p) {
   let best = null, bd = 1.3;
-  for (const list of mode === 'street' ? [streetSeats, hanParks.seats] : [interior?.seats || []]) for (const s of list) { // (a Han River park on the street: its own too)
-    const d = Math.hypot(p.x - s.x, p.z - s.z);
-    const dd = d - (s.reach || 0); // (stands: sit from the deck in front of them)
-    if (dd < bd && !others.seatTaken?.(...peerSpot(s.x, s.z))) { bd = dd; best = s; }
-  }
+  const look = (list) => {
+    for (let i = 0; i < list.length; i++) { // (every frame, thousands of seats: nothing made on the way)
+      const s = list[i], dx = p.x - s.x, dz = p.z - s.z, r = bd + (s.reach || 0); // (stands: sit from the deck in front of them)
+      if (r <= 0 || dx * dx + dz * dz >= r * r || others.seatTaken?.(...peerSpot(s.x, s.z))) continue;
+      bd = Math.sqrt(dx * dx + dz * dz) - (s.reach || 0); best = s;
+    }
+  };
+  if (mode === 'street') { look(streetSeats); look(hanParks.seats); } // (a Han River park on the street: its own too)
+  else if (interior?.seats) look(interior.seats);
   return best;
 }
 function sitDown(seat) {
