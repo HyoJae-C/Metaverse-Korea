@@ -77,7 +77,6 @@ import { createGear } from './core/bike-gear.js';
 import { createGearButton } from './game/gear-button.js';
 import { createTouchSteer } from './game/touch-steer.js';
 import { createTurnBack } from './game/turn-back.js';
-import { createLookRound } from './game/look-round.js';
 import { createFollowCam } from './game/follow-cam.js';
 import { createParkRiders } from './game/park-riders.js';
 import { boarding, frameAt, rideEnds, rideFx, seatPose, trainAt, LENGTH, TRAINS, OFF as COASTER_OFF, SEATS as COASTER_SEATS, S_AIR, S_LOOP, S_LOOP_TOP, S_TUNNEL } from './core/coaster.js';
@@ -6913,13 +6912,11 @@ function viewThrough(m, from = camera.matrixWorld) {
   return parkCam;
 }
 renderer.info.autoReset = false; // (one frame can be two passes: renderScenes resets it)
-const lookRound = createLookRound({ renderer, scene });
 function renderScenes() {
   renderer.info.reset();
   if (namsanCable.view) { namsanCable.view.render(renderer); return; } // (in the cable car: the view from its cabin, not the street)
   const here = openParkHere();
   camera.updateMatrixWorld();
-  if (mode === 'street' && !here) lookRound(camera);
   if (here) {
     renderer.render(scene, viewThrough(here.toWorld)); // the street round the park
     renderer.autoClear = false;

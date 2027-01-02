@@ -108,6 +108,11 @@ models and pictures of one place when they first come into view
 7. **Compress assets.** Prefer WebP/KTX2 textures at the size they are shown,
    and Opus/AAC audio. `dist/` is about 34 MB, mostly books and audio, which
    load only when used; keep it that way.
+8. **A corner's small numbers go four at a time.** Uint8/Int8/Uint16 vertex
+   attributes of 1 or 3 numbers are rewritten by many graphics chips, mesh by
+   mesh, the first time each is drawn: turning round in Seongsu stopped the
+   picture for most of a second. Pad them to 4 and hand over all 4
+   (`src/core/slim-geometry.js`).
 
 ## When a budget fails
 
