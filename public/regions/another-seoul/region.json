@@ -476,7 +476,7 @@
     {"at":[-583.2,1273.3],"w":16,"h":22,"y":6,"city":{"top":"WELCOME TO","local":"강남","name":"GANGNAM","hue":285},"note":"Gangnam Station's big screens, 1 of 6 [build-gangnam screen]"},
     {"at":[-641.6,1287.2],"w":20,"h":11,"y":8,"text":"모두서울 MODU SEOUL...","note":"Gangnam Station's big screens, 2 of 6 [build-gangnam screen]"},
     {"at":[-592.8,1321.8],"w":20,"h":11,"y":8,"text":"Teheran-ro → Samseong · KONEXT...","note":"Gangnam Station's big screens, 3 of 6 [build-gangnam screen]"},
-    {"at": [-658.6, 1323.9], "w": 16, "h": 20, "y": 6, "image": "ads/furniture-recliner.webp", "note": "Gangnam Station's big screens, 4 of 6 [build-gangnam screen] Furniture ad (Yozi 2026-12-26)."},
+    {"at": [-658.6, 1323.9], "w": 16, "h": 20, "y": 6, "image": "ads/furniture-massage.webp", "note": "Gangnam Station's big screens, 4 of 6 [build-gangnam screen] Furniture ad (Yozi 2027-01-03). The recliner's is still by Jong-ro."},
     {"at":[-632.7,1214.6],"w":18,"h":10,"y":9,"ad":"finland","note":"Gangnam Station's big screens, 5 of 6 [build-gangnam screen]"},
     {"at":[-673,1203.6],"w":14,"h":18,"y":7,"city":{"top":"FURNITURE STREET","local":"논현","name":"NONHYEON","hue":150},"note":"Gangnam Station's big screens, 6 of 6 [build-gangnam screen]"},
     { "at": [110.2, 933], "w": 22, "h": 12, "y": 7, "wave": true, "note": "KONEXT's media wall (Samseong), on the plaza side by the corner" },
@@ -526,7 +526,9 @@
     {"at": [-1557.9, -714.2], "w": 18, "h": 24, "y": 6, "image": "ads/furniture-egg-chair.webp", "note": "Furniture ad (Yozi 2026-12-26). Facing Jong-ro from the south side, across from Jogyesa. It was at [-1620.9, -706.8], 43 m from any wall, so it hung off a corner in the air (Yozi 2026-11-16)."},
     {"at": [-1531.1, -633.1], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-pocha.webp", "note": "Furniture ad (Yozi 2026-12-26), by Jong-ro. This and the two below moved to walls with open ground in front: on the 1/4 map their old spots were hidden behind houses."},
     {"at": [-1616.1, -696.5], "quarter": true, "w": 21, "h": 28, "y": 7, "image": "ads/furniture-recliner.webp", "note": "Furniture ad (Yozi 2026-12-26)"},
-    {"at": [-1525.2, -613.3], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-loft-bed.webp", "note": "Furniture ad (Yozi 2026-12-26)"}
+    {"at": [-1525.2, -613.3], "quarter": true, "w": 40, "h": 21.5, "y": 8, "image": "ads/furniture-loft-bed.webp", "note": "Furniture ad (Yozi 2026-12-26)"},
+    {"at": [-641.1, 1322.5], "quarter": true, "w": 24, "h": 13, "y": 8, "image": "ads/furniture-ramen.webp", "note": "Furniture ad (Yozi 2027-01-03), on the tower over Gangnam Station's crossroads"},
+    {"at": [-565.7, 1285.9], "quarter": true, "w": 24, "h": 13, "y": 8, "image": "ads/furniture-foosball.webp", "note": "Furniture ad (Yozi 2027-01-03), by Teheran-ro, east of Gangnam Station's crossroads"}
   ],
   "subway": {
     "note": "Underground stations. Add one by adding an entry to stations. exits[].at is a spot on the world map (Seongsu coordinates; other districts include their offset), ry the direction the stairs go down (radians). Move exits freely: the hole, walls and canopy follow.",

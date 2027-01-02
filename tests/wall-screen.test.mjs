@@ -48,6 +48,6 @@ test('every big screen in town hangs on a real wall (none in the air)', () => {
 test('the furniture ads hang on real walls of the 1/4 map', () => {
   const real = QUARTER_DISTRICTS.filter((id) => id !== 'bukchon').flatMap((id) => { const q = read(`quarter/${id}.json`); return q.buildings.map((b) => unpackBuilding(b, q, id)); });
   const ads = region.screens.filter((s) => s.image?.startsWith('ads/furniture-'));
-  assert.equal(ads.length, 5);
+  assert.equal(ads.length, 7);
   for (const sc of ads) assert.ok(wallNear(real, ...sc.at).d < 6, `${sc.at}: no wall there, so the game leaves it out`);
 });
