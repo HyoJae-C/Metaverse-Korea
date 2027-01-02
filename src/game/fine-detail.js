@@ -55,7 +55,7 @@ function grow(dt) {
 }
 // Away: its frames go back in first.
 function leave(c) {
-  if (!CUTE || !c.meshes?.[0].geometry.attributes.uv) { clear(c); return; }
+  if (!CUTE || !c.meshes?.[0]?.geometry.attributes.uv) { clear(c); return; } // (meshes: [] for a block with nothing small on it)
   c.going = true; moving.add(c);
 }
 function clear(c) {
