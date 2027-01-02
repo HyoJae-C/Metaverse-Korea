@@ -11,6 +11,7 @@
 // river (inland), the bank's edge at z = 0 and the water at z < 0. Its group
 // is set on the street at the landmark's spot and turn.
 import * as THREE from 'three';
+import { parkCorner } from './ramen-corner.js';
 import { buildMarket, parasolTable, signBoard, PARASOLS } from './riverside-market.js';
 import { productModel } from './product-model.js';
 import { localName } from './i18n.js';
@@ -240,14 +241,14 @@ export function buildHanPark(store, L) {
     const [cx, cz] = k.at(KIOSK_CLERK_X[goods.length] ?? 0, 1.65); // (in a gap between the goods, so they don't hide the face: core/counter-face.js)
     clerk = { x: cx, z: cz, ry: k.ry };
     // The ramen machine: water is free, the ramyeon (and an egg) come from the bag.
-    box(0.8, 1.3, 0.7, 3.3, 0.65, 1.8, '#d8452f', k.g);
-    box(0.45, 0.35, 0.05, 3.3, 1.05, 2.16, '#222', k.g);
-    box(0.5, 0.06, 0.5, 3.3, 1.33, 1.8, '#9aa0a8', k.g);
-    rSign = signBoard(1.2, 0.36, '#d8452f');
-    rSign.mesh.position.set(3.3, 1.6, 2.17);
-    k.g.add(rSign.mesh);
-    blockIn(k, 2.85, 1.4, 3.75, 2.2);
-    const [rx, rz] = k.at(3.3, 3);
+    const corner = parkCorner(); // (the one you can buy for your home: core/ramen-corner.js)
+    corner.position.set(3.58, 0, 1.9);
+    rSign = signBoard(1.66, 0.34, '#c9321f');
+    rSign.mesh.position.set(0, 1.77, -0.3);
+    corner.add(rSign.mesh);
+    k.g.add(corner);
+    blockIn(k, 2.65, 1.27, 4.51, 2.02);
+    const [rx, rz] = k.at(3.58, 2.8);
     ramen = { x: rx, z: rz };
   }
   for (const [i, [tx, tz]] of (L.tables || []).entries()) parasolTable(group, block, seats, tx, tz, PARASOLS[(i + 1) % PARASOLS.length]);

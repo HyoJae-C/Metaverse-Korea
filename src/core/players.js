@@ -218,7 +218,7 @@ export class RemotePlayers {
 
   seatTaken(x, z) {
     for (const p of this.players.values()) {
-      if (p.target?.sit && Math.hypot(p.target.x - x, p.target.z - z) < 0.3) return true;
+      if ((p.target?.sit || p.target?.fn) && Math.hypot(p.target.x - x, p.target.z - z) < 0.3) return true; // (fn: stood on a trampoline or at a table, game/home-fun.js)
     }
     return false;
   }

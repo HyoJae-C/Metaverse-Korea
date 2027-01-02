@@ -6,6 +6,7 @@ import { buzz } from '../core/haptics.js';
 import { xpPlay } from '../core/xp-play.js';
 import { t, getLanguage, localName } from '../core/i18n.js';
 import { BOIL_SECONDS, RAMEN_TAPS, INGREDIENTS, ingredientAt, ingredientCount, canCook, chewy } from '../core/ramen-game.js';
+import { createRamenPot } from './ramen-pot.js';
 import './panels.css'; // (its styles: they load with it, not with the start screen)
 
 // Clerk lines: [Korean, romanization, { en, ja, zh }].
@@ -72,25 +73,32 @@ export class RamenUI {
 
   get open() { return !this.root.hidden; }
 
-  show() {
+  // home: the corner bought for a home (game/home-fun.js): its shelf is
+  // full, so noodles and egg are free; the bowl is eaten right there, and it
+  // is no job or mission.
+  show({ home = false } = {}) {
+    this.home = home;
     this.root.hidden = false;
-    this.renderStart();
+    if (home) this.play(); else this.renderStart();
   }
 
   close() {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.pot?.stop(); this.pot = null;
     this.root.hidden = true;
     this.onClose?.();
   }
 
   say(key) {
+    if (this.home) return; // (no clerk)
     const [ko, rom, tr] = RAMEN_LINES[key];
     this.onSay?.([ko, rom, localName(tr, getLanguage()) || tr.en]);
   }
 
   _frame() {
     cancelAnimationFrame(this.raf);
+    this.pot?.stop(); this.pot = null;
     const x = el('button', 'sheet-x', '✕');
     x.setAttribute('aria-label', t('order.close'));
     x.onclick = () => this.close();
@@ -118,20 +126,21 @@ export class RamenUI {
 
   play() {
     if (this.beforeCook?.() === false) return;
-    if (!this._use('ramyeon')) { this.renderStart(); return; } // the pack goes in the pot (noodles and soup powder)
+    if (!this.home && !this._use('ramyeon')) { this.renderStart(); return; } // the pack goes in the pot (noodles and soup powder)
     this._frame();
     this.say('start');
     const s = { t: 0, taps: 0, egg: false, done: false };
     const pot = el('div', 'ramen-pot heating');
+    const view = el('canvas', 'ramen-view');
     const bowl = el('span', 'ramen-bowl', '🫕');
     const status = el('p', 'ramen-status', L(RAMEN_TEXT.heating));
-    pot.append(bowl, status);
+    pot.append(view, bowl, status);
     const meter = el('div', 'fish-meter ramen-meter');
     const fill = el('i');
     meter.append(fill);
     const egg = el('button', 'chip', '🥚 ' + L(RAMEN_TEXT.addEgg));
     egg.onclick = () => {
-      if (s.egg || !this._use('egg')) return;
+      if (s.egg || (!this.home && !this._use('egg'))) return;
       s.egg = true;
       paint();
     };
@@ -144,13 +153,16 @@ export class RamenUI {
       if (s.t < BOIL_SECONDS || s.done) return;
       s.taps++;
       bowl.classList.remove('cheer'); void bowl.offsetWidth; bowl.classList.add('cheer'); // replay the bounce
+      this.pot?.cheer();
       buzz(15);
       paint();
-      if (s.taps >= RAMEN_TAPS) { s.done = true; setTimeout(() => this.finish(s), 350); }
+      if (s.taps >= RAMEN_TAPS) { s.done = true; setTimeout(() => { if (this.open && pot.isConnected) this.finish(s); }, 650); }
     };
     const actions = el('div', 'order-actions');
     actions.append(chant);
     this.root.append(pot, meter, chips, actions);
+    this.pot = createRamenPot(view);
+    view.hidden = !this.pot; bowl.hidden = !!this.pot;
 
     const paint = () => {
       const boiled = s.t >= BOIL_SECONDS;
@@ -159,9 +171,10 @@ export class RamenUI {
       status.textContent = !boiled ? L(RAMEN_TEXT.heating) : s.taps ? `꼬들꼬들~ ${'✨'.repeat(s.taps)}` : L(RAMEN_TEXT.inPot);
       fill.style.width = (boiled ? chewy(s.taps) : s.t / BOIL_SECONDS) * 100 + '%';
       meter.classList.toggle('cook', boiled);
-      const eggs = ingredientCount(this._items(), 'egg');
+      this.pot?.set({ heat: Math.min(1, s.t / BOIL_SECONDS), cooked: boiled, egg: s.egg, chew: chewy(s.taps) });
+      const eggs = this.home ? 1 : ingredientCount(this._items(), 'egg');
       egg.disabled = s.egg || !eggs || s.done;
-      egg.textContent = s.egg ? '🥚 ✅' : eggs ? `🥚 ${L(RAMEN_TEXT.addEgg)} (${eggs})` : '🥚 ' + L(RAMEN_TEXT.noEgg);
+      egg.textContent = s.egg ? '🥚 ✅' : eggs ? `🥚 ${L(RAMEN_TEXT.addEgg)}${this.home ? '' : ` (${eggs})`}` : '🥚 ' + L(RAMEN_TEXT.noEgg);
       chant.disabled = !boiled || s.done;
     };
     paint();
@@ -176,7 +189,7 @@ export class RamenUI {
   }
 
   finish(s) {
-    xpPlay('cook_game');
+    if (!this.home) xpPlay('cook_game');
     this._frame();
     this.say('good');
     const res = el('div', 'grill-result');
@@ -184,13 +197,13 @@ export class RamenUI {
       el('span', 'grill-medal', s.egg ? '🍜🥚' : '🍜'),
       el('strong', null, L(RAMEN_TEXT.done)),
       el('p', null, s.egg ? '🥚 ' + L(RAMEN_TEXT.withEgg) : ''),
-      el('p', 'order-hint', '⛱️ ' + L(RAMEN_TEXT.eatAt)),
+      ...(this.home ? [] : [el('p', 'order-hint', '⛱️ ' + L(RAMEN_TEXT.eatAt))]),
     );
     const ok = el('button', 'primary', L(RAMEN_TEXT.ok));
     ok.onclick = () => this.close();
     const actions = el('div', 'order-actions');
     actions.append(ok);
     this.root.append(res, actions);
-    this.onCooked?.({ egg: s.egg });
+    this.onCooked?.({ egg: s.egg, home: !!this.home });
   }
 }

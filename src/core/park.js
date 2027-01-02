@@ -4,6 +4,7 @@
 // sells ramyeon and eggs for the ramen machine next to it (한강 라면), parasol
 // tables, and a little outdoor market in the left corner (riverside-market.js). Same shape as buildInterior's result.
 import * as THREE from 'three';
+import { parkCorner } from './ramen-corner.js';
 import { buildMarket, parasolTable, signBoard, PARASOLS } from './riverside-market.js';
 import { productModel } from './product-model.js';
 import { localName } from './i18n.js';
@@ -329,16 +330,16 @@ export function buildPark(store, ROOM, EXIT) {
   const clerk = { x: kx - 2.15, z: kz - KIOSK_CLERK_X[goods.length], ry: -Math.PI / 2 }; // (in a gap between the goods, so they don't hide the face: core/counter-face.js)
   // The ramen machine, at the kiosk's river-side corner. Water is free; the
   // ramyeon pack (and an egg) come from the bag.
-  const rmx = kx - 2.1, rmz = kz - 3.3;
-  box(0.7, 1.3, 0.8, rmx, 0.65, rmz, '#d8452f');
-  box(0.05, 0.35, 0.45, rmx - 0.36, 1.05, rmz, '#222'); // the hot plate's panel
-  box(0.5, 0.06, 0.5, rmx, 1.33, rmz, '#9aa0a8'); // the pot
-  const rSign = signBoard(1.2, 0.36, '#d8452f');
-  rSign.mesh.position.set(rmx - 0.41, 1.6, rmz);
-  rSign.mesh.rotation.y = -Math.PI / 2;
-  scene.add(rSign.mesh);
-  block(rmx, rmz, 0.9, 1.0);
-  const ramen = { x: rmx - 1.1, z: rmz };
+  const rmx = kx - 2.2, rmz = kz - 3.65;
+  const corner = parkCorner(); // (the one you can buy for your home: core/ramen-corner.js)
+  corner.position.set(rmx, 0, rmz);
+  corner.rotation.y = -Math.PI / 2;
+  const rSign = signBoard(1.66, 0.34, '#c9321f');
+  rSign.mesh.position.set(0, 1.77, -0.3);
+  corner.add(rSign.mesh);
+  scene.add(corner);
+  block(rmx + 0.26, rmz, 0.74, 1.86);
+  const ramen = { x: rmx - 0.9, z: rmz };
   // Parasol tables next to the shop.
   for (const [i, [tx, tz]] of [[14.6, 8.4], [18.4, 10.2], [14.6, 12]].entries()) parasolTable(scene, block, seats, tx, tz, PARASOLS[(i + 1) % PARASOLS.length]);
 

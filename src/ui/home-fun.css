@@ -1,0 +1,43 @@
+/* The home piano and the foosball table (ui/piano-ui.js, ui/foos-ui.js). */
+.hf-x { position: absolute; top: max(10px, env(safe-area-inset-top)); inset-inline-end: max(10px, env(safe-area-inset-right)); z-index: 3; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(20, 20, 30, .72); color: #fff; font: 800 18px/1 system-ui; cursor: pointer; }
+.piano-sheet, .foos { font: 700 16px/1.4 "Nunito", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+.piano-sheet[hidden], .foos[hidden], .foos [hidden], .piano-sheet [hidden] { display: none; }
+.piano-sheet { position: fixed; z-index: 70; left: 50%; bottom: 0; transform: translateX(-50%); box-sizing: border-box; width: min(720px, 100%); padding: 12px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: linear-gradient(#9a5529, #6d3318); box-shadow: 0 -8px 30px rgba(0, 0, 0, .35); color: #fff6e6; touch-action: none; user-select: none; -webkit-user-select: none; }
+.piano-songs { display: flex; gap: 6px; overflow-x: auto; margin-inline-end: 52px; padding: 2px; touch-action: pan-x; scrollbar-width: none; }
+.piano-songs button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: rgba(255, 246, 230, .18); color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.piano-songs button[aria-pressed="true"] { background: #ffce2e; color: #4a1f08; }
+.piano-note { margin: 8px 2px; font-size: 15px; }
+.piano-bar { height: 8px; margin: 0 0 8px; border-radius: 4px; overflow: hidden; background: rgba(0, 0, 0, .3); }
+.piano-bar i { display: block; height: 100%; background: #ffce2e; transition: width .15s; }
+.piano-keys { position: relative; display: flex; direction: ltr; height: clamp(130px, 27vh, 210px); padding-top: 5px; border-top: 5px solid #d8202c; touch-action: none; }
+.piano-keys button { border: 0; padding: 0; cursor: pointer; font: 700 13px/1 system-ui; touch-action: none; }
+.piano-keys span { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; opacity: .45; }
+.piano-keys .white { position: relative; flex: 1; margin: 0 1px; border-radius: 0 0 8px 8px; background: linear-gradient(#f3ede1, #fff 30%); color: #4b4038; box-shadow: inset 0 -7px 0 #d9d0c0; }
+.piano-keys .black { position: absolute; top: 5px; z-index: 1; width: 6.4%; height: 60%; transform: translateX(-50%); border-radius: 0 0 6px 6px; background: linear-gradient(#3a3640, #15131a); color: #fff; box-shadow: inset 0 -6px 0 #000; }
+.piano-keys .next { background: #ffce2e; box-shadow: inset 0 -7px 0 #e59a00, 0 0 14px #ffce2e; }
+.piano-keys .black.next { color: #4a1f08; }
+.piano-keys .hit { animation: piano-hit .22s ease-out; }
+@keyframes piano-hit { from { filter: brightness(.72) saturate(1.6); transform: translate(var(--hx, 0), 4px); } }
+.piano-keys .black.hit { --hx: -50%; }
+@media (hover: none) { .piano-keys span { display: none; } }
+
+.foos { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #ffb21f; color: #16213d; user-select: none; -webkit-user-select: none; }
+.foos-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.foos-score { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; direction: ltr; gap: 8px; align-items: center; font: 400 34px/1 var(--font-display, system-ui); pointer-events: none; }
+.foos-score b { min-width: 50px; padding: 6px 0; border-radius: 12px; color: #fff; text-align: center; font-weight: 400; }
+.foos-score .red { background: #e01722; } .foos-score .blue { background: #1257d6; }
+.foos-call { position: absolute; top: 34%; left: 8px; right: 8px; text-align: center; font: 400 clamp(52px, 15vmin, 120px)/1 var(--font-display, system-ui); color: #fff; -webkit-text-stroke: .14em #16213d; paint-order: stroke fill; opacity: 0; pointer-events: none; }
+.foos-call.mine { color: #ffe11f; } .foos-call.small { font-size: 32px; }
+.foos-call.go { animation: foos-pop 1.3s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes foos-pop { 0% { opacity: 0; transform: scale(.4); } 18%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.foos button { cursor: pointer; }
+.foos-kick { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); inset-inline-end: 16px; width: 92px; height: 92px; border: 0; border-radius: 50%; background: #e01722; box-shadow: inset 0 -8px 0 #a80d16, 0 6px 14px rgba(0, 0, 0, .3); color: #fff; font: 400 20px/1.1 var(--font-display, system-ui); overflow-wrap: anywhere; touch-action: none; }
+.foos-kick:active { transform: translateY(4px); box-shadow: inset 0 -3px 0 #a80d16; }
+.foos-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(400px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow: auto; padding: 20px; border-radius: 22px; background: #fff; box-shadow: 0 14px 40px rgba(60, 20, 0, .35); text-align: center; }
+.foos-card h3 { margin: 0 0 8px; font: 400 30px/1.15 var(--font-display, system-ui); }
+.foos-card p { margin: 0 0 14px; } .foos-card .foos-hint { padding: 10px; border-radius: 12px; background: #fff1c9; font-size: 15px; }
+.foos-card button { box-sizing: border-box; width: 100%; min-height: 50px; padding: 6px; border: 0; border-radius: 14px; background: #1257d6; color: #fff; font: inherit; }
+.foos-card .foos-go { margin-bottom: 10px; background: #e01722; font-size: 19px; }
+.foos-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.foos button:focus-visible, .piano-sheet button:focus-visible { outline: 3px solid #16213d; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .piano-keys .hit { animation: none; } .foos-call.go { animation-timing-function: steps(1); } }

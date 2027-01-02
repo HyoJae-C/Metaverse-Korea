@@ -1688,6 +1688,14 @@ const chairRoll = lazyPanel(() => import('./game/chair-roll.js').then(({ createC
   get home() { return mode === 'store' ? decorGame.decor : null; }, get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; },
   get me() { return me; }, get moveRef() { return moveRef; }, rebuild: () => decorGame.rebuildDecor(),
 })), { can: () => false, rolling: false, tick: () => {}, state: () => {}, stop: () => {}, peer: () => {} });
+// Home pieces you do something with (massage chair, trampoline, piano, foosball, kiln, ramen corner: game/home-fun.js).
+// Downloaded when you first stand by one, or see someone at one.
+const homeFun = lazyPanel(() => import('./game/home-fun.js').then(({ createHomeFun }) => createHomeFun({
+  get interior() { return mode === 'store' ? interior : null; }, get seated() { return seated; }, get me() { return me; }, get others() { return others; }, get sfx() { return sfx; }, lowSpec,
+  send: (m) => net.sendEmote(m), resend: () => { sendTimer = 0; }, toast: (m, ms) => shop.toast(m, ms), bubble: (text) => showBubble(myLabel, $('labels'), text),
+  nameOf: (id) => others.nameOf(id) || '?', blocked: (id) => safety.isBlocked(id, others.nameOf(id)),
+  ramenReady: () => { ramenUi.ready().catch(() => {}); }, cook: () => ramenUi.show({ home: true }), bowl: () => !!held?.ramen, eat: () => drink(),
+})), { tick: () => {}, state: () => {}, stop: () => {}, peer: () => {}, action: () => null });
 // The skin clinic's 물광 care (game/derm.js): downloaded the first time you
 // lie on one of its beds. The 7-day shine itself is core/glow.js.
 const derm = lazyPanel(() => import('./game/derm.js').then(({ createDerm }) => createDerm({
@@ -1708,6 +1716,7 @@ const remoteOpts = { isOperator: isOperatorName, markOf: markOfName, titleOf: (n
   sky.remote(q, all, dt); zooVisit.peer(q); boatTaxi.peer(q);
   if ((q.target.he || q.target.hr) && !heli.loaded) heli.ready().catch(() => {}); // an operator's helicopter (game/helicopter.js)
   if (q.target.rk) rocking.ready().catch(() => {}); rocking.peer(q, dt);
+  if (q.target.fn) homeFun.ready().catch(() => {}); homeFun.peer(q, dt);
   if (q.target.gr && !grillTable.loaded) grillTable.ready().catch(() => {}); // someone grilling at a table here
   if (q.target.wc) chairRoll.ready().catch(() => {}); chairRoll.peer(q, dt);
 }, boardGame: () => boardGames.playing,
@@ -1894,6 +1903,7 @@ async function joinRoom(room, roomScene, area = null) {
     },
     onEmote: (id, e) => {
       if (homeVisitsLoaded?.onMsg(id, e)) return; // someone's home: its furniture (game/home-visits.js)
+      if (typeof e === 'string' && e.startsWith('fun:')) { if (homeFun.loaded) homeFun.onMsg(id, e); else if (e.startsWith('fun:p')) homeFun.ready().catch(() => {}); return; } // a friend's piano, a foosball match (game/home-fun.js)
       if (liveStage.onMsg(id, e)) return; // the live café's voice set-up (game/live-stage.js)
       if (sky.onMsg(id, e)) return; // carrying someone in flight (game/sky-flight.js)
       if (heli.onMsg(id, e)) return; // a seat in an operator's helicopter (game/helicopter.js)
@@ -2705,7 +2715,7 @@ function drink() {
   if (isStick(held.kind)) { setHeld(lipstick.apply(held)); return; }
   if (held.kind === 'bait') { setHeld(fishBait.apply(held)); return; }
   if (held.kind === 'camera') { cameraKit.use(); return; } // (look through it: game/camera.js)
-  if (held.ramen && !seated?.parasol) { shop.toast(L(INGREDIENT_TEXT.sit)); return; } // Han River ramen: at a parasol table
+  if (held.ramen && !seated?.parasol && seated?.fun !== 'ramen') { shop.toast(L(INGREDIENT_TEXT.sit)); return; } // Han River ramen: at a parasol table, or the corner at home
   me.play('clap'); // the "use item" move: lift the cup
   sfx.pop?.();
   if (held.kind === 'coffee' || held.kind === 'glass') { // any drink: full stamina, and it stays full for 3 minutes
@@ -5177,9 +5187,10 @@ const ramenUi = lazyPanel(() => import('./ui/ramen-ui.js').then(({ RamenUI }) =>
   hand: { get held() { return held; }, take: () => setHeld(null) }, // a ramyeon pack or an egg in the hand counts too
   onSay: (line) => { const c = parkClerk(); if (c) say(c, $('labels'), line); },
   beforeCook: () => held?.g === 'ramyeon' || handReady(), // (a pack in the hand goes in the pot: the hand is free)
-  onCooked: ({ egg }) => {
+  onCooked: ({ egg, home }) => {
     holdNew({ kind: 'food', sips: FOOD_BITES, name: localName(egg ? RAMEN_BOWL.egg : RAMEN_BOWL.plain, 'en'), ramen: true });
     me.play('cheer');
+    if (home) return; // (your own corner: free, so no mission and no money)
     missionEvent('cook');
     togetherBonus('cook');
   },
@@ -7525,6 +7536,7 @@ function sitDown(seat) {
   if (seat.sauna) saunaUi.show(seat.sauna); // the kiln or ice room bench
   else if (held?.kind === 'book' && !seat.academy && !seat.lie) shop.toast(L(BOOK_SIT_TEXT)); // a book in hand reads on any seat
   if (seat.rock) rocking.ready().catch(() => {}); // a rocking chair: the Rock button
+  if (seat.fun) homeFun.ready().catch(() => {}); // (starts by itself once it's here)
   if (seat.roll) chairRoll.ready().then(() => { if (seated === seat && chairRoll.can()) shop.toast(t('roll.hint', { stand: t('shop.stand') })); }, () => {}); // a chair on wheels: the stick rolls it (at home)
   if (seat.derm) derm.ready().catch(() => {}); // a skin clinic bed: the 물광 button
 }
@@ -7540,6 +7552,7 @@ function standUp() {
   if (seated.tarot && tarot.tarotUi.open) tarot.tarotUi.close(); // (a friend reading with us is told)
   if (seated.bumper != null) bumper.onStandUp();
   if (seated.rock) rocking.stop();
+  if (seated.fun) homeFun.stop();
   if (seated.roll) chairRoll.stop(); // (the chair stays where it was rolled)
   if (seated.derm) derm.stop(); // (got up mid-care: it's paid for)
   seated = null;
@@ -7699,7 +7712,9 @@ const petAct = (pet, p) => ({ key: 'pet:' + pet.name + (myPetHere(pet) ? ':' + (
 // My own pet at home that knows tricks: one button with its own list (pat + tricks, game/pet-bond.js homeMenu).
 const petEntry = (pet, p) => (myPetHere(pet) && petBondLoaded?.homeMenu(pet, petAct(pet, p), Pets.label(pet))) || petAct(pet, p);
 const myPetHere = (pet) => !!pet.mine && !!decorGame.decor && !decorGame.decor.guest;
-const sitAct = (seat) => (seat.cushion // a dharma hall's cushion: sit on the floor facing the Buddhas (core/dharma-hall.js)
+const sitAct = (seat) => (seat.fun && (homeFun.ready().catch(() => {}), homeFun.loaded)
+  ? { key: `fun:${seat.x},${seat.z}`, label: homeFun.sitLabel(seat), run: () => sitDown(seat) }
+  : seat.cushion // a dharma hall's cushion: sit on the floor facing the Buddhas (core/dharma-hall.js)
   ? { key: 'sit', label: '🪷 ' + t('shop.sit'), run: () => sitDown({ ...seat, lie: false }) }
   : seat.bed // a bed at home (core/furniture.js furnitureSeats)
   ? { key: 'lie-bed', label: '🛏️ ' + t('home.lie'), run: () => sitDown(seat) }
@@ -7879,6 +7894,7 @@ function updateAction(p, tSec) {
       next = parkRideAction(st);
     } else if (seated?.surgery) {
       next = null; // lie still: the team is at work
+    } else if (seated?.fun && homeFun.loaded) { next = homeFun.action(); // (moving gets up)
     } else if (seated?.own) { next = null; // (driving huskies, in the ice hole: they have their own buttons)
     } else if (seated?.derm) { // a skin clinic bed (game/derm.js)
       next = derm.loaded ? derm.action() : null;
@@ -8340,7 +8356,7 @@ renderer.setAnimationLoop((now) => {
   if (aboard !== document.body.classList.contains('on-ride')) { document.body.classList.toggle('on-ride', aboard); document.body.classList.toggle('cable-view', !!namsanCable.view); } // (no name tags or bubbles while you ride: just the ride)
   namsanCable.update(dt);
   if (seated?.street && (mode !== 'street' || Math.hypot(p.x - seated.x, p.z - seated.z) > 1)) seated = null; // moved off the bench (a warp, a shop)
-  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !seated.own && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
+  if (seated && !seated.surgery && seated.duck == null && seated.bumper == null && seated.camel == null && !seated.sleigh && !(seated.own && !seated.fun) && !boardGames.seated && !(seated.roll && chairRoll.can()) && mag > 0.3) standUp(); // (get off a duck boat, a bumper car or a camel with its button; a chair on wheels at home rolls)
   updateDucks(dt);
   seoulDal.update(p, dt); // (carries me up and down in the gondola)
   boatTaxi.update(p, dt); // (carries me down the river on the boat)
@@ -8362,6 +8378,7 @@ renderer.setAnimationLoop((now) => {
   if (!bumper.loaded && mode === 'store' && interior?.bumper) bumper.ready().catch(() => {});
   bumper.tick(dt);
   rocking.tick(dt); // (sat in a rocking chair)
+  homeFun.tick(dt); // (on a massage chair, a trampoline, at the piano…)
   grillTable.tick(dt); // (grilling at a table, and others' meat on theirs)
   chairRoll.tick(dt, mx, my); // (rolling a gaming chair at home)
   derm.tick(dt); // (the skin clinic's care)
@@ -8630,6 +8647,7 @@ renderer.setAnimationLoop((now) => {
     if (seated?.duck != null) { st.db = seated.duck + 1; st.dbs = seated.duckSeat || 0; } // in a duck boat
     bumper.state(st); // in a bumper car, or in line for one
     rocking.state(st); // rocking in a rocking chair
+    homeFun.state(st); // what I'm doing on a home piece
     grillTable.state(st); // our meat on a grill table
     chairRoll.state(st); // rolling a chair on wheels
     iceRink.state(st); // on the ice: the skates, and a jump's tricks
@@ -8659,7 +8677,7 @@ renderer.setAnimationLoop((now) => {
     if (myWish) st.wl = encodeLantern(myWish); // our wish lantern on Cheonggyecheon, while it floats
     if (mode === 'store' && escapeRoom.mq) st.mq = escapeRoom.mq; // in an escape room with its own picture: where I look, for my team
     if (dining.meal?.mesh && interior) st.ml = mealSync(dining.meal, interior.seats, interior.store.products);
-    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.mq !== lastSent.mq || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.cv !== lastSent.cv || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr;
+    const changed = !lastSent || st.cab !== lastSent.cab || st.x !== lastSent.x || st.z !== lastSent.z || st.ry !== lastSent.ry || st.s !== lastSent.s || st.sit !== lastSent.sit || st.y !== lastSent.y || st.bk !== lastSent.bk || st.bx !== lastSent.bx || st.bz !== lastSent.bz || st.bo !== lastSent.bo || st.bv !== lastSent.bv || st.db !== lastSent.db || st.on !== lastSent.on || st.seat !== lastSent.seat || st.hd !== lastSent.hd || st.um !== lastSent.um || st.pt !== lastSent.pt || st.ml !== lastSent.ml || st.mq !== lastSent.mq || st.sc !== lastSent.sc || st.tq !== lastSent.tq || st.mt !== lastSent.mt || st.mf !== lastSent.mf || st.sb !== lastSent.sb || st.sh !== lastSent.sh || st.sg !== lastSent.sg || st.sd !== lastSent.sd || st.wl !== lastSent.wl || st.tk !== lastSent.tk || st.bc !== lastSent.bc || st.br !== lastSent.br || st.bh !== lastSent.bh || st.bq !== lastSent.bq || st.fb !== lastSent.fb || st.tp !== lastSent.tp || st.fl !== lastSent.fl || st.cr !== lastSent.cr || st.wc !== lastSent.wc || st.cs !== lastSent.cs || st.cm !== lastSent.cm || st.dl !== lastSent.dl || st.cv !== lastSent.cv || st.dq !== lastSent.dq || st.ik !== lastSent.ik || st.ip !== lastSent.ip || st.bg !== lastSent.bg || st.he !== lastSent.he || st.hr !== lastSent.hr || st.gr !== lastSent.gr || st.fn !== lastSent.fn;
     // Flying (operators) is sent like walking, so others see us in the sky
     // (game/sky-flight.js; same send rates, no name tag or map dot).
     if (changed || idleTimer <= 0) {
@@ -8975,6 +8993,7 @@ const SECTORS = { semi: [68400, 41250], ai: [135500, 52300], kpop: [58700, 17850
     seatInfo: () => seated && { x: +me.root.position.x.toFixed(2), y: +me.root.position.y.toFixed(3), z: +me.root.position.z.toFixed(2), ry: me.root.rotation.y, seat: [seated.x, seated.z, seated.y ?? null] },
     stand: () => standUp(),
     rockSeat: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); return s && [s.x, s.z]; }, // the rocking chair (or 'swing': hammock) here (game/rocking.js)
+    homeFun: () => (homeFun.loaded ? homeFun.debug() : null),
     rockTip: (key = 'rock') => { const s = interior?.seats?.find((q) => q[key]); const g = s?.rock.piece.mesh, sw = s?.rock.swing, rig = seated?.rock ? me.root.children.find((c) => c.isGroup && c.rotation.order === 'YXZ') : null; return g ? (sw ? [g.userData.swing?.rotation.z ?? null, rig ? rig.rotation.z : null] : [g.rotation.x, rig ? rig.rotation.x : null]) : null; }, // [chair or hammock, my body] (radians)
     tarot: () => ({ seats: interior?.seats?.map((s) => [s.x, s.z, s.table ?? null, !!s.wait]), turn: tarot.tarotTurn, ticket: tarot.myTicket, readers: 1 + (interior?.readerNpcs?.length || 0), offer: tarot.tarotOffer() && { ...tarot.tarotOffer() }, state: tarot.tarotUi.loaded && tarot.tarotUi.state && { topic: tarot.tarotUi.state.topic, picked: [...tarot.tarotUi.state.picked], pair: tarot.tarotUi.state.pair && { ...tarot.tarotUi.state.pair } } }),
     bone: (n) => { const b = me.root.getObjectByName(n); if (!b) return null; const v = b.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(v); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; },

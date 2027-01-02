@@ -1,7 +1,7 @@
 // The furniture shops' pieces as the bag, the shops' shelves and the street
 // need them: names, sizes and seats, no drawing. How each looks is in
 // core/furniture-shop.js, core/furniture-gangnam.js and
-// core/furniture-winter.js, which come with the rooms.
+// core/furniture-winter.js and core/furniture-fun.js, which come with the rooms.
 // [id, emoji, footprint [w, d], seat, name]
 // seat: false, true (one person), 2 (two side by side), 'floor' (two
 // floor cushions) or 'bed' (two lie down); see furnitureSeats in furniture.js.
@@ -32,6 +32,24 @@ export const WINTER_SEATS = {
   egg: { seat: true, spots: [{ x: 0, z: 0.05, recline: true, stand: [0, 1.1] }] }, // (the legs out over the rim)
   recliner: { seat: true, spots: [{ x: 0, z: 0.05, recline: true, stand: [0, 1.15] }] },
 };
+// January 2027: pieces you do something with (game/home-fun.js). fun: which;
+// own: stood on or at, not sat on (only its button or the stick gets you off).
+export const FUN_SEATS = {
+  kiln: { seat: 2, floor: true, spots: [-0.3, 0.3].map((x) => ({ x, z: 0.12, y: 0.115, fun: 'kiln', mat: true, cushion: true, reach: 0.5, stand: [x, 1.5] })) },
+  ramen: { seat: 2, spots: [-0.45, 0.45].map((x) => ({ x, z: 0.44, ry: Math.PI, fun: 'ramen', stand: [x, 1.15] })) },
+  massage: { seat: true, spots: [{ x: 0, z: 0.05, fun: 'massage', recline: true, stand: [0, 1.25] }] },
+  piano: { seat: true, spots: [{ x: 0, z: 0.28, ry: Math.PI, fun: 'piano', stand: [0.75, 0.75] }] },
+  tramp: { seat: true, floor: true, spots: [{ x: 0, z: 0, y: 0.38, fun: 'tramp', own: true, reach: 0.5, stand: [0, 1.25] }] },
+  foos: { seat: 2, floor: true, spots: [1, -1].map((s) => ({ x: 0, z: s * 0.68, ry: s > 0 ? Math.PI : 0, fun: 'foos', side: s > 0 ? 0 : 1, own: true, stand: [0, s * 0.95] })) },
+};
+const FUN_FURNITURE = [
+  ['f-kiln', '🥚', [2.1, 2.1], 'kiln', { en: 'Mini jjimjilbang', ko: '미니 찜질방', ja: 'ミニチムジルバン', zh: '迷你汗蒸房' }],
+  ['f-ramen', '🍜', [1.8, 1.3], 'ramen', { en: 'Han River ramen corner', ko: '한강라면 코너', ja: '漢江ラーメンコーナー', zh: '汉江拉面角' }],
+  ['f-massage', '💆', [1.0, 1.5], 'massage', { en: 'Massage chair', ko: '안마의자', ja: 'マッサージチェア', zh: '按摩椅' }],
+  ['f-piano', '🎹', [1.56, 1.1], 'piano', { en: 'Upright piano', ko: '업라이트 피아노', ja: 'アップライトピアノ', zh: '立式钢琴' }],
+  ['f-trampoline', '🤸', [1.8, 1.8], 'tramp', { en: 'Trampoline', ko: '트램펄린', ja: 'トランポリン', zh: '蹦床' }],
+  ['f-foosball', '⚽', [1.4, 1.1], 'foos', { en: 'Foosball table', ko: '테이블 축구', ja: 'テーブルサッカー', zh: '桌上足球' }],
+];
 export const FIRE_TEXT = {
   on: { en: 'Light the fire', ko: '불 피우기', ja: '火をつける', zh: '生火', es: 'Encender el fuego', fr: 'Allumer le feu', pt: 'Acender o fogo', id: 'Nyalakan api', th: 'จุดไฟ', vi: 'Nhóm lửa', ar: 'أشعل النار' },
   off: { en: 'Put out the fire', ko: '불 끄기', ja: '火を消す', zh: '熄火', es: 'Apagar el fuego', fr: 'Éteindre le feu', pt: 'Apagar o fogo', id: 'Padamkan api', th: 'ดับไฟ', vi: 'Dập lửa', ar: 'أطفئ النار' },
@@ -101,4 +119,6 @@ export const SHOP_FURNITURE = [
   ...PILLOW_FURNITURE,
   // --- Winter 2026: fireplace, quilt table, pojangmacha, hanging chair, recliner, loft bed, tent ---
   ...WINTER_FURNITURE,
+  // --- January 2027: kiln, ramen corner, massage chair, piano, trampoline, foosball ---
+  ...FUN_FURNITURE,
 ];
